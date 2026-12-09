@@ -48,7 +48,7 @@ function draw(props: { value?: DashboardSpec; onChange?: (spec: DashboardSpec | 
 
 const editor = () => screen.findByRole("region", { name: /tile$/ });
 const editorShut = () => expect(screen.queryByRole("region", { name: /tile$/ })).toBeNull();
-const title = async () => within(await editor()).getByRole("textbox");
+const title = async () => within(await editor()).getByRole("textbox", { name: "Title" });
 
 // jsdom lays nothing out, so it has no `scrollIntoView`; the editor calls it on the tile it opens on.
 const scrolled = vi.fn(function (this: Element) {
