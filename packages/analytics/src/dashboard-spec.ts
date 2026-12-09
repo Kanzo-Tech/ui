@@ -74,6 +74,21 @@ export type Condition = v.InferOutput<typeof ConditionSchema>;
 /** A value a condition compares a field to. */
 export type ConditionValue = v.InferOutput<typeof ScalarSchema>;
 
+/** The most characters a unit takes: a label beside a figure, never a sentence. */
+export const UNIT_CHARS = 12;
+
+/** The most characters an axis title takes: a name and its unit, *Latitude (degrees)*. */
+export const AXIS_TITLE_CHARS = 40;
+
+/**
+ * What a figure is counted in — `€`, `km`, `ft` — written after it. A label only: nothing is
+ * converted, and a `share` is a percentage already.
+ */
+const UnitSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(UNIT_CHARS));
+
+/** An axis's title, free text — what the axis reads and its unit. Named by position, as Sheets names it. */
+const AxisTitleSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(AXIS_TITLE_CHARS));
+
 /** How many a tile keeps: of a bar chart, the bars its measure ranks first; of a table, the first rows. */
 const TopSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(TILE_ROWS));
 
@@ -101,6 +116,7 @@ const StatTileSchema = v.strictObject({
   trend: v.optional(v.string()),
   /** Whether a rise is good news. Default true. */
   goodWhenUp: v.optional(v.boolean()),
+  unit: v.optional(UnitSchema),
 });
 
 /** One chart: a mark type and the fields its channels read. */
@@ -121,6 +137,10 @@ const ChartTileSchema = v.pipe(v.strictObject({
   origin: v.optional(v.strictObject({ rule: v.string() })),
   /** Keeps the bars the measure ranks first: a bar chart's alone. */
   top: v.optional(TopSchema),
+  /** The horizontal axis's title — the bottom one, whatever the chart draws along it. */
+  xTitle: v.optional(AxisTitleSchema),
+  /** The vertical axis's title — the left one, whatever the chart draws along it. */
+  yTitle: v.optional(AxisTitleSchema),
 }), v.check((c) => c.top === undefined || c.type === "bar", "only a bar chart keeps a top"));
 
 /** The rows under the selection, as these columns. */

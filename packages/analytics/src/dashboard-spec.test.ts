@@ -239,6 +239,23 @@ describe("parseDashboard and parseDashboards", () => {
     expect(() => parseDashboard({ ...spec, tiles: [{ id: "a", kind: "map", span: 1 }] })).toThrow(/at tiles\.0\.kind/);
   });
 
+  it("keeps a figure's unit, of at most twelve characters, and gives a chart or a table none", () => {
+    const stat = { id: "s", kind: "stat", measure: { op: "avg", field: "age" }, unit: "years" };
+    expect(parseDashboard({ filters: [], tiles: [stat] }).tiles).toEqual([stat]);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...stat, unit: "" }] })).toThrow(/unit/);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...stat, unit: "x".repeat(13) }] })).toThrow(/unit/);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...card({}), unit: "€" }] })).toThrow(/unit/);
+    expect(() => parseDashboard({ filters: [], tiles: [{ id: "t", kind: "table", span: 3, columns: [], unit: "€" }] })).toThrow(/unit/);
+  });
+
+  it("keeps a chart's axis titles, free text of at most forty characters, on any chart", () => {
+    const bar = { ...card({}), xTitle: "Airports", yTitle: "IATA code" };
+    const histogram = { ...card({ id: "h", type: "histogram", x: "age" }), xTitle: "Age (years)" };
+    expect(parseDashboard({ filters: [], tiles: [bar, histogram] }).tiles).toEqual([bar, histogram]);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...bar, xTitle: "" }] })).toThrow(/xTitle/);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...bar, yTitle: "x".repeat(41) }] })).toThrow(/yTitle/);
+  });
+
   it("refuses a width on a figure: the band gives it its width", () => {
     expect(() => parseDashboard({ filters: [], tiles: [{ id: "a", kind: "stat", span: 1, measure: { op: "count" } }] })).toThrow(/span/);
   });

@@ -59,7 +59,7 @@ export function DashboardStat(props: DashboardStatProps) {
       ) : (
         // The figure reads the tile's own question, and is a client of the relation it narrows.
         <MosaicClients relation={tile.relation ?? undefined}>
-          <ChartStat format={format} relation={tile.query.table} value={tile.query.measure!} />
+          <ChartStat format={format} relation={tile.query.table} unit={share ? undefined : stat.unit} value={tile.query.measure!} />
           {trend ? (
             <Trend
               field={trend}

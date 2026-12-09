@@ -18,7 +18,7 @@ export function useTile(expr: RelationExpr, tile: Tile, fields: readonly FieldSt
   const table = useKeyed(() => read.table!, chartTableKey(read.table!));
   const relation = useKeyed(() => read.relation, read.relation?.key);
   // What the tile reads, without what only names or places it.
-  const reads = useKeyed(() => tile, JSON.stringify({ ...tile, id: undefined, title: undefined, span: undefined, origin: undefined }));
+  const reads = useKeyed(() => tile, JSON.stringify({ ...tile, id: undefined, title: undefined, span: undefined, origin: undefined, unit: undefined, xTitle: undefined, yTitle: undefined }));
   const query = useMemo(() => tileQuery(table, reads, { fields, relation }), [table, reads, fields, relation]);
   return { query, relation: read.relation, table };
 }

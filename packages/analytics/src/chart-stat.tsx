@@ -27,10 +27,12 @@ export interface ChartStatProps extends Omit<StatValueProps, "children" | "loadi
    * into ambiguity.
    */
   format?: (value: number) => string;
+  /** What the figure is counted in, written after it — `€`, `km`. A label: the number is not converted. */
+  unit?: string;
 }
 
 export function ChartStat(props: ChartStatProps) {
-  const { relation, value, format, ...rest } = props;
+  const { relation, value, format, unit, ...rest } = props;
   const chart = useChartContextOptional();
   const own = useRelation(relation);
   const read = relation === undefined && chart ? { table: chart.table, relation: chart.relation } : own;
@@ -67,6 +69,7 @@ export function ChartStat(props: ChartStatProps) {
           value={raw}
         />
       )}
+      {unit ? <span className="ms-1 font-normal text-muted-foreground text-sm">{unit}</span> : null}
     </StatValue>
   );
 }

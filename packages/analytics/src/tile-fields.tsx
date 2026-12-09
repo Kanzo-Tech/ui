@@ -4,10 +4,12 @@ import type React from "react";
 import { useMemo } from "react";
 import { createListCollection } from "@ark-ui/react/collection";
 import { ChartColumnIcon, GaugeIcon, Rows3Icon, type LucideIcon } from "lucide-react";
-import { Listbox, ListboxContent, ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxLabel, RadioGroup, RadioGroupCard, RadioGroupLabel } from "@kanzo-tech/ui";
+import { Field, FieldLabel, Input, Listbox, ListboxContent, ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxLabel, RadioGroup, RadioGroupCard, RadioGroupLabel } from "@kanzo-tech/ui";
 import { CHART_TYPE } from "./chart-card.js";
 import {
   DASHBOARD_CHART_TYPES,
+  AXIS_TITLE_CHARS,
+  UNIT_CHARS,
   channelFields,
   normalizeCard,
   trendFields,
@@ -42,6 +44,34 @@ export interface TileEditorRow<T extends Tile> {
 }
 
 type Editors = { [K in TileKind]: TileEditorRow<Extract<Tile, { kind: K }>> };
+
+/** A free-text label on a tile — a figure's unit, an axis's title. Emptied, it is gone from the spec. */
+function TextInput({
+  label,
+  placeholder,
+  maxLength,
+  value,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  maxLength: number;
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
+}) {
+  return (
+    <Field className="gap-1">
+      <FieldLabel className="text-xs">{label}</FieldLabel>
+      <Input
+        maxLength={maxLength}
+        onChange={(event) => onChange(event.target.value.trim() || undefined)}
+        placeholder={placeholder}
+        size="sm"
+        value={value ?? ""}
+      />
+    </Field>
+  );
+}
 
 function ChartFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
   // A written title describes the encodings it was written for; changing them retires it.
@@ -91,6 +121,20 @@ function ChartFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
         ) : null}
       </div>
       {rows ? null : <MeasurePick fields={fields} measure={tile.y} onChange={(y) => set({ ...tile, y })} />}
+      <TextInput
+        label="Horizontal axis title"
+        maxLength={AXIS_TITLE_CHARS}
+        onChange={(xTitle) => onChange({ ...tile, xTitle })}
+        placeholder="Latitude (degrees)"
+        value={tile.xTitle}
+      />
+      <TextInput
+        label="Vertical axis title"
+        maxLength={AXIS_TITLE_CHARS}
+        onChange={(yTitle) => onChange({ ...tile, yTitle })}
+        placeholder="Airports"
+        value={tile.yTitle}
+      />
       <div className="grid grid-cols-2 gap-2">
         {optional("color").length > 1 ? (
           <Pick
@@ -117,6 +161,9 @@ function StatFields({ tile, fields, onChange }: TileFieldsProps<StatTile>) {
   return (
     <>
       <MeasurePick fields={fields} measure={tile.measure} onChange={(measure) => onChange({ ...tile, measure })} />
+      {tile.measure.op === "share" ? null : (
+        <TextInput label="Unit" maxLength={UNIT_CHARS} onChange={(unit) => onChange({ ...tile, unit })} placeholder="€, km, ft…" value={tile.unit} />
+      )}
       <Pick
         label="Trend along"
         onChange={(value) => onChange({ ...tile, trend: value === NONE ? undefined : value })}

@@ -188,16 +188,20 @@ function CardChart({
   const fx = card.facet;
   const behind = !card.color;
   const fill = card.color ?? ACCENT;
-  const faceted = fx ? { facetMargin: { left: 8, right: 8 }, margin: { top: 26, right: 8, bottom: 24, left: 44 } } : {};
+  // A horizontal axis title sits under the ticks, so the bottom margin makes room for it.
+  const bottom = card.xTitle ? 40 : 24;
+  const faceted = fx ? { facetMargin: { left: 8, right: 8 }, margin: { top: 26, right: 8, bottom, left: 44 } } : {};
   const frame = {
     "aria-label": tileTitle(card),
     config: card.color ? seriesConfig : undefined,
     height: HEIGHT,
-    margin: { top: 8, right: 12, bottom: 24, left: 44 },
+    margin: { top: card.yTitle ? 16 : 8, right: 12, bottom, left: 44 },
     relation,
     ...faceted,
   };
   const legend = card.color ? <ChartLegend /> : null;
+  const xTitle = card.xTitle ?? null;
+  const yTitle = card.yTitle ?? null;
   // A count is whole: its axis has no 0.5.
   const whole = card.y.op === "count" || card.y.op === "distinct" ? { ticks: WHOLE, tickFormat: ",d" } : {};
   const facetAxis = fx ? <ChartFacetX domain={panels} label={null} /> : null;
@@ -205,13 +209,13 @@ function CardChart({
   switch (card.type) {
     case "bar": {
       return (
-        <ChartRoot {...frame} margin={{ top: 4, right: 12, bottom: 24, left: labelBand(bars) }}>
+        <ChartRoot {...frame} margin={{ top: yTitle ? 16 : 4, right: 12, bottom, left: labelBand(bars) }}>
           {behind ? <ChartBarX fill={MUTED} filterBy={null} opacity={0.22} x={y} y={card.x} /> : null}
           <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} x={y} y={card.x} />
           <ChartToggleY />
           <ChartHighlight />
-          <ChartAxisX grid label={null} ticks={5} {...whole} />
-          <ChartAxisY domain={bars} label={null} tickFormat={barLabel} />
+          <ChartAxisX grid label={xTitle} ticks={5} {...whole} />
+          <ChartAxisY domain={bars} label={yTitle} tickFormat={barLabel} />
           {legend}
         </ChartRoot>
       );
@@ -237,8 +241,8 @@ function CardChart({
             <ChartLineY fx={fx} stroke={card.color ?? ACCENT} strokeWidth={1.5} tip x={x} y={y} />
           ) : null}
           <ChartIntervalX />
-          <ChartAxisX label={null} ticks={fx ? 3 : 8} />
-          <ChartAxisY grid label={null} {...whole} />
+          <ChartAxisX label={xTitle} ticks={fx ? 3 : 8} />
+          <ChartAxisY grid label={yTitle} {...whole} />
           {facetAxis}
           {legend}
         </ChartRoot>
@@ -249,8 +253,8 @@ function CardChart({
           {behind ? <ChartRectY fill={MUTED} filterBy={null} fx={fx} inset={0.5} opacity={0.22} x={bin(card.x)} y={y} /> : null}
           <ChartRectY fill={fill} fx={fx} inset={0.5} order={card.color ? order : undefined} x={bin(card.x)} y={y} />
           <ChartIntervalX />
-          <ChartAxisX label={null} ticks={fx ? 3 : 8} />
-          <ChartAxisY grid label={null} {...whole} />
+          <ChartAxisX label={xTitle} ticks={fx ? 3 : 8} />
+          <ChartAxisY grid label={yTitle} {...whole} />
           {facetAxis}
           {legend}
         </ChartRoot>
@@ -258,14 +262,14 @@ function CardChart({
     case "dot":
     case "regression":
       return (
-        <ChartRoot {...frame} margin={fx ? frame.margin : { top: 8, right: 12, bottom: 32, left: 48 }}>
+        <ChartRoot {...frame} margin={fx ? frame.margin : { top: yTitle ? 16 : 8, right: 12, bottom: xTitle ? 40 : 32, left: 48 }}>
           <ChartDot fill={fill} fillOpacity={0.35} fx={fx} r={1.7} x={card.x} y={card.y.field} />
           {card.type === "regression" ? (
             <ChartRegressionY ci={0.95} fill={ACCENT} fx={fx} stroke={ACCENT} x={card.x} y={card.y.field} />
           ) : null}
           <ChartIntervalXY />
-          <ChartAxisX label={card.x} ticks={fx ? 3 : 8} />
-          <ChartAxisY grid label={card.y.field ?? null} />
+          <ChartAxisX label={xTitle ?? card.x} ticks={fx ? 3 : 8} />
+          <ChartAxisY grid label={yTitle ?? card.y.field ?? null} />
           {facetAxis}
           {legend}
         </ChartRoot>
