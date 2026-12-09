@@ -128,8 +128,10 @@ const words = (text: string) =>
 function near(graph: Graph, types: Iterable<string>, hops: number): Set<string> {
   const reached = new Set(types);
   for (let n = 0; n < hops; n++) {
+    // The ends reached before this hop: a type reached on it is not walked from until the next.
+    const from = new Set(reached);
     for (const e of graph.edgeTypes) {
-      if (reached.has(e.srcType) || reached.has(e.dstType)) reached.add(e.srcType).add(e.dstType);
+      if (from.has(e.srcType) || from.has(e.dstType)) reached.add(e.srcType).add(e.dstType);
     }
   }
   return reached;
