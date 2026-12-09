@@ -1,7 +1,7 @@
 /**
- * The graph view over an Apache GraphAr graph. `@kanzo-tech/graphar-duckdb` reads and this package
+ * The graph view over an Apache GraphAr graph. `@kanzo-tech/graphar` reads and this package
  * draws, and nothing crosses between them but GraphAr's catalog: the host attaches the graph with
- * `attachGraph` on the page's `engine()`, and `GraphRoot` draws the whole of it.
+ * `attach` on the page's `engine()`, and `GraphRoot` draws the whole of it.
  *
  * Four layers, imports pointing down, each the shape of a named reference — `/docs/design/graph`:
  *
@@ -60,4 +60,4 @@ export type {
   VertexSelectionSource,
 } from "./core/types";
 export type { DataStatus, Drawn, GraphState } from "./core/state";
-export type { VertexDetail } from "./core/source";
+export { verticesOf, type VertexDetail } from "./core/source";

@@ -14,7 +14,7 @@ function describe(code: string): ProblemDescription | undefined {
 }
 
 /**
- * A graph that is not there. `attachGraph` refuses it with its coded `unreadable` (a `GraphArError`), the host
+ * A graph that is not there. `attach` refuses it with its coded `unreadable` (a `GraphArError`), the host
  * routes that to the same handler it gives the root's `onFailure`, and `Problem` draws it: the
  * host's title where `describe` has one for the code, the attach's own message as the detail. The root is
  * never handed a catalog, so it stays `none` over an empty canvas.
@@ -29,7 +29,7 @@ export default function Example() {
   }, []);
   return (
     <div className="flex h-72 w-full flex-col gap-2">
-      <GraphRoot engine={null} from={null} onFailure={setFailure}>
+      <GraphRoot engine={null} graph={null} onFailure={setFailure}>
         <GraphCanvas className="flex-1 rounded-lg border">
           <Show when={failure !== null}>
             <div className="absolute inset-0 grid place-items-center p-6">

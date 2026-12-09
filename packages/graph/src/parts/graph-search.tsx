@@ -33,7 +33,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { tv } from "tailwind-variants";
 import { nameOf } from "../core/categories";
 import { bindingOf } from "../core/channels";
-import { localName, matchingIds, parseQuery, searchVertices, tableOf, vertexTypes, type Found, type VertexQuery } from "../core/source";
+import { localName, matchingIds, parseQuery, searchVertices, tableOf, type Found, type VertexQuery } from "../core/source";
 import { internalsOf } from "../react/use-graph";
 import { useGraphContext } from "../react/use-graph-context";
 import { usePick } from "../react/use-pick";
@@ -135,7 +135,7 @@ const TYPES = "\0types";
 /**
  * **Find a vertex and go to it** — a palette in Raycast's and Linear's shape over Cosmograph's search,
  * with Neo4j Bloom's prefixes: `type:<Type>` keeps a vertex table, `<column>:<value>` a column that
- * contains the value, and the rest is text the vertex's `title` — or its table's `identity` — must
+ * contains the value, and the rest is text the vertex's `title` — or its type's identity — must
  * contain. Each pause in typing asks the graph once, on the page's engine, for the first
  * `limit` matches and how many there are of each type; nothing is read before the reader types, and
  * no vertex's text is held in the page.
@@ -235,14 +235,14 @@ export function GraphSearch({ className, limit = 50, size = "sm", translations, 
         return { value: String(m.id), vertex: m.id, label, detail: key === label ? "" : key, group: m.type };
       });
     }
-    const typeOf = (vertex: number) => (structure ? nameOf(tableOf(structure, vertex)?.name, categories) : "");
+    const typeOf = (vertex: number) => (structure ? nameOf(tableOf(structure, vertex)?.type.type, categories) : "");
     return [
       ...recent.map((r) => ({ value: String(r.vertex), vertex: r.vertex, label: r.text, detail: typeOf(r.vertex), group: RECENT })),
-      ...(structure ? vertexTypes(structure) : []).map((table) => ({
-        value: `type:${table.name}`,
+      ...(structure?.vertexTypes ?? []).map((table) => ({
+        value: `type:${table.type}`,
         vertex: null,
-        label: nameOf(table.name, categories),
-        detail: figure.format(table.rows ?? 0),
+        label: nameOf(table.type, categories),
+        detail: figure.format(table.count),
         group: TYPES,
       })),
     ];

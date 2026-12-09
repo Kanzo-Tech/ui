@@ -2,7 +2,7 @@
 "@kanzo-tech/graph": minor
 ---
 
-**Breaking:** `GraphRoot`, `readJoinGraph` and every part read an Apache GraphAr graph attached by `@kanzo-tech/graphar-duckdb`'s `attachGraph`, not a `fossil/1` corpus attached by `@fossil-lang/corpus`'s `attach`. Attach the graph with `attachGraph(engine, name, resolve, { entry: "fossil.graph.yml" })` and pass the same `name` as `from`; a corpus attached by `@fossil-lang/corpus` no longer reads (its `fossil_tables` are not looked for). The graph reads `graphar_vertex_types`, `graphar_edge_types`, `graphar_properties`, `graphar_chunks` and a view per type — needs `@kanzo-tech/graphar-duckdb` with `graphar_chunks` (Kanzo-Tech/graphar #4) — and still imports nothing of the package that attached them.
+**Breaking:** `GraphRoot`, `readJoinGraph` and every part read an Apache GraphAr graph attached by `@kanzo-tech/graphar`'s `attach`, not a `fossil/1` corpus attached by `@fossil-lang/corpus`'s `attach`. Attach the graph with `attach(engine, name, resolve, { entry: "fossil.graph.yml" })` and pass the same `name` as `from`; a corpus attached by `@fossil-lang/corpus` no longer reads (its `fossil_tables` are not looked for). The graph reads `graphar_vertex_types`, `graphar_edge_types`, `graphar_properties`, `graphar_chunks` and a view per type — needs `@kanzo-tech/graphar` with `graphar_chunks` (Kanzo-Tech/graphar #4) — and still imports nothing of the package that attached them.
 
 What you see changes where GraphAr states less than fossil's manifest did:
 
