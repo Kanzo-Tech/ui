@@ -105,10 +105,10 @@ describe("a clause read by a client of another relation", () => {
   it("reaches every client as published where the clause or the client names no relation", () => {
     const page = crossfilterOver(graph);
     page.update(clausePoint("x", 1, { source: source() }));
-    expect((page.predicate(reading(relationOver(graph, PERSON))) as ExprNode[]).map(String)).toEqual(['("x" = 1)']);
+    expect((page.predicate(reading(relationOver(graph, PERSON))) as ExprNode[]).map(String)).toEqual(['("x" IN (1))']);
     const people = relationOver(graph, PERSON);
     const other = crossfilterOver(graph);
     other.update(onRelation(clausePoint("person.name", "Person 1", { source: source() }), people));
-    expect((other.predicate({} as never) as ExprNode[]).map(String)).toEqual(['("person.name" = \'Person 1\')']);
+    expect((other.predicate({} as never) as ExprNode[]).map(String)).toEqual(['("person.name" IN (\'Person 1\'))']);
   });
 });
