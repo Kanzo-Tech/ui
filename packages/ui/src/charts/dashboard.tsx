@@ -1,6 +1,6 @@
 "use client";
 
-import type { Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Pattern } from "@kanzo-tech/graphar";
 import type { TableExpr } from "@kanzo-tech/mosaic";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";

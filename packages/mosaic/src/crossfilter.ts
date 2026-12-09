@@ -1,4 +1,4 @@
-import type { Graph, Pattern, Property, VertexPattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern, Property, VertexPattern } from "@kanzo-tech/graphar";
 import { Selection, type ClauseMetadata, type Coordinator, type MosaicClient, type SelectionClause } from "@uwdata/mosaic-core";
 import { InOpNode, Query, ScalarSubqueryNode, column, literal, or, verbatim, type ExprNode, type FilterExpr } from "@uwdata/mosaic-sql";
 import type { TableExpr } from "./table.js";

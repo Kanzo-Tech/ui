@@ -27,7 +27,7 @@ import { Dashboard, FilterBar, MosaicProvider, TileEditorAside, useTileEditorOpe
 
 const SIGHTINGS: Pattern = [{ as: "sighting", type: "Sighting" }];
 
-// `graph` is what `attachGraph` from `@kanzo-tech/graphar-duckdb` answered.
+// `graph` is what `attach` from `@kanzo-tech/graphar` answered.
 function Sightings({ e, graph, saved, save }: Props) {
   return (
     <MosaicProvider engine={e} graph={graph}>
@@ -411,7 +411,7 @@ same way — see
 
 ## Patterns
 
-The `relation` is a `Pattern` over the provider's graph — `@kanzo-tech/graphar-duckdb`'s, as GQL
+The `relation` is a `Pattern` over the provider's graph — `@kanzo-tech/graphar`'s, as GQL
 writes a `MATCH`: a vertex, then an edge and a vertex, any number of times, each vertex named by a
 variable. The first vertex is what is measured: a bare `count` counts it once per group, however many
 rows its edges make. A type on its own is a pattern of one vertex.
@@ -419,7 +419,7 @@ rows its edges make. A type on its own is a pattern of one vertex.
 <ComponentPreview componentName="dashboard" fileName="example-relations" hasMaxHeight={false} />
 
 ```tsx
-import type { Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Pattern } from "@kanzo-tech/graphar";
 import { patternKey } from "@kanzo-tech/mosaic";
 import { Dashboard, MosaicProvider, RelationPicker } from "@kanzo-tech/ui/analytics";
 

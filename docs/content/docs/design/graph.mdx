@@ -1,6 +1,6 @@
 ---
 title: The graph view
-description: How @kanzo-tech/graph is built — one Mosaic client on the page's coordinator over an Apache GraphAr graph @kanzo-tech/graphar-duckdb attached, uploaded to cosmos.gl once and greyed out by the crossfilter, a scale limit that is guarded and raised only by measurement, a canvas a keyboard and a screen reader can use, an Ark-shaped root over flat parts — and what would reverse each rule.
+description: How @kanzo-tech/graph is built — one Mosaic client on the page's coordinator over an Apache GraphAr graph @kanzo-tech/graphar attached, uploaded to cosmos.gl once and greyed out by the crossfilter, a scale limit that is guarded and raised only by measurement, a canvas a keyboard and a screen reader can use, an Ark-shaped root over flat parts — and what would reverse each rule.
 ---
 
 [The graph page](/docs/graph) is what `@kanzo-tech/graph` ships. This page is how it is built and
@@ -16,7 +16,7 @@ the *Breaking* list at the end is what a consumer edits. Everything else
 on the page is the tree.
 
 <Callout type="info">
-The contract is a `Graph`. `@kanzo-tech/graphar-duckdb`'s `attachGraph(engine, name, resolve, { entry })`
+The contract is a `Graph`. `@kanzo-tech/graphar`'s `attach(engine, name, resolve, { entry })`
 attaches an [Apache GraphAr](https://graphar.apache.org/) graph to the page's DuckDB and answers the
 `Graph`: its vertex types (each with its count, the relation that holds its rows, the column of its
 index within the type, `0 … count − 1`, and its properties with what the writer counted of them), its
@@ -50,13 +50,13 @@ a string.
 ```text
 host                                                    @kanzo-tech/graph
 engine() → DuckDB-WASM + coordinator                    parts     GraphCanvas · GraphLegend · GraphStatus · GraphCounts · GraphToolbar · GraphInspector · GraphSearch
-attachGraph(engine, name, resolve) → Graph              adapter   useGraph · GraphRoot · GraphRootProvider · useGraphContext · useGraphState
+attach(engine, name, resolve) → Graph              adapter   useGraph · GraphRoot · GraphRootProvider · useGraphContext · useGraphState
                                                         render    typed arrays → cosmos.gl, uploaded once per graph
 <GraphRoot graph engine filterBy>                       core      source: the Graph's reads, and SQL over its relations · client · load · store
 ```
 
 **The reference is the format, read in one place.** GraphAr's specification states what a type, an
-index and a chunk are, and `graphar-duckdb` is written against it and the C++ library, beside the
+index and a chunk are, and `@kanzo-tech/graphar` is written against it and the C++ library, beside the
 conformance files; a second reader here would be a second reading of the same specification, in a
 repository that does not hold it. The package takes the `Graph`'s types and nothing else: the page
 attaches, and the graph is handed what was attached.
@@ -855,14 +855,14 @@ graph loads".
 ## Attaching is the host's
 
 **Where the graph is and what signs it are the host's**, and so are attaching and detaching:
-`attachGraph` answers the `Graph`, and the host detaches it when the page goes. The graph view is handed that `Graph` and the page's one
+`attach` answers the `Graph`, and the host detaches it when the page goes. The graph view is handed that `Graph` and the page's one
 coordinator — one per page, because `MosaicProvider` makes its coordinator vgplot's active one and
 that setter is process-wide. [Discovery workspace](/docs/graph/workspace) is the wiring, and
 [the keasy showcase's Discover](/docs/showcases/keasy#discover) the reference composition: what it writes is the
 product's — the pairings of look and channels, the hall's name in the inspector, the panels — and
 nothing in it reads a renderer or a buffer.
 
-**The graph bounds the one wait it owns.** The waits inside `attachGraph` are the host's, and the host awaits
+**The graph bounds the one wait it owns.** The waits inside `attach` are the host's, and the host awaits
 them before it hands the root the `Graph`; the reads after that have a signal and no deadline
 ([failure](/docs/design/failure#the-waits-it-bounds)). cosmos.gl's `ready` never
 settles when no device can be made, so after 10 s the root fails, by the `within` of `problems` and not a timer of the graph's own, with `graph/no-webgl` and
@@ -1255,7 +1255,7 @@ or readers asking for a named starting point the axes' defaults do not give them
   `graph/too-large` is new.
 - A graph of more than 16,777,216 vertices is refused, where it used to draw links attached to the wrong
   vertices.
-- `GraphRoot` and `useGraph` take `graph`, the `Graph` `@kanzo-tech/graphar-duckdb`'s `attachGraph`
+- `GraphRoot` and `useGraph` take `graph`, the `Graph` `@kanzo-tech/graphar`'s `attach`
   answers, in place of `from` and `mapping`; the snapshot's `structure` is that `Graph`. The mapping's
   labels, classes and datatypes are no longer read, so a year the mapping typed `xsd:gYear` is a number.
 - `verticesOf(graph)` is every vertex as one relation — what `relation="vertices"` named — for a chart

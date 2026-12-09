@@ -1,6 +1,6 @@
 import { stubCoordinator } from "../test/coordinator";
 import { engineOver } from "../test/engine";
-import type { Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Pattern } from "@kanzo-tech/graphar";
 import { SIGHTINGS, SIGHTINGS_GRAPH, graphOf } from "../test/graph";
 import {
   ChartHarness,

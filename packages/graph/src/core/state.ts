@@ -2,12 +2,12 @@ import type { ClauseSource, MosaicClient, Selection } from "@kanzo-tech/mosaic";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import type { Binding, Channels } from "./channels";
 import type { Encoding, Geometry } from "./load";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import type { LookPatch, Motion, Sim, VertexSelection, VertexSelectionSource, Tool, VertexId } from "./types";
 
 export interface GraphOptions extends Channels {
   /**
-   * The graph the host attached — `@kanzo-tech/graphar-duckdb`'s `attachGraph`, on `engine` — or
+   * The graph the host attached — `@kanzo-tech/graphar`'s `attach`, on `engine` — or
    * `null` for none yet. Its types are what the canvas draws, and every read of a vertex, of the
    * links and of a search is its own.
    */

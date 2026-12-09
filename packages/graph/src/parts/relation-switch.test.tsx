@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { KanzoThemeProvider } from "@kanzo-tech/ui";
 import { Dashboard, FilterBar, MosaicProvider, useMosaic, type DashboardSpec } from "@kanzo-tech/ui/analytics";
 import { useState, type ReactNode } from "react";
-import type { Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Pattern } from "@kanzo-tech/graphar";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { attach, settle } from "../../test/corpus";
 import { GRAPH_SECTION } from "../section";

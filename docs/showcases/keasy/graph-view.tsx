@@ -59,7 +59,7 @@ import { scriptedModel } from "@kanzo-tech/llm/testing";
 import { promptOf } from "@kanzo-tech/testing";
 import { Query, Selection as MosaicSelection, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
-import type { Graph, Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { MosaicProvider, useChartQuery, useMosaic } from "@kanzo-tech/ui/analytics";
 import {
   SparklesIcon,

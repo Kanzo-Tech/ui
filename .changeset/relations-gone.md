@@ -4,7 +4,7 @@
 ---
 
 `@kanzo-tech/relations` is deleted; uninstall it. A page reads its graph through
-`@kanzo-tech/graphar-duckdb`: `attachGraph` answers a `Graph`, and that `Graph` is what every part takes.
+`@kanzo-tech/graphar`: `attach` answers a `Graph`, and that `Graph` is what every part takes.
 
 - `readJoinGraph`, `withMapping`, `JoinGraph`, `JoinResolver`, `relationQuery`, `relationKey`,
   `relationHops`, `relationColumns`, `labelOf`, `typeWords`, `edgeWords` and `splitWords` have no

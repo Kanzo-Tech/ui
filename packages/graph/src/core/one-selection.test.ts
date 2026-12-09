@@ -14,7 +14,7 @@ import {
   type RelationClient,
   type Selection,
 } from "@kanzo-tech/mosaic";
-import type { Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Pattern } from "@kanzo-tech/graphar";
 import { describe, expect, it, vi } from "vitest";
 import { attach, settle } from "../../test/corpus";
 import { createGraph } from "./store";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { ScrollArea, Show, Skeleton } from "@kanzo-tech/ui";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 import {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Graph, VertexPattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, VertexPattern } from "@kanzo-tech/graphar";
 import { relationOf, type Selection } from "@kanzo-tech/mosaic";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import { createUIMessageStream, type ChatTransport, type InferUIMessageChunk, type LanguageModel, type UIMessage } from "ai";
@@ -50,7 +50,7 @@ const ENGLISH: AskChatTranslations = {
 export interface AskChatOptions {
   readonly model: LanguageModel;
   readonly engine: Pick<Engine, "query">;
-  /** The data: what its types and properties are and hold is the graph's — `@kanzo-tech/graphar-duckdb`'s `attachGraph` answers it. */
+  /** The data: what its types and properties are and hold is the graph's — `@kanzo-tech/graphar`'s `attach` answers it. */
   readonly graph: Graph;
   /** The page's crossfilter: an answer is read under it, and must reach the relations its chips are on. */
   readonly selection?: Selection;

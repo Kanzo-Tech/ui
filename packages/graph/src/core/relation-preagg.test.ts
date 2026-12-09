@@ -1,5 +1,5 @@
 import { MosaicClient, Query, Selection, clauseIntervals, relationOver, type FilterExpr, type TableExpr } from "@kanzo-tech/mosaic";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { regrCount, regrSlope, variance } from "@uwdata/mosaic-sql";
 import { describe, expect, it, vi } from "vitest";
 import { attach, settle, typeRelation } from "../../test/corpus";

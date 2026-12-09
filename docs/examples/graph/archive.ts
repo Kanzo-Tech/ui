@@ -1,6 +1,6 @@
 "use client";
 
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
 import { useEffect, useState } from "react";
 import { attachWritten } from "@/lib/attach-graph";

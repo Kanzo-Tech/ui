@@ -1,4 +1,4 @@
-import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar-duckdb";
+import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar";
 import { Query, and, cast, clauseColumns, column, float64, isIn, literal, numbers, sql, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 

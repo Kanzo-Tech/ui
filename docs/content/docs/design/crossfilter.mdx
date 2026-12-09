@@ -295,7 +295,7 @@ no bridge between selections and no second way to retract a clause.
 ### What a host writes
 
 ```tsx
-const graph = await attachGraph(e, "archive", resolve, { entry: "fossil.graph.yml" });
+const graph = await attach(e, "archive", resolve, { entry: "fossil.graph.yml" });
 
 <MosaicProvider engine={e} graph={graph}>
   <FilterBar />
@@ -306,7 +306,7 @@ const graph = await attachGraph(e, "archive", resolve, { entry: "fossil.graph.ym
 </MosaicProvider>
 ```
 
-No selection, no bridge, no key. `graph` is the `Graph` `@kanzo-tech/graphar-duckdb` answers; a
+No selection, no bridge, no key. `graph` is the `Graph` `@kanzo-tech/graphar` answers; a
 `pattern` is one of its patterns (`[{ as: "award", type: "LaureateAward" }, { edge: "category",
 direction: "out" }, { as: "category", type: "Category" }]`), read as a relation by `relationOver`:
 `graph.match`'s rows, a column per named vertex holding its index and one per property of every

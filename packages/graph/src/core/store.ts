@@ -5,7 +5,7 @@ import { bindingOf } from "./channels";
 import { GraphClient, publish } from "./client";
 import { Problem } from "@kanzo-tech/problems";
 import { loadEncoding, loadGeometry, type Encoding, type Geometry } from "./load";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import type { Relation } from "@kanzo-tech/mosaic";
 import { KEY, sizeOf, verticesOf } from "./source";
 import { drawnOf, idsOf, keptLinksOf, keptOf, maskOf } from "./kept";

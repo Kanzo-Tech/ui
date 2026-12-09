@@ -2,7 +2,7 @@ import { bindingOf } from "../core/channels";
 import { idsOf } from "../core/kept";
 import { carries, type Geometry } from "../core/load";
 import type { GraphOptions, GraphSnapshot } from "../core/state";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 
 /**
  * **What the renderer decides from the data**, apart from cosmos.gl so it can be read and tested

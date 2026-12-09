@@ -1,6 +1,6 @@
 /**
  * Run a fossil program with fossil's own writer — `@fossil-lang/executor`, in Node — and write the
- * GraphAr graph it produces — `fossil.graph.yml`, `mapping.ttl`, the information files and the Parquet chunks — to `dest`, for `attachGraph` to attach. The one writer there is: no CLI, no second implementation.
+ * GraphAr graph it produces — `fossil.graph.yml`, `mapping.ttl`, the information files and the Parquet chunks — to `dest`, for `attach` to attach. The one writer there is: no CLI, no second implementation.
  *
  * The program runs in memory under a placeholder `https://` origin rather than its `file://` path:
  * a run over `files` reads every document and source from them by the location fossil resolves it

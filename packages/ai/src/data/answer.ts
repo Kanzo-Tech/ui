@@ -1,4 +1,4 @@
-import type { Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Pattern } from "@kanzo-tech/graphar";
 import { clauseColumns, GraphResolver, relationOf, sameRelation, type ExprNode, type Relation, type SelectionClause } from "@kanzo-tech/mosaic";
 import type { FieldStat, Tile } from "@kanzo-tech/ui/analytics";
 

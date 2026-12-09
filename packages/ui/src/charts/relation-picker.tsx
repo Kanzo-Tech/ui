@@ -1,6 +1,6 @@
 "use client";
 
-import type { EdgeType, Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar-duckdb";
+import type { EdgeType, Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar";
 import { useId, useMemo } from "react";
 import type React from "react";
 import { ark } from "@ark-ui/react/factory";

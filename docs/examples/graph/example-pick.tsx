@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { GraphCanvas, GraphRoot, usePick } from "@kanzo-tech/graph";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { eq, literal, numbers, Query, relationOver } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 import { Show, Toggle } from "@kanzo-tech/ui";

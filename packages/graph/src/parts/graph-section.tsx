@@ -3,7 +3,7 @@
 import { cn, SectionProvider, useKanzoTheme, type PrefSpecimen } from "@kanzo-tech/ui";
 import { type ReactNode, useId, useMemo } from "react";
 import type { Channels } from "../core/channels";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import type { Look } from "../core/types";
 import { lookFrom } from "../render/graph-looks";
 import { scaleOf } from "../render/graph-model";

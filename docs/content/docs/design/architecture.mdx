@@ -32,7 +32,7 @@ only where this table names it: `ai/data` reads `ui/analytics`, and `graph` read
 Nothing else at L4 reaches sideways, and nothing at any layer reaches up. `@kanzo-tech/testing` is
 outside the map: production code imports nothing from it, and only a `./testing` entry or a test
 imports it.
-`@kanzo-tech/graphar-duckdb` shares the scope and is no member of the family: it ships from
+`@kanzo-tech/graphar` shares the scope and is no member of the family: it ships from
 Kanzo-Tech/graphar, and to this map it is a third party's package, like `@uwdata/*` — `mosaic`,
 `ui/analytics`, `graph` and `ai/data` read its `Graph` and `Pattern` as types.
 
@@ -100,7 +100,7 @@ the rule is written.
 | a read of the database | `query(sql, { signal })`, and an abort **interrupts the statement** in the engine; an adapter that cannot says so and fails loudly | [engine](/docs/design/engine) |
 | a library reads data | a query on the host's client | [reads](/docs/design/reads) |
 | the engine reaches a chart or a graph | the page provides `engine` once, through `@kanzo-tech/mosaic/react`, and every view reads it and the page's selection from there; the coordinator is the engine's internal cache and no component accepts one | [engine](/docs/design/engine#the-page-provides-the-engine-once-and-every-view-reads-it-from-there); [analytics](/docs/design/analytics), [graph](/docs/design/graph) |
-| a graph becomes a model | the `Graph` `@kanzo-tech/graphar-duckdb`'s `attachGraph` answers is the one read-model, taken as a type; no package here names a column, a file or a catalog table GraphAr defines | [graph](/docs/design/graph#the-graph-is-graphars-to-read) |
+| a graph becomes a model | the `Graph` `@kanzo-tech/graphar`'s `attach` answers is the one read-model, taken as a type; no package here names a column, a file or a catalog table GraphAr defines | [graph](/docs/design/graph#the-graph-is-graphars-to-read) |
 | a model | the AI SDK's `LanguageModel`, with its middleware as the extension point; one registry | `llm`; [ai](/docs/design/ai) |
 | an identity | the `Auth` port with a `SessionStore`; a server door that reaches no React | `auth`; [auth](/docs/design/auth) |
 | a router | the root knows none; a subpath adapts one | `navigation`; [navigation](/docs/design/navigation) |
@@ -126,7 +126,7 @@ check that it has not grown a row without one.
 `ui/analytics`, `ai/data` and `graph` all read one model of a graph: its vertex and edge types, each
 type's properties with what the writer counted of them, and the reads a page makes — a vertex, the
 links, a search, a property's values, a pattern's rows, the vertices a set of others reaches. That
-model is the `Graph` `@kanzo-tech/graphar-duckdb`'s `attachGraph` answers, and every package here
+model is the `Graph` `@kanzo-tech/graphar`'s `attach` answers, and every package here
 takes it as a type, so the format's details — the per-type index column, the catalog tables, the
 chunks and their footers — are graphar's to know, in one place, next to the specification they come
 from. It replaced a model of our own (`JoinGraph`, in a package that read GraphAr's catalog tables
@@ -375,7 +375,7 @@ list, and the list should be a rule of its own.
   `isProblem`, and read `code`.
 - `@kanzo-tech/kernel` is `@kanzo-tech/problems`, and holds `Problem` and `within` alone.
 - `@kanzo-tech/relations` is gone: a page hands its `MosaicProvider`, `GraphRoot` and Ask the
-  `Graph` `attachGraph` answered, and the crossfilter (`crossfilterOver`, `relationOver`,
+  `Graph` `attach` answered, and the crossfilter (`crossfilterOver`, `relationOver`,
   `onRelation`) is `@kanzo-tech/mosaic`'s.
 - The engine imports from `@kanzo-tech/mosaic/engine`; `@duckdb/duckdb-wasm` is installed for that
   entry only.

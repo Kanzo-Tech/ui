@@ -1,4 +1,4 @@
-import type { EdgePattern, Pattern, VertexPattern } from "@kanzo-tech/graphar-duckdb";
+import type { EdgePattern, Pattern, VertexPattern } from "@kanzo-tech/graphar";
 import { parseTile } from "@kanzo-tech/ui/analytics";
 import type { Decision } from "../task/index.js";
 import type { AnswerOutput, QueryRow } from "./read.js";

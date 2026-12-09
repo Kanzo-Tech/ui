@@ -1,9 +1,9 @@
-// LDBC SNB's graph for the answer tests, as `attachGraph` attaches the graph fossil wrote
+// LDBC SNB's graph for the answer tests, as `attach` attaches the graph fossil wrote
 // (`@kanzo-tech/fixtures`' SNB sample: twelve people who know one another, with what they wrote early
 // on, on DuckDB-WASM), and the engine it is read on. Not part of the published build
 // (`vite.config.ts` excludes `src/testing`).
 
-import type { Graph, Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { attachFixture, queryable } from "@kanzo-tech/fixtures";
 
 /** The engine the SNB graph is attached on. */

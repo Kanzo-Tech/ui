@@ -99,9 +99,9 @@ importers:
       '@kanzo-tech/graph':
         specifier: workspace:*
         version: link:../packages/graph
-      '@kanzo-tech/graphar-duckdb':
+      '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.2
-        version: 0.1.0-alpha.1
+        version: 0.1.0-alpha.2
       '@kanzo-tech/llm':
         specifier: workspace:*
         version: link:../packages/llm
@@ -226,18 +226,18 @@ importers:
       '@duckdb/duckdb-wasm':
         specifier: 1.33.1-dev57.0
         version: 1.33.1-dev57.0
-      '@kanzo-tech/graphar-duckdb':
+      '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.2
-        version: 0.1.0-alpha.1
+        version: 0.1.0-alpha.2
       '@kanzo-tech/problems':
         specifier: workspace:^
         version: link:../packages/problems
 
   packages/ai:
     dependencies:
-      '@kanzo-tech/graphar-duckdb':
+      '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.2
-        version: 0.1.0-alpha.1
+        version: 0.1.0-alpha.2
       '@kanzo-tech/llm':
         specifier: workspace:*
         version: link:../llm
@@ -357,9 +357,9 @@ importers:
 
   packages/graph:
     dependencies:
-      '@kanzo-tech/graphar-duckdb':
+      '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.2
-        version: 0.1.0-alpha.1
+        version: 0.1.0-alpha.2
       '@kanzo-tech/problems':
         specifier: workspace:^
         version: link:../problems
@@ -455,9 +455,9 @@ importers:
       '@duckdb/duckdb-wasm':
         specifier: 1.33.1-dev57.0
         version: 1.33.1-dev57.0
-      '@kanzo-tech/graphar-duckdb':
+      '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.2
-        version: 0.1.0-alpha.1
+        version: 0.1.0-alpha.2
       '@kanzo-tech/problems':
         specifier: workspace:^
         version: link:../problems
@@ -579,9 +579,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.1
         version: 6.43.4
-      '@kanzo-tech/graphar-duckdb':
+      '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.2
-        version: 0.1.0-alpha.1
+        version: 0.1.0-alpha.2
       '@kanzo-tech/mosaic':
         specifier: workspace:*
         version: link:../mosaic
@@ -1736,8 +1736,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kanzo-tech/graphar-duckdb@0.1.0-alpha.1':
-    resolution: {integrity: sha512-SIpV+i+aaLboE6PwWlPe2lUvTqeW6ukW9a7AWy16WSA8P3ph0Lfyjn2Kjx4MgEExI57DAIyUrqeJ52omOhJhuQ==}
+  '@kanzo-tech/graphar@0.1.0-alpha.2':
+    resolution: {integrity: sha512-FGwaa9lyYVkmkWz79jdYb1kbj/Rxvl4UewCME+xlyyOAzEHHWrPEHJ3BkU6cnQBbnODDFlYUn30DsgnxuZ8FqA==}
 
   '@kanzo-tech/rudof-wasm@0.3.4':
     resolution: {integrity: sha512-ptA6/I5/yBIeLdWxZRGHS7sSvTb5nt5bXGpCZT3YfLSFloB0BRrbIkhkECGBh1V3ZPBBXX1WQhtwA1NkbJBHzg==}
@@ -5030,6 +5030,10 @@ packages:
     resolution: {integrity: sha512-kqg8ers6Lc+uAmHeS+ycd3b8mC4x8wr8V8Fi6+w7l4hX6b0KZ5bT05Tf49qM2mujwaqZT3+08zcgtXgfxivbVQ==}
     engines: {node: '>=12.0'}
 
+  n3@2.13.12:
+    resolution: {integrity: sha512-z944NsyJi58WXcYevtNkUL2JhVr0KP6nvED9AgymQq5V35TDaNn1N8kO+OWJk/kj4PR0L/ilWB3d7/bWceg1CQ==}
+    engines: {node: '>=12.0'}
+
   nanoid@3.3.19:
     resolution: {integrity: sha512-Y2tUNy4ouw6tq5oDSKeQYGOyhkUBhNOcGV/02KC+6kd9eDGqdZd++mjMiIDilrBYvjEnCYvVtsuHCuP+okSfug==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
@@ -7375,9 +7379,11 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@kanzo-tech/graphar-duckdb@0.1.0-alpha.1':
+  '@kanzo-tech/graphar@0.1.0-alpha.2':
     dependencies:
+      '@rdfjs/types': 2.0.1
       js-yaml: 5.4.2
+      n3: 2.13.12
 
   '@kanzo-tech/rudof-wasm@0.3.4': {}
 
@@ -11477,6 +11483,11 @@ snapshots:
   muggle-string@0.4.1: {}
 
   n3@2.1.1:
+    dependencies:
+      buffer: 6.0.3
+      readable-stream: 4.7.0
+
+  n3@2.13.12:
     dependencies:
       buffer: 6.0.3
       readable-stream: 4.7.0

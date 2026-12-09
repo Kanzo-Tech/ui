@@ -3,7 +3,7 @@
 The graph view over an [Apache GraphAr](https://graphar.apache.org/) graph — what
 [fossil](https://github.com/Kanzo-Tech/fossil-lang) compiles a program to — drawn with
 [cosmos.gl](https://cosmosgl.github.io/graph). The host attaches the graph with
-[`@kanzo-tech/graphar-duckdb`](https://github.com/Kanzo-Tech/graphar)'s `attachGraph`, and
+[`@kanzo-tech/graphar`](https://github.com/Kanzo-Tech/graphar)'s `attach`, and
 `GraphRoot` draws the whole of it from the `Graph` that answers: its vertex and edge types, each
 type's relation and index, and its reads of a vertex, the links and a search. Nothing of GraphAr's
 format is written here — no column, no file, no catalog table — and nothing of graphar's is imported
@@ -12,23 +12,23 @@ but its types.
 ## Install
 
 ```sh
-pnpm add @kanzo-tech/graph @cosmos.gl/graph @kanzo-tech/graphar-duckdb @kanzo-tech/mosaic @kanzo-tech/ui lucide-react @uwdata/mosaic-core @uwdata/mosaic-sql
+pnpm add @kanzo-tech/graph @cosmos.gl/graph @kanzo-tech/graphar @kanzo-tech/mosaic @kanzo-tech/ui lucide-react @uwdata/mosaic-core @uwdata/mosaic-sql
 ```
 
 Every peer is required. `@kanzo-tech/mosaic` is the page's one DuckDB-WASM engine and its
 crossfilter, cosmos.gl draws, and the parts are built from `@kanzo-tech/ui` and its icons.
-`@kanzo-tech/graphar-duckdb` is the host's, to attach the graph with; the graph takes its types and
+`@kanzo-tech/graphar` is the host's, to attach the graph with; the graph takes its types and
 nothing else from it.
 
 ## The one path
 
 ```tsx
-import { attachGraph } from "@kanzo-tech/graphar-duckdb";
+import { attach } from "@kanzo-tech/graphar";
 import { engine } from "@kanzo-tech/mosaic/engine";
 import { GraphCanvas, GraphCounts, GraphInspector, GraphLegend, GraphRoot, GraphStatus, GraphToolbar } from "@kanzo-tech/graph";
 
 const e = await engine();
-const graph = await attachGraph(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
+const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
 
 // Under `<MosaicProvider engine={e} graph={graph}>`:
 const { selection } = useMosaic();
@@ -44,7 +44,7 @@ const { selection } = useMosaic();
 </GraphRoot>;
 ```
 
-**Attaching is the host's**, and so is detaching: `attachGraph` answers the `Graph`, whose `detach()`
+**Attaching is the host's**, and so is detaching: `attach` answers the `Graph`, whose `detach()`
 gives the catalog back, and `GraphRoot` takes it as `graph`. `graph={null}` is no graph yet; the
 canvas is mounted either way and waits over an empty surface.
 

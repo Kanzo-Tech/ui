@@ -335,7 +335,7 @@ zstd, KV_METADATA {…})` on the same engine, and `parquet_kv_metadata` reads th
 a reader parses is DuckDB's own.
 
 A test reaches one through `@kanzo-tech/fixtures`, a private workspace package: `attachFixture(name,
-engine)` is `@kanzo-tech/graphar-duckdb`'s `attachGraph` over the checked-in files, on the one
+engine)` is `@kanzo-tech/graphar`'s `attach` over the checked-in files, on the one
 DuckDB-WASM a test file gets (`connection`, `queryable()`), so what a test reads is what a page reads.
 It is also the one bootstrap: `graph`'s corpus and `ai`'s test database run on it rather than each
 instantiating its own. The first thing it found was a bug: fossil writes `fossil:stats` as
@@ -348,7 +348,7 @@ attaches `toy` through the same door and keeps only the engine around it — wha
 settled, a statement refused on demand. Fossil numbers types in its program's order and rows in the
 sample's, so the canvas's and the parts' arithmetic in global ids held: of 298 tests, four changed,
 each where the hand-built graph had said what the writer does not — every property nullable, `int32`
-where fossil writes `int64`, a table where `attachGraph` makes a view. The one label test that needs
+where fossil writes `int64`, a table where `attach` makes a view. The one label test that needs
 327,000 people grows the toy's `Person` in-process past the writer's ten, because writing a graph that
 size takes fossil about 25 s and 4.8 MB. `ai`'s answer tests read SNB's twelve people
 (`src/testing/snb.ts`), where they read six seeded by hand: whom one knows is two hops through a

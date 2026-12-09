@@ -15,7 +15,7 @@ description: Why every package reaches DuckDB through one read-only port and one
 
 Four repositories wrote the same idea four times. `@kanzo-tech/mosaic` has an `Engine` with
 `query(sql, { signal })` and a column `Table`; `@fossil-lang/types` declares its own and says
-mosaic's "is the reference and satisfies this structurally"; `@kanzo-tech/graphar-duckdb` has a
+mosaic's "is the reference and satisfies this structurally"; `@kanzo-tech/graphar` has a
 one-member `Engine` and a narrower `Table`; rudof's `Mapping.triples` sniffs `query`, `numRows` and
 `getChild` at run time. The copies agree on the signature of `query` and disagree on everything
 around it: whether the signal reaches the statement, what a refusal is called, whether the engine can
@@ -25,7 +25,7 @@ through, with a cache and a queue and no signal.
 ## One read-only port: `query`
 
 **Every package that reads through DuckDB asks for one method and nothing more**: `query(sql,
-{ signal })`, answering Arrow columns. It is written once, as `@kanzo-tech/graphar-duckdb`'s `Engine`
+{ signal })`, answering Arrow columns. It is written once, as `@kanzo-tech/graphar`'s `Engine`
 — the reader of every graph a page draws, which takes it to attach and to read — and the engine here
 satisfies it structurally, without importing it.
 
@@ -308,7 +308,7 @@ the lightest could sit in ([architecture](/docs/design/architecture)):
 
 | Package | Holds | Layer | Depends on |
 | --- | --- | --- | --- |
-| `@kanzo-tech/mosaic` | The `@uwdata` door: the names of mosaic-core, mosaic-sql and the clause rule (`clauseSemiJoin`, `relaySelection`, `numbers`), and the crossfilter across a graph's patterns ([crossfilter](/docs/design/crossfilter)) | L1 | `problems`, `@kanzo-tech/graphar-duckdb`'s types; peers mosaic-core, mosaic-sql |
+| `@kanzo-tech/mosaic` | The `@uwdata` door: the names of mosaic-core, mosaic-sql and the clause rule (`clauseSemiJoin`, `relaySelection`, `numbers`), and the crossfilter across a graph's patterns ([crossfilter](/docs/design/crossfilter)) | L1 | `problems`, `@kanzo-tech/graphar`'s types; peers mosaic-core, mosaic-sql |
 | `@kanzo-tech/mosaic/engine` (a subpath of the engine package, below) | `engine()`, DuckDB-WASM, the registry, the coordinator | L2 | `problems`, the door; `@duckdb/duckdb-wasm` |
 
 The engine sits behind its own subpath so that a page that only draws from a host-supplied
@@ -380,7 +380,7 @@ test, and the double's interrupt is a documented model of it.
 - `import { engine } from "@kanzo-tech/mosaic/engine"`; the root of `@kanzo-tech/mosaic` is the
   `@uwdata` door and no longer has `engine`.
 - `Table` and `Vector` are gone from every package: an answer is the Arrow table it is, and a
-  reader's engine is typed as `@kanzo-tech/graphar-duckdb`'s `Engine`.
+  reader's engine is typed as `@kanzo-tech/graphar`'s `Engine`.
 - Stop on a long statement now stops it; a page that relied on the statement finishing in the
   background no longer gets it.
 - After `engine/lost`, call `engine()` again and attach again.

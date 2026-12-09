@@ -1,4 +1,4 @@
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { describe, expect, it } from "vitest";
 import { keptLinksOf, keptOf } from "../core/kept";
 import type { Geometry } from "../core/load";

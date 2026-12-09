@@ -1,7 +1,7 @@
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import { Dictionary } from "./categories";
 import type { Binding } from "./channels";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { placed, propertyOf, readColumns, readLinks, sizeOf } from "./source";
 
 /**

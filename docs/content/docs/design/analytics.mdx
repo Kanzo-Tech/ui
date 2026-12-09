@@ -536,7 +536,7 @@ it, and otherwise publishes the text, which DuckDB casts to the column's type as
 literal it compares with one.
 
 The model of a graph is not Mosaic's, and is not ours either: the `Graph` and its `Pattern` are
-`@kanzo-tech/graphar-duckdb`'s ([The graph](/docs/design/graph#the-graph-is-graphars-to-read)), and
+`@kanzo-tech/graphar`'s ([The graph](/docs/design/graph#the-graph-is-graphars-to-read)), and
 what is Mosaic's about a graph — the page's crossfilter over it, `crossfilterOver(graph)` and
 `relationOver(graph, pattern)` — is `@kanzo-tech/mosaic`'s, beside the rest of the door. It was
 `@kanzo-tech/relations`', a package of its own whose `JoinGraph` re-stated what graphar already
@@ -654,7 +654,7 @@ conformance is still claimed only after the check has run.
 ## Breaking, in the consumer's words
 
 - `MosaicProvider` takes `engine`, not `coordinator`, and `graph`, the `Graph` graphar's
-  `attachGraph` answers, in place of `joins`; it keeps its selection when `graph` changes identity.
+  `attach` answers, in place of `joins`; it keeps its selection when `graph` changes identity.
 - `@kanzo-tech/relations` is gone. `crossfilterOver(graph)`, `relationOver(graph, pattern)`,
   `onRelation` and `patternKey` import from `@kanzo-tech/mosaic`; `JoinGraph` and `JoinResolver` have
   no replacement, because the `Graph` is the model and a `Pattern` the relation.

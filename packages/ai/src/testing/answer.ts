@@ -1,4 +1,4 @@
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import type { Selection } from "@kanzo-tech/mosaic";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import { answerRelation, askAnswer, type AskSpec } from "../data/ask.js";

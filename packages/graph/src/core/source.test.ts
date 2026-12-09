@@ -7,7 +7,7 @@ import { identityOf, placed, readLinks, typeRows, sizeOf, verticesOf } from "./s
  * The global id, over a real DuckDB through a real coordinator: what the `Graph` says of each type
  * is read as it is said, and `dense_id` is the sum it is defined as — each type's index, offset by
  * the counts of the types before it in the graph's order. What GraphAr's information files say is
- * `@kanzo-tech/graphar-duckdb`'s to read and test; nothing here names a column of the format.
+ * `@kanzo-tech/graphar`'s to read and test; nothing here names a column of the format.
  */
 describe("the global id, as the canvas reads it", () => {
   it("numbers the types in the graph's order, each from the counts before it", async () => {

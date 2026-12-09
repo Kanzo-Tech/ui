@@ -1,4 +1,4 @@
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { MosaicClient, type ClauseSource, Query, cast, clauseAntiJoin, clauseSemiJoin, float64, literal, onRelation, queryFailure, type FilterExpr, type Relation, type RelationClient, type Selection } from "@kanzo-tech/mosaic";
 import { KEY, answers, clausesOf, placed, typeRows, type Answer } from "./source";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { ark } from "@ark-ui/react/factory";
-import type { Graph, Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { clauseLabel, clausePoints, clauseSemiJoin, onRelation, patternKey, Query, relationOver, type Relation, type SelectionClause, type TableExpr } from "@kanzo-tech/mosaic";
 import { CheckIcon, LayoutDashboardIcon, ListFilterIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 import * as React from "react";

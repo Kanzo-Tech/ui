@@ -118,7 +118,7 @@ pnpm add @kanzo-tech/mosaic @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplo
 the Mosaic `Coordinator` inside it and the file registry beside it. Hand it to `MosaicProvider`,
 which registers its coordinator as vgplot's active one and owns the page's one
 `Selection`: every chart beneath it filters by it and publishes into it, and nobody passes one in.
-Hand it `graph` — the `Graph` `@kanzo-tech/graphar-duckdb`'s `attachGraph` answers — and a part may read
+Hand it `graph` — the `Graph` `@kanzo-tech/graphar`'s `attach` answers — and a part may read
 a `Pattern` over it, and a clause published on one relation reaches a chart reading another
 ([across relations](#across-relations)). DuckDB-WASM is browser-only, so ask for it in a
 `"use client"` island loaded with `ssr: false`, render a skeleton until it is ready, and let the

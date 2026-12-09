@@ -27,7 +27,7 @@ import { AnswerCard, askEdit, askOffers, useAskChat, type AnswerCardProps, type 
 import { localModel } from "@kanzo-tech/llm/local";
 import { DiagnosticList, Problem } from "@kanzo-tech/ui";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { useMosaic, type Dashboards } from "@kanzo-tech/ui/analytics";
 
 const model = localModel("Qwen3-4B-q4f16_1-MLC");
@@ -65,7 +65,7 @@ function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Grap
 }
 ```
 
-`graph` is the `Graph` `@kanzo-tech/graphar-duckdb`'s `attachGraph` answered, the one the page's
+`graph` is the `Graph` `@kanzo-tech/graphar`'s `attach` answered, the one the page's
 `MosaicProvider` holds, and it is all Ask is given: what each type and field is — its kind, its role —
 is on the graph, and the commonest values of its few-valued properties are asked of it
 (`graph.values`) once per graph. Until the

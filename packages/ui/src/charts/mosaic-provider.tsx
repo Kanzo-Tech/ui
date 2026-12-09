@@ -1,6 +1,6 @@
 "use client";
 
-import type { Graph, Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { crossfilterOver, preaggregateOwnRelation, relationOver, type GraphResolver, type Relation, type Selection, type TableExpr } from "@kanzo-tech/mosaic";
 import { internalCoordinatorOf, type Engine } from "@kanzo-tech/mosaic/engine";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -48,7 +48,7 @@ export interface MosaicProviderProps {
   /** The page's engine, `engine()`'s — the package never boots one; see the module note. */
   engine: Engine;
   /**
-   * The graph the page's patterns are read over — `@kanzo-tech/graphar-duckdb`'s `attachGraph` on
+   * The graph the page's patterns are read over — `@kanzo-tech/graphar`'s `attach` on
    * `engine`. A part's `relation` may be a `Pattern` of it, and a clause on one relation reaches a part
    * on another through it. Without it every relation is a table of its own, and a clause crosses to no
    * other. A new graph is read by the page's selection from then on; the selection itself stays.

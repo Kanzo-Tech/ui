@@ -1,5 +1,5 @@
 import type { Engine } from "@kanzo-tech/mosaic/engine";
-import { attachGraph, type Graph } from "@kanzo-tech/graphar-duckdb";
+import { attach, type Graph } from "@kanzo-tech/graphar";
 
 /**
  * A graph fossil's executor wrote, attached to the page's engine as the catalog `catalog`, and the
@@ -13,7 +13,7 @@ export function attachWritten(
   url: string,
   signal?: AbortSignal,
 ): Promise<Graph> {
-  return attachGraph(engine, catalog, (paths) => paths.map((path) => `${url}/${path}`), {
+  return attach(engine, catalog, (paths) => paths.map((path) => `${url}/${path}`), {
     entry: "fossil.graph.yml",
     signal,
   });

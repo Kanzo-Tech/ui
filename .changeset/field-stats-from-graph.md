@@ -13,6 +13,6 @@ as a series or a panel, and a number of that kind is grouped by its own values, 
 is an identifier only when it is its type's primary key.
 
 `@tanstack/react-query` is no longer a peer of `@kanzo-tech/ui`: the dashboard reads nothing through
-it. Keep it only if `@kanzo-tech/ai/data` or your own code uses it. `@kanzo-tech/graphar-duckdb` is a
+it. Keep it only if `@kanzo-tech/ai/data` or your own code uses it. `@kanzo-tech/graphar` is a
 new optional peer, for `/analytics` alone: install it beside `@kanzo-tech/mosaic` if you import
 `/analytics`.

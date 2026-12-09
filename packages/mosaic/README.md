@@ -65,7 +65,7 @@ import { engine } from "@kanzo-tech/mosaic/engine";
   columns a clause names on the relation it filters — a subquery's are another relation's — which is
   how a client knows whether its relation answers it.
 - **`crossfilterOver(graph)` / `relationOver(graph, pattern)` / `onRelation`** — the page's one
-  crossfilter across relations. `relationOver` reads a pattern of `@kanzo-tech/graphar-duckdb`'s
+  crossfilter across relations. `relationOver` reads a pattern of `@kanzo-tech/graphar`'s
   `Graph` as a relation, a column per named vertex and one per property (`u.name`); a clause
   published on one relation reaches a client of another on the vertex of the same type, or along
   the graph's one shortest path (`Graph.reach`), and keeps none where there is no way across.

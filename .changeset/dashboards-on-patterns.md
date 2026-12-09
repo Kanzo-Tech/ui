@@ -4,7 +4,7 @@
 
 Dashboards read a `Pattern` over the page's graph.
 
-- `MosaicProvider` takes `graph`, the `Graph` from `@kanzo-tech/graphar-duckdb`'s `attachGraph`, in
+- `MosaicProvider` takes `graph`, the `Graph` from `@kanzo-tech/graphar`'s `attach`, in
   place of `joins`; `useMosaic()` returns `graph` in place of `joins`.
 - `Dashboard`, `FilterBar` and `RelationPicker` take a `Pattern` as `relation`/`value`:
   `[{ as: "person", type: "Person" }, { edge: "knows", direction: "out" }, { as: "friend", type: "Person" }]`.

@@ -1,5 +1,5 @@
 import type { Binding } from "./channels";
-import type { VertexType } from "@kanzo-tech/graphar-duckdb";
+import type { VertexType } from "@kanzo-tech/graphar";
 
 /**
  * **The categorical domain, fixed before the graph loads.** Colour by vertex type ranks the drawn

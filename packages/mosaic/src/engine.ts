@@ -4,7 +4,7 @@ import { Coordinator, decodeIPC, type Connector } from "@uwdata/mosaic-core";
 import { isSecret, redact } from "./redact.js";
 
 /**
- * An answer: the Arrow table mosaic-core decodes, flechette's, which `@kanzo-tech/graphar-duckdb`'s
+ * An answer: the Arrow table mosaic-core decodes, flechette's, which `@kanzo-tech/graphar`'s
  * `Table` is a part of. Not exported, since `Table` is `@kanzo-tech/ui`'s component, and never
  * written out: the class is mosaic-core's.
  */
@@ -45,7 +45,7 @@ type Table = ReturnType<typeof decodeIPC>;
  * extensions.duckdb.org, which a page under that policy refuses. Off, the statement fails with
  * DuckDB's own error naming the extension, and the fix is a line in `scripts/extensions.mjs`.
  *
- * It satisfies fossil's `Engine` and `@kanzo-tech/graphar-duckdb`'s `Engine` structurally; this
+ * It satisfies fossil's `Engine` and `@kanzo-tech/graphar`'s `Engine` structurally; this
  * package depends on neither. Its answer is {@link Table}.
  *
  * **It is `@kanzo-tech/mosaic/engine`, not the root**, so a page that only draws from a host-supplied

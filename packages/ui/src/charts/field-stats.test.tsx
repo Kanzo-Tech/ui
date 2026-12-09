@@ -1,4 +1,4 @@
-import type { Stats } from "@kanzo-tech/graphar-duckdb";
+import type { Stats } from "@kanzo-tech/graphar";
 import { renderHook } from "@testing-library/react";
 import type { Coordinator } from "@uwdata/mosaic-core";
 import type { ReactNode } from "react";

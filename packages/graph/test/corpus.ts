@@ -1,12 +1,12 @@
 import { attachFixture, connection as conn } from "@kanzo-tech/fixtures";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { decodeIPC } from "@uwdata/mosaic-core";
 import { Coordinator, asTableRef, column, verbatim, type Relation } from "@kanzo-tech/mosaic";
 import { internalEngineOver, type Engine } from "@kanzo-tech/mosaic/engine";
 
 /**
  * **The toy graph, attached the way a page attaches one**: `@kanzo-tech/fixtures`' `toy`, which
- * fossil's executor wrote from its sample, attached by `@kanzo-tech/graphar-duckdb`'s `attachGraph`
+ * fossil's executor wrote from its sample, attached by `@kanzo-tech/graphar`'s `attach`
  * through the test's own engine, in a real DuckDB-WASM in this process, with a real Mosaic
  * `Coordinator` inside — so what the graph's SQL means is what DuckDB answers, and what its
  * statistics say is what the writer's chunks state. Small enough to count by hand, in global ids
@@ -30,7 +30,7 @@ export interface Attached {
   readonly engine: Engine;
   /** The coordinator inside `engine`, for a test that connects Mosaic clients of its own, as a chart would. */
   readonly coordinator: Coordinator;
-  /** The graph, as `attachGraph` answers it: attached through `engine`, so its reads are in `sent` too. */
+  /** The graph, as `attach` answers it: attached through `engine`, so its reads are in `sent` too. */
   readonly graph: Graph;
   /** Every statement the engine sent, through either door, in order. */
   readonly sent: string[];

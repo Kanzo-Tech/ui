@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The layers of `/docs/design/graph`, held where they can be read off the source: the graph reads a
- * GraphAr graph through the `Graph` `@kanzo-tech/graphar-duckdb` answers, takes its types and nothing
+ * GraphAr graph through the `Graph` `@kanzo-tech/graphar` answers, takes its types and nothing
  * else from that package, and imports nothing of fossil's; it names no column GraphAr defines — the
  * `Graph` names each relation and index; every statement is built from mosaic-sql's nodes, in the two
  * modules that read rows, and none is written in a string; no module past the size a named reference is the shape of; and a core that

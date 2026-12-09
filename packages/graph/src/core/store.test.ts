@@ -1,6 +1,6 @@
 import { Query, Selection, clauseInterval, clauseMatch, clausePoint, clauseSemiJoin, holdFirstDraw, isIn, literal, verbatim } from "@kanzo-tech/mosaic";
 import { describe, expect, it, vi } from "vitest";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { attach, refusal, settle, type Attached } from "../../test/corpus";
 import { identityOf, placed } from "./source";
 import { createGraph } from "./store";

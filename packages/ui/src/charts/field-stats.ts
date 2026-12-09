@@ -1,6 +1,6 @@
 "use client";
 
-import type { Graph, Pattern, Stats } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern, Stats } from "@kanzo-tech/graphar";
 import { jsType, patternProperties } from "@kanzo-tech/mosaic";
 import { useMemo } from "react";
 import { useMosaic } from "./mosaic-provider.js";

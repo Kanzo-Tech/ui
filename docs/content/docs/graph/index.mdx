@@ -4,8 +4,8 @@ description: The graph view over an Apache GraphAr graph — attached to the pag
 ---
 
 `@kanzo-tech/graph` draws an [Apache GraphAr](https://graphar.apache.org/) graph — what fossil
-compiles a program to. The host attaches it to the page's DuckDB with `@kanzo-tech/graphar-duckdb`'s
-`attachGraph`, which answers the `Graph`; `GraphRoot` reads through it on the page's engine — its own
+compiles a program to. The host attaches it to the page's DuckDB with `@kanzo-tech/graphar`'s
+`attach`, which answers the `Graph`; `GraphRoot` reads through it on the page's engine — its own
 reads with their signal, so Stop stops the statement, and its filter as one Mosaic client like every
 chart beside it — and draws the whole graph with cosmos.gl. It knows no GraphAr file or column: what
 a type, an edge and a property are is the `Graph`'s to say, and it takes only graphar's types.
@@ -34,7 +34,7 @@ when something scans it:
 
 Every peer is required: cosmos.gl draws and lays out, `@kanzo-tech/mosaic` is the page's engine
 and crossfilter, and the parts are built from `@kanzo-tech/ui` and its icons. The host attaches the
-graph with `@kanzo-tech/graphar-duckdb`'s `attachGraph`, which answers the `Graph` and its
+graph with `@kanzo-tech/graphar`'s `attach`, which answers the `Graph` and its
 `detach()`; the graph imports graphar's types alone.
 
 It is a **sibling** of `@kanzo-tech/ui`, not part of it. [The first admission
@@ -45,14 +45,14 @@ answer `palette` and `theme` already got.
 ## Usage
 
 ```tsx
-import { attachGraph } from "@kanzo-tech/graphar-duckdb";
+import { attach } from "@kanzo-tech/graphar";
 import { engine } from "@kanzo-tech/mosaic/engine";
 import { GraphCanvas, GraphLegend, GraphRoot, GraphToolbar } from "@kanzo-tech/graph";
 ```
 
 ```tsx
 const e = await engine();
-const graph = await attachGraph(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
+const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
 
 <GraphRoot graph={graph} engine={e} r="degree" title="label" onFailure={setFailure}>
   <GraphCanvas>
@@ -64,7 +64,7 @@ const graph = await attachGraph(e, "archive", (paths) => paths.map((p) => `${url
 
 <ComponentPreview componentName="graph" hasMaxHeight />
 
-**Attaching is the host's**, and so is detaching: `attachGraph` answers the `Graph`, whose `detach()`
+**Attaching is the host's**, and so is detaching: `attach` answers the `Graph`, whose `detach()`
 gives the attachment back. `graph={null}` is no graph yet. The canvas is mounted either way and waits over an empty
 surface, because a canvas gated on its first answer has no camera to ask with.
 [Discovery workspace](/docs/graph/workspace) is the whole wiring — the engine, one
@@ -563,7 +563,7 @@ reads, writes none in a string, names no GraphAr column, and takes only types fr
 **`onFailure` is required**, because unhandled, a browser with no WebGL context shows an empty box.
 It receives every failure **as it was thrown**, and the graph's own are a `Problem`. The root
 reports `status: "failed"` beside it, so a part can render the failed state without holding the
-error. A failed `attachGraph` is the host's own — above, a coded refusal, routed to the
+error. A failed `attach` is the host's own — above, a coded refusal, routed to the
 same handler and drawn by [`Problem`](/docs/data-display/problem), which reads the code off whatever
 was thrown and takes the host's words for it.
 
@@ -646,7 +646,7 @@ writes it in.
 
 | Prop | Type | Default |
 | --- | --- | --- |
-| `graph` | `Graph \| null` — what `attachGraph` answered | required |
+| `graph` | `Graph \| null` — what `attach` answered | required |
 | `engine` | `Engine \| null` — the page's engine, `engine()`'s | required |
 | `onFailure` | `(error: unknown) => void` | required |
 | `fill` | `string` — a column, or a CSS colour every point wears | the vertex type |

@@ -3,7 +3,7 @@ import { engineOver } from "../../test/engine";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { clausePoint, Selection } from "@uwdata/mosaic-core";
 import { Query } from "@uwdata/mosaic-sql";
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import type { GraphResolver } from "@kanzo-tech/mosaic";
 import { graphOf } from "../../test/graph";
 import { describe, expect, it } from "vitest";

@@ -1,9 +1,9 @@
-// The Nobel example's graph for the Ask tests, as `attachGraph` attaches the graph fossil wrote
+// The Nobel example's graph for the Ask tests, as `attach` attaches the graph fossil wrote
 // (`@kanzo-tech/fixtures`' Nobel sample, prizes of 2000 to 2004, on DuckDB-WASM), and the engine it is
 // read on — and the model double answering with specs. Not part of the published build
 // (`vite.config.ts` excludes `src/testing`).
 
-import type { Graph } from "@kanzo-tech/graphar-duckdb";
+import type { Graph } from "@kanzo-tech/graphar";
 import { attachFixture, queryable } from "@kanzo-tech/fixtures";
 import { scriptedModel } from "@kanzo-tech/llm/testing";
 

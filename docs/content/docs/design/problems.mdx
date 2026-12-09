@@ -22,7 +22,7 @@ none of them.** It holds two things and no others:
 **It is named for what it holds.** It was `@kanzo-tech/kernel`, with five pieces: these two, the read
 side of an engine as types (`Queryable`, `Table`, `Vector`), the two dispose symbols and `mark`, a
 span in the Performance timeline. The three it no longer holds had one consumer each or none: the
-engine type is `@kanzo-tech/graphar-duckdb`'s `Engine`, which every reader of a graph already takes
+engine type is `@kanzo-tech/graphar`'s `Engine`, which every reader of a graph already takes
 and which `@kanzo-tech/mosaic/engine` satisfies structurally ([the engine](/docs/design/engine)); no
 handle was disposed through the symbols; and `mark` had one caller, `@kanzo-tech/llm`'s spans, which
 keeps its own three lines. A package that held them would be a kernel by name and a drawer by
@@ -314,7 +314,7 @@ In the consumer's words, one changeset for each of the packages named.
   the same unless the failure page lists a rename.
 - `@kanzo-tech/kernel` is `@kanzo-tech/problems`: import `Problem`, `isProblem`, `isCode`, `within`
   and `until` from there. `Queryable`, `Table`, `Vector`, `dispose`, `asyncDispose` and `mark` are
-  gone: type a reader's engine as `@kanzo-tech/graphar-duckdb`'s `Engine`, read an answer as the
+  gone: type a reader's engine as `@kanzo-tech/graphar`'s `Engine`, read an answer as the
   Arrow table it is, and use `Symbol.asyncDispose` and `performance.measure` directly.
 - `Engine.query` stops the running statement when its signal aborts ([the engine](/docs/design/engine#aborting-interrupts-the-statement)).
 

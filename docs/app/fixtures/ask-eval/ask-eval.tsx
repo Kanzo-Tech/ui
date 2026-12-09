@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { attachWritten } from "@/lib/attach-graph";
 import { Show, Skeleton } from "@kanzo-tech/ui";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
-import type { Graph, Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { Dashboard, FilterBar, MosaicProvider, useMosaic, type DashboardSpec } from "@kanzo-tech/ui/analytics";
 import { Chat, ModelBadge } from "@kanzo-tech/ai";
 import { AnswerCard, useAskChat, type AskOutput } from "@kanzo-tech/ai/data";

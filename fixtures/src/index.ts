@@ -2,14 +2,14 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ConsoleLogger, LogLevel, NODE_RUNTIME, createDuckDB, type DuckDBBindings } from "@duckdb/duckdb-wasm/blocking";
-import { attachGraph, type Engine, type Graph, type Table } from "@kanzo-tech/graphar-duckdb";
+import { attach, type Engine, type Graph, type Table } from "@kanzo-tech/graphar";
 
 /**
  * **The fixture graphs, and the one door a test reaches them through.** Each is a sample of a dataset
  * — the Nobel laureates, OpenFlights' airports and routes, LDBC SNB — or the toy graph a test counts
  * by hand in global ids, written to a GraphAr graph by fossil's executor (`write.mjs`) and checked in
  * under `graphs/<name>/graph/`, then attached here the
- * way a page attaches one: `@kanzo-tech/graphar-duckdb`'s `attachGraph`, on DuckDB-WASM, in this
+ * way a page attaches one: `@kanzo-tech/graphar`'s `attach`, on DuckDB-WASM, in this
  * process. What a test reads is what the writer wrote and what the attach made of it; nothing is
  * stated by hand (`/docs/design/testing#a-test-reads-from-one-real-engine-and-a-models-test-replays-a-recording`).
  */
@@ -97,5 +97,5 @@ let attached = 0;
  */
 export function attachFixture(name: FixtureGraph, engine: Engine): Promise<Graph> {
   const root = graphOf(name);
-  return attachGraph(engine, `${name}${++attached}`, (paths) => paths.map((path) => join(root, path)), { entry: "fossil.graph.yml" });
+  return attach(engine, `${name}${++attached}`, (paths) => paths.map((path) => join(root, path)), { entry: "fossil.graph.yml" });
 }

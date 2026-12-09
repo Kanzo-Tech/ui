@@ -15,7 +15,7 @@ Every piece is a library part; what the host writes is the arrangement and its o
 
 ```text
 engine()                                           the page's one DuckDB and its coordinator
-attachGraph(engine, "archive", resolve, …)         the graph, attached: its Graph
+attach(engine, "archive", resolve, …)         the graph, attached: its Graph
 KanzoThemeProvider sections={[GRAPH_SECTION]}
 └── MosaicProvider engine graph                    owns the page's one selection
     └── GraphRoot graph engine filterBy …          one root, one Mosaic client
@@ -59,18 +59,18 @@ export function Providers({ children }: { children: React.ReactNode }) {
 ### Attach the graph, once, to the page's engine
 
 `engine()` is the page's DuckDB-WASM and its coordinator, memoised per document.
-`@kanzo-tech/graphar-duckdb`'s `attachGraph` attaches a GraphAr graph to it under a name and answers
+`@kanzo-tech/graphar`'s `attach` attaches a GraphAr graph to it under a name and answers
 the `Graph`: its types, edges and properties with their counts, and the reads over them. Every file
 is read through the engine, by the name `resolve` gives its path. Attach once and keep the `Graph`,
 whose `detach()` lets the graph go.
 
 ```tsx
-import { attachGraph } from "@kanzo-tech/graphar-duckdb";
+import { attach } from "@kanzo-tech/graphar";
 import { engine } from "@kanzo-tech/mosaic/engine";
 import { MosaicProvider } from "@kanzo-tech/ui/analytics";
 
 const e = await engine();
-const graph = await attachGraph(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
+const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
 
 <MosaicProvider engine={e} graph={graph}>
   <Workspace />

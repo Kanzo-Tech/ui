@@ -1,4 +1,4 @@
-import type { Graph, Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { clausePoints, crossfilterOver, onRelation, relationOver, verbatim, type Relation, type SelectionClause, Query } from "@kanzo-tech/mosaic";
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";

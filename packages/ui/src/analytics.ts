@@ -132,7 +132,7 @@ export type {
 export { parseDashboards, parseTile } from "./charts/dashboard-spec.js";
 export type { Dashboards } from "./charts/dashboard-spec.js";
 
-// The picker that walks a pattern over the page's graph. The graph is `@kanzo-tech/graphar-duckdb`'s
+// The picker that walks a pattern over the page's graph. The graph is `@kanzo-tech/graphar`'s
 // `Graph`, handed to `MosaicProvider` as its `graph`; a pattern is its `Pattern`. What every part's
 // `relation` takes is `RelationExpr`: a table — by name, or any SQL Mosaic can read from — or a
 // `Pattern` over the graph, whose fields are `variable.property`.

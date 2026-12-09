@@ -30,7 +30,7 @@ import { label, REPO, SHIPPED, sourceFiles, type Root } from "./guard-corpus";
  *   until the table gives it one.
  * - **Tests are not walked**, and a module under `testing` — the `./testing` entry, or a directory of
  *   that name — may import what is outside the map, as the page allows.
- * - **A sibling is a package of this repository.** `@kanzo-tech/graphar-duckdb` shares the scope and
+ * - **A sibling is a package of this repository.** `@kanzo-tech/graphar` shares the scope and
  *   ships from Kanzo-Tech/graphar; to this guard it is a third party's package, as the page says, and
  *   its layer is not this map's to give.
  */

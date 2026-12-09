@@ -57,7 +57,7 @@ The repository rules are in `../CLAUDE.md`. What follows is true only here.
 
 - **The corpora are not in the repository; fossil's writer builds them.** Each is a GraphAr
   graph — `fossil.graph.yml` written last, `mapping.ttl`, and Parquet chunks per vertex and edge type, attached
-  by `@kanzo-tech/graphar-duckdb`'s `attachGraph` — `.gitignore`d as
+  by `@kanzo-tech/graphar`'s `attach` — `.gitignore`d as
   compiler output under `public/corpus/` (Discover's archive). `@fossil-lang/executor`, a dev dependency, runs the `.fossil` programs in Node
   through `scripts/write-corpus.mjs`; there is no `fossil` CLI in the loop and no second writer.
   `pnpm --filter @kanzo-tech/docs corpus` writes the archive (1,543 vertices, 4,280 edges, about

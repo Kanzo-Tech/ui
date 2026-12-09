@@ -1,4 +1,4 @@
-import type { Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Pattern } from "@kanzo-tech/graphar";
 
 /**
  * **Ask's evaluation set** — Kanzo Tasks (`/docs/design/tasks#the-evaluation-set`). Written by hand

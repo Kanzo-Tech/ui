@@ -1,4 +1,4 @@
-import type { Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar";
 import {
   DASHBOARD_AGGREGATES,
   DASHBOARD_CHART_TYPES,

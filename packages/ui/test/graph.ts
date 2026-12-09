@@ -1,4 +1,4 @@
-import type { Column, EdgeType, Graph, Pattern, Property, VertexType } from "@kanzo-tech/graphar-duckdb";
+import type { Column, EdgeType, Graph, Pattern, Property, VertexType } from "@kanzo-tech/graphar";
 import { column } from "@kanzo-tech/mosaic";
 
 /** A property, as a test states it: a name and a DuckDB type, and whatever else it needs. */
@@ -18,7 +18,7 @@ const property = (p: PropertyOf): Property => ({ primary: false, nullable: true,
 const quote = (name: string) => String(column(name));
 
 /**
- * **A graph as `@kanzo-tech/graphar-duckdb` describes one, with no engine behind it** — for a jsdom
+ * **A graph as `@kanzo-tech/graphar` describes one, with no engine behind it** — for a jsdom
  * test whose coordinator is a stub, where what is under test is what a part makes of the description:
  * the fields, the picker's hops, the SQL a tile sends. Its reads reject, `match` answers the requested
  * columns of a table named `match`, and `reach` the source's `where` — so a test asserts what this

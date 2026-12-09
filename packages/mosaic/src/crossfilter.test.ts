@@ -1,5 +1,5 @@
 import { attachFixture, connection, queryable } from "@kanzo-tech/fixtures";
-import type { Graph, Pattern } from "@kanzo-tech/graphar-duckdb";
+import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { clauseInterval, clausePoint, type SelectionClause } from "@uwdata/mosaic-core";
 import { Query, column, verbatim, type ExprNode } from "@uwdata/mosaic-sql";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import { crossfilterOver, onRelation, relationOver, sameRelation, type Relation 
 
 /**
  * **The page's crossfilter over a real graph**: `@kanzo-tech/fixtures`' `toy`, attached by
- * `attachGraph` on a real DuckDB-WASM, and every predicate the resolver writes run against it — so what
+ * `attach` on a real DuckDB-WASM, and every predicate the resolver writes run against it — so what
  * a crossing keeps is what DuckDB answers, not what the SQL looks like. The toy, by hand: `Person`
  * `0 … 9` with `score = i + 1`, living in `Place` `i % 6`, `Place` `0 … 5` named `Place i`, and
  * `Person i` knowing `Person i + 1`.
