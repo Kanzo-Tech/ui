@@ -14,8 +14,9 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 #   - `linksTo` is a shape reference rather than a wildcard, which is what makes it an *edge*. A `.`
 #     would make it a column and the union of the two mappings would fail on column count.
 #
-# Optional because two mappings write this one shape and only the edge-list one has a target. At
-# 1..1 the node-only mapping fails `check_required_properties`, which is that check working.
+# `*` because two mappings write this one shape and only the edge-list one has a target, and a node
+# links to many. At 1..1 the node-only mapping fails `check_required_properties`, and at `?` fossil
+# refuses a node with two targets as single-valued: both are those checks working.
 
 archive:Node {
   archive:label   xsd:string ;
@@ -27,5 +28,5 @@ archive:Node {
   archive:reports xsd:integer ;
   archive:closed  xsd:date ;
   archive:tags    xsd:string ;
-  archive:linksTo @archive:Node ?
+  archive:linksTo @archive:Node *
 }
