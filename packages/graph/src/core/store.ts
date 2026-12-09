@@ -179,7 +179,8 @@ export function createGraph(initial: GraphOptions): GraphStore {
     const { engine } = options;
     const given = structure;
     if (engine === null || given === null) return;
-    read("geometry", (signal) => loadGeometry(engine, given, binding, signal), (next) => {
+    const links = geometry?.structure === given ? geometry.links : undefined;
+    read("geometry", (signal) => loadGeometry(engine, given, binding, signal, links), (next) => {
       geometry = next;
       arrangement = null;
       mask = kept ? maskOf(next.size, kept) : null;

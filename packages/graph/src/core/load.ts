@@ -105,13 +105,16 @@ export function carries(structure: Graph, column: string | undefined): column is
   return column !== undefined && structure.vertexTypes.some((type) => propertyOf(type, column) !== undefined);
 }
 
-/** The links, and the positions: two bound columns, or a seeded start for the layout. */
-export async function loadGeometry(engine: Engine, structure: Graph, binding: Binding, signal?: AbortSignal): Promise<Geometry> {
+/**
+ * The links, and the positions: two bound columns, or a seeded start for the layout. The links `read`
+ * already for this graph are kept, so a move of `x` or `y` reads the positions and nothing else.
+ */
+export async function loadGeometry(engine: Engine, structure: Graph, binding: Binding, signal?: AbortSignal, read?: Float32Array): Promise<Geometry> {
   const size = sizeOf(structure);
   const space = spaceFor(size);
   const bound = carries(structure, binding.x) && carries(structure, binding.y);
   const [links, columns] = await Promise.all([
-    readLinks(structure, signal),
+    read ?? readLinks(structure, signal),
     bound ? readColumns(engine, structure, [binding.x as string, binding.y as string], signal) : Promise.resolve([]),
   ]);
   if (!bound) return { structure, size, positions: seeded(size, space), bound, links, extent: null, space };
