@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -38,7 +38,11 @@ function ourDependenciesOf(pkg: string): string[] {
   const manifest = JSON.parse(
     readFileSync(join(repoRoot, "packages", dir, "package.json"), "utf8"),
   ) as { dependencies?: Record<string, string> };
-  return Object.keys(manifest.dependencies ?? {}).filter((d) => d.startsWith(SCOPE));
+  // Ours is what this repository builds: `@kanzo-tech/graphar` shares the scope and is a third
+  // party's published package, consumed built like any other dependency.
+  return Object.keys(manifest.dependencies ?? {}).filter(
+    (d) => d.startsWith(SCOPE) && existsSync(join(repoRoot, "packages", d.slice(SCOPE.length), "package.json")),
+  );
 }
 
 describe("transpilePackages", () => {
