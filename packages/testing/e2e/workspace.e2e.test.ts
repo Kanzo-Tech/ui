@@ -124,12 +124,12 @@ describe("the workspace's dashboard", () => {
     const beasts = await (await dashboard.tile("Sightings by beast")).chart();
     await beasts.pick({ y: "boghound" });
     await expect.poll(() => bar.readout(), { timeout: 30_000 }).toMatch(/^[\d,]+ of [\d,]+ sightings$/);
-    // The dashboard holds a filter on `beast`, so the pick is read on its control, not as a chip of its own.
-    expect(await bar.chips()).toContain("beast: boghound");
+    // The dashboard holds a filter on `sighting.beast`, so the pick is read on its control, not as a chip of its own.
+    expect(await bar.chips()).toContain("sighting.beast: boghound");
 
-    await bar.remove("beast");
+    await bar.remove("sighting.beast");
     await expect.poll(() => bar.readout(), { timeout: 30_000 }).toBe(all);
-    expect((await bar.chips()).some((chip) => chip.startsWith("beast"))).toBe(false);
+    expect((await bar.chips()).some((chip) => chip.startsWith("sighting.beast"))).toBe(false);
   });
 
   it("brushes a range in data, through the chart's own scale", async () => {
@@ -138,6 +138,6 @@ describe("the workspace's dashboard", () => {
     const all = await bar.readout();
     await hours.brush({ x: [6, 12] });
     await expect.poll(() => bar.readout(), { timeout: 30_000 }).not.toBe(all);
-    expect((await bar.chips()).some((chip) => chip.startsWith("hour"))).toBe(true);
+    expect((await bar.chips()).some((chip) => chip.startsWith("sighting.hour"))).toBe(true);
   });
 });
