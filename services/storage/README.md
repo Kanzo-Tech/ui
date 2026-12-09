@@ -52,3 +52,8 @@ docker compose -f compose.yaml up -d --wait
 
 `compose.dev.yaml` publishes :8090 and uses the application's development store's user in place
 of the deployment's identity (`dev/dev.env`).
+
+Each release publishes the image to `ghcr.io/kanzo-tech/keasy-storage`, for `linux/amd64` and
+`linux/arm64`, tagged with the release's version (`0.50.2`, and `0.50` for a stable one): the same
+number as `@kanzo-tech/ui`, so an application pins the two together. `compose.yaml` builds it from
+this repository instead.
