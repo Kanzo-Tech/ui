@@ -146,9 +146,15 @@ export async function link(input: AskInput, signal?: AbortSignal): Promise<AskCo
   const values = await valuesOf(graph, signal);
   const asked = new Set(words(input.question));
   const hits = (text: string) => words(text).some((w) => asked.has(w));
+  // A value is named whole: every word of it in the question — *female*, *University of California* —
+  // so a sentence-long value is not named by its *the*.
+  const says = (value: string) => {
+    const of = words(value);
+    return of.length > 0 && of.every((w) => asked.has(w));
+  };
   const all = graph.vertexTypes.map((t) => t.type);
   const named = new Set(
-    all.filter((type) => hits(type) || fieldsOf(graph, type).some((f) => hits(f.name) || values[`${type}.${f.name}`]?.some(hits))),
+    all.filter((type) => hits(type) || fieldsOf(graph, type).some((f) => hits(f.name) || values[`${type}.${f.name}`]?.some(says))),
   );
   // A chip on one type names it; one on the graph view's every vertex names none in particular.
   const under = (input.under ?? []).flatMap((types) => (types.length === 1 ? types : []));
