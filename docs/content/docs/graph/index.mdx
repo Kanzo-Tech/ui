@@ -525,9 +525,9 @@ semi-join on `dense_id`.
 ### The Graph and verticesOf
 
 `GraphRoot` reads the `Graph` and nothing beside it: its `vertexTypes` and `edgeTypes` with their
-counts and properties, `graph.links` for every edge type's ends as per-type indices, `graph.vertex`
-for a focused row and a label's text, and `graph.search` for the palette. The canvas lays the types
-out end to end and turns those indices into global ids itself.
+counts and properties, `graph.links` for every edge type's ends as per-type indices, and
+`graph.vertex` for a focused row and a label's text; the palette's search is a statement over each
+type's rows. The canvas lays the types out end to end and turns those indices into global ids itself.
 
 `verticesOf(graph)` is every vertex as one relation — each type's table under its global id, a
 `UNION ALL` with `NULL` where a type has no such column — what the canvas and a timeline over the

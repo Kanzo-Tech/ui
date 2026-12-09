@@ -1,12 +1,14 @@
 import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar";
-import { Query, and, cast, clauseColumns, column, float64, isIn, literal, numbers, sql, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
+import { Query, and, cast, clauseColumns, column, count, float64, length, literal, not, numbers, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 
 /**
  * **What the graph reads.** The host attaches the graph and hands its `Graph` over; every read of a
- * vertex, of the links and of a search is the `Graph`'s own — `vertex`, `links`, `search` — and
- * every column a statement here names is one the `Graph` named: a type's `table` and `index`, a
- * property's `name`. Nothing here knows the format.
+ * vertex and of the links is the `Graph`'s own — `vertex`, `links` — and every column a statement
+ * here names is one the `Graph` named: a type's `table` and `index`, a property's `name`. Nothing
+ * here knows the format. The search is a statement here, not `Graph.search`, which matches text
+ * properties alone: the palette also keeps a type, matches a column of any type, and counts inside
+ * the subset, in one statement.
  *
  * What is the graph's own is the one number per vertex a GPU buffer and a semi-join across types
  * need: the global id, `dense_id`, a type's first id plus the vertex's index within its type, the
@@ -198,8 +200,9 @@ export async function readTitles(graph: Graph, vertices: readonly number[], titl
 /**
  * **A search, as typed** — Neo4j Bloom's prefixes over Cosmograph's search. `type:<Type>` keeps a
  * vertex type by name; `<property>:<value>` keeps the vertices whose property contains the value;
- * every other word is text some text property must contain. A word is a prefix only when what
- * precedes its colon is `type` or a property some vertex type has, so an IRI typed whole stays text.
+ * every other word is text the vertex's `title` — or its type's identity — must contain. A word is
+ * a prefix only when what precedes its colon is `type` or a property some vertex type has, so an IRI
+ * typed whole stays text.
  */
 export interface VertexQuery {
   readonly text: string;
@@ -243,9 +246,43 @@ export function clausesOf(filter: FilterExpr | null | undefined): ExprNode[] {
   return (Array.isArray(filter) ? filter : [filter]).filter((c) => c !== undefined && c !== null) as ExprNode[];
 }
 
+/** `expr` contains `value`, case-insensitively, with a `%` or `_` in it meaning itself. */
+const ilike = (expr: ExprNode | string, value: string): ExprNode =>
+  sql`${cast(expr, "VARCHAR")} ILIKE ${literal(`%${value.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)} ESCAPE ${literal("\\")}`;
+
+/**
+ * Every vertex `query` keeps — `id`, `text`, `key` and `type` — as one `UNION ALL` over each type's
+ * rows that can answer it, with `inside` saying whether the subset keeps it: every clause, by the
+ * clause rule, so a type that cannot answer one of them is wholly outside. A type outside `types`,
+ * without a property a field names, or with no text to match free text against, is not asked, and
+ * `null` is no type left to ask.
+ */
+function matching(graph: Graph, query: VertexQuery, title: string | undefined, subset: readonly ExprNode[]): Query | null {
+  const selects = placed(graph).flatMap((at) => {
+    const { type } = at;
+    if (query.types.length > 0 && !query.types.some((name) => same(name, type.type))) return [];
+    const fields = query.fields.map((field) => ({ name: type.properties.find((p) => same(p.name, field.column))?.name, value: field.value }));
+    if (fields.some((field) => field.name === undefined)) return [];
+    const named = titleColumn(type, title);
+    if (named === undefined && query.text !== "") return [];
+    const text = named === undefined ? literal(null) : cast(named, "VARCHAR");
+    const identity = identityOf(type);
+    const where = [...(query.text === "" ? [] : [ilike(text, query.text)]), ...fields.map((field) => ilike(field.name as string, field.value))];
+    // A clause the type cannot answer keeps none of it (`/docs/design/crossfilter#formal-semantics`).
+    const inside = subset.length === 0 ? literal(true) : subset.every((clause) => answers(at, clause)) ? and(...subset) : literal(false);
+    return [
+      Query.select({ id: float64(KEY), text, key: identity === undefined ? literal(null) : cast(identity, "VARCHAR"), type: literal(type.type), inside })
+        .from(typeRows(at))
+        .where(where),
+    ];
+  });
+  return selects.length === 0 ? null : Query.unionAll(selects);
+}
+
 /**
  * What a search answered: the first matches, and how many it found, in all and per type. A match
- * carries the property that matched beside its text.
+ * carries its identity as `key` beside its `text`, because a title is not unique and fifty rows
+ * reading "scout" are one row fifty times until something tells them apart.
  */
 export interface Found {
   readonly matches: readonly { readonly id: number; readonly text: string; readonly key: string; readonly type: string }[];
@@ -255,58 +292,57 @@ export interface Found {
   readonly outside: number;
 }
 
-/** The most matches one search reads from the graph before the prefixes and the subset narrow them. */
-const READ = 1000;
-
-/** Every vertex `query` finds — `Graph.search` of its text, narrowed by its prefixes — each once, as its first match. */
-async function found(graph: Graph, query: VertexQuery, signal?: AbortSignal) {
-  const text = query.text || query.fields[0]?.value || "";
-  if (text === "") return [];
-  const matches = await graph.search(text, { limit: READ, signal });
-  const seen = new Set<number>();
-  return matches.flatMap((m) => {
-    const id = firstOf(graph, m.type) + m.index;
-    const kept =
-      (query.types.length === 0 || query.types.some((type) => same(type, m.type))) &&
-      query.fields.every((f) => same(f.column, m.property) && m.value.toLowerCase().includes(f.value.toLowerCase())) &&
-      !seen.has(id);
-    if (!kept) return [];
-    seen.add(id);
-    return [{ id, text: m.value, key: m.property, type: m.type }];
-  });
-}
-
-/** Which of `ids` the subset keeps: one statement over the types that answer every clause of it. */
-async function inside(engine: Engine, graph: Graph, ids: readonly number[], subset: readonly ExprNode[], signal?: AbortSignal): Promise<Set<number>> {
-  if (subset.length === 0 || ids.length === 0) return new Set(ids);
-  const asked = placed(graph).filter((at) => subset.every((clause) => answers(at, clause)));
-  if (asked.length === 0) return new Set();
-  const union = Query.unionAll(asked.map((at) => Query.select({ id: float64(KEY) }).from(typeRows(at)).where(and(isIn(KEY, ids.map((id) => literal(id))), ...subset))));
-  const answer = await ask(engine, union, signal);
-  return new Set(numbers(answer, "id"));
-}
-
 /**
- * **The first `limit` vertices `query` finds inside `subset`**, shortest text first, with how many
- * there are of each type and how many the subset leaves out. Nothing is read until the reader types.
+ * **The first `limit` vertices `query` keeps inside `subset`**, shortest text first — one statement,
+ * whose counts are windows, taken before the `LIMIT` applies: the matches inside, per type and in
+ * all, and how many the subset leaves out. The inside rows sort first, so a search with none inside
+ * still answers a row to count the outside from. Nothing is read until the reader types.
  */
 export async function searchVertices(
   engine: Engine,
   graph: Graph,
-  { query, limit, subset }: { query: VertexQuery; limit: number; subset: readonly ExprNode[] },
+  { query, title, limit, subset }: { query: VertexQuery; title?: string; limit: number; subset: readonly ExprNode[] },
   signal?: AbortSignal,
 ): Promise<Found> {
-  const all = await found(graph, query, signal);
-  const kept = await inside(engine, graph, all.map((m) => m.id), subset, signal);
-  const matches = all.filter((m) => kept.has(m.id)).sort((a, b) => a.text.length - b.text.length || a.text.localeCompare(b.text) || a.id - b.id);
+  const union = matching(graph, query, title, subset);
+  if (union === null) return { matches: [], total: 0, byType: new Map(), outside: 0 };
+  // As a number: Arrow hands a boolean column back bit-packed.
+  const one = float64(sql`CASE WHEN inside THEN 1 ELSE 0 END`);
+  const answer = await ask(
+    engine,
+    Query.select("id", "text", "key", "type", {
+      inside: one,
+      per: float64(count().partitionby("type", "inside")),
+      total: float64(sum(one).window()),
+      all: float64(count().window()),
+    })
+      .from(union)
+      .orderby(not("inside"), length("text"), "text", "id")
+      .limit(limit),
+    signal,
+  );
+  const at = (name: string, i: number) => answer.getChild(name)?.get(i) ?? null;
   const byType = new Map<string, number>();
-  for (const m of matches) byType.set(m.type, (byType.get(m.type) ?? 0) + 1);
-  return { matches: matches.slice(0, limit), total: matches.length, byType, outside: all.length - matches.length };
+  const matches: Found["matches"][number][] = [];
+  for (let i = 0; i < answer.numRows; i++) {
+    if (!Number(at("inside", i))) continue;
+    byType.set(String(at("type", i)), Number(at("per", i)));
+    matches.push({ id: Number(at("id", i)), text: String(at("text", i) ?? ""), key: String(at("key", i) ?? ""), type: String(at("type", i)) });
+  }
+  if (answer.numRows === 0) return { matches, total: 0, byType, outside: 0 };
+  const total = Number(at("total", 0));
+  return { matches, total, byType, outside: Number(at("all", 0)) - total };
 }
 
-/** Every vertex `query` finds inside `subset`, by id — what a search adds to the subset. */
-export async function matchingIds(engine: Engine, graph: Graph, query: VertexQuery, subset: readonly ExprNode[], signal?: AbortSignal): Promise<number[]> {
-  const all = await found(graph, query, signal);
-  const kept = await inside(engine, graph, all.map((m) => m.id), subset, signal);
-  return all.filter((m) => kept.has(m.id)).map((m) => m.id);
+/** Every vertex `query` keeps inside `subset`, by id — what a search adds to the subset. */
+export async function matchingIds(
+  engine: Engine,
+  graph: Graph,
+  query: VertexQuery,
+  { title, subset }: { title?: string; subset: readonly ExprNode[] },
+  signal?: AbortSignal,
+): Promise<number[]> {
+  const union = matching(graph, query, title, subset);
+  if (union === null) return [];
+  return numbers(await ask(engine, Query.select("id").from(union).where("inside"), signal), "id");
 }

@@ -41,11 +41,19 @@ does this: `lon`/`lat` as `x`/`y` is what there is.
 **Everything this package knows of a graph is what the `Graph` says, and nothing here names a column,
 a file or a catalog table GraphAr defines.** The host attaches the graph and hands `GraphRoot` the
 `Graph`; the canvas sizes itself from the vertex types' counts, reads each edge type's pairs with
-`graph.links`, a focused vertex with `graph.vertex`, a label's text the same way, and a search with
-`graph.search`. The two statements it writes itself — the rows of a column for every type, and the
-crossfilter's client — are built from mosaic-sql's nodes over the relation and the index column the
-`Graph` names for each type, run through the engine, with no identifier of the format's spelled in
-a string.
+`graph.links`, a focused vertex with `graph.vertex`, and a label's text the same way. The three
+statements it writes itself — the rows of a column for every type, the crossfilter's client, and the
+search — are built from mosaic-sql's nodes over the relation and the index column the `Graph` names
+for each type, run through the engine, with no identifier of the format's spelled in a string.
+
+**The search is one of them, not `graph.search`.** `graph.search` matches the text properties of
+every type, up to a limit, and nothing else; the palette keeps a type with nothing typed
+(`type:Person`), matches a column of any type (`team:2`), matches text against a vertex's `title` or
+its identity, and counts every match per type and inside the subset before its limit applies — one
+statement over each type's rows answers all of it.
+
+**What would reverse it:** a `graph.search` that takes types, a property and a predicate, and counts
+before its limit.
 
 ```text
 host                                                    @kanzo-tech/graph
