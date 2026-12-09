@@ -128,7 +128,7 @@ const ident = (name: string) => String(column(name));
  * shape, the other types' global ids shifted after them. No checked-in sample holds a graph this size,
  * and fossil takes about 25 s to write one of 327,000 people (4.8 MB), so the rows past the writer's
  * are stated here: the type's relation, as the `Graph` names it, is replaced by one that holds them,
- * and the `Graph` answered says so in its count. Its statistics stay the writer's ten.
+ * and the type's count in the `Graph` says so. Its statistics stay the writer's ten.
  */
 export function grow(attached: Attached, people: number): Attached {
   const { graph } = attached;
@@ -149,8 +149,10 @@ export function grow(attached: Attached, people: number): Attached {
     CREATE VIEW ${person.table} AS SELECT ${columns.map(ident).join(", ")} FROM ${written} UNION ALL
       SELECT i AS ${ident(person.index)}, ${person.properties.map((p) => `${grown[p.name]} AS ${ident(p.name)}`).join(", ")}
       FROM range(10, ${people}) t(i);`);
-  const vertexTypes = graph.vertexTypes.map((t) => (t === person ? { ...t, count: people } : t));
-  return { ...attached, graph: { ...graph, vertexTypes } };
+  // The type itself, not a copy of the `Graph` holding another: the `Graph`'s reads answer from the
+  // types they were attached with, so a copy's `vertex` would read every person past the ten as none.
+  (person as { count: number }).count = people;
+  return attached;
 }
 
 /**

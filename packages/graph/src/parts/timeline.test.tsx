@@ -137,12 +137,14 @@ describe("every vertex as one relation", () => {
     await settle(corpus);
     expect(places.rows).toEqual([0, 1, 2, 3, 4, 5]);
 
-    // born = 1900 + i, so the window 1902–1905 keeps People 2–5, and nothing without a `born`.
+    // born = 1900 + i, so the window 1902–1905 keeps People 2–5, and nothing without a `born`: no
+    // Place is kept as a vertex of the union. A relation of Places holds no Person, so the people kept
+    // cross along the graph's one shortest path, livesIn, to where they live: Person i in Place i % 6.
     const brush = { reset() {} };
     page.update(onRelation(clauseInterval("born", [1902, 1905], { source: brush }), vertices));
     await settle(corpus);
     expect(onFailure).not.toHaveBeenCalled();
-    expect(places.rows).toEqual([]);
+    expect(places.rows).toEqual([2, 3, 4, 5]);
     expect(ids(graph.getSnapshot().kept)).toEqual([2, 3, 4, 5]);
 
     // Let go, and everything is back.

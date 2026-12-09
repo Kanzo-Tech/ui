@@ -143,7 +143,8 @@ describe("GraphCounts", () => {
         <GraphCounts />
       </GraphRoot>,
     );
-    expect(counts()?.textContent).toBe("— nodes · — edges");
+    // The nodes are the Graph's counts, known before anything is read; the edges are not.
+    expect(counts()?.textContent).toBe("20 nodes · — edges");
     expect(counts()?.getAttribute("aria-busy")).toBe("true");
   });
 

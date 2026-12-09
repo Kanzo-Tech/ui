@@ -61,13 +61,15 @@ describe("the graph store", () => {
 
   it("refuses more than 2^24 vertices as graph/too-large, from the Graph's counts and before one link is read", async () => {
     const corpus = await attach();
+    // The attach names every edge type's relation as it creates it: what the store sends comes after.
+    const before = corpus.sent.length;
     const { onFailure, store } = await graph({ graph: counted(corpus.graph, "Person", 16777207) }, corpus);
     await settle(corpus);
     expect(onFailure).toHaveBeenCalledTimes(1);
     expect(onFailure.mock.calls[0]?.[0]).toMatchObject({ name: "Problem", code: "graph/too-large", data: { count: 2 ** 24 + 1, limit: 2 ** 24 } });
     expect(store.getSnapshot().status).toBe("failed");
     expect(store.getSnapshot().geometry).toBeNull();
-    expect(corpus.sent.some((sql) => sql.includes("Person_knows_Person"))).toBe(false);
+    expect(corpus.sent.slice(before).some((sql) => sql.includes("Person_knows_Person"))).toBe(false);
   });
 
   it("starts a layout from a seeded square when x and y are unbound, the same start every time", async () => {
@@ -199,7 +201,8 @@ describe("the graph store", () => {
   it("fails with the thrown value itself, code and all, when a read rejects", async () => {
     const corpus = await attach();
     const refused = refusal();
-    corpus.refuse(/Person_knows_Person/, refused);
+    // The Graph's read rejects as the host's storage did: what the store hands on is that value.
+    vi.spyOn(corpus.graph, "links").mockRejectedValueOnce(refused);
     const { onFailure, store } = await graph({}, corpus);
     await settle(corpus);
     expect(store.getSnapshot().status).toBe("failed");
