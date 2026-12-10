@@ -1,7 +1,7 @@
 "use client";
 
 import { type TableExpr, count, desc, Query, type ExprValue } from "@kanzo-tech/mosaic";
-import type { RelationExpr } from "@kanzo-tech/relations";
+import type { RelationExpr, RelationRef } from "@kanzo-tech/relations";
 import type React from "react";
 import { bin } from "./chart-bin.js";
 import {
@@ -17,6 +17,7 @@ import { Badge } from "../simples/badge.js";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "../simples/card.js";
 import { Skeleton } from "../simples/skeleton.js";
 import { ChartAxisX, ChartAxisY, ChartFacetX } from "./chart-axes.js";
+import { ChartBarTip } from "./chart-bar-tip.js";
 import type { ChartConfig } from "./chart-config.js";
 import { ChartIntervalX, ChartIntervalXY, ChartHighlight, ChartToggleY } from "./chart-interactors.js";
 import { ChartLegend } from "./chart-legend.js";
@@ -104,7 +105,14 @@ export function ChartCard(props: ChartCardProps) {
         ) : (
           // The marks read the tile's own question, and are clients of the relation it narrows.
           <MosaicClients relation={tile.relation ?? undefined}>
-            <CardChart card={card} config={config} fields={fields} measure={tile.query.measure!} table={tile.query.table} />
+            <CardChart
+              card={card}
+              config={config}
+              fields={fields}
+              measure={tile.query.measure!}
+              reading={tile.relation}
+              table={tile.query.table}
+            />
           </MosaicClients>
         )}
       </CardContent>
@@ -168,8 +176,11 @@ function CardChart({
   fields,
   card,
   config,
+  reading,
 }: {
   table: TableExpr;
+  /** The relation the page knows the chart by, for the bars' hover box. */
+  reading: RelationRef | null;
   measure: ExprValue;
   fields: readonly FieldStat[];
   card: ChartTile;
@@ -212,6 +223,7 @@ function CardChart({
   switch (card.type) {
     case "bar": {
       return (
+        <ChartBarTip bars={bars} field={card.x} measure={y} reading={reading} table={table}>
         <ChartRoot {...frame} margin={{ top: yTitle ? 16 : 4, right: 12, bottom, left: labelBand(bars) }}>
           {behind ? <ChartBarX fill={MUTED} filterBy={null} opacity={0.22} x={y} y={card.x} /> : null}
           <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} x={y} y={card.x} />
@@ -221,6 +233,7 @@ function CardChart({
           <ChartAxisY domain={bars} label={yTitle} tickFormat={barLabel} />
           {legend}
         </ChartRoot>
+        </ChartBarTip>
       );
     }
     case "line":
@@ -254,7 +267,8 @@ function CardChart({
       return (
         <ChartRoot {...frame}>
           {behind ? <ChartRectY fill={MUTED} filterBy={null} fx={fx} inset={0.5} opacity={0.22} x={bin(card.x)} y={y} /> : null}
-          <ChartRectY fill={fill} fx={fx} inset={0.5} order={card.color ? order : undefined} x={bin(card.x)} y={y} />
+          {/* A histogram filters by a brush, which a tip does not catch: Plot's own box is enough here. */}
+          <ChartRectY fill={fill} fx={fx} inset={0.5} order={card.color ? order : undefined} tip x={bin(card.x)} y={y} />
           <ChartIntervalX />
           <ChartAxisX label={xTitle} ticks={fx ? 3 : 8} />
           <ChartAxisY grid label={yTitle} {...whole} />
