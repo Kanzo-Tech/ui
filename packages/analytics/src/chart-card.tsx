@@ -338,22 +338,29 @@ function CardChart({
   return chart;
 }
 
+/** How a value is written when the card does not say: a share as a percent, a count whole. */
+function defaultFormat(card: Pick<ChartTile, "y" | "showAs">): ValueFormat | undefined {
+  if (card.showAs) return "percent";
+  return card.y.op === "count" || card.y.op === "distinct" ? "integer" : undefined;
+}
+
 /** A d3 format per `ValueFormat`, as an axis takes it. */
-const TICK_FORMAT: Record<ValueFormat, string> = { integer: ",.0f", decimal: ",.2f", percent: ".1~%" };
+// A percent keeps the digits it has: a share of one row in thousands is 0.03%, not 0%.
+const TICK_FORMAT: Record<ValueFormat, string> = { integer: ",.0f", decimal: ",.2f", percent: "~%" };
 
 /**
  * How a chart's values are written in words — a bar's hover box — as its axis writes them. Unset, a
  * count is whole and anything else keeps up to two decimals. Exported for its test.
  */
-export function valueFormat(card: Pick<ChartTile, "format" | "y">): (value: number) => string {
-  const format = card.format ?? (card.y.op === "count" || card.y.op === "distinct" ? "integer" : undefined);
+export function valueFormat(card: Pick<ChartTile, "format" | "y" | "showAs">): (value: number) => string {
+  const format = card.format ?? defaultFormat(card);
   switch (format) {
     case "integer":
       return (n) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
     case "decimal":
       return (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     case "percent":
-      return (n) => n.toLocaleString(undefined, { style: "percent", maximumFractionDigits: 1 });
+      return (n) => n.toLocaleString(undefined, { style: "percent", maximumSignificantDigits: 3 });
     default:
       return (n) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   }
@@ -385,10 +392,10 @@ export function valueScale(card: ChartTile, field?: FieldStat): ValueScale {
   const log = card.scale === "log";
   const raw = card.type === "dot" || card.type === "regression";
   const fromBase = card.type === "bar" || card.type === "area" || card.type === "histogram";
-  const format = card.format === undefined ? undefined : TICK_FORMAT[card.format];
-  const counted = card.y.op === "count" || card.y.op === "distinct";
+  const shown = card.format ?? defaultFormat(card);
+  const format = card.format === undefined && !card.showAs ? undefined : TICK_FORMAT[shown!];
   // A count is whole: its axis has no 0.5. A log scale ticks its own powers.
-  const whole = !log && (card.format === "integer" || (card.format === undefined && counted));
+  const whole = !log && shown === "integer";
   const axis: Record<string, unknown> = {
     ...(whole ? { ticks: WHOLE, tickFormat: ",d" } : {}),
     ...(format && !whole ? { tickFormat: format } : {}),
@@ -407,6 +414,10 @@ export function valueScale(card: ChartTile, field?: FieldStat): ValueScale {
       axis.domain = [lo, hi];
       clip = true;
     }
+  } else if (card.showAs && min !== undefined) {
+    // A share is at most 1: its maximum is known without the data, so no value is held in SQL —
+    // which would hide the window from the mark's aggregate (`isAggregateExpression`).
+    Object.assign(axis, { domain: [min, max ?? 1], clamp: true });
   } else if (fromBase) {
     if (max !== undefined) Object.assign(axis, { domain: [base ?? 0, max], clamp: true });
     else if (base !== undefined) value = (m) => sql`greatest(${asExpr(m)}, ${literal(base)})`;
