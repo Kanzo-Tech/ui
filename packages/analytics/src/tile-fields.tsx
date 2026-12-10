@@ -4,7 +4,7 @@ import type React from "react";
 import { useMemo } from "react";
 import { createListCollection } from "@ark-ui/react/collection";
 import { ChartColumnIcon, GaugeIcon, Rows3Icon, type LucideIcon } from "lucide-react";
-import { Field, FieldLabel, Input, Listbox, ListboxContent, ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxLabel, RadioGroup, RadioGroupCard, RadioGroupLabel } from "@kanzo-tech/ui";
+import { Field, FieldLabel, Input, Listbox, ListboxContent, ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxLabel, RadioGroup, RadioGroupCard, RadioGroupLabel, Switch } from "@kanzo-tech/ui";
 import { CHART_TYPE } from "./chart-card.js";
 import {
   DASHBOARD_CHART_TYPES,
@@ -170,6 +170,19 @@ function StatFields({ tile, fields, onChange }: TileFieldsProps<StatTile>) {
         options={[{ value: NONE, label: "None" }, ...fieldOptions(trendFields(fields))]}
         value={tile.trend ?? NONE}
       />
+      {tile.measure.op === "count" ? null : (
+        <div className="flex flex-col gap-1" data-slot="stat-basis-fields">
+          <Switch checked={tile.showBase === true} onCheckedChange={({ checked }) => onChange({ ...tile, showBase: checked || undefined })}>
+            Show the rows it reads
+          </Switch>
+          <Switch
+            checked={tile.showExcluded === true}
+            onCheckedChange={({ checked }) => onChange({ ...tile, showExcluded: checked || undefined })}
+          >
+            Show the rows it leaves out
+          </Switch>
+        </div>
+      )}
     </>
   );
 }
