@@ -79,6 +79,13 @@ describe("normalizeCard", () => {
     });
   });
 
+  it("keeps how many bars and their order on a bar chart, and drops both off it", () => {
+    const bars = card({ type: "bar", top: 50, sort: { by: "label", dir: "asc" } });
+    expect(normalizeCard(bars, FIELDS)).toMatchObject({ top: 50, sort: { by: "label", dir: "asc" } });
+    const line = normalizeCard({ ...bars, type: "line" }, FIELDS)!;
+    expect("top" in line || "sort" in line).toBe(false);
+  });
+
   it("drops an optional encoding that no longer fits and falls back to a count", () => {
     const next = normalizeCard(card({ type: "bar", x: "beast", y: { op: "value", field: "bounty" }, facet: "region" }), FIELDS);
     expect(next).toEqual({ id: "c", kind: "chart", span: 1, type: "bar", x: "beast", y: { op: "count" } });
@@ -261,6 +268,13 @@ describe("parseDashboard and parseDashboards", () => {
     expect(parseDashboard({ filters: [], tiles: [stat] }).tiles).toEqual([stat]);
     expect(() => parseDashboard({ filters: [], tiles: [{ ...stat, showBase: "yes" }] })).toThrow(/showBase/);
     expect(() => parseDashboard({ filters: [], tiles: [{ ...card({}), showBase: true }] })).toThrow(/showBase/);
+  });
+
+  it("keeps a bar chart's order, and refuses it on any other chart", () => {
+    const bars = card({ type: "bar", sort: { by: "value", dir: "asc" } });
+    expect(parseDashboard({ filters: [], tiles: [bars] }).tiles).toEqual([bars]);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...bars, sort: { by: "size", dir: "asc" } }] })).toThrow(/sort/);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...bars, type: "line", x: "seen" }] })).toThrow(/order/);
   });
 
   it("refuses a width on a figure: the band gives it its width", () => {

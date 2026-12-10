@@ -89,6 +89,17 @@ const UnitSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(UNIT_CHARS));
 /** An axis's title, free text — what the axis reads and its unit. Named by position, as Sheets names it. */
 const AxisTitleSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(AXIS_TITLE_CHARS));
 
+/**
+ * The order a bar chart draws its bars in: by the measure, the default, or by the bar's own value.
+ * The bars kept (`top`) are always the measure's first; this only orders them.
+ */
+const SortSchema = v.strictObject({ by: v.picklist(["value", "label"]), dir: v.picklist(["asc", "desc"]) });
+
+export type BarSort = v.InferOutput<typeof SortSchema>;
+
+/** How many bars a bar chart shows when nobody chose: a dozen labels read at a glance. */
+export const BAR_LIMIT = 12;
+
 /** How many a tile keeps: of a bar chart, the bars its measure ranks first; of a table, the first rows. */
 const TopSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(TILE_ROWS));
 
@@ -139,13 +150,16 @@ const ChartTileSchema = v.pipe(v.strictObject({
    * *Automatic* badge and its rationale are read from. Set by `autoDashboard`, cleared by an edit.
    */
   origin: v.optional(v.strictObject({ rule: v.string() })),
-  /** Keeps the bars the measure ranks first: a bar chart's alone. */
+  /** Keeps the bars the measure ranks first: a bar chart's alone. Unset, it shows `BAR_LIMIT`. */
   top: v.optional(TopSchema),
+  /** Orders the bars it keeps: a bar chart's alone. Unset, by the measure, highest first. */
+  sort: v.optional(SortSchema),
   /** The horizontal axis's title — the bottom one, whatever the chart draws along it. */
   xTitle: v.optional(AxisTitleSchema),
   /** The vertical axis's title — the left one, whatever the chart draws along it. */
   yTitle: v.optional(AxisTitleSchema),
-}), v.check((c) => c.top === undefined || c.type === "bar", "only a bar chart keeps a top"));
+}), v.check((c) => c.top === undefined || c.type === "bar", "only a bar chart keeps a top"),
+  v.check((c) => c.sort === undefined || c.type === "bar", "only a bar chart keeps an order"));
 
 /** The rows under the selection, as these columns. */
 const TableTileSchema = v.strictObject({
@@ -446,7 +460,16 @@ export function tileQuery(table: TableExpr, tile: Tile, context: TileContext): T
         .select({ [tile.x]: step, ...Object.fromEntries(series.map((c) => [c, c])), [name!]: value! })
         .where(filter)
         .groupby(step, ...series);
-      return { table: narrowed, measure: value, rows: (tile.top === undefined ? rows.orderby(tile.x) : rows.orderby(desc(name!), tile.x)).limit(limit) };
+      // The rows a reader of the tile reads come in the order the bars are drawn in.
+      const ordered =
+        tile.sort?.by === "label"
+          ? rows.orderby(tile.sort.dir === "desc" ? desc(tile.x) : tile.x)
+          : tile.sort?.by === "value"
+            ? rows.orderby(tile.sort.dir === "desc" ? desc(name!) : name!, tile.x)
+            : tile.top === undefined
+              ? rows.orderby(tile.x)
+              : rows.orderby(desc(name!), tile.x);
+      return { table: narrowed, measure: value, rows: ordered.limit(limit) };
     }
   }
 }
@@ -541,6 +564,11 @@ export function normalizeCard(card: ChartTile, fields: readonly FieldStat[]): Ch
   const color = card.color && pick("color", card.color, [x]);
   const facet = card.facet && pick("facet", card.facet, [x, color]);
   const next: ChartTile = { ...card, x, y };
+  // How many bars and in which order are a bar chart's: another type keeps neither.
+  if (card.type !== "bar") {
+    delete next.top;
+    delete next.sort;
+  }
   if (color) next.color = color;
   else delete next.color;
   if (facet) next.facet = facet;
