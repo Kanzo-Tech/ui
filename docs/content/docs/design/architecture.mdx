@@ -21,7 +21,7 @@ pages named there carry the rest.
 
 | Layer | Holds | Imports |
 | --- | --- | --- |
-| **L0** | `@kanzo-tech/problems` | nothing |
+| **L0** | `@kanzo-tech/shared` | nothing |
 | **L1** | `theme`, the `@uwdata/*` door (`@kanzo-tech/mosaic`), `llm`, `auth`, `navigation` | L0 |
 | **L2** | the engine (`@kanzo-tech/mosaic/engine`) | L0, L1 |
 | **L3** | `ui` (its root, `/table`, `/editor`) | L0, L1, L2 |
@@ -71,7 +71,7 @@ sibling its source imports", "keeps ui off every package philosophy names".
 
 ## `problems` holds what four packages each wrote
 
-`@kanzo-tech/problems` has no dependency, no peer, no React, no DOM and no side effect at import. It
+`@kanzo-tech/shared` has no dependency, no peer, no React, no DOM and no side effect at import. It
 holds the two things that two or more packages already defined for themselves, and nothing else.
 It is the family's counterpart of OpenTelemetry's API package: library code imports a small package
 with nothing behind it (the overview, read: "Instrumentation authors MUST NOT directly reference any
@@ -373,7 +373,7 @@ list, and the list should be a rule of its own.
 
 - `EngineError`, `GraphError`, `LlmError` and `AuthError` are gone. Catch a `Problem`, or narrow with
   `isProblem`, and read `code`.
-- `@kanzo-tech/kernel` is `@kanzo-tech/problems`, and holds `Problem` and `within` alone.
+- `@kanzo-tech/kernel` is `@kanzo-tech/shared`, and holds `Problem` and `within` alone.
 - `@kanzo-tech/relations` is gone: a page hands its `MosaicProvider`, `GraphRoot` and Ask the
   `Graph` `attach` answered, and the crossfilter (`crossfilterOver`, `relationOver`,
   `onRelation`) is `@kanzo-tech/mosaic`'s.

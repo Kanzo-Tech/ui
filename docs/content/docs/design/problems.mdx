@@ -10,7 +10,7 @@ then depend on that dependency. So they live in a package that depends on nobody
 
 ## The rule
 
-**`@kanzo-tech/problems` is layer 0: it imports nothing, declares no dependency and no peer, touches
+**`@kanzo-tech/shared` is layer 0: it imports nothing, declares no dependency and no peer, touches
 no DOM and no `window`, and does nothing at import. Every other package may import it; it imports
 none of them.** It holds two things and no others:
 
@@ -19,14 +19,18 @@ none of them.** It holds two things and no others:
 | `Problem` | the one failure class, in RFC 9457's shape, with `isCode` and `isProblem` | 150 lines |
 | `within`, `until` | the one bounded wait, and the abandon it is built on | 60 lines |
 
-**It is named for what it holds.** It was `@kanzo-tech/kernel`, with five pieces: these two, the read
-side of an engine as types (`Queryable`, `Table`, `Vector`), the two dispose symbols and `mark`, a
-span in the Performance timeline. The three it no longer holds had one consumer each or none: the
-engine type is `@kanzo-tech/graphar`'s `Engine`, which every reader of a graph already takes
-and which `@kanzo-tech/mosaic/engine` satisfies structurally ([the engine](/docs/design/engine)); no
-handle was disposed through the symbols; and `mark` had one caller, `@kanzo-tech/llm`'s spans, which
-keeps its own three lines. A package that held them would be a kernel by name and a drawer by
-content, so it holds the failure, and is called after it.
+**It is named for its place, not its contents** (decided 10 December 2026, by the owner). It was
+`@kanzo-tech/kernel`, with five pieces: these two, the read side of an engine as types (`Queryable`,
+`Table`, `Vector`), the two dispose symbols and `mark`, a span in the Performance timeline. The three
+it no longer holds had one consumer each or none: the engine type is `@kanzo-tech/graphar`'s
+`Engine`, which every reader of a graph already takes and which `@kanzo-tech/mosaic/engine`
+satisfies structurally ([the engine](/docs/design/engine)); no handle was disposed through the
+symbols; and `mark` had one caller, `@kanzo-tech/llm`'s spans, which keeps its own three lines.
+`@kanzo-tech/problems`, named for the failure, was the alternative and was rejected: `within` is not
+a problem, and what the package is to the others is the one thing every one of them shares. The
+table above and its budgets keep `shared` from becoming a drawer: a third piece is a change to this
+page. *What would reverse it:* a third piece that earns its place and is not shared by every
+package — then it belongs to the package that uses it, and the name stays.
 
 The reference-correct version of `Problem` (the derived `type`, the typed `data`, the cycle guard,
 the foreign-`data` filter, the ignore-a-wrong-member rebuild) fits in its 150 lines. The registry of
@@ -312,7 +316,7 @@ In the consumer's words, one changeset for each of the packages named.
 - `EngineError`, `GraphError`, `LlmError` and `AuthError` are gone; catch a `Problem` with
   `isProblem(error, "engine/unavailable")` instead of `error instanceof EngineError`. The codes are
   the same unless the failure page lists a rename.
-- `@kanzo-tech/kernel` is `@kanzo-tech/problems`: import `Problem`, `isProblem`, `isCode`, `within`
+- `@kanzo-tech/kernel` is `@kanzo-tech/shared`: import `Problem`, `isProblem`, `isCode`, `within`
   and `until` from there. `Queryable`, `Table`, `Vector`, `dispose`, `asyncDispose` and `mark` are
   gone: type a reader's engine as `@kanzo-tech/graphar`'s `Engine`, read an answer as the
   Arrow table it is, and use `Symbol.asyncDispose` and `performance.measure` directly.

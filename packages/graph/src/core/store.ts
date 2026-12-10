@@ -3,7 +3,7 @@ import { internalCoordinatorOf } from "@kanzo-tech/mosaic/engine";
 import { domainOf } from "./categories";
 import { bindingOf } from "./channels";
 import { GraphClient, publish } from "./client";
-import { Problem } from "@kanzo-tech/problems";
+import { Problem } from "@kanzo-tech/shared";
 import { loadEncoding, loadGeometry, type Encoding, type Geometry } from "./load";
 import type { Graph } from "@kanzo-tech/graphar";
 import type { Relation } from "@kanzo-tech/mosaic";

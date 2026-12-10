@@ -1,5 +1,5 @@
 ---
-"@kanzo-tech/problems": minor
+"@kanzo-tech/shared": minor
 ---
 
 Two problem codes for the new storage service (`services/storage`): `storage/path` (400), a path that

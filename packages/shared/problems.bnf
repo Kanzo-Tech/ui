@@ -1,7 +1,7 @@
 (* ==========================================================================
    problems.bnf - THE CODES A FAILURE MAY CARRY.
 
-   The one source of the registry. `pnpm --filter @kanzo-tech/problems gen` writes
+   The one source of the registry. `pnpm --filter @kanzo-tech/shared gen` writes
    `src/problems.gen.ts` from this file; a server in another language reads the same
    file and generates its own table, so no code is stated twice. It is published
    beside the code. `/docs/design/failure`, *The registry is generated*.

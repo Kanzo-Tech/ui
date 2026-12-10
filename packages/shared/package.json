@@ -1,5 +1,5 @@
 {
-  "name": "@kanzo-tech/problems",
+  "name": "@kanzo-tech/shared",
   "version": "0.1.0",
   "description": "Layer 0 of Kanzo's packages — the one failure (`Problem`, RFC 9457) that auth, graph, llm and mosaic throw, its registry of codes, and the one bounded wait (`within`). Depends on nobody.",
   "type": "module",
@@ -36,7 +36,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Kanzo-Tech/ui.git",
-    "directory": "packages/problems"
+    "directory": "packages/shared"
   },
   "homepage": "https://kanzo-tech.github.io/ui",
   "bugs": {
