@@ -43,15 +43,14 @@ export function graphOf(vertexTypes: readonly VertexTypeOf[], edgeTypes: readonl
     properties: [],
     ...e,
   }));
-  const unread = () => Promise.reject(new Error("a described graph has no engine to read"));
   return {
     vertexTypes: vertices,
     edgeTypes: edges,
-    vertex: unread,
-    links: unread,
-    neighbours: unread,
-    search: unread,
-    values: unread,
+    extraInfo: [],
+    text: () => Promise.reject(new Error("a described graph has no files to read")),
+    vertex: (type, index) => ({ sql: `SELECT * FROM ${quote(type)} WHERE "index" = ${index}` }),
+    links: (edgeType) => ({ sql: `SELECT src, dst FROM ${quote(edgeType)}` }),
+    values: (type, property) => ({ sql: `SELECT ${quote(property)} AS value, 1 AS count FROM ${quote(type)}` }),
     match(_pattern: Pattern, options) {
       const names = options?.columns ?? [];
       const columns: Column[] = names.map((name) => ({ name, variable: name.split(".")[0]! }));

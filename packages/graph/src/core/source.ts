@@ -4,11 +4,10 @@ import { type Engine } from "@kanzo-tech/mosaic/engine";
 
 /**
  * **What the graph reads.** The host attaches the graph and hands its `Graph` over; every read of a
- * vertex and of the links is the `Graph`'s own — `vertex`, `links` — and every column a statement
- * here names is one the `Graph` named: a type's `table` and `index`, a property's `name`. Nothing
- * here knows the format. The search is a statement here, not `Graph.search`, which matches text
- * properties alone: the palette also keeps a type, matches a column of any type, and counts inside
- * the subset, in one statement.
+ * vertex and of the links is the SQL the `Graph` answers — `vertex`, `links` — run here on the page's
+ * engine, and every column a statement here names is one the `Graph` named: a type's `table` and
+ * `index`, a property's `name`. Nothing here knows the format. The search is a statement here: the
+ * palette keeps a type, matches a column of any type, and counts inside the subset, in one statement.
  *
  * What is the graph's own is the one number per vertex a GPU buffer and a semi-join across types
  * need: the global id, `dense_id`, a type's first id plus the vertex's index within its type, the
@@ -119,10 +118,11 @@ export interface Answer {
 const UNSTOPPED = new AbortController().signal;
 
 /**
- * Run `query` on the engine, in columns. An abort while it waits its turn means it is never sent;
- * while it runs, the engine interrupts it; either way the call rejects with the signal's reason.
+ * Run `query` on the engine, in columns: a Mosaic query, or the SQL a `Graph` read answers. An abort
+ * while it waits its turn means it is never sent; while it runs, the engine interrupts it; either
+ * way the call rejects with the signal's reason.
  */
-export function ask(engine: Engine, query: Query, signal: AbortSignal = UNSTOPPED): Promise<Answer> {
+export function ask(engine: Engine, query: Query | string, signal: AbortSignal = UNSTOPPED): Promise<Answer> {
   return engine.query(String(query), { signal });
 }
 
@@ -145,17 +145,19 @@ export async function readColumns(
   );
 }
 
-/** `[src, dst, …]` in global ids over every edge type, as cosmos.gl takes links: `Graph.links`, placed. */
-export async function readLinks(graph: Graph, signal?: AbortSignal): Promise<Float32Array> {
-  const read = await Promise.all(graph.edgeTypes.map((edge) => graph.links(edge.name, { signal })));
-  const links = new Float32Array(2 * read.reduce((sum, l) => sum + l.src.length, 0));
+/** `[src, dst, …]` in global ids over every edge type, as cosmos.gl takes links: `Graph.links`, run and placed. */
+export async function readLinks(engine: Engine, graph: Graph, signal?: AbortSignal): Promise<Float32Array> {
+  const read = await Promise.all(graph.edgeTypes.map((edge) => ask(engine, graph.links(edge.name).sql, signal)));
+  const links = new Float32Array(2 * read.reduce((sum, answer) => sum + answer.numRows, 0));
   let at = 0;
   graph.edgeTypes.forEach((edge, e) => {
-    const { src, dst } = read[e]!;
+    const answer = read[e]!;
+    const src = answer.getChild("src")!.toArray();
+    const dst = answer.getChild("dst")!.toArray();
     const [from, to] = [firstOf(graph, edge.srcType), firstOf(graph, edge.dstType)];
-    for (let i = 0; i < src.length; i++) {
-      links[at++] = from + src[i]!;
-      links[at++] = to + dst[i]!;
+    for (let i = 0; i < answer.numRows; i++) {
+      links[at++] = from + Number(src[i]);
+      links[at++] = to + Number(dst[i]);
     }
   });
   return links;
@@ -173,25 +175,31 @@ export interface VertexDetail {
   readonly fields: readonly { readonly name: string; readonly value: unknown }[];
 }
 
-/** One vertex's properties: `Graph.vertex`, by its type and its index within it. */
-export async function readVertex(graph: Graph, vertex: number, signal?: AbortSignal): Promise<VertexDetail | null> {
+/** One vertex's properties: `Graph.vertex`, by its type and its index within it, run. */
+export async function readVertex(engine: Engine, graph: Graph, vertex: number, signal?: AbortSignal): Promise<VertexDetail | null> {
   const at = tableOf(graph, vertex);
   if (!at) return null;
-  const record = await graph.vertex(at.type.type, vertex - at.first, { signal });
-  if (!record) return null;
-  return { vertex, table: at.type.type, fields: at.type.properties.map(({ name }) => ({ name, value: record[name] ?? null })) };
+  const answer = await ask(engine, graph.vertex(at.type.type, vertex - at.first).sql, signal);
+  if (answer.numRows === 0) return null;
+  return { vertex, table: at.type.type, fields: at.type.properties.map(({ name }) => ({ name, value: answer.getChild(name)?.get(0) ?? null })) };
 }
 
 /** The text of a few vertices, by id — a label's, a hover card's: each `Graph.vertex`, its title read. */
-export async function readTitles(graph: Graph, vertices: readonly number[], title: string | undefined, signal?: AbortSignal): Promise<Map<number, string>> {
+export async function readTitles(
+  engine: Engine,
+  graph: Graph,
+  vertices: readonly number[],
+  title: string | undefined,
+  signal?: AbortSignal,
+): Promise<Map<number, string>> {
   const found = new Map<number, string>();
   await Promise.all(
     vertices.map(async (vertex) => {
       const at = tableOf(graph, vertex);
       const property = at && titleColumn(at.type, title);
       if (!at || property === undefined) return;
-      const record = await graph.vertex(at.type.type, vertex - at.first, { signal });
-      if (record) found.set(vertex, String(record[property] ?? ""));
+      const answer = await ask(engine, graph.vertex(at.type.type, vertex - at.first).sql, signal);
+      if (answer.numRows > 0) found.set(vertex, String(answer.getChild(property)?.get(0) ?? ""));
     }),
   );
   return found;

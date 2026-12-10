@@ -114,7 +114,7 @@ export async function loadGeometry(engine: Engine, structure: Graph, binding: Bi
   const space = spaceFor(size);
   const bound = carries(structure, binding.x) && carries(structure, binding.y);
   const [links, columns] = await Promise.all([
-    read ?? readLinks(structure, signal),
+    read ?? readLinks(engine, structure, signal),
     bound ? readColumns(engine, structure, [binding.x as string, binding.y as string], signal) : Promise.resolve([]),
   ]);
   if (!bound) return { structure, size, positions: seeded(size, space), bound, links, extent: null, space };

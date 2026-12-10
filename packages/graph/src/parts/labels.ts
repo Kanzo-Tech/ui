@@ -121,17 +121,18 @@ export function useInView(
 export function useTitles(vertices: readonly VertexId[]): ReadonlyMap<VertexId, string> {
   const api = useGraphContext();
   const structure = useGraphState((s) => s.structure);
+  const engine = useGraphState((s) => s.options.engine);
   const title = useGraphState((s) => s.options.title);
   const [titles, setTitles] = useState<ReadonlyMap<VertexId, string>>(() => new Map());
   useEffect(() => {
-    if (!structure || vertices.length === 0) return;
+    if (!structure || !engine || vertices.length === 0) return;
     // Labels for vertices no longer shown are stopped, not only dropped.
     const stop = new AbortController();
-    readTitles(structure, vertices, title, stop.signal).then(
+    readTitles(engine, structure, vertices, title, stop.signal).then(
       (found) => stop.signal.aborted || setTitles(found),
       (error: unknown) => stop.signal.aborted || api.getState().options.onFailure(error),
     );
     return () => stop.abort();
-  }, [api, structure, vertices, title]);
+  }, [api, engine, structure, vertices, title]);
   return titles;
 }

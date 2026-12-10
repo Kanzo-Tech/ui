@@ -8,8 +8,8 @@ import type { LookPatch, Motion, Sim, VertexSelection, VertexSelectionSource, To
 export interface GraphOptions extends Channels {
   /**
    * The graph the host attached — `@kanzo-tech/graphar`'s `attach`, on `engine` — or
-   * `null` for none yet. Its types are what the canvas draws, and every read of a vertex, of the
-   * links and of a search is its own.
+   * `null` for none yet. Its types are what the canvas draws, and every read of a vertex and of the
+   * links is the SQL it answers, run on `engine`.
    */
   graph: Graph | null;
   /**

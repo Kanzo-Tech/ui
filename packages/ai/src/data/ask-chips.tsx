@@ -11,7 +11,7 @@ export interface AskChipsProps {
   /** The spec the answer was read from — an `answer` part's `output.spec`. */
   spec: AskSpec;
   /** What Ask was asked over: the graph, and the page's chips' types. */
-  over: Pick<AskInput, "graph" | "under">;
+  over: Pick<AskInput, "graph" | "engine" | "under">;
   /** The spec with one chip changed. A chat asks it as it is: `chat.sendMessage(askEdit(spec))`. */
   onChange: (spec: AskSpec) => void;
   className?: string;
@@ -29,7 +29,7 @@ export function AskChips(props: AskChipsProps) {
   const { spec, over, onChange, className } = props;
   const values = useQuery({
     queryKey: ["@kanzo-tech/ai", "values", keyOf(over.graph), spec.match, (spec.where ?? []).map((c) => c.field)],
-    queryFn: ({ signal }) => askValues(spec, over.graph, signal),
+    queryFn: ({ signal }) => askValues(spec, over, signal),
     retry: false,
     staleTime: Infinity,
   }).data;

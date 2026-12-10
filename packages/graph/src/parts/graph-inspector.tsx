@@ -185,8 +185,11 @@ export function GraphInspector({ children, className, slot, translations, ...res
   const domain = useGraphState((s) => s.drawn?.domain ?? s.domain);
   const capacity = useChartCapacity();
   const scale = useMemo(() => scaleOf(options, capacity), [options, capacity]);
-  const { categories } = options;
-  const row = useMemo(() => (structure ? (vertex: VertexId, signal: AbortSignal) => readVertex(structure, vertex, signal) : null), [structure]);
+  const { categories, engine } = options;
+  const row = useMemo(
+    () => (structure && engine ? (vertex: VertexId, signal: AbortSignal) => readVertex(engine, structure, vertex, signal) : null),
+    [engine, structure],
+  );
   const answered = useRead(focus, row);
 
   const current = answered || null;

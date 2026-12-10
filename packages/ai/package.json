@@ -60,7 +60,7 @@
     }
   },
   "dependencies": {
-    "@kanzo-tech/graphar": "^0.1.0-alpha.2",
+    "@kanzo-tech/graphar": "^0.1.0-alpha.4",
     "@kanzo-tech/llm": "workspace:*",
     "streamdown": "^2.5.0",
     "tailwind-variants": "^3.2.2"
@@ -102,7 +102,7 @@
   "//gauges": "One gauge per published entry, and one per tree-shaken import a consumer meets; `scripts/gauges.mjs` (through `.size-limit.mjs`) is what each measures, and every limit's reason — each raise, dated, with its before and after — is a row on /docs/design, *A gauge per entry, and its raises written here*.",
   "gauges": {
     ".": "20 kB",
-    "./data": "9.5 kB",
+    "./data": "9.6 kB",
     "./task": "1.2 kB"
   }
 }
