@@ -93,9 +93,21 @@ describe("a chart's value axis", () => {
     expect(sql(valueScale({ ...line, scale: "log" }).value("fare"))).toMatch(/case when "fare" > 0 then "fare" end/);
   });
 
+  it("writes a share as a percent, and spans it to 1 from a minimum without holding it in SQL", () => {
+    const share = { ...bars, showAs: "percentOfTotal" } as ChartTile;
+    expect(valueFormat(share)(0.125)).toBe((0.125).toLocaleString(undefined, { style: "percent", maximumFractionDigits: 1 }));
+    // One row in thousands is still there: 0.0311%, not 0%.
+    expect(valueFormat(share)(1 / 3218)).toBe((1 / 3218).toLocaleString(undefined, { style: "percent", maximumSignificantDigits: 3 }));
+    expect(valueScale(share).axis).toMatchObject({ tickFormat: "~%" });
+    expect(valueScale(share).axis).not.toHaveProperty("ticks");
+    const from = valueScale({ ...share, min: 0.1 });
+    expect(from.axis).toMatchObject({ domain: [0.1, 1], clamp: true });
+    expect(from.value("n")).toBe("n");
+  });
+
   it("ticks a count whole, and any other number as its format says", () => {
     expect(valueScale(bars).axis).toMatchObject({ ticks: WHOLE, tickFormat: ",d" });
-    expect(valueScale({ ...bars, format: "percent" }).axis).toMatchObject({ tickFormat: ".1~%" });
+    expect(valueScale({ ...bars, format: "percent" }).axis).toMatchObject({ tickFormat: "~%" });
     expect(valueScale(line).axis).not.toHaveProperty("tickFormat");
   });
 });

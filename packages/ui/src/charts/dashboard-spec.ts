@@ -123,14 +123,29 @@ const FROM_BASE: ReadonlySet<DashboardChartType> = new Set(["bar", "area", "hist
  * zero*: only a chart not drawn from a baseline, and not under a minimum or a log scale, which set
  * where the axis starts. The spec checks it and the editor greys out what it refuses.
  */
-export function valueAxis(card: { type: DashboardChartType; color?: string; min?: number; scale?: "log" }): { log: boolean; min: boolean; zero: boolean } {
+export function valueAxis(card: {
+  type: DashboardChartType;
+  color?: string;
+  min?: number;
+  scale?: "log";
+  showAs?: "percentOfTotal";
+}): { log: boolean; min: boolean; zero: boolean } {
   const fromBase = FROM_BASE.has(card.type);
   const stacked = fromBase && card.color !== undefined;
   return {
-    log: card.type !== "histogram" && !stacked,
+    // A share runs from 0 to 1: a log scale of it says nothing a linear one does not.
+    log: card.type !== "histogram" && !stacked && card.showAs === undefined,
     min: !stacked,
     zero: !fromBase && card.min === undefined && card.scale !== "log",
   };
+}
+
+/**
+ * Whether a chart can show each bar as its share of the total: a bar chart, of a measure that adds
+ * up — a count or a sum. An average's or a distinct count's parts do not make its whole.
+ */
+export function canShowShare(card: { type: DashboardChartType; y: { op: string } }): boolean {
+  return card.type === "bar" && (card.y.op === "count" || card.y.op === "sum");
 }
 
 const TopSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(TILE_ROWS));
@@ -202,10 +217,16 @@ const ChartTileSchema = v.pipe(v.strictObject({
   zero: v.optional(v.literal(true)),
   /** Where the legend of a chart with series goes. Unset, under the chart. */
   legend: v.optional(v.picklist(LEGEND_PLACES)),
+  /**
+   * Draws each bar as its share of the rows under the filter — every bar's, kept or not, so the
+   * share of a dozen kept is still of the whole. Unset, the measure's own value.
+   */
+  showAs: v.optional(v.literal("percentOfTotal")),
 }), v.check((c) => c.top === undefined || c.type === "bar", "only a bar chart keeps a top"),
   v.check((c) => c.sort === undefined || c.type === "bar", "only a bar chart keeps an order"),
   v.check((c) => c.min === undefined || c.max === undefined || c.min < c.max, "the axis's minimum is below its maximum"),
-  v.check((c) => c.scale === undefined || valueAxis(c).log, "a histogram or a stack has no log scale"),
+  v.check((c) => c.showAs === undefined || canShowShare(c), "only a bar chart of a count or a sum shows a share of the total"),
+  v.check((c) => c.scale === undefined || valueAxis(c).log, "a histogram, a stack or a share has no log scale"),
   v.check((c) => c.min === undefined || valueAxis(c).min, "a stack starts at 0"),
   v.check((c) => c.scale === undefined || c.min === undefined || c.min > 0, "a log scale starts above 0"),
   v.check((c) => c.zero === undefined || valueAxis(c).zero, "only a line or a scatter chooses to start at zero"),
@@ -505,9 +526,13 @@ export function tileQuery(table: TableExpr, tile: Tile, context: TileContext): T
   }
   if (missing.length > 0) return { missing: [...new Set(missing)] };
 
-  const value = measure && measureExpr(measure, steps);
+  const own = measure && measureExpr(measure, steps);
+  // A share is of every bar under the filter: the window sums the measure over all the groups.
+  const shared = tile.kind === "chart" && tile.showAs === "percentOfTotal" && own !== undefined;
+  const value = shared ? div(own, sum(own).window()) : own;
   let narrowed: TableExpr = where.length > 0 ? Query.from(table).select("*").where(where) : table;
-  if (tile.kind === "chart" && tile.top !== undefined && value !== undefined) {
+  // The kept bars are the chart's domain; a share keeps the rest in its query, for its total.
+  if (tile.kind === "chart" && tile.top !== undefined && value !== undefined && !shared) {
     const ranked = Query.from(narrowed).select(tile.x).groupby(tile.x).orderby(desc(value), tile.x).limit(tile.top);
     narrowed = Query.from(narrowed).select("*").where(clauseSemiJoin(tile.x, ranked, { source: {} }).predicate!);
   }
@@ -643,6 +668,7 @@ export function normalizeCard(card: ChartTile, fields: readonly FieldStat[]): Ch
   else delete next.color;
   if (facet) next.facet = facet;
   else delete next.facet;
+  if (!canShowShare(next)) delete next.showAs;
   // What the value axis keeps is what its type and series allow (`valueAxis`).
   if (!valueAxis(next).log) delete next.scale;
   if (!valueAxis(next).min || (next.scale === "log" && next.min !== undefined && next.min <= 0)) delete next.min;

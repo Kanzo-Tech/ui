@@ -23,6 +23,7 @@ import {
   BAR_LIMIT,
   TILE_ROWS,
   UNIT_CHARS,
+  canShowShare,
   channelFields,
   valueAxis,
   normalizeCard,
@@ -204,7 +205,9 @@ function ValuesFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
   const field = fields.find((f) => f.name === tile.y.field);
   // A scatter's log scale needs its field above 0, or a minimum that is.
   const logOk = axis.log && (!raw || (tile.min ?? field?.min ?? 1) > 0);
-  const factor = tile.format === "percent" ? 100 : 1;
+  // A share is written as a percent unless the card says otherwise: its ends are typed as one too.
+  const factor = (tile.format ?? (tile.showAs ? "percent" : undefined)) === "percent" ? 100 : 1;
+  const shareable = canShowShare(tile);
   // A minimum not under the maximum is not kept — the spec refuses it — and the draft keeps the last valid pair.
   const [crossed, setCrossed] = useState(false);
   const bound = (end: "min" | "max") => (n: number | undefined) => {
@@ -217,6 +220,19 @@ function ValuesFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
   return (
     <div className="flex flex-col gap-2 border-t pt-3" data-slot="value-axis-fields">
       <p className="font-medium text-xs">Values, axes and legend</p>
+      {tile.type === "bar" ? (
+        <Pick
+          label="Show as"
+          onChange={(value) => adjust({ ...tile, showAs: value === "total" ? "percentOfTotal" : undefined })}
+          options={[
+            { value: "value", label: "Value" },
+            { value: "total", label: "% of total", disabled: !shareable },
+          ]}
+          value={tile.showAs ? "total" : "value"}
+        />
+      ) : null}
+      {tile.type === "bar" && !shareable ? <Hint>% of total takes a count or a sum: an average's parts do not add up to its whole.</Hint> : null}
+      {tile.showAs ? <Hint>Each bar over all the rows under the filter, the bars not shown too.</Hint> : null}
       <div className="grid grid-cols-2 gap-2">
         <Pick
           label="Number format"
@@ -236,7 +252,7 @@ function ValuesFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
       </div>
       {tile.format === "percent" ? <Hint>For values from 0 to 1: 0.25 shows as 25%.</Hint> : null}
       {!axis.log && tile.type === "histogram" ? <Hint>A histogram has no log scale: its empty bins count 0.</Hint> : null}
-      {!axis.log && tile.type !== "histogram" ? <Hint>A stacked chart has no log scale: its parts add up from 0.</Hint> : null}
+      {!axis.log && tile.type !== "histogram" && !tile.showAs ? <Hint>A stacked chart has no log scale: its parts add up from 0.</Hint> : null}
       {axis.log && !logOk ? <Hint>A log scale needs values above 0: {tile.y.field} has 0 or less. Set a minimum above 0 first.</Hint> : null}
       {tile.scale === "log" ? (
         <Hint>{fromBase ? "Bars start at 1, or at the minimum. " : ""}Values of 0 or less are not drawn.</Hint>

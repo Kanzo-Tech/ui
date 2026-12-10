@@ -13,7 +13,7 @@ import {
   type ChartTile,
 } from "./dashboard-spec.js";
 import { JoinResolver, type JoinGraph, type Relation } from "@kanzo-tech/relations";
-import { Query, count, verbatim } from "@uwdata/mosaic-sql";
+import { Query, count, isAggregateExpression, verbatim, type ExprNode } from "@uwdata/mosaic-sql";
 import type { FieldStat } from "./field-stats.js";
 
 const F = (name: string, kind: FieldStat["kind"], role: FieldStat["role"], distinct: number, extent?: [number, number]): FieldStat => ({
@@ -153,6 +153,16 @@ describe("tileQuery, the one compiler of a tile", () => {
     expect(String(compiled.rows)).toContain(`GROUP BY "affiliation.university.name"`);
   });
 
+  it("divides a share by every bar's measure under the filter, and keeps the bars not shown for it", () => {
+    const compiled = tileQuery("r", bars({ top: 5, showAs: "percentOfTotal" }), { fields: ON_UNIVERSITY, relation: BY_UNIVERSITY, resolver });
+    if ("missing" in compiled) throw new Error(compiled.missing.join());
+    expect(String(compiled.measure)).toBe('(count(DISTINCT "dense_id") / sum(count(DISTINCT "dense_id")) OVER ())');
+    expect(isAggregateExpression(compiled.measure as ExprNode)).toBeTruthy();
+    // The five shown are the chart's domain; the query keeps the rest, the total's.
+    expect(String(compiled.table)).toBe("r");
+    expect(String(compiled.rows)).toContain("OVER ()");
+  });
+
   it("keeps a bar chart's top bars by its measure, ties by the bar, and refuses a top on any other chart", () => {
     const compiled = tileQuery("r", bars({ top: 5 }), { fields: ON_UNIVERSITY, relation: BY_UNIVERSITY, resolver });
     if ("missing" in compiled) throw new Error(compiled.missing.join());
@@ -288,6 +298,18 @@ describe("parseDashboard and parseDashboards", () => {
     expect(parseDashboard({ filters: [], tiles: [line, dots, series] }).tiles).toEqual([line, dots, series]);
     expect(() => parseDashboard({ filters: [], tiles: [{ ...line, format: "money" }] })).toThrow(/format/);
     expect(() => parseDashboard({ filters: [], tiles: [{ ...series, legend: "left" }] })).toThrow(/legend/);
+  });
+
+  it("shows a share of the total on a bar chart of a count or a sum only", () => {
+    const share = card({ showAs: "percentOfTotal" });
+    expect(parseDashboard({ filters: [], tiles: [share, { ...share, id: "s", y: { op: "sum", field: "bounty" } }] }).tiles).toHaveLength(2);
+    const refused = (patch: Partial<ChartTile>, why: RegExp) =>
+      expect(() => parseDashboard({ filters: [], tiles: [{ ...share, ...patch }] })).toThrow(why);
+    refused({ y: { op: "avg", field: "bounty" } }, /count or a sum/);
+    refused({ type: "line", x: "seen" }, /count or a sum/);
+    refused({ scale: "log" }, /share has no log scale/);
+    expect("showAs" in normalizeCard({ ...share, type: "line" }, FIELDS)!).toBe(false);
+    expect("showAs" in normalizeCard({ ...share, y: { op: "avg", field: "bounty" } }, FIELDS)!).toBe(false);
   });
 
   it("refuses an axis its type or its series cannot draw", () => {
