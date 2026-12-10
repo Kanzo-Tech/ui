@@ -229,9 +229,9 @@ importers:
       '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.4
         version: 0.1.0-alpha.4
-      '@kanzo-tech/problems':
+      '@kanzo-tech/shared':
         specifier: workspace:^
-        version: link:../packages/problems
+        version: link:../packages/shared
 
   packages/ai:
     dependencies:
@@ -260,9 +260,9 @@ importers:
       '@kanzo-tech/mosaic':
         specifier: workspace:*
         version: link:../mosaic
-      '@kanzo-tech/problems':
+      '@kanzo-tech/shared':
         specifier: workspace:^
-        version: link:../problems
+        version: link:../shared
       '@kanzo-tech/testing':
         specifier: workspace:*
         version: link:../testing
@@ -320,9 +320,9 @@ importers:
 
   packages/auth:
     dependencies:
-      '@kanzo-tech/problems':
+      '@kanzo-tech/shared':
         specifier: workspace:^
-        version: link:../problems
+        version: link:../shared
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.1
@@ -360,9 +360,9 @@ importers:
       '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.4
         version: 0.1.0-alpha.4
-      '@kanzo-tech/problems':
+      '@kanzo-tech/shared':
         specifier: workspace:^
-        version: link:../problems
+        version: link:../shared
       '@kanzo-tech/theme':
         specifier: workspace:^
         version: link:../theme
@@ -430,9 +430,9 @@ importers:
 
   packages/llm:
     dependencies:
-      '@kanzo-tech/problems':
+      '@kanzo-tech/shared':
         specifier: workspace:^
-        version: link:../problems
+        version: link:../shared
     devDependencies:
       '@browser-ai/web-llm':
         specifier: 3.0.4
@@ -458,9 +458,9 @@ importers:
       '@kanzo-tech/graphar':
         specifier: ^0.1.0-alpha.4
         version: 0.1.0-alpha.4
-      '@kanzo-tech/problems':
+      '@kanzo-tech/shared':
         specifier: workspace:^
-        version: link:../problems
+        version: link:../shared
     devDependencies:
       '@kanzo-tech/fixtures':
         specifier: workspace:*
@@ -508,7 +508,7 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0(rollup@4.62.2)
 
-  packages/problems: {}
+  packages/shared: {}
 
   packages/testing:
     devDependencies:
@@ -657,9 +657,9 @@ importers:
       '@kanzo-tech/auth':
         specifier: workspace:^
         version: link:../../packages/auth
-      '@kanzo-tech/problems':
+      '@kanzo-tech/shared':
         specifier: workspace:^
-        version: link:../../packages/problems
+        version: link:../../packages/shared
       google-auth-library:
         specifier: ^11.3.3
         version: 11.3.3

@@ -1,11 +1,11 @@
-# @kanzo-tech/problems
+# @kanzo-tech/shared
 
 Layer 0: the one failure every other package throws, and the one bounded wait. It imports nothing,
 declares no dependency and no peer, touches no DOM, and does nothing at import. The argument is
 `/docs/design/problems`.
 
 ```ts
-import { Problem, isProblem, isCode, within, until } from "@kanzo-tech/problems";
+import { Problem, isProblem, isCode, within, until } from "@kanzo-tech/shared";
 ```
 
 - **`Problem`** — the one failure, in RFC 9457's shape: `type` (a tag URI derived from `code`),
@@ -19,4 +19,4 @@ import { Problem, isProblem, isCode, within, until } from "@kanzo-tech/problems"
   takes no signal.
 
 The codes are written once in `problems.bnf`, published beside the code, and `src/problems.gen.ts` is
-generated from it (`pnpm --filter @kanzo-tech/problems gen`; `pnpm check:generated` fails on a diff).
+generated from it (`pnpm --filter @kanzo-tech/shared gen`; `pnpm check:generated` fails on a diff).

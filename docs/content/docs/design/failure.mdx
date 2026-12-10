@@ -29,7 +29,7 @@ typed string" and "bites on a class extending MosaicClient with no queryError".
 
 ## One class
 
-**A failure that leaves a package is a `Problem` (from `@kanzo-tech/problems`) or an `AbortError`.**
+**A failure that leaves a package is a `Problem` (from `@kanzo-tech/shared`) or an `AbortError`.**
 `EngineError`, `GraphError`, `LlmError` and `AuthError` are one class four times, written by copy with
 the constructor `(code, message, data, options)`, and what they were for, "one class per package, named
 for it", was a convention the code could not hold: `@kanzo-tech/llm` once coded `ai/unavailable` while
@@ -94,8 +94,8 @@ this library. fossil's own codes stay in fossil's catalogue, generated from its 
 
 **The Rust generator is the consuming server's, in its own `xtask`, and this library ships the
 `.bnf`, not a generator** (decision 1-B, 16 October 2026). keasy's `xtask` reads `problems.bnf` from
-the `@kanzo-tech/problems` package it installs from npm — the file is in the package's `files` and its
-`exports` (`@kanzo-tech/problems/problems.bnf`) for exactly this — and writes its Rust table beside its
+the `@kanzo-tech/shared` package it installs from npm — the file is in the package's `files` and its
+`exports` (`@kanzo-tech/shared/problems.bnf`) for exactly this — and writes its Rust table beside its
 own `rbac/*` registry, with the same generator over both. What this repository fixes is the grammar,
 the file and the version it is published at; a server pins the version its table was generated from,
 and a new code reaches it when it upgrades the package, as any dependency's change does. The
@@ -342,7 +342,7 @@ and the first call in the performance timeline, once each".
 In the consumer's words; one changeset for each package named.
 
 - `EngineError`, `GraphError`, `LlmError` and `AuthError` are gone. Test with `isProblem(error, code)`
-  from `@kanzo-tech/problems`; the codes are unchanged except where the table says new.
+  from `@kanzo-tech/shared`; the codes are unchanged except where the table says new.
 - keasy's server answers `application/problem+json`. A client that parsed `{code, title, detail, data}`
   from `application/json` reads `Problem.from(body)`; the server's `auth/session-required` is
   `session/absent` and `auth/keys-unavailable` is `idp/unreachable`.

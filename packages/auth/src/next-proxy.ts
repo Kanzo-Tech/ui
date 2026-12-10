@@ -1,4 +1,4 @@
-import { Problem, isProblem, within } from "@kanzo-tech/problems";
+import { Problem, isProblem, within } from "@kanzo-tech/shared";
 import type { Forwarded } from "./forwarded";
 import { tenantRequest, under, type Bound } from "./next-bound";
 import { withoutTrailingSlashes } from "./edge-url";

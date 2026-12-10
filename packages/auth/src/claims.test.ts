@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { claims } from "./claims";
-import { Problem } from "@kanzo-tech/problems";
+import { Problem } from "@kanzo-tech/shared";
 
 /**
  * The claim vocabulary, as a specification.

@@ -1,7 +1,7 @@
 import { act, render, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { attach, settle } from "../../test/corpus";
-import { isProblem } from "@kanzo-tech/problems";
+import { isProblem } from "@kanzo-tech/shared";
 import { GraphCanvas } from "./graph-canvas";
 import { GraphRoot } from "./graph-root";
 import { useGraphContext } from "../react/use-graph-context";

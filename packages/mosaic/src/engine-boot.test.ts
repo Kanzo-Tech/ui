@@ -1,4 +1,4 @@
-import { Problem } from "@kanzo-tech/problems";
+import { Problem } from "@kanzo-tech/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
