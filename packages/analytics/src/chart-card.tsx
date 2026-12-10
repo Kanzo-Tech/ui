@@ -1,6 +1,6 @@
 "use client";
 
-import { type TableExpr, count, desc, Query, type ExprValue, type Relation } from "@kanzo-tech/mosaic";
+import { type TableExpr, column, count, desc, literal, Query, sql, type ExprNode, type ExprValue, type Relation } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "./mosaic-provider.js";
 import type React from "react";
 import { bin } from "./chart-bin.js";
@@ -23,7 +23,7 @@ import { ChartRoot } from "./chart-root.js";
 import { MosaicClients } from "./mosaic-provider.js";
 import { chartTableKey } from "./chart-spec.js";
 import { EditTileButton } from "./edit-tile-button.js";
-import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType } from "./dashboard-spec.js";
+import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType, type ValueFormat } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { rationale as rationaleOf } from "./recommend.js";
 import { tileTitle } from "./tile-kinds.js";
@@ -233,38 +233,44 @@ function CardChart({
     relation,
     ...faceted,
   };
-  const legend = card.color ? <ChartLegend /> : null;
+  const place = card.color ? (card.legend ?? "bottom") : "none";
+  // Under the chart, the legend is one of its parts; elsewhere it stands beside it, with the series it names.
+  const legend = place === "bottom" ? <ChartLegend /> : null;
   const xTitle = card.xTitle ?? null;
   const yTitle = card.yTitle ?? null;
-  // A count is whole: its axis has no 0.5.
-  const whole = card.y.op === "count" || card.y.op === "distinct" ? { ticks: WHOLE, tickFormat: ",d" } : {};
   const facetAxis = fx ? <ChartFacetX domain={panels} label={null} /> : null;
+  const scale = valueScale(card, fields.find((f) => f.name === card.y.field));
+  const value = scale.value(y);
+  // A mark drawn from a baseline other than 0 names both ends; from 0, Plot stacks it from there.
+  const span = (axis: "x" | "y") => (scale.base === undefined ? { [axis]: value } : { [`${axis}1`]: scale.base, [`${axis}2`]: value });
 
+  let chart: React.ReactNode;
   switch (card.type) {
     case "bar": {
       // More bars than fit grow the plot, and the card scrolls it.
       const top = yTitle ? 16 : 4;
       const height = bars.length <= BAR_LIMIT ? HEIGHT : Math.max(HEIGHT, top + bottom + bars.length * BAR_STEP);
-      return (
-        <ChartBarTip bars={bars} field={card.x} maxHeight={HEIGHT} measure={y} reading={reading} table={table}>
+      chart = (
+        <ChartBarTip bars={bars} field={card.x} format={valueFormat(card)} maxHeight={HEIGHT} measure={y} reading={reading} table={table}>
         <ChartRoot {...frame} height={height} margin={{ top, right: 12, bottom, left: labelBand(bars) }}>
-          {behind ? <ChartBarX fill={MUTED} filterBy={null} opacity={0.22} x={y} y={card.x} /> : null}
-          <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} x={y} y={card.x} />
+          {behind ? <ChartBarX fill={MUTED} filterBy={null} opacity={0.22} {...span("x")} y={card.x} /> : null}
+          <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} {...span("x")} y={card.x} />
           <ChartToggleY />
           <ChartHighlight />
-          <ChartAxisX grid label={xTitle} ticks={5} {...whole} />
+          <ChartAxisX grid label={xTitle} ticks={5} {...scale.axis} />
           <ChartAxisY domain={bars} label={yTitle} tickFormat={barLabel} />
           {legend}
         </ChartRoot>
         </ChartBarTip>
       );
+      break;
     }
     case "line":
     case "area":
-      return (
+      chart = (
         <ChartRoot {...frame}>
           {behind ? (
-            <ChartLineY fx={fx} stroke={MUTED} strokeOpacity={0.35} strokeWidth={1} filterBy={null} x={x} y={y} />
+            <ChartLineY clip={scale.clip} fx={fx} stroke={MUTED} strokeOpacity={0.35} strokeWidth={1} filterBy={null} x={x} y={value} />
           ) : null}
           {card.type === "area" ? (
             <ChartAreaY
@@ -273,46 +279,149 @@ function CardChart({
               fx={fx}
               order={card.color ? order : undefined}
               x={x}
-              y={y}
+              {...span("y")}
             />
           ) : null}
           {card.type === "line" || behind ? (
-            <ChartLineY fx={fx} stroke={card.color ?? ACCENT} strokeWidth={1.5} tip x={x} y={y} />
+            <ChartLineY clip={scale.clip} fx={fx} stroke={card.color ?? ACCENT} strokeWidth={1.5} tip x={x} y={value} />
           ) : null}
           <ChartIntervalX />
           <ChartAxisX label={xTitle} ticks={fx ? 3 : 8} />
-          <ChartAxisY grid label={yTitle} {...whole} />
+          <ChartAxisY grid label={yTitle} {...scale.axis} />
           {facetAxis}
           {legend}
         </ChartRoot>
       );
+      break;
     case "histogram":
-      return (
+      chart = (
         <ChartRoot {...frame}>
-          {behind ? <ChartRectY fill={MUTED} filterBy={null} fx={fx} inset={0.5} opacity={0.22} x={bin(card.x)} y={y} /> : null}
+          {behind ? <ChartRectY fill={MUTED} filterBy={null} fx={fx} inset={0.5} opacity={0.22} x={bin(card.x)} {...span("y")} /> : null}
           {/* A histogram filters by a brush, which a tip does not catch: Plot's own box is enough here. */}
-          <ChartRectY fill={fill} fx={fx} inset={0.5} order={card.color ? order : undefined} tip x={bin(card.x)} y={y} />
+          <ChartRectY fill={fill} fx={fx} inset={0.5} order={card.color ? order : undefined} tip x={bin(card.x)} {...span("y")} />
           <ChartIntervalX />
           <ChartAxisX label={xTitle} ticks={fx ? 3 : 8} />
-          <ChartAxisY grid label={yTitle} {...whole} />
+          <ChartAxisY grid label={yTitle} {...scale.axis} />
           {facetAxis}
           {legend}
         </ChartRoot>
       );
+      break;
     case "dot":
     case "regression":
-      return (
+      chart = (
         <ChartRoot {...frame} margin={fx ? frame.margin : { top: yTitle ? 16 : 8, right: 12, bottom: xTitle ? 40 : 32, left: 48 }}>
-          <ChartDot fill={fill} fillOpacity={0.35} fx={fx} r={1.7} x={card.x} y={card.y.field} />
+          <ChartDot clip={scale.clip} fill={fill} fillOpacity={0.35} fx={fx} r={1.7} x={card.x} y={card.y.field} />
           {card.type === "regression" ? (
-            <ChartRegressionY ci={0.95} fill={ACCENT} fx={fx} stroke={ACCENT} x={card.x} y={card.y.field} />
+            <ChartRegressionY ci={0.95} clip={scale.clip} fill={ACCENT} fx={fx} stroke={ACCENT} x={card.x} y={card.y.field} />
           ) : null}
           <ChartIntervalXY />
           <ChartAxisX label={xTitle ?? card.x} ticks={fx ? 3 : 8} />
-          <ChartAxisY grid label={yTitle ?? card.y.field ?? null} />
+          <ChartAxisY grid label={yTitle ?? card.y.field ?? null} {...scale.axis} />
           {facetAxis}
           {legend}
         </ChartRoot>
       );
+      break;
   }
+
+  if (place === "top" || place === "right") {
+    const aside = <ChartLegend className={place === "right" ? "w-28 shrink-0 flex-col items-start" : undefined} config={seriesConfig} />;
+    return (
+      <div className={place === "right" ? "flex items-start gap-3" : "flex flex-col gap-2"} data-slot="chart-legend-frame">
+        {place === "top" ? aside : null}
+        <div className="min-w-0 flex-1">{chart}</div>
+        {place === "right" ? aside : null}
+      </div>
+    );
+  }
+  return chart;
+}
+
+/** A d3 format per `ValueFormat`, as an axis takes it. */
+const TICK_FORMAT: Record<ValueFormat, string> = { integer: ",.0f", decimal: ",.2f", percent: ".1~%" };
+
+/**
+ * How a chart's values are written in words — a bar's hover box — as its axis writes them. Unset, a
+ * count is whole and anything else keeps up to two decimals. Exported for its test.
+ */
+export function valueFormat(card: Pick<ChartTile, "format" | "y">): (value: number) => string {
+  const format = card.format ?? (card.y.op === "count" || card.y.op === "distinct" ? "integer" : undefined);
+  switch (format) {
+    case "integer":
+      return (n) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    case "decimal":
+      return (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case "percent":
+      return (n) => n.toLocaleString(undefined, { style: "percent", maximumFractionDigits: 1 });
+    default:
+      return (n) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+}
+
+/** What a chart's value axis is drawn with, from its card. */
+export interface ValueScale {
+  /** The value axis's own props: scale, domain, ticks, format. */
+  axis: Record<string, unknown>;
+  /** The measure as the marks draw it: held inside a one-sided range, so the data sets the other end. */
+  value: (measure: ExprValue) => ExprValue;
+  /** Where a bar, an area or a column starts, when not at 0: the minimum, or 1 on a log scale. */
+  base?: number;
+  /** Whether marks past a fixed domain are cut at the frame. */
+  clip: boolean;
+}
+
+const asExpr = (measure: ExprValue) => (typeof measure === "string" ? column(measure) : measure) as ExprNode;
+
+/**
+ * **The value axis of a card** — `format`, `scale`, `min`, `max` and `zero` as Plot takes them.
+ * Plot's domain has both ends or none. With both, it is the domain: a bar or a column is held at the
+ * edge (`clamp`), a line or a dot is cut there (`clip`). With one, the marks' values are held at that
+ * end in SQL, so the data, drawn, sets the other — a line under its minimum runs along the bottom.
+ * A scatter knows its field's extent, so its unset end is that. A bar starts from the minimum, or
+ * from 1 on a log scale, which has no 0; there a value of 0 or less is not drawn. Exported for its test.
+ */
+export function valueScale(card: ChartTile, field?: FieldStat): ValueScale {
+  const log = card.scale === "log";
+  const raw = card.type === "dot" || card.type === "regression";
+  const fromBase = card.type === "bar" || card.type === "area" || card.type === "histogram";
+  const format = card.format === undefined ? undefined : TICK_FORMAT[card.format];
+  const counted = card.y.op === "count" || card.y.op === "distinct";
+  // A count is whole: its axis has no 0.5. A log scale ticks its own powers.
+  const whole = !log && (card.format === "integer" || (card.format === undefined && counted));
+  const axis: Record<string, unknown> = {
+    ...(whole ? { ticks: WHOLE, tickFormat: ",d" } : {}),
+    ...(format && !whole ? { tickFormat: format } : {}),
+    ...(log ? { scale: "log" } : {}),
+    ...(card.zero ? { zero: true } : {}),
+  };
+  const { min, max } = card;
+  const base = fromBase && (min !== undefined || log) ? (min ?? 1) : undefined;
+  let value = (measure: ExprValue): ExprValue => measure;
+  let clip = false;
+
+  if (raw) {
+    const lo = min ?? field?.min;
+    const hi = max ?? field?.max;
+    if ((min !== undefined || max !== undefined) && lo !== undefined && hi !== undefined) {
+      axis.domain = [lo, hi];
+      clip = true;
+    }
+  } else if (fromBase) {
+    if (max !== undefined) Object.assign(axis, { domain: [base ?? 0, max], clamp: true });
+    else if (base !== undefined) value = (m) => sql`greatest(${asExpr(m)}, ${literal(base)})`;
+  } else if (min !== undefined && max !== undefined) {
+    axis.domain = [min, max];
+    clip = true;
+  } else if (min !== undefined) {
+    value = (m) => sql`greatest(${asExpr(m)}, ${literal(min)})`;
+  } else if (max !== undefined) {
+    value = (m) => sql`least(${asExpr(m)}, ${literal(max)})`;
+  }
+  // A log line leaves out what a log scale cannot place, rather than drop to -∞.
+  if (log && card.type === "line") {
+    const held = value;
+    value = (m) => sql`case when ${asExpr(held(m))} > 0 then ${asExpr(held(m))} end`;
+  }
+  return { axis, value, base, clip };
 }

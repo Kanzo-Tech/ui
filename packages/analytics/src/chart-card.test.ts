@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barLabel, barsShown, labelBand, orderBars, WHOLE } from "./chart-card.js";
+import { barLabel, barsShown, labelBand, orderBars, valueFormat, valueScale, WHOLE } from "./chart-card.js";
 import type { ChartTile } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 
@@ -45,5 +45,57 @@ describe("a bar chart's label band", () => {
     const long = "Max Planck Institute for Solid State Research";
     expect(barLabel(long)).toBe(`${long.slice(0, 27)}…`);
     expect(labelBand([long])).toBe(12 + 6.5 * 28);
+  });
+});
+
+describe("a chart's value axis", () => {
+  const bars = { id: "c", kind: "chart", span: 1, type: "bar", x: "code", y: { op: "count" } } as ChartTile;
+  const line = { ...bars, type: "line", x: "when", y: { op: "avg", field: "fare" } } as ChartTile;
+  const sql = (value: unknown) => String(value);
+
+  it("writes its numbers as the card says, a count whole by default", () => {
+    expect(valueFormat(bars)(1234)).toBe((1234).toLocaleString());
+    expect(valueFormat(line)(2.345)).toBe((2.345).toLocaleString(undefined, { maximumFractionDigits: 2 }));
+    expect(valueFormat({ ...line, format: "decimal" })(2)).toBe((2).toLocaleString(undefined, { minimumFractionDigits: 2 }));
+    expect(valueFormat({ ...line, format: "percent" })(0.25)).toBe((0.25).toLocaleString(undefined, { style: "percent" }));
+    expect(valueFormat({ ...line, format: "integer" })(2.6)).toBe((3).toLocaleString());
+  });
+
+  it("takes both ends as its domain, held at the edge for a bar and cut for a line", () => {
+    expect(valueScale({ ...bars, min: 10, max: 90 }).axis).toMatchObject({ domain: [10, 90], clamp: true });
+    expect(valueScale({ ...bars, min: 10, max: 90 }).base).toBe(10);
+    expect(valueScale({ ...bars, max: 90 }).axis).toMatchObject({ domain: [0, 90], clamp: true });
+    const both = valueScale({ ...line, min: 1, max: 5 });
+    expect(both.axis).toMatchObject({ domain: [1, 5] });
+    expect(both.clip).toBe(true);
+  });
+
+  it("holds its values at a single end, so the data sets the other", () => {
+    expect(sql(valueScale({ ...line, min: 3 }).value("fare"))).toMatch(/greatest\("fare", 3\)/);
+    expect(sql(valueScale({ ...line, max: 3 }).value("fare"))).toMatch(/least\("fare", 3\)/);
+    const from = valueScale({ ...bars, min: 3 });
+    expect(from.base).toBe(3);
+    expect(sql(from.value("n"))).toMatch(/greatest\("n", 3\)/);
+    expect(valueScale(line).value("fare")).toBe("fare");
+  });
+
+  it("reads a scatter's unset end off its field", () => {
+    const dots = { ...bars, type: "dot", x: "lat", y: { op: "value", field: "alt" }, min: 0 } as ChartTile;
+    const field = { name: "alt", min: -50, max: 4000 } as FieldStat;
+    expect(valueScale(dots, field).axis).toMatchObject({ domain: [0, 4000] });
+  });
+
+  it("starts a bar at 1 on a log scale and leaves a line's 0 out", () => {
+    const log = valueScale({ ...bars, scale: "log" });
+    expect(log.axis).toMatchObject({ scale: "log" });
+    expect(log.axis).not.toHaveProperty("ticks");
+    expect(log.base).toBe(1);
+    expect(sql(valueScale({ ...line, scale: "log" }).value("fare"))).toMatch(/case when "fare" > 0 then "fare" end/);
+  });
+
+  it("ticks a count whole, and any other number as its format says", () => {
+    expect(valueScale(bars).axis).toMatchObject({ ticks: WHOLE, tickFormat: ",d" });
+    expect(valueScale({ ...bars, format: "percent" }).axis).toMatchObject({ tickFormat: ".1~%" });
+    expect(valueScale(line).axis).not.toHaveProperty("tickFormat");
   });
 });

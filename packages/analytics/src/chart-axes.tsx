@@ -31,6 +31,8 @@ interface ChartAxisPropsBase extends ChartScalePropsBase {
   nice?: boolean | number;
   zero?: boolean;
   percent?: boolean;
+  /** Draws a value past the domain at its edge. */
+  clamp?: boolean;
 }
 
 export interface ChartAxisXProps extends ChartAxisPropsBase {
@@ -76,6 +78,7 @@ const AXIS_SUFFIX: Record<string, string> = {
   nice: "Nice",
   zero: "Zero",
   percent: "Percent",
+  clamp: "Clamp",
 };
 
 type ScaleProps = ChartScalePropsBase & { anchor?: string | null };
