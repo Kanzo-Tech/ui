@@ -18,6 +18,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Skeleton } from "../simples/skeleton.js";
 import { ChartAxisX, ChartAxisY, ChartFacetX } from "./chart-axes.js";
 import type { ChartConfig } from "./chart-config.js";
+import { TruncatedText } from "./truncated-text.js";
 import { ChartIntervalX, ChartIntervalXY, ChartHighlight, ChartToggleY } from "./chart-interactors.js";
 import { ChartLegend } from "./chart-legend.js";
 import { ChartAreaY, ChartBarX, ChartDot, ChartLineY, ChartRectY, ChartRegressionY } from "./chart-marks.js";
@@ -80,7 +81,9 @@ export function ChartCard(props: ChartCardProps) {
       slot={slot ?? "chart-card"}
     >
       <CardHeader className="gap-0.5">
-        <CardTitle className="truncate font-medium text-sm">{tileTitle(card, fields)}</CardTitle>
+        <CardTitle className="min-w-0 font-medium text-sm">
+          <TruncatedText>{tileTitle(card, fields)}</TruncatedText>
+        </CardTitle>
         <CardDescription className="text-xs">
           {rationale ? `${rationale} · ${CHART_TYPE[card.type].hint}` : CHART_TYPE[card.type].hint}
         </CardDescription>

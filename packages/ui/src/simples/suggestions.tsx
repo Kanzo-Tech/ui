@@ -3,6 +3,7 @@
 import { ark } from "@ark-ui/react/factory";
 import * as React from "react";
 import { cn } from "../lib/cn";
+import { useOverflowing } from "../lib/use-overflowing";
 import { Button, type ButtonProps } from "./button";
 import { Skeleton } from "./skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
@@ -99,21 +100,8 @@ export const Suggestion = (props: SuggestionProps) => {
     props;
   const label = React.useRef<HTMLSpanElement>(null);
   const described = React.useId();
-  const [cut, setCut] = React.useState(false);
   const content = children ?? value;
-
-  // Measured whenever the label's box changes, not when the pointer arrives: a tooltip disabled
-  // at the moment it is asked to open stays shut, and one opened and then refused flickers.
-  React.useLayoutEffect(() => {
-    const element = label.current;
-    if (!element) return;
-    const measure = () => setCut(element.scrollWidth > element.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [content]);
+  const cut = useOverflowing(label, content);
 
   return (
     <>

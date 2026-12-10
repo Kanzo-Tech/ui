@@ -2,7 +2,7 @@
 
 import { asc, count, desc, Query } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "@kanzo-tech/relations";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type React from "react";
 import { ark } from "@ark-ui/react/factory";
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
@@ -17,6 +17,8 @@ import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
 import { useMosaic, useRelation } from "./mosaic-provider.js";
 import { useChartQuery } from "./use-chart-query.js";
+import { useOverflowing } from "../lib/use-overflowing.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../simples/tooltip.js";
 
 export interface DetailTableProps extends React.ComponentProps<typeof ark.div> {
   /** The relation the rows are read from, as `ChartRoot` takes it. */
@@ -125,12 +127,13 @@ export function DetailTable(props: DetailTableProps) {
             rows.map((row, i) => (
               <TableRow key={page * pageSize + i}>
                 {shown.map((column) => (
-                  <TableCell
-                    className={cn(byName.get(column)?.kind === "numeric" && "text-end tabular-nums", "max-w-64 truncate")}
+                  <CutCell
+                    className={cn(byName.get(column)?.kind === "numeric" && "text-end tabular-nums")}
                     key={column}
+                    text={String(row[column] ?? "")}
                   >
                     <Cell field={byName.get(column)} value={row[column]} />
-                  </TableCell>
+                  </CutCell>
                 ))}
               </TableRow>
             ))
@@ -174,6 +177,33 @@ export function formatTemporal(type: string, value: unknown, locale?: string): s
   if (upper === "DATE") return date.toLocaleDateString(locale, { timeZone: "UTC" });
   const instant = upper === "TIMESTAMPTZ" || upper.includes("WITH TIME ZONE");
   return date.toLocaleString(locale, instant ? undefined : { timeZone: "UTC" });
+}
+
+/**
+ * A body cell, ellipsised where its 16rem end, and shown whole in a tooltip once it is cut, on pointer
+ * and on keyboard focus. The cell itself is measured, again only when its text changes, so the table
+ * lays its columns out as it would without one; only a cell that is cut carries a tooltip and takes
+ * focus, so a page of cells that fit is the plain cells it was.
+ */
+function CutCell({ className, text, children }: { className?: string; text: string; children: React.ReactNode }) {
+  const cell = useRef<HTMLTableCellElement>(null);
+  // A cell that becomes cut is drawn again inside the tooltip's trigger, a new element: `cut` is part
+  // of what is measured so the new one is observed, and not the one it replaced.
+  const [cut, setCut] = useState(false);
+  const overflowing = useOverflowing(cell, `${cut}\u0000${text}`);
+  if (overflowing !== cut) setCut(overflowing);
+  const td = (
+    <TableCell className={cn("max-w-64 truncate", className)} ref={cell} tabIndex={cut ? 0 : undefined}>
+      {children}
+    </TableCell>
+  );
+  if (!cut) return td;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{td}</TooltipTrigger>
+      <TooltipContent className="max-w-sm break-words">{children}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 function Cell({ field, value }: { field: FieldStat | undefined; value: unknown }) {
