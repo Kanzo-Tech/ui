@@ -29,10 +29,20 @@ export interface DetailTableProps extends React.ComponentProps<typeof ark.div> {
   columns: readonly string[];
   /** Rows per page the table starts with; the reader can change it. Default 25. */
   pageSize?: number;
+  /** A column's width in CSS pixels, by column; a column not here sizes to its content. */
+  widths?: Readonly<Record<string, number>>;
+  /**
+   * Called with every column's width when the reader lets go of a column's edge, or resets one by
+   * double-clicking it. Without it the widths still change, for as long as the table is shown.
+   */
+  onWidthsChange?: (widths: Readonly<Record<string, number>>) => void;
 }
 
 /** The page sizes a reader can pick; the table's `pageSize` is where it starts. A menu, not a `Select`: a read-only dashboard loads no editor part. */
 const PAGE_SIZES = [10, 25, 50, 100] as const;
+
+/** The narrowest and widest a reader can drag a column, in CSS pixels, and what an arrow key moves it by. */
+const WIDTH = { min: 64, max: 640, step: 16 } as const;
 
 type Sort = { column: string; desc: boolean } | null;
 
@@ -43,7 +53,7 @@ type Sort = { column: string; desc: boolean } | null;
  * browser never holds more than the page.
  */
 export function DetailTable(props: DetailTableProps) {
-  const { relation, fields, columns, pageSize: initialPageSize = 25, className, slot, ...rest } = props;
+  const { relation, fields, columns, pageSize: initialPageSize = 25, widths: given, onWidthsChange, className, slot, ...rest } = props;
   const { selection } = useMosaic();
   const { locale } = useLocale();
   const read = useRelation(relation);
@@ -51,6 +61,24 @@ export function DetailTable(props: DetailTableProps) {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [sort, setSort] = useState<Sort>(null);
+  // The widths drawn: the given ones, and the reader's while a column's edge is dragged.
+  const [widths, setWidths] = useState<Readonly<Record<string, number>>>(given ?? {});
+  const [seenWidths, setSeenWidths] = useState(given);
+  if (seenWidths !== given) {
+    setSeenWidths(given);
+    setWidths(given ?? {});
+  }
+  const resize = (column: string, width: number | undefined, commit: boolean) => {
+    const next = { ...widths };
+    if (width === undefined) delete next[column];
+    else next[column] = Math.round(Math.min(WIDTH.max, Math.max(WIDTH.min, width)));
+    setWidths(next);
+    if (commit) onWidthsChange?.(next);
+  };
+  const sized = (column: string) => {
+    const width = widths[column];
+    return width === undefined ? undefined : { width, minWidth: width, maxWidth: width };
+  };
   const key = chartTableKey(table);
   const shown = columns.filter((name) => fields.some((f) => f.name === name));
 
@@ -92,16 +120,17 @@ export function DetailTable(props: DetailTableProps) {
               return (
                 <TableHead
                   aria-sort={sort?.column === column ? (sort.desc ? "descending" : "ascending") : undefined}
-                  className={numeric ? "text-end" : undefined}
+                  className={cn("relative", numeric && "text-end", widths[column] !== undefined && "overflow-hidden")}
                   key={column}
+                  style={sized(column)}
                 >
                   <Button
-                    className={cn("group/sort -mx-2 gap-1", numeric && "flex-row-reverse")}
+                    className={cn("group/sort -mx-2 max-w-full gap-1", numeric && "flex-row-reverse")}
                     onClick={() => cycle(column)}
                     size="sm"
                     variant="ghost"
                   >
-                    {column}
+                    <span className="truncate">{column}</span>
                     <Icon
                       className={cn(
                         "size-3.5",
@@ -110,6 +139,12 @@ export function DetailTable(props: DetailTableProps) {
                       )}
                     />
                   </Button>
+                  <ColumnEdge
+                    column={column}
+                    onReset={() => resize(column, undefined, true)}
+                    onResize={(width, commit) => resize(column, width, commit)}
+                    width={widths[column]}
+                  />
                 </TableHead>
               );
             })}
@@ -135,6 +170,7 @@ export function DetailTable(props: DetailTableProps) {
                   <CutCell
                     className={cn(byName.get(column)?.kind === "numeric" && "text-end tabular-nums")}
                     key={column}
+                    style={sized(column)}
                     text={String(row[column] ?? "")}
                   >
                     <Cell field={byName.get(column)} value={row[column]} />
@@ -213,7 +249,17 @@ export function formatTemporal(type: string, value: unknown, locale?: string): s
  * lays its columns out as it would without one; only a cell that is cut carries a tooltip and takes
  * focus, so a page of cells that fit is the plain cells it was.
  */
-function CutCell({ className, text, children }: { className?: string; text: string; children: React.ReactNode }) {
+function CutCell({
+  className,
+  style,
+  text,
+  children,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+  text: string;
+  children: React.ReactNode;
+}) {
   const cell = useRef<HTMLTableCellElement>(null);
   // A cell that becomes cut is drawn again inside the tooltip's trigger, a new element: `cut` is part
   // of what is measured so the new one is observed, and not the one it replaced.
@@ -221,7 +267,7 @@ function CutCell({ className, text, children }: { className?: string; text: stri
   const overflowing = useOverflowing(cell, `${cut}\u0000${text}`);
   if (overflowing !== cut) setCut(overflowing);
   const td = (
-    <TableCell className={cn("max-w-64 truncate", className)} ref={cell} tabIndex={cut ? 0 : undefined}>
+    <TableCell className={cn("max-w-64 truncate", className)} ref={cell} style={style} tabIndex={cut ? 0 : undefined}>
       {children}
     </TableCell>
   );
@@ -231,6 +277,66 @@ function CutCell({ className, text, children }: { className?: string; text: stri
       <TooltipTrigger asChild>{td}</TooltipTrigger>
       <TooltipContent className="max-w-sm break-words">{children}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/**
+ * A column header's end edge, dragged to set the column's width, which is kept when the pointer lets
+ * go; double-clicked, the column sizes to its content again. A separator, so the keyboard reaches it:
+ * the arrow keys move it a step at a time. It is beside the sort button, not in it, so letting go
+ * never sorts.
+ */
+function ColumnEdge({
+  column,
+  width,
+  onResize,
+  onReset,
+}: {
+  column: string;
+  width: number | undefined;
+  onResize: (width: number, commit: boolean) => void;
+  onReset: () => void;
+}) {
+  const drag = useRef<{ x: number; start: number; direction: number } | null>(null);
+  const header = (edge: HTMLElement) => edge.parentElement!;
+  // Toward the end of the line widens, which is leftward in a right-to-left page.
+  const direction = (edge: HTMLElement) => (getComputedStyle(header(edge)).direction === "rtl" ? -1 : 1);
+  return (
+    <span
+      aria-label={`Resize ${column}`}
+      aria-orientation="vertical"
+      aria-valuemax={WIDTH.max}
+      aria-valuemin={WIDTH.min}
+      aria-valuenow={width}
+      className="absolute inset-y-0 end-0 z-10 w-1.5 cursor-col-resize touch-none select-none hover:bg-border focus-visible:bg-ring focus-visible:outline-none"
+      onDoubleClick={onReset}
+      onKeyDown={(event) => {
+        const by = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (by === 0) return;
+        event.preventDefault();
+        const edge = event.currentTarget;
+        onResize((width ?? header(edge).getBoundingClientRect().width) + by * direction(edge) * WIDTH.step, true);
+      }}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        const edge = event.currentTarget;
+        edge.setPointerCapture(event.pointerId);
+        drag.current = { x: event.clientX, start: header(edge).getBoundingClientRect().width, direction: direction(edge) };
+      }}
+      onPointerMove={(event) => {
+        const at = drag.current;
+        if (at) onResize(at.start + (event.clientX - at.x) * at.direction, false);
+      }}
+      onPointerUp={(event) => {
+        const at = drag.current;
+        if (!at) return;
+        drag.current = null;
+        onResize(at.start + (event.clientX - at.x) * at.direction, true);
+      }}
+      role="separator"
+      tabIndex={0}
+    />
   );
 }
 
