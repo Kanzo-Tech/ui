@@ -20,7 +20,7 @@ export function useTile(expr: RelationExpr, tile: Tile, fields: readonly FieldSt
   const table = read.table!;
   const resolver = selection.resolver instanceof JoinResolver ? selection.resolver : undefined;
   // What the tile reads, without what only names or places it.
-  const key = JSON.stringify({ ...tile, id: undefined, title: undefined, span: undefined, origin: undefined, unit: undefined, xTitle: undefined, yTitle: undefined, showBase: undefined, showExcluded: undefined });
+  const key = JSON.stringify({ ...tile, id: undefined, title: undefined, span: undefined, origin: undefined, unit: undefined, xTitle: undefined, yTitle: undefined, showBase: undefined, showExcluded: undefined, format: undefined, scale: undefined, min: undefined, max: undefined, zero: undefined, legend: undefined });
   const relationKey = JSON.stringify(read.relation);
   const query = useMemo(
     () => tileQuery(table, tile, { fields, relation: read.relation, resolver }),

@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createListCollection } from "@ark-ui/react/collection";
 import { ChartColumnIcon, GaugeIcon, Rows3Icon, type LucideIcon } from "lucide-react";
 import {
@@ -24,6 +24,7 @@ import {
   TILE_ROWS,
   UNIT_CHARS,
   channelFields,
+  valueAxis,
   normalizeCard,
   trendFields,
   type ChartTile,
@@ -31,6 +32,7 @@ import {
   type StatTile,
   type Tile,
   type TileKind,
+  type ValueFormat,
 } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { MeasurePick, NONE, Pick, fieldOptions } from "./tile-controls.js";
@@ -126,6 +128,146 @@ function TextInput({
   );
 }
 
+const FORMATS = [
+  { value: "auto", label: "Automatic" },
+  { value: "integer", label: "Whole number" },
+  { value: "decimal", label: "Decimal" },
+  { value: "percent", label: "Percent" },
+];
+
+const PLACES = [
+  { value: "bottom", label: "Bottom" },
+  { value: "top", label: "Top" },
+  { value: "right", label: "Right" },
+  { value: "none", label: "Hidden" },
+];
+
+const Hint = ({ children }: { children: React.ReactNode }) => <p className="text-muted-foreground text-xs">{children}</p>;
+
+/**
+ * One end of the value axis, as the axis writes it: a percent is typed as one, *25* for 0.25, and
+ * kept as the value. Typed text stays while it is not a number yet (*-*, *0.*); emptied, the end is
+ * the data's again.
+ */
+function BoundInput({
+  label,
+  value,
+  factor,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  factor: number;
+  disabled?: boolean;
+  onChange: (value: number | undefined) => void;
+}) {
+  const shown = value === undefined ? "" : String(Number((value * factor).toPrecision(12)));
+  const [text, setText] = useState(shown);
+  useEffect(() => {
+    setText((current) => (Number(current) * 1 === Number(shown) && current.trim() !== "" ? current : shown));
+  }, [shown]);
+  return (
+    <Field className="gap-1">
+      <FieldLabel className="text-xs">{label}</FieldLabel>
+      <Input
+        disabled={disabled}
+        inputMode="decimal"
+        onChange={(event) => {
+          const next = event.target.value;
+          setText(next);
+          const n = Number(next.replace(",", "."));
+          if (next.trim() === "") onChange(undefined);
+          else if (Number.isFinite(n)) onChange(n / factor);
+        }}
+        placeholder="Auto"
+        size="sm"
+        value={text}
+      />
+    </Field>
+  );
+}
+
+/**
+ * **Values, axes and legend**: how the value axis writes and spans its numbers, and where a chart
+ * with series puts its legend. What the chart's type and series refuse (`valueAxis`) is greyed out,
+ * with the reason under it.
+ */
+function ValuesFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
+  const adjust = (next: ChartTile) => {
+    const valid = normalizeCard(next, fields);
+    if (valid) onChange(valid);
+  };
+  const axis = valueAxis(tile);
+  const raw = tile.type === "dot" || tile.type === "regression";
+  const fromBase = !raw && tile.type !== "line";
+  const field = fields.find((f) => f.name === tile.y.field);
+  // A scatter's log scale needs its field above 0, or a minimum that is.
+  const logOk = axis.log && (!raw || (tile.min ?? field?.min ?? 1) > 0);
+  const factor = tile.format === "percent" ? 100 : 1;
+  // A minimum not under the maximum is not kept — the spec refuses it — and the draft keeps the last valid pair.
+  const [crossed, setCrossed] = useState(false);
+  const bound = (end: "min" | "max") => (n: number | undefined) => {
+    const next = { ...tile, [end]: n };
+    const refused = next.min !== undefined && next.max !== undefined && next.min >= next.max;
+    setCrossed(refused);
+    if (!refused) adjust(next);
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t pt-3" data-slot="value-axis-fields">
+      <p className="font-medium text-xs">Values, axes and legend</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Pick
+          label="Number format"
+          onChange={(value) => adjust({ ...tile, format: value === "auto" ? undefined : (value as ValueFormat) })}
+          options={FORMATS}
+          value={tile.format ?? "auto"}
+        />
+        <Pick
+          label="Scale"
+          onChange={(value) => adjust({ ...tile, scale: value === "log" ? "log" : undefined })}
+          options={[
+            { value: "linear", label: "Linear" },
+            { value: "log", label: "Logarithmic", disabled: !logOk },
+          ]}
+          value={tile.scale ?? "linear"}
+        />
+      </div>
+      {tile.format === "percent" ? <Hint>For values from 0 to 1: 0.25 shows as 25%.</Hint> : null}
+      {!axis.log && tile.type === "histogram" ? <Hint>A histogram has no log scale: its empty bins count 0.</Hint> : null}
+      {!axis.log && tile.type !== "histogram" ? <Hint>A stacked chart has no log scale: its parts add up from 0.</Hint> : null}
+      {axis.log && !logOk ? <Hint>A log scale needs values above 0: {tile.y.field} has 0 or less. Set a minimum above 0 first.</Hint> : null}
+      {tile.scale === "log" ? (
+        <Hint>{fromBase ? "Bars start at 1, or at the minimum. " : ""}Values of 0 or less are not drawn.</Hint>
+      ) : null}
+      <div className="grid grid-cols-2 gap-2">
+        <BoundInput disabled={!axis.min} factor={factor} label="Minimum" onChange={bound("min")} value={tile.min} />
+        <BoundInput factor={factor} label="Maximum" onChange={bound("max")} value={tile.max} />
+      </div>
+      {!axis.min ? <Hint>A stacked chart starts at 0.</Hint> : null}
+      {crossed ? <p className="text-destructive text-xs">The minimum has to be below the maximum.</p> : null}
+      {raw || tile.type === "line" ? (
+        <Switch
+          checked={tile.zero === true}
+          disabled={!axis.zero}
+          onCheckedChange={({ checked }) => adjust({ ...tile, zero: checked || undefined })}
+        >
+          Start at zero
+        </Switch>
+      ) : null}
+      {tile.color ? (
+        <Pick
+          label="Legend"
+          onChange={(value) => adjust({ ...tile, legend: value === "bottom" ? undefined : (value as ChartTile["legend"]) })}
+          options={PLACES}
+          value={tile.legend ?? "bottom"}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function ChartFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
   // A written title describes the encodings it was written for; changing them retires it.
   const set = (next: ChartTile) => {
@@ -207,6 +349,7 @@ function ChartFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
           />
         ) : null}
       </div>
+      <ValuesFields fields={fields} onChange={onChange} tile={tile} />
     </>
   );
 }

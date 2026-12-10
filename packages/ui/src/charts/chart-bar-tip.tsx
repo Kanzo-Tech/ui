@@ -23,6 +23,8 @@ export function barAt(y: number, centres: readonly number[]): number | null {
   return distance <= step / 2 ? best : null;
 }
 
+const twoDecimals = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
 export interface ChartBarTipProps {
   /** What the bars read, narrowed by the tile. */
   table: TableExpr;
@@ -34,6 +36,8 @@ export interface ChartBarTipProps {
   measure: ExprValue;
   /** The bars' values, in the order the band axis draws them. */
   bars: readonly string[];
+  /** How the box writes a bar's value; as the axis does. Unset, up to two decimals. */
+  format?: (value: number) => string;
   /** Past this height in px, the chart scrolls inside the box, and the hover box stays outside it. */
   maxHeight?: number;
   children: React.ReactNode;
@@ -45,7 +49,7 @@ export interface ChartBarTipProps {
  * here: this box takes no pointer events, and the click goes through to the bar. The bar under the
  * pointer is read off the band axis's labels, the value off the page's filter.
  */
-export function ChartBarTip({ table, reading, field, measure, bars, maxHeight, children }: ChartBarTipProps) {
+export function ChartBarTip({ table, reading, field, measure, bars, format, maxHeight, children }: ChartBarTipProps) {
   const box = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ bar: number; x: number; y: number } | null>(null);
   const { rows } = useChartQuery({
@@ -84,7 +88,7 @@ export function ChartBarTip({ table, reading, field, measure, bars, maxHeight, c
         >
           <div className="break-words font-medium">{label}</div>
           <div className="text-muted-foreground tabular-nums">
-            {value === undefined || Number.isNaN(value) ? "—" : value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            {value === undefined || Number.isNaN(value) ? "—" : (format ?? twoDecimals)(value)}
           </div>
         </div>
       ) : null}

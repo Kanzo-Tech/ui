@@ -75,6 +75,22 @@ describe("normalizeCard", () => {
     expect("top" in line || "sort" in line).toBe(false);
   });
 
+  it("drops what the value axis of the new type or series cannot keep", () => {
+    const line = card({ type: "line", x: "seen", scale: "log", zero: undefined, min: 2, max: 9, format: "decimal" });
+    // A histogram has no log scale; its minimum and maximum stay.
+    expect(normalizeCard({ ...line, type: "histogram", x: "bounty" }, FIELDS)).toMatchObject({ min: 2, max: 9, format: "decimal" });
+    expect("scale" in normalizeCard({ ...line, type: "histogram", x: "bounty" }, FIELDS)!).toBe(false);
+    // Series stack a bar: no minimum and no log scale; the legend goes with the series.
+    const stacked = normalizeCard(card({ x: "beast", scale: "log", min: 2, color: "region" }), FIELDS)!;
+    expect(stacked.color).toBe("region");
+    expect("scale" in stacked || "min" in stacked).toBe(false);
+    const alone = normalizeCard(card({ legend: "top" }), FIELDS)!;
+    expect("legend" in alone).toBe(false);
+    // A bar starts at 0 already: *start at zero* is a line's.
+    expect("zero" in normalizeCard(card({ type: "line", x: "seen", zero: true }), FIELDS)!).toBe(true);
+    expect("zero" in normalizeCard(card({ zero: true }), FIELDS)!).toBe(false);
+  });
+
   it("drops an optional encoding that no longer fits and falls back to a count", () => {
     const next = normalizeCard(card({ type: "bar", x: "beast", y: { op: "value", field: "bounty" }, facet: "region" }), FIELDS);
     expect(next).toEqual({ id: "c", kind: "chart", span: 1, type: "bar", x: "beast", y: { op: "count" } });
@@ -263,6 +279,30 @@ describe("parseDashboard and parseDashboards", () => {
     expect(parseDashboard({ filters: [], tiles: [bars] }).tiles).toEqual([bars]);
     expect(() => parseDashboard({ filters: [], tiles: [{ ...bars, sort: { by: "size", dir: "asc" } }] })).toThrow(/sort/);
     expect(() => parseDashboard({ filters: [], tiles: [{ ...bars, type: "line", x: "seen" }] })).toThrow(/order/);
+  });
+
+  it("keeps a chart's number format, scale, range, zero and legend", () => {
+    const line = card({ type: "line", x: "seen", format: "decimal", scale: "log", min: 1, max: 900 });
+    const dots = card({ type: "dot", x: "bounty", y: { op: "value", field: "leagues" }, zero: true });
+    const series = card({ color: "beast", legend: "right", format: "percent", max: 1 });
+    expect(parseDashboard({ filters: [], tiles: [line, dots, series] }).tiles).toEqual([line, dots, series]);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...line, format: "money" }] })).toThrow(/format/);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...series, legend: "left" }] })).toThrow(/legend/);
+  });
+
+  it("refuses an axis its type or its series cannot draw", () => {
+    const refused = (patch: Partial<ChartTile>, why: RegExp) =>
+      expect(() => parseDashboard({ filters: [], tiles: [card(patch)] })).toThrow(why);
+    refused({ min: 5, max: 5 }, /below its maximum/);
+    refused({ type: "histogram", x: "bounty", scale: "log" }, /no log scale/);
+    refused({ color: "beast", scale: "log" }, /no log scale/);
+    refused({ color: "beast", min: 2 }, /starts at 0/);
+    refused({ type: "line", x: "seen", scale: "log", min: 0 }, /above 0/);
+    refused({ zero: true }, /start at zero/);
+    refused({ type: "line", x: "seen", zero: true, min: 2 }, /start at zero/);
+    refused({ legend: "top" }, /legend/);
+    // A bar alone takes a log scale and a minimum: it starts from there.
+    expect(parseDashboard({ filters: [], tiles: [card({ scale: "log", min: 10 })] }).tiles).toHaveLength(1);
   });
 
   it("refuses a width on a figure: the band gives it its width", () => {

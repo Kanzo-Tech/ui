@@ -102,6 +102,37 @@ export type BarSort = v.InferOutput<typeof SortSchema>;
 export const BAR_LIMIT = 12;
 
 /** How many a tile keeps: of a bar chart, the bars its measure ranks first; of a table, the first rows. */
+/** How the value axis writes its numbers; unset, as the measure suggests: whole for a count. */
+export const VALUE_FORMATS = ["integer", "decimal", "percent"] as const;
+
+export type ValueFormat = (typeof VALUE_FORMATS)[number];
+
+/** Where a chart with series puts its legend; unset, under the chart. */
+export const LEGEND_PLACES = ["top", "right", "bottom", "none"] as const;
+
+export type LegendPlace = (typeof LEGEND_PLACES)[number];
+
+const BoundSchema = v.pipe(v.number(), v.finite());
+
+/** The marks drawn up from a baseline — a bar, an area, a histogram's column — which reach 0 already. */
+const FROM_BASE: ReadonlySet<DashboardChartType> = new Set(["bar", "area", "histogram"]);
+
+/**
+ * What a chart's value axis can take, for its type and series. A log scale: not a histogram, whose
+ * empty bins count 0, nor a stack, whose parts add up from 0. A minimum: not a stack either. *Start at
+ * zero*: only a chart not drawn from a baseline, and not under a minimum or a log scale, which set
+ * where the axis starts. The spec checks it and the editor greys out what it refuses.
+ */
+export function valueAxis(card: { type: DashboardChartType; color?: string; min?: number; scale?: "log" }): { log: boolean; min: boolean; zero: boolean } {
+  const fromBase = FROM_BASE.has(card.type);
+  const stacked = fromBase && card.color !== undefined;
+  return {
+    log: card.type !== "histogram" && !stacked,
+    min: !stacked,
+    zero: !fromBase && card.min === undefined && card.scale !== "log",
+  };
+}
+
 const TopSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(TILE_ROWS));
 
 const tileBase = {
@@ -159,8 +190,26 @@ const ChartTileSchema = v.pipe(v.strictObject({
   xTitle: v.optional(AxisTitleSchema),
   /** The vertical axis's title — the left one, whatever the chart draws along it. */
   yTitle: v.optional(AxisTitleSchema),
+  /** How the value axis, and a bar's hover box, write the numbers. Unset, as the measure suggests. */
+  format: v.optional(v.picklist(VALUE_FORMATS)),
+  /** The value axis's scale. Unset, linear. */
+  scale: v.optional(v.literal("log")),
+  /** Where the value axis starts. Unset, where the data does; a bar starts at 0. */
+  min: v.optional(BoundSchema),
+  /** Where the value axis ends. Unset, where the data does. */
+  max: v.optional(BoundSchema),
+  /** Stretches the value axis to 0: a line or a scatter's own choice; a bar starts there already. */
+  zero: v.optional(v.literal(true)),
+  /** Where the legend of a chart with series goes. Unset, under the chart. */
+  legend: v.optional(v.picklist(LEGEND_PLACES)),
 }), v.check((c) => c.top === undefined || c.type === "bar", "only a bar chart keeps a top"),
-  v.check((c) => c.sort === undefined || c.type === "bar", "only a bar chart keeps an order"));
+  v.check((c) => c.sort === undefined || c.type === "bar", "only a bar chart keeps an order"),
+  v.check((c) => c.min === undefined || c.max === undefined || c.min < c.max, "the axis's minimum is below its maximum"),
+  v.check((c) => c.scale === undefined || valueAxis(c).log, "a histogram or a stack has no log scale"),
+  v.check((c) => c.min === undefined || valueAxis(c).min, "a stack starts at 0"),
+  v.check((c) => c.scale === undefined || c.min === undefined || c.min > 0, "a log scale starts above 0"),
+  v.check((c) => c.zero === undefined || valueAxis(c).zero, "only a line or a scatter chooses to start at zero"),
+  v.check((c) => c.legend === undefined || c.color !== undefined, "only a chart with series has a legend"));
 
 /** The rows under the selection, as these columns. */
 const TableTileSchema = v.strictObject({
@@ -594,6 +643,12 @@ export function normalizeCard(card: ChartTile, fields: readonly FieldStat[]): Ch
   else delete next.color;
   if (facet) next.facet = facet;
   else delete next.facet;
+  // What the value axis keeps is what its type and series allow (`valueAxis`).
+  if (!valueAxis(next).log) delete next.scale;
+  if (!valueAxis(next).min || (next.scale === "log" && next.min !== undefined && next.min <= 0)) delete next.min;
+  if (next.min !== undefined && next.max !== undefined && next.min >= next.max) delete next.max;
+  if (!valueAxis(next).zero) delete next.zero;
+  if (!next.color) delete next.legend;
   return next;
 }
 
