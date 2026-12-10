@@ -181,7 +181,7 @@ beside a list a model wrote is two paths to one strip, and the templates were th
 const offered = await propose(questions, material, { model, count: 3, signal }); // Proposal<string>[]
 <Chat chat={chat} proposals={offered} proposing={false} />
 
-const offers = await askOffers({ model, graph, types, selection, signal }); // Proposal<AskSpec>[]
+const offers = await askOffers({ model, engine, graph, types, selection, signal }); // Proposal<AskSpec>[]
 <Chat chat={chat} message={askEdit} proposals={offers} />
 ```
 

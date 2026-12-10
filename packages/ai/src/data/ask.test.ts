@@ -3,9 +3,9 @@ import type { LanguageModel } from "ai";
 import { runTask } from "../task/index.js";
 import { askOffers } from "./ask-chat.js";
 import { ask, askAlternatives, askAnswer, askSchema, askValues, link, type AskInput, type AskSpec } from "./ask.js";
-import { NOBEL, answering, asking } from "../testing/nobel.js";
+import { NOBEL, NOBEL_ENGINE, answering, asking } from "../testing/nobel.js";
 
-const input = (question: string, extra: Partial<AskInput> = {}): AskInput => ({ question, graph: NOBEL, ...extra });
+const input = (question: string, extra: Partial<AskInput> = {}): AskInput => ({ question, graph: NOBEL, engine: NOBEL_ENGINE, ...extra });
 
 const award = { as: "award", type: "LaureateAward" } as const;
 const university = { as: "university", type: "University" } as const;
@@ -68,7 +68,7 @@ describe("the ask Task", () => {
   });
 
   it("offers questions as the specs of the elements it is answered with", async () => {
-    const offers = await askOffers({ model: answering({ elements: [{ spec: byUniversity }] }) as LanguageModel, graph: NOBEL, count: 1 });
+    const offers = await askOffers({ model: answering({ elements: [{ spec: byUniversity }] }) as LanguageModel, graph: NOBEL, engine: NOBEL_ENGINE, count: 1 });
     expect(offers.map((o) => o.value)).toEqual([byUniversity]);
   });
 
@@ -103,7 +103,7 @@ describe("askAlternatives", () => {
   };
 
   it("offers each slot's other values, as whole specs, a condition's as the graph answers them", async () => {
-    const values = await askValues(women, NOBEL);
+    const values = await askValues(women, { graph: NOBEL, engine: NOBEL_ENGINE });
     const chips = askAlternatives(women, input(""), values);
     expect(chips.map((c) => [c.slot, c.label, c.value])).toEqual([
       ["count", "Counting", "laureate"],

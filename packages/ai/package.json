@@ -60,7 +60,7 @@
     }
   },
   "dependencies": {
-    "@kanzo-tech/graphar": "^0.1.0-alpha.2",
+    "@kanzo-tech/graphar": "^0.1.0-alpha.4",
     "@kanzo-tech/llm": "workspace:*",
     "streamdown": "^2.5.0",
     "tailwind-variants": "^3.2.2"

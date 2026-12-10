@@ -178,7 +178,7 @@ export function askTransport(
           const t = { ...ENGLISH, ...translations };
           const question = textOf(messages.at(-1));
           const before = turnOf([...messages].reverse().find((m) => m.role === "assistant"));
-          const input: AskInput = { question, graph, under: underOf(selection), previous: before?.spec };
+          const input: AskInput = { question, graph, engine, under: underOf(selection), previous: before?.spec };
           writer.write({ type: "start" });
 
           // A spec the person edited, or a decision they answered, is checked as the model's would be
@@ -286,9 +286,9 @@ export function useAskChat(options: AskChatOptions, chat?: AgentChatOptions<AskM
  * the spec that was checked, never re-read by the model from its words.
  */
 export async function askOffers(
-  options: Omit<AskChatOptions, "engine" | "translations"> & { readonly count?: number; readonly signal?: AbortSignal },
+  options: Omit<AskChatOptions, "engine" | "translations"> & Pick<AskInput, "engine"> & { readonly count?: number; readonly signal?: AbortSignal },
 ): Promise<Proposal<AskSpec>[]> {
-  const { model, graph, selection, count = 4, signal } = options;
-  const input: AskInput = { question: "", graph, under: underOf(selection) };
+  const { model, engine, graph, selection, count = 4, signal } = options;
+  const input: AskInput = { question: "", graph, engine, under: underOf(selection) };
   return propose(ask, input, { model, signal, count });
 }

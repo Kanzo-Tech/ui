@@ -1093,11 +1093,11 @@ function AskEmpty() {
 }
 
 /** Questions to start from: Ask's own offers, each checked, whole. None on failure, and the chat works without them. */
-function useOffers(graph: Graph, selection: MosaicSelection) {
+function useOffers(engine: Engine, graph: Graph, selection: MosaicSelection) {
   const [state, setState] = useState<{ questions: Proposal<AskSpec>[]; proposing: boolean }>({ questions: [], proposing: true });
   useEffect(() => {
     const abort = new AbortController();
-    askOffers({ model: recording, graph, selection, signal: abort.signal }).then(
+    askOffers({ model: recording, engine, graph, selection, signal: abort.signal }).then(
       (offers) => {
         for (const { value } of offers) {
           const intent = INTENTS.find((i) => JSON.stringify(i.spec) === JSON.stringify(value));
@@ -1109,7 +1109,7 @@ function useOffers(graph: Graph, selection: MosaicSelection) {
       () => !abort.signal.aborted && setState({ questions: [], proposing: false }),
     );
     return () => abort.abort();
-  }, [graph, selection]);
+  }, [engine, graph, selection]);
   return state;
 }
 
@@ -1133,8 +1133,8 @@ function AskBody({ archive }: { archive: Archive }) {
   const { selection } = useMosaic();
   const { graph } = archive;
   const chat = useAskChat({ model: recording, engine: archive.engine, graph, selection });
-  const over = useMemo(() => ({ graph }), [graph]);
-  const starters = useOffers(graph, selection);
+  const over = useMemo(() => ({ graph, engine: archive.engine }), [graph, archive.engine]);
+  const starters = useOffers(archive.engine, graph, selection);
 
   return (
     <div className="flex h-full flex-col p-2">

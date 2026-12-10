@@ -1,4 +1,4 @@
-import type { Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar";
+import type { Engine, Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar";
 import {
   DASHBOARD_AGGREGATES,
   DASHBOARD_CHART_TYPES,
@@ -29,6 +29,8 @@ import type { Answer, AnswerRelation } from "./answer.js";
 export interface AskInput {
   readonly question: string;
   readonly graph: Graph;
+  /** The engine the graph is attached on: what a property's values are read on. */
+  readonly engine: Engine;
   /** The vertex types of each relation the page's chips are on: the answer must reach one of each. */
   readonly under?: readonly (readonly string[])[];
   /** The spec this question follows up: *and in Germany?* is that spec with one more where. */
@@ -87,12 +89,19 @@ export function fieldsOf(graph: Graph, type: string): FieldStat[] {
 
 const asked = new WeakMap<Graph, Promise<Record<string, readonly string[]>>>();
 
+/** The `value` column of `Graph.values`' SQL, run on `engine`. */
+async function valuesRead(engine: Engine, sql: string, signal: AbortSignal = new AbortController().signal): Promise<string[]> {
+  const answer = await engine.query(sql, { signal });
+  const value = answer.getChild("value");
+  return Array.from({ length: answer.numRows }, (_, i) => String(value?.get(i)));
+}
+
 /**
  * The commonest values of every few-valued categorical property, by `Type.property` — what a
  * question's words are linked through and what the model may write in a condition. Asked of the
  * graph once per graph, a query per property; a read that fails is not kept.
  */
-export function valuesOf(graph: Graph, signal?: AbortSignal): Promise<Record<string, readonly string[]>> {
+export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Promise<Record<string, readonly string[]>> {
   let read = asked.get(graph);
   if (!read) {
     const wanted = graph.vertexTypes.flatMap((t) =>
@@ -101,7 +110,7 @@ export function valuesOf(graph: Graph, signal?: AbortSignal): Promise<Record<str
         .map((f) => [t.type, f.name] as const),
     );
     read = Promise.all(
-      wanted.map(async ([type, property]) => [`${type}.${property}`, (await graph.values(type, property, { limit: SHOWN, signal })).map((v) => v.value)] as const),
+      wanted.map(async ([type, property]) => [`${type}.${property}`, await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal)] as const),
     ).then(Object.fromEntries);
     asked.set(graph, read);
     read.catch(() => asked.delete(graph));
@@ -144,8 +153,8 @@ function near(graph: Graph, types: Iterable<string>, hops: number): Set<string> 
  * oracle than guessed here.
  */
 export async function link(input: AskInput, signal?: AbortSignal): Promise<AskContext> {
-  const { graph } = input;
-  const values = await valuesOf(graph, signal);
+  const { graph, engine } = input;
+  const values = await valuesOf(graph, engine, signal);
   const asked = new Set(words(input.question));
   const hits = (text: string) => words(text).some((w) => asked.has(w));
   // A value is named whole: every word of it in the question — *female*, *University of California* —
@@ -430,14 +439,15 @@ const CHIP_FIELDS = 12;
  * The values each condition of `spec` could keep instead, by field: the commonest values of the
  * property it is on, asked of the graph. What `askAlternatives` offers a condition's chip.
  */
-export async function askValues(spec: AskSpec, graph: Graph, signal?: AbortSignal): Promise<Record<string, readonly string[]>> {
+export async function askValues(spec: AskSpec, over: Pick<AskInput, "graph" | "engine">, signal?: AbortSignal): Promise<Record<string, readonly string[]>> {
+  const { graph, engine } = over;
   const variables = variablesOf(spec.match);
   const fields = [...new Set((spec.where ?? []).filter((c) => "in" in c).map((c) => c.field))];
   const read = await Promise.all(
     fields.map(async (field) => {
       const [variable = "", property = ""] = field.split(".", 2);
       const type = variables.get(variable);
-      return [field, type === undefined ? [] : (await graph.values(type, property, { limit: CHIP_FIELDS, signal })).map((v) => v.value)] as const;
+      return [field, type === undefined ? [] : await valuesRead(engine, graph.values(type, property, { limit: CHIP_FIELDS }).sql, signal)] as const;
     }),
   );
   return Object.fromEntries(read);

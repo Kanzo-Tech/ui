@@ -26,7 +26,7 @@ describe("the global id, as the canvas reads it", () => {
 
   it("gives each edge its ends as global ids, from the Graph's per-type indices", async () => {
     const corpus = await attach();
-    const links = await readLinks(corpus.graph);
+    const links = await readLinks(corpus.engine, corpus.graph);
     const pairs = Array.from({ length: links.length / 2 }, (_, i) => [links[2 * i]!, links[2 * i + 1]!]);
     expect(pairs.slice(9, 19)).toEqual(Array.from({ length: 10 }, (_, i) => [i, 10 + (i % 6)]));
     expect(pairs).toHaveLength(20);
