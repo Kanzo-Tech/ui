@@ -50,6 +50,11 @@ interface Publisher {
   value?: unknown;
   selection?: Selection;
   clause?(...args: unknown[]): SelectionClause;
+  /**
+   * Readies the selection for the interactor's clauses (Mosaic's pre-aggregation) with a placeholder
+   * value — a toggle's is `[[0]]`. It goes through `clause`, and it is not a value anybody chose.
+   */
+  activate?(): void;
   reset?(): void;
   /** The columns it publishes on, under whichever name its kind gives them: part of its place's key. */
   fields?: unknown[];
@@ -59,7 +64,7 @@ interface Publisher {
 }
 
 /** One place in the plot's interactors, and the page's place for its clause. */
-interface Slot {
+export interface Slot {
   readonly place: ClausePlace;
   current: Publisher;
 }
@@ -110,10 +115,27 @@ function handOver(slots: Slot[], after: readonly unknown[], same: boolean, relat
     });
 }
 
-/** `interactor` takes `slot`: it publishes under the place's source from now on, on the chart's relation. */
-function adopt(slot: Slot, interactor: Publisher, relation: Relation | null): void {
+/**
+ * `interactor` takes `slot`: it publishes under the place's source from now on, on the chart's relation.
+ * What it publishes is the place's to keep for the next build — but not the placeholder an activation
+ * readies the selection with: kept, a rebuild would publish a toggle's `[[0]]` as if somebody had
+ * picked it. Exported for its test.
+ */
+export function adopt(slot: Slot, interactor: Publisher, relation: Relation | null): void {
   slot.current = interactor;
   const own = interactor.clause?.bind(interactor);
+  let activating = false;
+  const activate = interactor.activate?.bind(interactor);
+  if (activate) {
+    interactor.activate = () => {
+      activating = true;
+      try {
+        activate();
+      } finally {
+        activating = false;
+      }
+    };
+  }
   if (own) {
     interactor.clause = (...args) => {
       // A plot no longer on screen — a brush still mid-gesture — publishes through the one that is.
@@ -121,7 +143,9 @@ function adopt(slot: Slot, interactor: Publisher, relation: Relation | null): vo
         if ("value" in slot.current) slot.current.value = args[0];
         return slot.current.clause!(...args);
       }
-      return (slot.place.last = onRelation({ ...own(...args), source: slot.place.source }, relation));
+      const clause = onRelation({ ...own(...args), source: slot.place.source }, relation);
+      if (!activating) slot.place.last = clause;
+      return clause;
     };
   }
 }
