@@ -20,6 +20,8 @@ import { CHART_TYPE } from "./chart-card.js";
 import {
   DASHBOARD_CHART_TYPES,
   AXIS_TITLE_CHARS,
+  BAR_LIMIT,
+  TILE_ROWS,
   UNIT_CHARS,
   channelFields,
   normalizeCard,
@@ -52,6 +54,46 @@ export interface TileEditorRow<T extends Tile> {
   icon: LucideIcon;
   hint: string;
   Fields: (props: TileFieldsProps<T>) => React.ReactNode;
+}
+
+const SHOWN = ["5", "10", "25", "50", "100"];
+const ORDERS = [
+  { value: "value-desc", label: "Highest first" },
+  { value: "value-asc", label: "Lowest first" },
+  { value: "label-asc", label: "A → Z" },
+  { value: "label-desc", label: "Z → A" },
+];
+
+/** How many bars a bar chart shows, and in which order: its navigation. Unset, the dozen highest. */
+function BarsPick({ tile, onChange }: { tile: ChartTile; onChange: (tile: ChartTile) => void }) {
+  const top = tile.top === undefined ? "default" : String(tile.top);
+  const shown = [
+    { value: "default", label: `${BAR_LIMIT} (default)` },
+    ...[...new Set([...SHOWN, top].filter((v) => v !== "default" && v !== String(TILE_ROWS)))]
+      .sort((a, b) => Number(a) - Number(b))
+      .map((value) => ({ value, label: value })),
+    { value: String(TILE_ROWS), label: "All" },
+  ];
+  const order = tile.sort ? `${tile.sort.by}-${tile.sort.dir}` : "value-desc";
+  return (
+    <div className="grid grid-cols-2 gap-2" data-slot="bar-navigation">
+      <Pick
+        label="Show"
+        onChange={(value) => onChange({ ...tile, top: value === "default" ? undefined : Number(value) })}
+        options={shown}
+        value={top}
+      />
+      <Pick
+        label="Order"
+        onChange={(value) => {
+          const [by, dir] = value.split("-") as ["value" | "label", "asc" | "desc"];
+          onChange({ ...tile, sort: by === "value" && dir === "desc" ? undefined : { by, dir } });
+        }}
+        options={ORDERS}
+        value={order}
+      />
+    </div>
+  );
 }
 
 type Editors = { [K in TileKind]: TileEditorRow<Extract<Tile, { kind: K }>> };
@@ -132,6 +174,7 @@ function ChartFields({ tile, fields, onChange }: TileFieldsProps<ChartTile>) {
         ) : null}
       </div>
       {rows ? null : <MeasurePick fields={fields} measure={tile.y} onChange={(y) => set({ ...tile, y })} />}
+      {tile.type === "bar" ? <BarsPick onChange={onChange} tile={tile} /> : null}
       <TextInput
         label="Horizontal axis title"
         maxLength={AXIS_TITLE_CHARS}

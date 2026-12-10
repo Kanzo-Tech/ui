@@ -34,6 +34,8 @@ export interface ChartBarTipProps {
   measure: ExprValue;
   /** The bars' values, in the order the band axis draws them. */
   bars: readonly string[];
+  /** Past this height in px, the chart scrolls inside the box, and the hover box stays outside it. */
+  maxHeight?: number;
   children: React.ReactNode;
 }
 
@@ -43,7 +45,7 @@ export interface ChartBarTipProps {
  * here: this box takes no pointer events, and the click goes through to the bar. The bar under the
  * pointer is read off the band axis's labels, the value off the page's filter.
  */
-export function ChartBarTip({ table, reading, field, measure, bars, children }: ChartBarTipProps) {
+export function ChartBarTip({ table, reading, field, measure, bars, maxHeight, children }: ChartBarTipProps) {
   const box = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ bar: number; x: number; y: number } | null>(null);
   const { rows } = useChartQuery({
@@ -70,7 +72,9 @@ export function ChartBarTip({ table, reading, field, measure, bars, children }: 
   const value = label === undefined ? undefined : values.get(label);
   return (
     <div className="relative" onPointerLeave={() => setHover(null)} onPointerMove={move} ref={box}>
-      {children}
+      <div className={maxHeight === undefined ? undefined : "overflow-y-auto"} data-slot="chart-bar-scroll" style={{ maxHeight }}>
+        {children}
+      </div>
       {hover && label !== undefined ? (
         <div
           className="pointer-events-none absolute z-10 max-w-64 rounded-md border bg-popover px-2 py-1 text-popover-foreground text-xs shadow-md"

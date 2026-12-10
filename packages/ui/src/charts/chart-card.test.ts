@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { barLabel, labelBand, WHOLE } from "./chart-card.js";
+import { barLabel, barsShown, labelBand, orderBars, WHOLE } from "./chart-card.js";
+import type { ChartTile } from "./dashboard-spec.js";
+import type { FieldStat } from "./field-stats.js";
+
+describe("a bar chart's bars", () => {
+  const ranked = ["b", "c", "a10", "a2"];
+
+  it("are drawn highest first unless ordered otherwise: lowest first, or by their own value", () => {
+    expect(orderBars(ranked, undefined)).toEqual(ranked);
+    expect(orderBars(ranked, { by: "value", dir: "desc" })).toEqual(ranked);
+    expect(orderBars(ranked, { by: "value", dir: "asc" })).toEqual(["a2", "a10", "c", "b"]);
+    expect(orderBars(ranked, { by: "label", dir: "asc" })).toEqual(["a2", "a10", "b", "c"]);
+    expect(orderBars(ranked, { by: "label", dir: "desc" })).toEqual(["c", "b", "a10", "a2"]);
+  });
+
+  it("say how many of the field's values they show, the dozen by default", () => {
+    const fields = [{ name: "code", distinct: 3198 }] as unknown as FieldStat[];
+    const bars = { id: "c", kind: "chart", span: 1, type: "bar", x: "code", y: { op: "count" } } as ChartTile;
+    expect(barsShown(bars, fields)).toBe(`12 of ${(3198).toLocaleString()} values`);
+    expect(barsShown({ ...bars, top: 1000 }, fields)).toBe(`${(1000).toLocaleString()} of ${(3198).toLocaleString()} values`);
+    expect(barsShown({ ...bars, type: "line" }, fields)).toBeNull();
+  });
+});
 
 /** The ticks Plot draws for a domain, as `inclusiveRange` asks the interval for them. */
 const ticks = (lo: number, hi: number) => WHOLE.range(lo, WHOLE.offset(WHOLE.floor(hi)));

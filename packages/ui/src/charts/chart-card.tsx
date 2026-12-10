@@ -26,7 +26,7 @@ import { ChartRoot } from "./chart-root.js";
 import { MosaicClients } from "./mosaic-provider.js";
 import { chartTableKey } from "./chart-spec.js";
 import { EditTileButton } from "./edit-tile-button.js";
-import type { ChartTile, DashboardChartType } from "./dashboard-spec.js";
+import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { rationale as rationaleOf } from "./recommend.js";
 import { tileTitle } from "./tile-kinds.js";
@@ -83,7 +83,7 @@ export function ChartCard(props: ChartCardProps) {
       <CardHeader className="gap-0.5">
         <CardTitle className="truncate font-medium text-sm">{tileTitle(card, fields)}</CardTitle>
         <CardDescription className="text-xs">
-          {rationale ? `${rationale} · ${CHART_TYPE[card.type].hint}` : CHART_TYPE[card.type].hint}
+          {[barsShown(card, fields), rationale, CHART_TYPE[card.type].hint].filter(Boolean).join(" · ")}
         </CardDescription>
         {onEdit || rationale || actions ? (
           <CardAction className="-my-1 flex items-center gap-1">
@@ -123,9 +123,31 @@ export function ChartCard(props: ChartCardProps) {
 const HEIGHT = 220;
 const MUTED = "var(--muted-foreground)";
 const ACCENT = "var(--chart-1)";
-const BAR_LIMIT = 12;
 const SERIES_LIMIT = 8;
 const FACET_LIMIT = 6;
+
+/** A bar's height in px when there are more bars than fit: a label's line, and a gap. */
+const BAR_STEP = 18;
+
+/** *10 of 3,198 values*: how many bars a bar chart shows of its field's values. `null` for other charts. */
+export function barsShown(card: ChartTile, fields: readonly FieldStat[]): string | null {
+  if (card.type !== "bar") return null;
+  const distinct = fields.find((f) => f.name === card.x)?.distinct;
+  if (distinct === undefined) return null;
+  const shown = Math.min(card.top ?? BAR_LIMIT, distinct);
+  return `${shown.toLocaleString()} of ${distinct.toLocaleString()} values`;
+}
+
+/**
+ * The bars kept, in the order the chart draws them. They come ranked by the measure, highest first:
+ * reversed for lowest first, or ordered by their own value. Exported for its test.
+ */
+export function orderBars(bars: readonly string[], sort: BarSort | undefined): string[] {
+  if (sort === undefined || (sort.by === "value" && sort.dir === "desc")) return [...bars];
+  if (sort.by === "value") return [...bars].reverse();
+  const byLabel = [...bars].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return sort.dir === "asc" ? byLabel : byLabel.reverse();
+}
 
 /** The most frequent values of a field over the whole relation — a stable domain, whatever the filter. */
 function useTopValues(table: TableExpr, field: string | undefined, by: ExprValue, limit: number, skip = false) {
@@ -188,10 +210,11 @@ function CardChart({
 }) {
   const relation = table;
   const given = card.color ? config?.[card.color] : undefined;
-  const bars = useTopValues(table, card.type === "bar" ? card.x : undefined, y, BAR_LIMIT);
+  const ranked = useTopValues(table, card.type === "bar" ? card.x : undefined, y, card.top ?? BAR_LIMIT);
   const series = useTopValues(table, card.color, count(), SERIES_LIMIT, given !== undefined);
   const panels = useTopValues(table, card.facet, count(), FACET_LIMIT);
-  if (bars === null || series === null || panels === null) return <Skeleton aria-busy className="h-[220px] w-full" />;
+  if (ranked === null || series === null || panels === null) return <Skeleton aria-busy className="h-[220px] w-full" />;
+  const bars = orderBars(ranked, card.sort);
 
   const seriesConfig: ChartConfig =
     given ?? Object.fromEntries(series.map((value) => [value, { label: value }]));
@@ -222,9 +245,12 @@ function CardChart({
 
   switch (card.type) {
     case "bar": {
+      // More bars than fit grow the plot, and the card scrolls it.
+      const top = yTitle ? 16 : 4;
+      const height = bars.length <= BAR_LIMIT ? HEIGHT : Math.max(HEIGHT, top + bottom + bars.length * BAR_STEP);
       return (
-        <ChartBarTip bars={bars} field={card.x} measure={y} reading={reading} table={table}>
-        <ChartRoot {...frame} margin={{ top: yTitle ? 16 : 4, right: 12, bottom, left: labelBand(bars) }}>
+        <ChartBarTip bars={bars} field={card.x} maxHeight={HEIGHT} measure={y} reading={reading} table={table}>
+        <ChartRoot {...frame} height={height} margin={{ top, right: 12, bottom, left: labelBand(bars) }}>
           {behind ? <ChartBarX fill={MUTED} filterBy={null} opacity={0.22} x={y} y={card.x} /> : null}
           <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} x={y} y={card.x} />
           <ChartToggleY />
