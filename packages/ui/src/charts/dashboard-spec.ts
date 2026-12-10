@@ -118,6 +118,10 @@ const StatTileSchema = v.strictObject({
   /** Whether a rise is good news. Default true. */
   goodWhenUp: v.optional(v.boolean()),
   unit: v.optional(UnitSchema),
+  /** Writes under the figure how many rows it is read from: *3,211 of 3,218 rows*. Default false. */
+  showBase: v.optional(v.boolean()),
+  /** Writes under the figure how many rows it leaves out, having no value to read. Default false. */
+  showExcluded: v.optional(v.boolean()),
 });
 
 /** One chart: a mark type and the fields its channels read. */

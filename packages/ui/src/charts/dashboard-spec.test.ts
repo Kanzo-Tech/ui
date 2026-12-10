@@ -244,6 +244,13 @@ describe("parseDashboard and parseDashboards", () => {
     expect(() => parseDashboard({ filters: [], tiles: [{ ...bar, yTitle: "x".repeat(41) }] })).toThrow(/yTitle/);
   });
 
+  it("keeps a figure's switches for the rows it reads and leaves out, and gives a chart none", () => {
+    const stat = { id: "s", kind: "stat", measure: { op: "avg", field: "age" }, showBase: true, showExcluded: false };
+    expect(parseDashboard({ filters: [], tiles: [stat] }).tiles).toEqual([stat]);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...stat, showBase: "yes" }] })).toThrow(/showBase/);
+    expect(() => parseDashboard({ filters: [], tiles: [{ ...card({}), showBase: true }] })).toThrow(/showBase/);
+  });
+
   it("refuses a width on a figure: the band gives it its width", () => {
     expect(() => parseDashboard({ filters: [], tiles: [{ id: "a", kind: "stat", span: 1, measure: { op: "count" } }] })).toThrow(/span/);
   });
