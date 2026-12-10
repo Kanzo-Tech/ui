@@ -5,10 +5,11 @@ import type { RelationExpr } from "@kanzo-tech/relations";
 import { useRef, useState } from "react";
 import type React from "react";
 import { ark } from "@ark-ui/react/factory";
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon } from "lucide-react";
 import { cn } from "../lib/cn.js";
 import { Button } from "../simples/button.js";
 import { useLocale } from "../simples/locale.js";
+import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../simples/menu.js";
 import { Pagination, PaginationNextTrigger, PaginationPrevTrigger } from "../simples/pagination.js";
 import { Skeleton } from "../simples/skeleton.js";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../simples/table.js";
@@ -26,9 +27,12 @@ export interface DetailTableProps extends React.ComponentProps<typeof ark.div> {
   fields: readonly FieldStat[];
   /** The columns shown, in order. */
   columns: readonly string[];
-  /** Rows per page. Default 25. */
+  /** Rows per page the table starts with; the reader can change it. Default 25. */
   pageSize?: number;
 }
+
+/** The page sizes a reader can pick; the table's `pageSize` is where it starts. A menu, not a `Select`: a read-only dashboard loads no editor part. */
+const PAGE_SIZES = [10, 25, 50, 100] as const;
 
 type Sort = { column: string; desc: boolean } | null;
 
@@ -39,12 +43,13 @@ type Sort = { column: string; desc: boolean } | null;
  * browser never holds more than the page.
  */
 export function DetailTable(props: DetailTableProps) {
-  const { relation, fields, columns, pageSize = 25, className, slot, ...rest } = props;
+  const { relation, fields, columns, pageSize: initialPageSize = 25, className, slot, ...rest } = props;
   const { selection } = useMosaic();
   const { locale } = useLocale();
   const read = useRelation(relation);
   const table = read.table!;
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(initialPageSize);
   const [sort, setSort] = useState<Sort>(null);
   const key = chartTableKey(table);
   const shown = columns.filter((name) => fields.some((f) => f.name === name));
@@ -146,6 +151,29 @@ export function DetailTable(props: DetailTableProps) {
             ? "0 rows"
             : `${(page * pageSize + 1).toLocaleString(locale)}–${Math.min(n, (page + 1) * pageSize).toLocaleString(locale)} of ${n.toLocaleString(locale)}`}
         </span>
+        <Menu>
+          <MenuTrigger asChild>
+            <Button aria-label="Rows per page" className="gap-1 tabular-nums" size="sm" variant="ghost">
+              {`${pageSize} per page`}
+              <ChevronDownIcon className="size-3.5 text-muted-foreground" />
+            </Button>
+          </MenuTrigger>
+          <MenuContent>
+            <MenuRadioGroup
+              onValueChange={({ value }) => {
+                setPageSize(Number(value));
+                setPage(0);
+              }}
+              value={String(pageSize)}
+            >
+              {PAGE_SIZES.map((size) => (
+                <MenuRadioItem key={size} value={String(size)}>
+                  {size}
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </MenuContent>
+        </Menu>
         {n > pageSize ? (
           <Pagination
             className="ms-auto w-auto"
