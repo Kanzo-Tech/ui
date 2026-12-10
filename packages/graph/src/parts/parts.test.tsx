@@ -327,12 +327,15 @@ describe("GraphToolbar", () => {
   });
 });
 
+/** The SQL of `Graph.vertex`: one row of a type, by its index. */
+const VERTEX_READ = /^SELECT \* FROM .+ WHERE "[^"]+" = \d+$/;
+
 describe("GraphInspector", () => {
   async function inspecting(children?: (detail: { fields: readonly { name: string; value: unknown }[] }) => React.ReactNode, refused?: unknown) {
     const corpus = await attach();
     // The graph's one read of a vertex, watched: what the inspector asks is the graph's to answer.
     const vertex = vi.spyOn(corpus.graph, "vertex");
-    if (refused !== undefined) vertex.mockRejectedValueOnce(refused);
+    if (refused !== undefined) corpus.refuse(VERTEX_READ, refused);
     const held: { api: GraphApi | null } = { api: null };
     const onFailure = vi.fn();
     render(
@@ -568,7 +571,7 @@ describe("GraphCanvas", () => {
   it("hands onFailure the thrown value when a label's read rejects", async () => {
     const corpus = await attach();
     const refused = refusal();
-    vi.spyOn(corpus.graph, "vertex").mockRejectedValue(refused);
+    corpus.refuse(VERTEX_READ, refused);
     const onFailure = vi.fn();
     render(
       <GraphRoot {...over(corpus)} onFailure={onFailure}>

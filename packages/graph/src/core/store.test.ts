@@ -201,8 +201,8 @@ describe("the graph store", () => {
   it("fails with the thrown value itself, code and all, when a read rejects", async () => {
     const corpus = await attach();
     const refused = refusal();
-    // The Graph's read rejects as the host's storage did: what the store hands on is that value.
-    vi.spyOn(corpus.graph, "links").mockRejectedValueOnce(refused);
+    // The links' read rejects as the host's storage did: what the store hands on is that value.
+    corpus.refuse(/ AS src, /, refused);
     const { onFailure, store } = await graph({}, corpus);
     await settle(corpus);
     expect(store.getSnapshot().status).toBe("failed");
