@@ -24,6 +24,7 @@ export function engineOver(coordinator: Coordinator | object): Engine {
         },
         registerFiles: unused,
         registerFileBuffer: unused,
+        copyFileToBuffer: unused,
         dropFiles: unused,
       },
       asked,

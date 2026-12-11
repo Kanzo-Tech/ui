@@ -294,7 +294,7 @@ The engine is the port plus what only it can do:
 
 | Member | Why only the engine |
 | --- | --- |
-| `registerFiles(name → url)`, `registerFileBuffer(name, bytes)`, `dropFiles(names)` | They write the worker's virtual file system; serialised by a promise chain. |
+| `registerFiles(name → url)`, `registerFileBuffer(name, bytes)`, `copyFileToBuffer(name)`, `dropFiles(names)` | They read and write the worker's virtual file system: what a host lends DuckDB, and what a `COPY … TO` wrote there. Serialised by a promise chain. |
 | `cancels`, `observe`, `[Symbol.asyncDispose]` | Lifecycle of the worker. |
 | (private) the `Coordinator` | The cache the Mosaic door reads through. |
 

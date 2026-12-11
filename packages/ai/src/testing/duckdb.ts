@@ -37,7 +37,7 @@ export async function testDatabase(): Promise<TestDatabase> {
   const unused = () => Promise.reject(new Error("the test database registers no files"));
   return {
     coordinator,
-    engine: internalEngineOver({ query, registerFiles: unused, registerFileBuffer: unused, dropFiles: unused }, coordinator),
+    engine: internalEngineOver({ query, registerFiles: unused, registerFileBuffer: unused, copyFileToBuffer: unused, dropFiles: unused }, coordinator),
     run: (sql) => connection.query(sql).toArray().map((row) => row.toJSON() as Record<string, unknown>),
   };
 }
