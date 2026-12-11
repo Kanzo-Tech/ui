@@ -48,7 +48,7 @@ remote model, and the work list on that page starts with it.
 ## A Task has four ports
 
 ```
-Context ──limits──▶ Model ──proposes──▶ Verify ──diagnostics──▶ Repair
+Context ──limits──▶ Model ──proposes──▶ Verify ──findings────▶ Repair
 closed vocabulary   local by default    deterministic oracle    bounded policy
         Contract (a JSON Schema) ──constrains──▶ Model
 ```
@@ -60,7 +60,7 @@ closed vocabulary   local by default    deterministic oracle    bounded policy
   against it, so a name that does not exist cannot be written.
 - **Verify** is a list of oracles, each a fact: reachable, compiles, non-empty, conforms to the
   shape, answers the competency question.
-- **Repair** reads the oracles' typed diagnostics. A `fixable` one goes back to the model with its
+- **Repair** reads the oracles' findings. A `fixable` one goes back to the model with its
   location, a bounded number of times. A `decision` — two candidate keys, a property with no column
   — goes to the person as options, never as free text; a decision that declares a safe default is
   taken, recorded as an assumption, and can be changed later.
@@ -82,8 +82,8 @@ unless the final step is `stop`. The loop's rules, one per ending:
 
 | Ending | The loop | Because |
 | --- | --- | --- |
-| `stop` | runs the oracles; a `fixable` diagnostic goes back, a `decision` goes to the person | the loop's job |
-| `llm/truncated`, `reason` `"context"` | retries once with the diagnostics only, the previous answer dropped, and a Task's compact context if it declares one | the context filled, so the retry must be shorter than the attempt that filled it |
+| `stop` | runs the oracles; a `fixable` finding goes back, a `decision` goes to the person | the loop's job |
+| `llm/truncated`, `reason` `"context"` | retries once with the findings only, the previous answer dropped, and a Task's compact context if it declares one | the context filled, so the retry must be shorter than the attempt that filled it |
 | `llm/truncated`, `reason` `"budget"` | retries once with a larger `maxOutputTokens` | the Task capped the answer and the cap was hit; Anthropic's guidance for the same condition is to retry with a higher `max_tokens` |
 | `content-filter`, `error`, `other` | does not repair; the failure goes to the host whole | the same request meets the same refusal |
 | `llm/silent` | does not repair | a model that made no progress will not on a second asking, and its turn is already free |
@@ -92,7 +92,7 @@ unless the final step is `stop`. The loop's rules, one per ending:
 **The failure that decided this.** `generate()` threw `llm/truncated` and `runTask` had no catch
 (`packages/ai/src/task/index.ts`), so the first truncation ended the Task instead of becoming a
 repair. The repair prompt embedded the whole previous answer (`JSON.stringify(value)`) with the
-diagnostics, so for a model near its context an oracle failure became a truncation on the retry:
+findings, so for a model near its context an oracle failure became a truncation on the retry:
 a failed mapping in Fossil text is as long as the context allows. The feedback replaces the last
 attempt's, never accumulates, and a truncation is the signal to drop it. **Nothing counts tokens**:
 the truncation is the budget, as [Asking within a context](/docs/design/ai-context#the-linker-is-the-budget)
@@ -134,7 +134,7 @@ is reopened per step, by the evaluation set, not as a whole.
 as SQL/PGQ writes a `MATCH` — a vertex, then an edge and a vertex, each vertex named — and every field
 as `variable.property`: `award`, `university`, `university.name`. The graph's own `match` reads the
 pattern, so nothing is chosen and nothing is resolved here: a pattern either is the graph's, or it is
-a diagnostic at its pointer before anything runs. A follow-up such as *and in Germany?* is still a
+a finding at its pointer before anything runs. A follow-up such as *and in Germany?* is still a
 patch to the previous spec, one more `where`.
 
 ```
@@ -171,7 +171,7 @@ an object — a tool's input schema must be one: Anthropic's and OpenAI's APIs r
 `match` is a list of vertices and edges whose `type` and `edge` are enums of the types the linker
 offers and those within three edges of them; a field is a pattern, a short lowercase variable and one
 of their properties' names. Which variable holds which type is the pattern's, so the graph's `match`
-checks the rest, and its misses are diagnostics at their pointers, sent back for a repair:
+checks the rest, and its misses are findings at their pointers, sent back for a repair:
 `ask/unnamed` for a vertex with no variable, `ask/no-match` for a pattern the graph refuses, and
 `ask/unmatched` for a field, a condition or a count on a variable or a property the pattern lacks.
 
@@ -299,7 +299,7 @@ between surfaces is how a proposal is shown and which oracle backs it, not what 
 | Ghost text | a range at the cursor | free fields; Tab accepts, word by word with ⌘→ |
 | Card | no range, a list | competency questions, shapes, mapping rows |
 | Chip | a replacement of one field of a spec | Ask's rephrasing; each chip opens its alternatives |
-| Choice | a `decision` diagnostic | an ambiguity the oracle found; never free text |
+| Choice | a `decision` | an ambiguity the oracle found; never free text |
 
 **There is one `Proposal`, the Task's** (decided 13 October 2026). `Assist`'s `{ text, range }` was the
 Task's proposal of a string with its `Target` under another name, so `Assist` has no proposal of its
@@ -350,8 +350,16 @@ const proposal = await runTask(mapping, input, { model, onState, temperature: 0 
 ```
 
 A `Proposal` carries its `value`, the `Target` it lands at — an LSP `TextEdit` or a JSON Pointer —
-and a `Verdict`: accepted (with the decisions it `assumed`), its `Diagnostic`s, or a `Decision` in
-the shape of MCP's elicitation, options and never free text.
+and a `Verdict`: accepted (with the decisions it `assumed`), its findings, or a `Decision` in the
+shape of MCP's elicitation, options and never free text.
+
+**What an oracle found is the library's one shape for a check, `@kanzo-tech/ui`'s `Finding`, with a
+JSON Pointer into the artefact as its `place`.** It was a type of its own, `{ code, message, at? }` in
+the LSP's shape, beside `Finding` and the `Diagnostic` part, so `/task` exported two names `ui`
+already meant something else by and a host had to translate a refused proposal before `Findings`
+could draw it. Every finding refuses the artefact whatever its severity, as SHACL's `sh:conforms`
+reads a report: the severity is the reader's. *What would reverse it:* an oracle whose result is not
+a rule failed at a place — a score, a ranking — which `Finding` cannot say.
 
 ### Under the hood
 
@@ -360,12 +368,12 @@ tomorrow, its row changes, not the API.
 
 | Ours | Over | Dependency |
 | --- | --- | --- |
-| `defineTask`, `runTask` | `@kanzo-tech/llm`'s `generate` — `generateText` with `maxRetries: 0` — and `Output.object`, which WebLLM constrains with XGrammar, inside a loop of our own: generate, verify, retry with the diagnostics until the attempts run out — Instructor's pattern | `ai`, already a peer |
+| `defineTask`, `runTask` | `@kanzo-tech/llm`'s `generate` — `generateText` with `maxRetries: 0` — and `Output.object`, which WebLLM constrains with XGrammar, inside a loop of our own: generate, verify, retry with the findings until the attempts run out — Instructor's pattern | `ai`, already a peer |
 | a Task's `grammar` | the same call with `providerOptions.kanzo.grammar`, which `localModel` hands WebLLM's engine as `response_format: { type: "grammar" }` | — |
 | `propose` | `Output.array` of the same schema, each element checked on its own | — |
 | `useTask` | React state over `propose` and `verify`; never asks on mount | — |
 | `useAskChat` | the AI SDK's `useChat` with a `ChatTransport` that writes through `createUIMessageStream`, the states as its data parts | — |
-| `Verdict` | the LSP's `Diagnostic`; `Decision` in the shape of MCP's elicitation | types only |
+| `Verdict` | `@kanzo-tech/ui`'s `Finding`, SHACL's result with a JSON Pointer as its place; `Decision` in the shape of MCP's elicitation | types only |
 | `localModel` | `@browser-ai/web-llm` over WebLLM, one engine per model per page, resolved by id through one registry in the AI SDK's `customProvider` shape; what is served is WebLLM's own `AppConfig` | optional peer of `@kanzo-tech/llm/local` |
 
 **Why no `submit` tool.** `@browser-ai/web-llm` 3.0.4 constrains JSON and not tools: structured

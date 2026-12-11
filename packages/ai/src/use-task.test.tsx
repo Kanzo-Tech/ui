@@ -13,7 +13,7 @@ const questions = defineTask<string, { text: string }>({
   instructions: "Offer questions.",
   prompt: (domain) => domain,
   output: () => jsonSchema({ type: "object", properties: { text: { type: "string" } }, required: ["text"] }),
-  verify: [(value) => (value.text.endsWith("?") ? undefined : { code: "not-a-question", message: "a question ends in ?" })],
+  verify: [(value) => (value.text.endsWith("?") ? undefined : { severity: "violation", rule: { id: "not-a-question", label: "Not a question" }, place: "", message: "a question ends in ?" })],
 });
 
 let list: TaskList<{ text: string }>;
@@ -40,7 +40,7 @@ describe("useTask", () => {
     await waitFor(() => expect(screen.getByText("ready")).toBeTruthy());
     const [first, second] = list.proposals;
     await act(() => list.edit(first!.id, { text: "who won" }));
-    expect(list.proposals[0]).toMatchObject({ value: { text: "who won" }, verdict: { ok: false, diagnostics: [{ code: "not-a-question" }] } });
+    expect(list.proposals[0]).toMatchObject({ value: { text: "who won" }, verdict: { ok: false, findings: [{ rule: { id: "not-a-question" } }] } });
     expect(model.doGenerateCalls).toHaveLength(1);
     act(() => list.dismiss(second!.id));
     expect(list.proposals).toHaveLength(1);

@@ -134,8 +134,6 @@ describe("one meaning", () => {
    * instrument: which side moves is a decision. The list may only shrink.
    */
   const UNSETTLED: Record<string, string> = {
-    Finding: "`@kanzo-tech/ui`'s finding of a check, and `/task`'s oracle finding — a diagnostic or a decision",
-    Diagnostic: "`@kanzo-tech/ui`'s component, and `/task`'s oracle diagnostic, LSP's shape",
     Link: "`@kanzo-tech/ui`'s styled anchor, and `@kanzo-tech/navigation/next`'s guarded `next/link`",
     Tool: "`@kanzo-tech/graph`'s canvas tool, `@kanzo-tech/ai`'s tool-call part, and the AI SDK's `Tool` that `@kanzo-tech/llm` re-exports",
   };

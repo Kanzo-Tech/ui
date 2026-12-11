@@ -202,11 +202,14 @@ of the first section of this page: the field's proposal and the Task's are one i
 it lands, and what backs it — and the Task's `Target` says *where it lands* as an LSP edit, which is
 what `range` said for a field.
 
-The guard written for this rule found four more the review had not: `Finding` and `Diagnostic` are
+The guard written for this rule found four more the review had not: `Finding` and `Diagnostic` were
 each a `@kanzo-tech/ui` part's name and a Task oracle's type on `/task`, `Link` is the root's styled
 anchor and `@kanzo-tech/navigation/next`'s guarded `next/link`, and `Tool` is the graph's canvas tool,
 `@kanzo-tech/ai`'s tool-call part and the AI SDK's type `@kanzo-tech/llm` re-exports. Which side of
-each moves is a decision, so the guard pins the four as unsettled, and the list may only shrink.
+each moves is a decision, so the guard pins them as unsettled, and the list may only shrink. The
+first two are settled: an oracle's finding *is* `@kanzo-tech/ui`'s `Finding`, with a JSON Pointer as
+its place ([one shape for what a check found](/docs/design/tasks#a-task-has-four-ports)), so `/task`
+exports neither name. `Link` and `Tool` are still pinned.
 
 **What would reverse it:** a reference that ships one of the moved names with our meaning — then the
 name goes back, and the other meaning moves.
