@@ -35,22 +35,20 @@ import { engine } from "@kanzo-tech/mosaic/engine";
   and it answers before the registry is asked. `parquet` and `json` are loaded beside it, so Parquet
   and JSON (`read_json_auto`, `loadJSON`) are readable from boot.
 
-  **Nothing is fetched from a CDN.** DuckDB-WASM's worker and module come from
-  `@duckdb/duckdb-wasm`, a dependency at the exact release the extensions were built for; `parquet`,
-  `httpfs` and `json` ship in this package (`extensions/`, fetched and hash-pinned at build by
-  `scripts/extensions.mjs`). DuckDB's worker is started inside this package's own
-  (`worker/duckdb.worker.js`), which drops the line it prints for every HTTP header it sends, an
-  `s3://` read's credential among them. All six are reached through `new URL(…, import.meta.url)`, so your
-  bundler emits them as assets — under Next, `/_next/static/media/duckdb.worker.<hash>.js`,
-  `duckdb-browser-base.worker.<hash>.js`,
-  `duckdb-base.<hash>.wasm` and `<extension>.duckdb_extension.<hash>.wasm` for each — and there is
-  nothing to copy. The `base` bundle needs WebAssembly exceptions, which every browser has shipped
-  since 2022. Autoloading is off: a function from an extension the
-  engine did not load fails with DuckDB's error naming it, rather than fetching it from
-  extensions.duckdb.org. Serve `.wasm` as `application/wasm` (Next does), and
-  the page needs no origin but yours:
-  `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' <your storage>`. No
-  `blob:`: the worker is started from its own URL.
+  **The code is yours to serve; the extensions are DuckDB's.** DuckDB-WASM's worker and module come
+  from `@duckdb/duckdb-wasm`, a dependency at an exact release. DuckDB's worker is started inside this
+  package's own (`worker/duckdb.worker.js`), which drops the line it prints for every HTTP header it
+  sends, an `s3://` read's credential among them. All three are reached through
+  `new URL(…, import.meta.url)`, so your bundler emits them as assets — under Next,
+  `/_next/static/media/duckdb.worker.<hash>.js`, `duckdb-browser-base.worker.<hash>.js` and
+  `duckdb-base.<hash>.wasm` — and there is nothing to copy. The `base` bundle needs WebAssembly
+  exceptions, which every browser has shipped since 2022. `parquet`, `httpfs` and `json` are loaded
+  by name from DuckDB's own repository, `https://extensions.duckdb.org`, for the DuckDB version the
+  engine runs, and DuckDB checks each one's signature before it runs it. Autoloading is off: a
+  function from an extension the engine did not load fails with DuckDB's error naming it. Serve
+  `.wasm` as `application/wasm` (Next does), and the page's policy is:
+  `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://extensions.duckdb.org <your storage>`.
+  No `blob:`: the worker is started from its own URL.
 
 - **Re-exports** of the coordinator, the clients, the five clause builders, the loaders, `Query`
   with `asc` and `desc`, the aggregates (`count`, `sum`, `avg`, `min`, `max`, `median`, `quantile`,

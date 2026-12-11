@@ -37,13 +37,17 @@ type Table = ReturnType<typeof decodeIPC>;
  * profile or a query names, and `loadJSON`. DuckDB-WASM builds in none of the three: its one statically
  * linked extension is `core_functions`.
  *
- * **Nothing is fetched from a CDN.** DuckDB-WASM's worker and module and its extensions are named
- * with `new URL(…, import.meta.url)`, so the host's bundler emits them as assets and the page
- * loads all of it from its own origin: `script-src 'self'`, `worker-src 'self'` and
- * `connect-src 'self' <storage>`. Autoloading is off, because it is the one path that would not be:
- * DuckDB answers a function from an extension nobody loaded by fetching that extension from
- * extensions.duckdb.org, which a page under that policy refuses. Off, the statement fails with
- * DuckDB's own error naming the extension, and the fix is a line in `scripts/extensions.mjs`.
+ * **The code is the page's own; the extensions are DuckDB's.** DuckDB-WASM's worker and module are
+ * named with `new URL(…, import.meta.url)`, so the host's bundler emits them as assets and the page
+ * loads them from its own origin: `script-src 'self'` and `worker-src 'self'`. The three extensions
+ * are `LOAD`ed by name from DuckDB's own repository, extensions.duckdb.org, for the DuckDB version
+ * this package pins, and DuckDB verifies each one's signature before it runs it — so the page's
+ * `connect-src` names that origin beside its storage. They are not shipped here because DuckDB 2.0
+ * loads an extension only from a file named `<name>.duckdb_extension.wasm`, which a bundler that
+ * hashes its assets never serves; a repository is how DuckDB-WASM self-hosts one
+ * (`DuckDBConfig.extensionRepository`). Autoloading is off: a function from an extension nobody
+ * loaded fails with DuckDB's own error naming it, instead of a fetch nothing asked for, and the fix
+ * is a name in {@link EXTENSIONS}.
  *
  * It satisfies fossil's `Engine` and `@kanzo-tech/graphar`'s `Engine` structurally; this
  * package depends on neither. Its answer is {@link Table}.
@@ -114,30 +118,29 @@ const RANGE_READS = { filesystem: { forceFullHTTPReads: false } };
 const served = (asset: URL) => new URL(asset.href, location.href).href;
 
 /**
- * DuckDB-WASM's `base` bundle and the extensions built for it (`wasm_eh`). The worker and module are
- * `@duckdb/duckdb-wasm`'s own, the release this package pins, named by specifier as DuckDB-WASM
- * documents for webpack: the bundler resolves it to that dependency. The extensions are not on npm, so
- * `scripts/extensions.mjs` fetches the pinned builds into `extensions/` and the tarball carries them.
- * Each is `LOAD`ed by URL, which DuckDB accepts under a hashed file name as long as the name still
- * starts with the extension's — `parquet.`, `httpfs.`, `json.` — the entrypoint is looked up by that
- * prefix.
+ * DuckDB-WASM's `base` bundle. The worker and module are `@duckdb/duckdb-wasm`'s own, the release
+ * this package pins, named by specifier as DuckDB-WASM documents for webpack: the bundler resolves it
+ * to that dependency.
  *
  * **`base` alone, not `threads`, so there is no `selectBundle`.** `threads` runs only on a page that is
  * cross-origin isolated (COOP and COEP), and its pthread workers print the same credential headers
  * `worker/duckdb.worker.js` drops from the main one. What would reverse it: a host that serves itself
- * isolated, and the wrapper over the pthread worker beside it — then the extensions gain `wasm_threads`.
+ * isolated, and the wrapper over the pthread worker beside it.
  */
 function build() {
   return {
     mainModule: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-base.wasm", import.meta.url)),
     mainWorker: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-browser-base.worker.js", import.meta.url)),
-    extensions: [
-      served(new URL("../extensions/wasm_eh/parquet.duckdb_extension.wasm", import.meta.url)),
-      served(new URL("../extensions/wasm_eh/httpfs.duckdb_extension.wasm", import.meta.url)),
-      served(new URL("../extensions/wasm_eh/json.duckdb_extension.wasm", import.meta.url)),
-    ],
   };
 }
+
+/**
+ * What the boot loads, in order: `parquet`, the reader of every graph, before the setting that is
+ * its; `httpfs`, the reader of `s3://` and of a URL named in SQL; `json`, for `read_json_auto` and
+ * `loadJSON`. DuckDB-WASM builds in none of them: its one statically linked extension is
+ * `core_functions`.
+ */
+const EXTENSIONS = ["parquet", "httpfs", "json"] as const;
 
 /** A buffer is not a URL, so a held name never compares equal to a lent one. */
 const HELD = Symbol("held");
@@ -295,7 +298,7 @@ async function boot(forget: () => void): Promise<Engine> {
 }
 
 async function start(forget: () => void, deadline: AbortSignal, made: (duckdb: AsyncDuckDB) => void): Promise<Engine> {
-  const { mainModule, mainWorker, extensions } = build();
+  const { mainModule, mainWorker } = build();
   // DuckDB's worker inside ours, which drops the line it prints for every HTTP header it sends: an
   // `s3://` read's credential among them (`worker/duckdb.worker.js`).
   const wrapper = served(new URL("../worker/duckdb.worker.js", import.meta.url));
@@ -324,7 +327,7 @@ async function start(forget: () => void, deadline: AbortSignal, made: (duckdb: A
   const exec = (sql: string) => connector.query({ type: "exec", sql }, { signal: deadline });
 
   await exec("SET autoload_known_extensions = false");
-  for (const extension of extensions) await exec(`LOAD '${extension}'`);
+  for (const name of EXTENSIONS) await exec(`LOAD ${name}`);
   // Files are read lazily by range; caching their metadata is what keeps a pan from re-probing, and
   // caching Parquet footers is what keeps every tile read from re-reading one that grows with the
   // graph — 2.2× on a window's reads, measured in fossil on 2026-09-30.

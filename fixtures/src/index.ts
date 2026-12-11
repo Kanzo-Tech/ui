@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,28 +43,20 @@ await database.instantiate(() => {});
 export const connection = database.connect();
 
 /**
- * **Parquet is the engine's own build, loaded by path.** DuckDB-WASM 2.0 links no `parquet` into its
- * Node build either, and autoloading would fetch one from extensions.duckdb.org that nothing pins. So
- * this loads the file `@kanzo-tech/mosaic`'s build fetched and pinned by hash
- * (`packages/mosaic/scripts/extensions.mjs`) — the bytes a page loads — and turns autoloading off, as
- * `engine()` does. It is read from the workspace, not resolved as a dependency: this package is never
- * published, and `@kanzo-tech/mosaic` already depends on it for its tests.
+ * **Parquet is loaded by name, as `engine()` loads it.** DuckDB-WASM 2.0 links no `parquet` into its
+ * Node build either, so this `LOAD`s it from DuckDB's repository, for the version the engine pins, and
+ * turns autoloading off, as `engine()` does: a test file that imports this module needs the network.
  */
 {
-  const parquet = join(
-    dirname(fileURLToPath(import.meta.url)),
-    "../../packages/mosaic/extensions/wasm_eh/parquet.duckdb_extension.wasm",
-  );
-  if (!existsSync(parquet)) throw new Error(`${parquet} is missing: run \`pnpm --filter @kanzo-tech/mosaic build\``);
-  // The Node glue reads a path with `XMLHttpRequest` when the global exists, and jsdom's refuses a
-  // synchronous request; without it the glue reads the file. So the global is taken away for the
+  // The Node glue fetches with `XMLHttpRequest` when the global exists, and jsdom's refuses a
+  // synchronous request; without it the glue fetches itself. So the global is taken away for the
   // `LOAD`, which a `jsdom` test file importing this module runs too.
   const host = globalThis as { XMLHttpRequest?: unknown };
   const xhr = host.XMLHttpRequest;
   host.XMLHttpRequest = undefined;
   try {
     connection.query("SET autoload_known_extensions = false");
-    connection.query(`LOAD '${parquet}'`);
+    connection.query("LOAD parquet");
   } finally {
     host.XMLHttpRequest = xhr;
   }

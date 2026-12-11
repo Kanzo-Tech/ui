@@ -15,11 +15,9 @@ import { afterAll, describe, expect, it, vi } from "vitest";
  * offline path and Parquet works. A test file that opens an engine must not run under jsdom.
  *
  * **What Node cannot do that a browser can**, and this file stands in for: a `Worker` that is a
- * `worker_threads` thread running DuckDB-WASM's own Node worker, and no `LOAD` of an extension from a
- * file (the glue fetches it, and a path is not a URL it can fetch). The boot's `LOAD`s, the setting
- * that needs `parquet` loaded and the one that turns autoloading off are therefore sent as `SELECT 1`,
- * and nothing here reads Parquet: `@kanzo-tech/fixtures` is where a test reads a graph, on the blocking
- * build, which does load the pinned file. Everything else the boot sends reaches DuckDB as written.
+ * `worker_threads` thread running DuckDB-WASM's own Node worker. Everything the boot sends reaches
+ * DuckDB as written, its `LOAD`s included, which fetch from DuckDB's repository as a page's do: this
+ * file needs the network.
  */
 const duckdb = realpathSync(new URL("../node_modules/@duckdb/duckdb-wasm", import.meta.url));
 
@@ -27,15 +25,10 @@ const duckdb = realpathSync(new URL("../node_modules/@duckdb/duckdb-wasm", impor
 const inPackage = (path: string) =>
   path.includes("/@duckdb/duckdb-wasm/") ? `${duckdb}/${path.split("/@duckdb/duckdb-wasm/")[1]}` : path;
 
-/** The boot's statements that need a browser: an extension named by file, and what it makes available. */
-const needsBrowser = (text: string) =>
-  text.startsWith("LOAD '") || text.includes("parquet_metadata_cache") || text.includes("autoload_known");
-
 const forNode = (message: unknown): unknown =>
   JSON.parse(
     JSON.stringify(message, (_key, value: unknown) => {
       if (typeof value !== "string") return value;
-      if (needsBrowser(value)) return "SELECT 1";
       return inPackage(value.replace(/^file:\/\//, ""));
     }),
   );

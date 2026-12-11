@@ -177,13 +177,13 @@ scheme: with `httpfs` loaded, `https://…` and `s3://…` in SQL are read by it
 asked. DuckDB's `parquet` and `json` extensions are loaded beside it, for Parquet and for JSON —
 `read_json_auto`, and `loadJSON`.
 
-Nothing it runs comes from a CDN. DuckDB-WASM's worker and module and the `parquet`, `httpfs` and
-`json` extensions are part of `@kanzo-tech/mosaic`, named with `new URL(…, import.meta.url)`, so your
-bundler emits them as assets and the page loads them from your own origin — there is nothing to copy
-into `public/`. DuckDB's autoloading is off, so a function from an extension the engine did not load
-is DuckDB's error naming it, never a fetch from extensions.duckdb.org.
-Serve `.wasm` as `application/wasm`, and the page's policy needs no host but yours and your
-storage's: `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' <storage>`.
+DuckDB-WASM's worker and module are part of `@kanzo-tech/mosaic`, named with
+`new URL(…, import.meta.url)`, so your bundler emits them as assets and the page loads them from your
+own origin — there is nothing to copy into `public/`. The `parquet`, `httpfs` and `json` extensions
+are DuckDB's, loaded by name from its repository and checked against their signatures. DuckDB's
+autoloading is off, so a function from an extension the engine did not load is DuckDB's error
+naming it. Serve `.wasm` as `application/wasm`, and the page's policy is
+`script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://extensions.duckdb.org <storage>`.
 
 A backend that is not DuckDB-WASM — a socket or REST connector — is not served: `MosaicProvider`
 takes an engine, not a coordinator ([why](/docs/design/engine#one-door-and-the-coordinator-is-its-cache)).

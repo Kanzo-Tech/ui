@@ -300,9 +300,19 @@ The engine is the port plus what only it can do:
 
 `registerFiles` keeps signed URLs in a map for the page's life, so a name is held until dropped; the
 files a `mount` lends are dropped when it closes, and a host that crashes past `close` leaves them in
-a dead engine that `engine/lost` replaces. Boot loads `parquet`, `httpfs` and `json` from hash-pinned
-binaries shipped in the tarball with `autoload_known_extensions` off, so nothing is fetched from
-`extensions.duckdb.org` and a strict CSP holds (`script-src 'self' 'wasm-unsafe-eval'`). `engine()`
+a dead engine that `engine/lost` replaces. Boot loads `parquet`, `httpfs` and `json` by name, with `autoload_known_extensions` off.
+
+**The extensions come from DuckDB's repository, not the tarball.** DuckDB 2.0 loads an extension only
+from a file named `<name>.duckdb_extension.wasm`, and a host's bundler hashes every asset it emits
+(`parquet.duckdb_extension.b5e9e1a3.wasm` under Next), so the binaries this package used to ship
+could no longer be loaded from where a bundler put them. DuckDB-WASM's own way to self-host is a
+repository at a stable path (`DuckDBConfig.extensionRepository`), which every host would have to
+serve. Decided with the owner on 2026-12-11: load by name from `extensions.duckdb.org`, the default,
+where DuckDB fetches the build for its own version and verifies its signature before it runs it. The
+cost is one origin in the page's `connect-src`; a strict `script-src 'self' 'wasm-unsafe-eval'` still
+holds. **What would reverse it:** a host that cannot reach that origin (an air-gapped deployment, a
+CSP that refuses it). Then the package ships the repository's tree, the host serves it, and
+`engine()` passes its URL as `extensionRepository`. `engine()`
 is the only constructor: mosaic-core's `DuckDBWASMConnector` loads from jsDelivr and a Blob worker if
 it is built without a `duckdb`, so a guard that no shipped source constructs it elsewhere is to be
 added beside the others.
@@ -356,8 +366,8 @@ while production changed, because fossil had deleted the format it copied.
 **The one engine a test reads from is the real one: DuckDB-WASM, in Node, provided by
 `@kanzo-tech/testing` with the interrupt loop fossil's double has.** graph, ai and the engine's own
 tests use it. There is no native DuckDB in ui's tests and no macro that imitates `parquet_metadata`:
-DuckDB-WASM opens real Parquet, ZSTD included, in Node, offline, with the `parquet` build the engine
-pins `LOAD`ed by path, when no `XMLHttpRequest` global exists; vitest's `jsdom` installs one that
+DuckDB-WASM opens real Parquet, ZSTD included, in Node, with `parquet` `LOAD`ed by name as the
+engine loads it, when no `XMLHttpRequest` global exists; vitest's `jsdom` installs one that
 breaks the instance, which is the whole of the trap and a rule for the test files that open one ([testing](/docs/design/testing#a-test-reads-from-one-real-engine-and-a-models-test-replays-a-recording)).
 The fixtures are the Nobel, OpenFlights and SNB datasets written by fossil, so the catalog a test
 reads is the one a host's attach produces, and nothing hand-writes a copy of a format fossil may
@@ -366,10 +376,8 @@ it, which is what makes the two doubles one contract. The DuckDB version the dou
 once, beside the engine's pin: `1.33.1-dev114.0` is v2.0.0 and graphar's dev dependency is
 `1.5.5-r.5`, two versions on one contract today.
 
-The boot above loads `parquet`, `httpfs` and `json` from the tarball, so a browser fetches nothing from
-`extensions.duckdb.org`. A test that installs a synchronous `XMLHttpRequest` (fossil's executor test
-does) makes the engine download both extensions instead, and so needs the network; ui's tests install
-none.
+The boot above loads `parquet`, `httpfs` and `json` from DuckDB's repository, and so does a test: a
+test file that opens an engine or a fixture needs the network once, for the extension.
 
 **What would reverse it:** a conformance step that cannot be asserted against a double without a
 real browser (the interrupt). Then that step runs against the browser engine alone, in an end-to-end

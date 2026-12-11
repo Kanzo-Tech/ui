@@ -146,18 +146,13 @@ describe("engine", () => {
   // Without httpfs a vended credential has nowhere to go: `CREATE SECRET (TYPE s3 …)` is httpfs's.
   // Without parquet there is no corpus, and no boot: `parquet_metadata_cache` is parquet's setting.
   // Without json, `read_json_auto` is not in the catalog: every JSON source a profile names fails.
-  it("loads parquet, httpfs and json at boot, the builds for the base bundle, from beside the package", async () => {
+  // By name, so DuckDB fetches each from its repository for its own version and verifies its signature.
+  it("loads parquet, httpfs and json at boot, by name", async () => {
     await engine();
-    const loads = sql.filter((s) => s.startsWith("LOAD ")).map((s) => new URL(s.slice("LOAD '".length, -1)));
-    expect(loads.map((url) => url.pathname.replace(/^.*\/extensions\//, ""))).toEqual([
-      "wasm_eh/parquet.duckdb_extension.wasm",
-      "wasm_eh/httpfs.duckdb_extension.wasm",
-      "wasm_eh/json.duckdb_extension.wasm",
-    ]);
-    expect(loads.map((url) => url.protocol)).toEqual(["file:", "file:", "file:"]);
+    expect(sql.filter((s) => s.startsWith("LOAD "))).toEqual(["LOAD parquet", "LOAD httpfs", "LOAD json"]);
   });
 
-  // An extension nobody loaded would otherwise be fetched from extensions.duckdb.org, past the CSP.
+  // An extension nobody loaded would otherwise be fetched by a statement that never asked for one.
   it("turns autoloading off before it loads anything", async () => {
     await engine();
     const off = sql.indexOf("SET autoload_known_extensions = false");
