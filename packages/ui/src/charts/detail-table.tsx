@@ -1,6 +1,6 @@
 "use client";
 
-import { asc, count, desc, Query } from "@kanzo-tech/mosaic";
+import { asc, count, desc, Query, sql } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "@kanzo-tech/relations";
 import { useRef, useState } from "react";
 import type React from "react";
@@ -18,6 +18,7 @@ import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
 import { useMosaic, useRelation } from "./mosaic-provider.js";
 import { useChartQuery } from "./use-chart-query.js";
+import { searchable, searchPredicate, TableSearch, type TableSearchValue } from "./table-search.js";
 import { useOverflowing } from "../lib/use-overflowing.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../simples/tooltip.js";
 
@@ -45,6 +46,19 @@ const PAGE_SIZES = [10, 25, 50, 100] as const;
 const WIDTH = { min: 64, max: 640, step: 16 } as const;
 
 type Sort = { column: string; desc: boolean } | null;
+
+/**
+ * An answer that outlives the next query: `useChartQuery` gives `null` from the moment its
+ * dependencies change until the new answer lands, and this keeps the last one meanwhile, `stale`
+ * while it is not the current one. A new `scope` drops it, so another table never shows this one's.
+ */
+function useLatest<T>(value: T | null | undefined, scope: string): { value: T | null | undefined; stale: boolean } {
+  const [kept, setKept] = useState<{ scope: string; value: T } | null>(null);
+  if (value != null && (kept === null || kept.value !== value || kept.scope !== scope)) setKept({ scope, value });
+  if (value != null) return { value, stale: false };
+  const held = kept !== null && kept.scope === scope ? kept.value : undefined;
+  return held === undefined ? { value, stale: false } : { value: held, stale: true };
+}
 
 /**
  * The rows behind the charts, re-queried against the crossfilter: one page at a time, sorted and
@@ -81,6 +95,15 @@ export function DetailTable(props: DetailTableProps) {
   };
   const key = chartTableKey(table);
   const shown = columns.filter((name) => fields.some((f) => f.name === name));
+  // The reader's search over one column: this table's alone, so a `WHERE` of its own and no clause.
+  const [search, setSearch] = useState<TableSearchValue | null>(null);
+  const searched = searchPredicate(search);
+  const searchKey = searched === null ? "" : JSON.stringify(search);
+  const onSearch = (next: TableSearchValue | null) => {
+    if ((next === null ? "" : JSON.stringify(next)) === searchKey) return;
+    setSearch(next);
+    setPage(0);
+  };
 
   // A new selection is a new result: page one of it, not page seven of something smaller.
   const clauses = useClauses(selection);
@@ -90,18 +113,34 @@ export function DetailTable(props: DetailTableProps) {
     setPage(0);
   }
 
-  const total = useChartQuery({ deps: [key], relation: read.relation, query: (filter) => Query.from(table).select({ n: count() }).where(filter) });
+  // How many rows the page's filters leave (`all`) and, of them, how many the search matches (`n`).
+  const total = useChartQuery({
+    deps: [key, searchKey],
+    relation: read.relation,
+    query: (filter) =>
+      Query.from(table)
+        .select(searched === null ? { n: count(), all: count() } : { n: sql`count(*) FILTER (WHERE ${searched})`, all: count() })
+        .where(filter),
+  });
   const { rows } = useChartQuery({
     relation: read.relation,
-    deps: [key, shown.join("\u0000"), page, pageSize, sort?.column, sort?.desc],
+    deps: [key, shown.join("\u0000"), page, pageSize, sort?.column, sort?.desc, searchKey],
     query: (filter) => {
       if (shown.length === 0) return null;
       const query = Query.from(table).select(...shown).where(filter);
+      if (searched !== null) query.where(searched);
       if (sort) query.orderby(sort.desc ? desc(sort.column) : asc(sort.column));
       return query.limit(pageSize).offset(page * pageSize);
     },
   });
-  const n = Number(total.row?.n ?? 0);
+  // While the next answer is on its way, the last one stays, dimmed: a new page, sort or search
+  // does not flash the skeleton. Another table or other columns start again from the skeleton.
+  const scope = `${key ?? ""}\u0000${shown.join("\u0000")}`;
+  const counted = useLatest(total.row, key ?? "");
+  const listed = useLatest(rows, scope);
+  const n = Number(counted.value?.n ?? 0);
+  const all = Number(counted.value?.all ?? 0);
+  const searchFields = searchable(fields, shown);
   const byName = new Map(fields.map((f) => [f.name, f]));
 
   const cycle = (column: string) =>
@@ -111,6 +150,14 @@ export function DetailTable(props: DetailTableProps) {
 
   return (
     <ark.div className={cn("flex flex-col gap-3", className)} {...rest} data-slot={slot ?? "detail-table"}>
+      {searchFields.length > 0 ? (
+        <TableSearch
+          fields={searchFields}
+          matching={counted.value ? n : undefined}
+          onChange={onSearch}
+          total={counted.value ? all : undefined}
+        />
+      ) : null}
       <Table stickyHeader maxHeight="28rem">
         <TableHeader>
           <TableRow>
@@ -150,21 +197,24 @@ export function DetailTable(props: DetailTableProps) {
             })}
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {rows === null ? (
+        <TableBody
+          aria-busy={listed.stale || undefined}
+          className={cn("transition-opacity motion-reduce:transition-none", listed.stale && "opacity-60")}
+        >
+          {listed.value == null ? (
             <TableRow>
               <TableCell colSpan={Math.max(1, shown.length)}>
                 <Skeleton className="h-40 w-full" />
               </TableCell>
             </TableRow>
-          ) : rows.length === 0 ? (
+          ) : listed.value.length === 0 ? (
             <TableRow>
               <TableCell className="h-24 text-center text-muted-foreground" colSpan={Math.max(1, shown.length)}>
                 No rows in the current selection.
               </TableCell>
             </TableRow>
           ) : (
-            rows.map((row, i) => (
+            listed.value.map((row, i) => (
               <TableRow key={page * pageSize + i}>
                 {shown.map((column) => (
                   <CutCell
