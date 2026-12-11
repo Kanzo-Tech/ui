@@ -1,11 +1,12 @@
 "use client";
 
-import { clauseInterval, clauseMatch, column as columnOf, eq, isNotNull, literal, not, sql, type ExprNode } from "@kanzo-tech/mosaic";
+import { clauseInterval, clauseMatch, column as columnOf, eq, isNotNull, literal, not, sql, type ClauseSource, type ExprNode, type MosaicClient, type SelectionClause } from "@kanzo-tech/mosaic";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../simples/button.js";
 import { Input } from "../simples/input.js";
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../simples/menu.js";
+import { Switch } from "../simples/switch.js";
 import type { FieldStat } from "./field-stats.js";
 
 /** What a search asks of its column: text contains, and the comparisons a number takes. */
@@ -74,6 +75,41 @@ export function searchPredicate(search: TableSearchValue | null): ExprNode | nul
   return clauseInterval(column, [Math.min(from, to), Math.max(from, to)], { source: {} }).predicate as ExprNode;
 }
 
+/** How a chip reads the search after its column: `contains curie`, `> 1900`, `1900 – 2000`, `is empty`. */
+export function searchWords(search: TableSearchValue): string {
+  const from = search.value.trim();
+  const to = search.to.trim();
+  if (search.op === "contains") return `contains ${from}`;
+  if (search.op === "eq") return `= ${from}`;
+  if (search.op === "neq") return `≠ ${from}`;
+  if (search.op === "gt") return `> ${from}`;
+  if (search.op === "lt") return `< ${from}`;
+  if (search.op === "between") {
+    const [lo, hi] = [numberOf(from) ?? 0, numberOf(to) ?? 0].sort((a, b) => a - b);
+    return `${lo} – ${hi}`;
+  }
+  return "is empty";
+}
+
+/**
+ * The search as a clause of the page's selection, for when the reader lets it filter the whole
+ * dashboard: its own predicate, the column as its field, and its words as its value, so the bar's
+ * chip reads `name contains curie` or `year > 1900` — words `clauseLabel` could not find in a
+ * predicate it did not build. `null` while the search asks for nothing.
+ */
+export function searchClause(search: TableSearchValue | null, options: { source: ClauseSource; clients?: Set<MosaicClient> }): SelectionClause | null {
+  const predicate = searchPredicate(search);
+  if (search === null || predicate === null) return null;
+  return {
+    meta: { type: "match" } as SelectionClause["meta"],
+    source: options.source,
+    clients: options.clients,
+    fields: [columnOf(search.column)],
+    value: searchWords(search),
+    predicate,
+  };
+}
+
 const firstOp = (field: FieldStat | undefined): SearchOp => (field?.kind === "numeric" ? "eq" : "contains");
 
 /**
@@ -86,11 +122,16 @@ export function TableSearch({
   onChange,
   matching,
   total,
+  spread,
+  onSpreadChange,
 }: {
   fields: readonly FieldStat[];
   onChange: (search: TableSearchValue | null) => void;
   matching: number | undefined;
   total: number | undefined;
+  /** Whether the search filters the whole dashboard too, not this table alone. */
+  spread: boolean;
+  onSpreadChange: (spread: boolean) => void;
 }) {
   const [draft, setDraft] = useState<TableSearchValue>(() => ({ column: fields[0]?.name ?? "", op: firstOp(fields[0]), value: "", to: "" }));
   const field = fields.find((f) => f.name === draft.column);
@@ -189,6 +230,11 @@ export function TableSearch({
           ) : null}
         </>
       ) : null}
+      {/* `relative` holds the switch's visually hidden input: absolute, it is otherwise placed against the
+        page, below a dashboard that scrolls in its own box, and gives the page a scrollbar of its own. */}
+      <Switch checked={spread} className="relative ms-auto text-sm" onCheckedChange={({ checked }) => onSpreadChange(checked)}>
+        Filter the whole dashboard
+      </Switch>
     </div>
   );
 }
