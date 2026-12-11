@@ -2,24 +2,24 @@
 
 import type { Temporal } from "@kanzo-tech/graphar";
 import { asc, count, desc, Query } from "@kanzo-tech/mosaic";
-import type { RelationExpr } from "./mosaic-provider.js";
-import { useState } from "react";
+import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 import type React from "react";
-import { ark } from "@ark-ui/react/factory";
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import { cn } from "../lib/cn.js";
-import { Button } from "../simples/button.js";
 import { useLocale } from "../simples/locale.js";
-import { Pagination, PaginationNextTrigger, PaginationPrevTrigger } from "../simples/pagination.js";
 import { Skeleton } from "../simples/skeleton.js";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../simples/table.js";
+import { DataTableContent } from "../table/data-table-content.js";
+import { DataTablePagination } from "../table/data-table-pagination.js";
+import { DataTableRoot } from "../table/data-table-root.js";
+import { sortableHeader } from "../table/sortableHeader.js";
+import { useDataTable } from "../table/use-data-table.js";
 import { chartTableKey } from "./chart-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
-import { useMosaic, useRelation } from "./mosaic-provider.js";
-import { useChartQuery } from "./use-chart-query.js";
+import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
+import { useChartQuery, type ChartQueryRow } from "./use-chart-query.js";
 
-export interface DetailTableProps extends React.ComponentProps<typeof ark.div> {
+export interface DetailTableProps extends Omit<React.ComponentProps<typeof DataTableRoot>, "table"> {
   /** The relation the rows are read from, as `ChartRoot` takes it. */
   relation: RelationExpr;
   fields: readonly FieldStat[];
@@ -29,13 +29,15 @@ export interface DetailTableProps extends React.ComponentProps<typeof ark.div> {
   pageSize?: number;
 }
 
-type Sort = { column: string; desc: boolean } | null;
-
 /**
  * The rows behind the charts, re-queried against the crossfilter: one page at a time, sorted and
- * counted by DuckDB, so a relation of any size costs one page of DOM. The table is the root
- * barrel's, not `/table`'s — TanStack's row models sort and page in the browser, and here the
- * browser never holds more than the page.
+ * counted by DuckDB, so a relation of any size costs one page of DOM.
+ *
+ * **It is a `DataTable` in TanStack's server-side mode**, not a second table: `manualSorting` and
+ * `manualPagination` hand the sort and the page to the caller, and the caller is DuckDB — the sort
+ * is an `ORDER BY`, the page a `LIMIT`/`OFFSET`, the row count a `count(*)`, all under the page's
+ * selection. TanStack's row models step aside, so the browser never holds more than the page, and
+ * the parts, the sort header and the pager are the ones every other table draws with.
  */
 export function DetailTable(props: DetailTableProps) {
   const { relation, fields, columns, pageSize = 25, className, slot, ...rest } = props;
@@ -43,123 +45,87 @@ export function DetailTable(props: DetailTableProps) {
   const { locale } = useLocale();
   const read = useRelation(relation);
   const table = read.table!;
-  const [page, setPage] = useState(0);
-  const [sort, setSort] = useState<Sort>(null);
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
+  const [sorting, setSorting] = useState<SortingState>([]);
   const key = chartTableKey(table);
-  const shown = columns.filter((name) => fields.some((f) => f.name === name));
+  const byName = useMemo(() => new Map(fields.map((f) => [f.name, f])), [fields]);
+  const shown = columns.filter((name) => byName.has(name));
+  const { pageIndex } = pagination;
+  const sort = sorting[0];
 
   // A new selection is a new result: page one of it, not page seven of something smaller.
   const clauses = useClauses(selection);
   const [seen, setSeen] = useState(clauses);
   if (seen !== clauses) {
     setSeen(clauses);
-    setPage(0);
+    setPagination((current) => ({ ...current, pageIndex: 0 }));
   }
 
   const total = useChartQuery({ deps: [key], relation: read.relation, query: (filter) => Query.from(table).select({ n: count() }).where(filter) });
   const { rows } = useChartQuery({
     relation: read.relation,
-    deps: [key, shown.join("\u0000"), page, pageSize, sort?.column, sort?.desc],
+    deps: [key, shown.join("\u0000"), pageIndex, pageSize, sort?.id, sort?.desc],
     query: (filter) => {
       if (shown.length === 0) return null;
       const query = Query.from(table).select(...shown).where(filter);
-      if (sort) query.orderby(sort.desc ? desc(sort.column) : asc(sort.column));
-      return query.limit(pageSize).offset(page * pageSize);
+      if (sort) query.orderby(sort.desc ? desc(sort.id) : asc(sort.id));
+      return query.limit(pageSize).offset(pageIndex * pageSize);
     },
   });
   const n = Number(total.row?.n ?? 0);
-  const byName = new Map(fields.map((f) => [f.name, f]));
 
-  const cycle = (column: string) =>
-    setSort((current) =>
-      current?.column !== column ? { column, desc: false } : current.desc ? null : { column, desc: true },
-    );
+  const columnDefs = useMemo<ColumnDef<ChartQueryRow>[]>(
+    () =>
+      shown.map((name) => {
+        const field = byName.get(name);
+        const numeric = field?.kind === "numeric";
+        return {
+          id: name,
+          accessorFn: (row) => row[name],
+          header: sortableHeader(name, { align: numeric ? "end" : "start" }),
+          cell: ({ getValue }) => (
+            <div className={cn("max-w-64 truncate", numeric && "text-end tabular-nums")}>
+              <Cell field={field} value={getValue()} />
+            </div>
+          ),
+        };
+      }),
+    // `shown` is derived from `columns` and `byName` every render; its joined names are its identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shown.join("\u0000"), byName],
+  );
+
+  const page = useMemo(() => (rows ? [...rows] : EMPTY), [rows]);
+  const data = useDataTable<ChartQueryRow>({
+    columns: columnDefs,
+    data: page,
+    manualPagination: true,
+    manualSorting: true,
+    rowCount: n,
+    state: { pagination, sorting },
+    onPaginationChange: setPagination,
+    onSortingChange: (updater) => {
+      setSorting(updater);
+      setPagination((current) => ({ ...current, pageIndex: 0 }));
+    },
+  });
 
   return (
-    <ark.div className={cn("flex flex-col gap-3", className)} {...rest} data-slot={slot ?? "detail-table"}>
-      <Table stickyHeader maxHeight="28rem">
-        <TableHeader>
-          <TableRow>
-            {shown.map((column) => {
-              const numeric = byName.get(column)?.kind === "numeric";
-              const Icon = sort?.column !== column ? ChevronsUpDownIcon : sort.desc ? ArrowDownIcon : ArrowUpIcon;
-              return (
-                <TableHead
-                  aria-sort={sort?.column === column ? (sort.desc ? "descending" : "ascending") : undefined}
-                  className={numeric ? "text-end" : undefined}
-                  key={column}
-                >
-                  <Button
-                    className={cn("group/sort -mx-2 gap-1", numeric && "flex-row-reverse")}
-                    onClick={() => cycle(column)}
-                    size="sm"
-                    variant="ghost"
-                  >
-                    {column}
-                    <Icon
-                      className={cn(
-                        "size-3.5",
-                        sort?.column !== column &&
-                          "text-muted-foreground opacity-0 transition-opacity group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100",
-                      )}
-                    />
-                  </Button>
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows === null ? (
-            <TableRow>
-              <TableCell colSpan={Math.max(1, shown.length)}>
-                <Skeleton className="h-40 w-full" />
-              </TableCell>
-            </TableRow>
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell className="h-24 text-center text-muted-foreground" colSpan={Math.max(1, shown.length)}>
-                No rows in the current selection.
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((row, i) => (
-              <TableRow key={page * pageSize + i}>
-                {shown.map((column) => (
-                  <TableCell
-                    className={cn(byName.get(column)?.kind === "numeric" && "text-end tabular-nums", "max-w-64 truncate")}
-                    key={column}
-                  >
-                    <Cell field={byName.get(column)} value={row[column]} />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+    <DataTableRoot className={className} table={data} {...rest} slot={slot ?? "detail-table"}>
+      <DataTableContent empty={rows === null ? <Skeleton className="h-40 w-full" /> : "No rows in the current selection."} maxHeight="28rem" stickyHeader />
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-muted-foreground text-xs tabular-nums">
           {n === 0
             ? "0 rows"
-            : `${(page * pageSize + 1).toLocaleString(locale)}–${Math.min(n, (page + 1) * pageSize).toLocaleString(locale)} of ${n.toLocaleString(locale)}`}
+            : `${(pageIndex * pageSize + 1).toLocaleString(locale)}–${Math.min(n, (pageIndex + 1) * pageSize).toLocaleString(locale)} of ${n.toLocaleString(locale)}`}
         </span>
-        {n > pageSize ? (
-          <Pagination
-            className="ms-auto w-auto"
-            count={n}
-            onPageChange={(details) => setPage(details.page - 1)}
-            page={page + 1}
-            pageSize={pageSize}
-          >
-            <PaginationPrevTrigger />
-            <PaginationNextTrigger />
-          </Pagination>
-        ) : null}
+        <DataTablePagination className="ms-auto" />
       </div>
-    </ark.div>
+    </DataTableRoot>
   );
 }
+
+const EMPTY: ChartQueryRow[] = [];
 
 /**
  * A time as its data type says, each at its grain: a `year` is its number, a `time` a time of day,

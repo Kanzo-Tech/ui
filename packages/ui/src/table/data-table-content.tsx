@@ -34,6 +34,10 @@ export interface DataTableContentProps<TData = unknown>
 const boxOverflow = (regionScrolled: boolean) =>
   regionScrolled ? "overflow-clip" : "overflow-hidden";
 
+/** The header's `aria-sort`: only a sorted column says it, as the APG's sortable table does. */
+const sortOf = (sorted: false | "asc" | "desc") =>
+  sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined;
+
 /**
  * ARIA contract for `onRowClick`: a `<tr>` is not an interactive role, so the row is made
  * reachable (`tabIndex=0`) and activatable (Enter/Space) rather than being a mouse-only
@@ -72,6 +76,7 @@ export function DataTableContent<TData = unknown>(props: DataTableContentProps<T
                 // Only a column that declares its own `size` gets a width. TanStack merges a
                 // default of 150 into every column, and applying that would fix the whole table.
                 <TableHead
+                  aria-sort={sortOf(header.column.getIsSorted())}
                   key={header.id}
                   style={
                     header.column.columnDef.size === defaultSize
