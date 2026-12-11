@@ -3,13 +3,14 @@ import { autoDashboard, type ChartTile, type Tile, type TileKind } from "./dashb
 import type { FieldStat } from "./field-stats.js";
 import { changeKind, inBand, KINDS, newTile, peersOf, placeTile, tileTitle } from "./tile-kinds.js";
 
-const F = (name: string, kind: FieldStat["kind"], role: FieldStat["role"], distinct: number): FieldStat => ({
+const F = (name: string, kind: FieldStat["kind"], role: FieldStat["role"], distinct: number): FieldStat =>
+  ({
   name,
-  type: kind === "numeric" ? "DOUBLE" : kind === "temporal" ? "TIMESTAMP" : "VARCHAR",
+  dataType: kind === "numeric" ? "double" : kind === "temporal" ? "timestamp" : "string",
   kind,
   role,
   distinct,
-});
+  }) as FieldStat;
 
 const FIELDS = [
   F("region", "categorical", "dimension", 6),

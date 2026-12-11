@@ -1,4 +1,4 @@
-import type { Stats } from "@kanzo-tech/graphar";
+import type { DataType, Property, Stats } from "@kanzo-tech/graphar";
 import { renderHook } from "@testing-library/react";
 import type { Coordinator } from "@uwdata/mosaic-core";
 import type { ReactNode } from "react";
@@ -9,35 +9,43 @@ import { fieldStats, patternColumns, useFieldStats, type FieldColumn } from "./f
 import { MosaicProvider } from "./mosaic-provider.js";
 
 const exact = (distinct: number, more: Partial<Stats> = {}): Stats => ({ nulls: 0, distinct: { exact: distinct }, ...more });
-const column = (name: string, type: string, more: Partial<FieldColumn> = {}): FieldColumn => ({ name, type, ...more });
+const column = (name: string, dataType: DataType, more: Partial<Property> = {}): FieldColumn => ({
+  name,
+  property: { name, dataType, type: "", primary: false, nullable: true, list: false, ...more },
+});
 
 describe("fieldStats", () => {
-  it("reads a kind from Mosaic's type words, and a role from what the graph says and nothing else", () => {
+  it("reads a kind from the data type's family, and a role from what the graph says and nothing else", () => {
     const fields = fieldStats([
-      column("p.email", "VARCHAR", { primary: true }),
-      column("p.country", "VARCHAR", { stats: exact(951) }),
-      column("p.user_id", "BIGINT", { stats: exact(1000, { min: "1", max: "1000" }) }),
-      column("p.age", "INTEGER", { stats: exact(80, { min: "18", max: "97" }) }),
-      column("p.seen", "TIMESTAMP", { stats: exact(900, { min: "2024-01-01 00:00:00", max: "2024-12-31 00:00:00" }) }),
-      column("p.active", "BOOLEAN"),
+      column("p.email", "string", { primary: true }),
+      column("p.country", "string", { stats: exact(951) }),
+      column("p.user_id", "int64", { stats: exact(1000, { min: "1", max: "1000" }) }),
+      column("p.age", "int32", { stats: exact(80, { min: "18", max: "97" }) }),
+      column("p.seen", "timestamp", { stats: exact(900, { min: "2024-01-01 00:00:00", max: "2024-12-31 00:00:00" }) }),
+      column("p.active", "bool"),
     ]);
-    expect(fields.map((f) => [f.name, f.kind, f.role])).toEqual([
-      ["p.email", "categorical", "identifier"],
+    expect(fields.map((f) => [f.name, f.kind, f.dataType, f.role])).toEqual([
+      ["p.email", "categorical", "string", "identifier"],
       // Neither a name nor a count makes an identifier: 951 countries are a dimension, an id a measure.
-      ["p.country", "categorical", "dimension"],
-      ["p.user_id", "numeric", "measure"],
-      ["p.age", "numeric", "measure"],
-      ["p.seen", "temporal", "dimension"],
-      ["p.active", "categorical", "dimension"],
+      ["p.country", "categorical", "string", "dimension"],
+      ["p.user_id", "numeric", "int64", "measure"],
+      ["p.age", "numeric", "int32", "measure"],
+      ["p.seen", "temporal", "timestamp", "dimension"],
+      ["p.active", "categorical", "bool", "dimension"],
     ]);
     expect(fields.find((f) => f.name === "p.age")).toMatchObject({ min: 18, max: 97, distinct: 80 });
     expect(fields.find((f) => f.name === "p.seen")?.min).toBe(Date.parse("2024-01-01T00:00:00"));
   });
 
+  it("reads a year as a time, whatever the engine stores it as, its extent from the year's first instant", () => {
+    const [year] = fieldStats([column("l.born", "year", { type: "INTEGER", stats: exact(120, { min: "33", max: "2001" }) })]);
+    expect(year).toMatchObject({ kind: "temporal", dataType: "year", min: new Date(0).setUTCFullYear(33, 0, 1), max: Date.UTC(2001, 0, 1) });
+  });
+
   it("counts the least distinct values the chunks allow where they only bound it, and none where they say nothing", () => {
     const fields = fieldStats([
-      column("p.city", "VARCHAR", { stats: { distinct: { atLeast: 40, atMost: 90 } } }),
-      column("p.name", "VARCHAR"),
+      column("p.city", "string", { stats: { distinct: { atLeast: 40, atMost: 90 } } }),
+      column("p.name", "string"),
     ]);
     expect(fields.map((f) => [f.name, f.distinct])).toEqual([
       ["p.city", 40],
@@ -47,36 +55,15 @@ describe("fieldStats", () => {
 
   it("drops what no chart can draw and what the host excludes", () => {
     const fields = fieldStats(
-      [column("tags", "VARCHAR[]"), column("blob", "BLOB"), column("span", "INTERVAL"), column("x", "FLOAT"), column("name", "VARCHAR")],
+      [column("tags", "string", { list: true }), column("label", "langString"), column("blob", "unknown"), column("x", "float"), column("name", "string")],
       { exclude: ["x"] },
     );
     expect(fields.map((f) => f.name)).toEqual(["name"]);
   });
 
-  it("classifies every precision DuckDB reports, reads a zoned extent, and drops the three types a mark throws on", () => {
-    const at = (min: string, max: string) => ({ stats: exact(366, { min, max }) });
-    const fields = fieldStats([
-      column("day", "DATE", at("2024-01-01", "2024-12-31")),
-      column("ms", "TIMESTAMP_MS"),
-      column("ns", "TIMESTAMP_NS"),
-      column("tz", "TIMESTAMP WITH TIME ZONE", at("2024-01-01 02:00:00.5+02", "2024-12-31 00:00:00+00")),
-      column("big", "HUGEINT"),
-      column("s", "TIMESTAMP_S"),
-      column("ttz", "TIME WITH TIME ZONE"),
-      column("ubig", "UHUGEINT"),
-    ]);
-    expect(fields.map((f) => [f.name, f.kind])).toEqual([
-      ["day", "temporal"],
-      ["ms", "temporal"],
-      ["ns", "temporal"],
-      ["tz", "temporal"],
-      ["big", "numeric"],
-    ]);
-    expect(fields.find((f) => f.name === "day")).toMatchObject({ min: Date.parse("2024-01-01"), max: Date.parse("2024-12-31") });
-    expect(fields.find((f) => f.name === "tz")).toMatchObject({
-      min: Date.parse("2024-01-01T00:00:00.5Z"),
-      max: Date.parse("2024-12-31T00:00:00Z"),
-    });
+  it("reads a zoned extent", () => {
+    const [tz] = fieldStats([column("tz", "timestamp", { stats: exact(366, { min: "2024-01-01 02:00:00.5+02", max: "2024-12-31 00:00:00+00" }) })]);
+    expect(tz).toMatchObject({ min: Date.parse("2024-01-01T00:00:00.5Z"), max: Date.parse("2024-12-31T00:00:00Z") });
   });
 });
 
@@ -86,12 +73,12 @@ const people = graphOf(
       type: "Person",
       count: 10,
       properties: [
-        { name: "email", type: "VARCHAR", primary: true, stats: exact(10) },
-        { name: "team", type: "INTEGER", stats: exact(4, { min: "1", max: "4" }) },
-        { name: "nickname", type: "VARCHAR[]", list: true },
+        { name: "email", dataType: "string", primary: true, stats: exact(10) },
+        { name: "team", dataType: "int32", stats: exact(4, { min: "1", max: "4" }) },
+        { name: "nickname", dataType: "string", list: true },
       ],
     },
-    { type: "Team", count: 4, properties: [{ name: "name", type: "VARCHAR", stats: exact(4) }] },
+    { type: "Team", count: 4, properties: [{ name: "name", dataType: "string", stats: exact(4) }] },
   ],
   [{ edgeType: "memberOf", srcType: "Person", dstType: "Team", count: 10 }],
 );
@@ -104,11 +91,11 @@ describe("patternColumns", () => {
       { as: "t", type: "Team" },
     ]);
     expect(columns).toEqual(["p", "t", "p.email", "p.team", "p.nickname", "t.name"]);
-    expect(described.map((c) => [c.name, c.type, c.primary])).toEqual([
-      ["p.email", "VARCHAR", true],
-      ["p.team", "INTEGER", false],
-      ["p.nickname", "VARCHAR[]", false],
-      ["t.name", "VARCHAR", false],
+    expect(described.map((c) => [c.name, c.property.dataType, c.property.primary])).toEqual([
+      ["p.email", "string", true],
+      ["p.team", "int32", false],
+      ["p.nickname", "string", false],
+      ["t.name", "string", false],
     ]);
   });
 

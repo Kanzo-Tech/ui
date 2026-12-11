@@ -40,7 +40,7 @@ side.
 *Held by* `packages/ui/src/charts/field-stats.test.tsx`, "reads a column per named vertex for its index,
 then every property of every named element as variable.property", "reads nothing of an element the
 pattern leaves unnamed"; `packages/graph/src/layers.test.ts`, "builds statements only where it reads,
-writes none in a string, names no GraphAr column, and takes only types from graphar".
+writes none in a string, names no GraphAr column, and takes from graphar only what a data type is".
 
 ## What a field holds comes from the chunks' statistics, and nothing is read for it
 
@@ -73,38 +73,38 @@ the engine: what a field is and holds is the graph's"; `packages/ai/src/data/ans
 
 ## A field's kind and role are read, not guessed
 
-**A field's kind is Mosaic's `jsType` of its DuckDB type; its role is `identifier` where it is its
-type's primary key, and otherwise the kind's.** No `ID_NAME`, no `DIMENSION_LIMIT`.
+**A field's kind is the family of its property's GraphAr data type, as the `Graph` states it; its
+role is `identifier` where it is its type's primary key, and otherwise the kind's.** No `ID_NAME`,
+no `DIMENSION_LIMIT`, and no engine type read: a `year` is an `INTEGER` to DuckDB and a time here.
+`FieldStat` is a union on `kind`, and its `dataType` narrows with it, so a time axis switches on a
+`temporal` field's `Temporal` and a type added to graphar fails to compile wherever it is not drawn.
 
 | Field | Decided by | Reads as |
 | --- | --- | --- |
 | its type's primary key | the `Graph` | identifier |
-| a number | its DuckDB type | numeric, a measure |
-| a date or a time | its DuckDB type | temporal, a dimension |
-| a text or a boolean | its DuckDB type | categorical, a dimension |
-| a list, a struct, a blob, or a type a mark throws on | its DuckDB type | no field |
+| `int32`, `int64`, `float`, `double` | `isNumeric` | numeric, a measure |
+| `date`, `timestamp`, `time`, `year` | `isTemporal` | temporal, a dimension |
+| `string`, `bool` | its data type | categorical, a dimension |
+| a list, a `langString`, a type the graph does not define | its data type | no field |
 
 **What it costs:** a text nearly but not quite unique per row, which the graph does not declare a
 key, reads as a dimension — the dashboard offers a facet filter over thousands of values, and a chart
 over it thousands of bars, which the bar chart's own band still cuts. The 50-value cut-off hid that
-case and misfiled every category of 51 values with it. And a year written as an integer is a number:
-the datatype that said it was a year was the RML mapping's, which the `Graph` does not carry
-([The graph](/docs/design/graph#the-graph-is-graphars-to-read)).
+case and misfiled every category of 51 values with it.
 
 **What would reverse it:** dashboards defaulting, in readers' hands, to charts over columns the data
 never declared and that are identifiers to anybody who reads them — then the remedy is in the graph (a
-key), and if no graph can say it, a rule with its evidence beside it, never a spelling. Or the `Graph`
-stating a property's datatype, which would make a year a time again with no change here but a row of
-the table above.
+key), and if no graph can say it, a rule with its evidence beside it, never a spelling.
 
-*Held by* `packages/ui/src/charts/field-stats.test.tsx`, "reads a kind from Mosaic's type words, and a
-role from what the graph says and nothing else", "classifies every precision DuckDB reports, reads a
-zoned extent, and drops the three types a mark throws on".
+*Held by* `packages/ui/src/charts/field-stats.test.tsx`, "reads a kind from the data type's family, and
+a role from what the graph says and nothing else", "reads a year as a time, whatever the engine stores
+it as, its extent from the year's first instant", "drops what no chart can draw and what the host
+excludes".
 
 ## A multi-valued property is a value, not a step
 
-**A list property is a column of the type that owns it, a `VARCHAR[]`, which Mosaic's `jsType` has no
-word for and which is therefore no field.** fossil's decision (2026-10-14) is that a multi-valued
+**A list property is a column of the type that owns it, a `VARCHAR[]`, and no field: a value of a list
+is no point on an axis.** fossil's decision (2026-10-14) is that a multi-valued
 property is a GraphAr `list` property ([The graph](/docs/design/graph#a-vertex-type-is-a-node-type-a-list-property-is-a-value)),
 and a pattern reaches only vertices and edges, so there is no hop to a property table to name. A host
 that wants *laureates by nickname* needs the values as rows — a vertex type of its own, written by the
@@ -128,10 +128,11 @@ and falls back to the name.
 
 - `useFieldStats` takes a `Pattern` and reads the page's `Graph`; it runs no `SUMMARIZE` and throws
   where the provider has no `graph`. It answers `{ fields, columns }` at once: `FieldStatsState`, its
-  loading and its failure are gone, because nothing is read. `fieldStats` takes column descriptions — `name`, `type`,
-  `primary` and `stats` — and `patternColumns(graph, pattern)` makes them.
+  loading and its failure are gone, because nothing is read. `fieldStats` takes columns — a `name` and
+  the `property` it is — and `patternColumns(graph, pattern)` makes them.
+- A field states its `dataType`, GraphAr's, in place of the engine's `type`.
 - A field's `name` is `variable.property`. `FieldStat.label` is gone: a field is called by its name.
 - A column named `id`, `uri` or `iri` is no longer an identifier because of its name, and a text of
   more than 50 values is no longer one because of its count. An identifier is its type's primary key.
-- A year the mapping typed `xsd:gYear` and the writer stored as an integer is a number.
+- A year the mapping typed `xsd:gYear` is GraphAr's user-defined `year`, and a temporal field.
 - A field whose property the statistics say nothing of has `distinct: 0` and no extent.

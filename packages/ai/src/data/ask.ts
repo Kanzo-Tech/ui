@@ -84,7 +84,7 @@ export function answerRelation(pattern: Pattern, graph: Graph): AnswerRelation {
 /** A type's own fields, by property name: what the model is told a type holds. */
 export function fieldsOf(graph: Graph, type: string): FieldStat[] {
   const of = graph.vertexTypes.find((t) => t.type === type);
-  return fieldStats((of?.properties ?? []).map((p) => ({ name: p.name, type: p.type, primary: p.primary, ...(p.stats ? { stats: p.stats } : {}) })));
+  return fieldStats((of?.properties ?? []).map((property) => ({ name: property.name, property })));
 }
 
 const asked = new WeakMap<Graph, Promise<Record<string, readonly string[]>>>();

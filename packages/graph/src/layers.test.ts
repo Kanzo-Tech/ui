@@ -35,6 +35,9 @@ const SQL = /\b(SELECT|FROM|WHERE|JOIN|CREATE (OR REPLACE )?(VIEW|TABLE))\s|read
 /** What a GraphAr chunk calls its columns, and what its catalog calls its tables: the `Graph`'s to name. */
 const GRAPHAR = /_graphAr|graphar_/;
 
+/** What graphar exports that says what a data type is, and reads nothing: the values the graph may take from it. */
+const TYPING = new Set(["isNumeric", "isTemporal", "isTextual", "NUMERIC", "TEMPORAL", "TEXTUAL", "DATA_TYPES"]);
+
 /** The two modules that build a statement: the rows, and the crossfilter's client. Every other read is the `Graph`'s. */
 const READERS = new Set(["core/source.ts", "core/client.ts"]);
 
@@ -44,7 +47,7 @@ describe("the graph's layers", () => {
     for (const { name, text } of modules) expect(text.includes("\0"), `${name} contains a NUL byte`).toBe(false);
   });
 
-  it("builds statements only where it reads, writes none in a string, names no GraphAr column, and takes only types from graphar", () => {
+  it("builds statements only where it reads, writes none in a string, names no GraphAr column, and takes from graphar only what a data type is", () => {
     const offenders: string[] = [];
     const builders = new Set<string>();
     for (const { name, text } of modules) {
@@ -56,7 +59,15 @@ describe("the graph's layers", () => {
           const from = node.moduleSpecifier.text;
           if (from.startsWith("@uwdata/")) offenders.push(`${name}: imports ${from}, which @kanzo-tech/mosaic re-exports`);
           if (from.startsWith("@fossil-lang/")) offenders.push(`${name}: imports ${from}; the contract is the Graph`);
-          if (from.startsWith("@kanzo-tech/graphar") && !(node.importClause?.isTypeOnly ?? false)) {
+          // What a data type is, graphar's families and their guards, is the one value the graph takes
+          // from it: they read nothing. Anything else — `attach` first — is the page's.
+          const named = node.importClause?.namedBindings;
+          const values = node.importClause?.isTypeOnly
+            ? []
+            : named && ts.isNamedImports(named)
+              ? named.elements.filter((e) => !e.isTypeOnly).map((e) => (e.propertyName ?? e.name).text)
+              : ["*"];
+          if (from.startsWith("@kanzo-tech/graphar") && values.some((v) => !TYPING.has(v))) {
             offenders.push(`${name}: imports ${from} as a value; the page attaches the graph, and the graph is handed it`);
           }
           const bindings = node.importClause?.namedBindings;

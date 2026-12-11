@@ -92,22 +92,18 @@ way.
 
 `useFieldStats(pattern)` reads what the graph says of each property, and guesses nothing from a
 column's name or a count. Every named vertex's properties are fields, named `variable.property` —
-`sighting.beast`, `home.name` — each described by its type's property on the `Graph`: its DuckDB type,
-whether it is the type's primary key, and the nulls, extent and distinct count its chunks' statistics
-state. Nothing is queried, so a dashboard draws at once. Every field is classified twice — by
-**kind**, from its DuckDB type through Mosaic's own `jsType` (so a column is numeric here exactly
-when it is numeric to every mark), and by **role**, from what the graph declares.
+`sighting.beast`, `home.name` — each described by its type's property on the `Graph`: its GraphAr
+data type, whether it is the type's primary key, and the nulls, extent and distinct count its chunks'
+statistics state. Nothing is queried, so a dashboard draws at once. Every field is classified twice —
+by **kind**, from its data type's family, and by **role**, from what the graph declares. A field's
+`dataType` narrows with its `kind`.
 
-| Kind | DuckDB types |
+| Kind | GraphAr data types |
 | --- | --- |
-| `numeric` | every integer width up to `HUGEINT`, signed or not; `DOUBLE`, `FLOAT`, `REAL`, `DECIMAL` |
-| `temporal` | `DATE`, `TIME`, `TIMESTAMP`, `TIMESTAMP_MS`, `TIMESTAMP_NS`, `TIMESTAMP WITH TIME ZONE` — a year stored as its integer is a number |
-| `categorical` | `VARCHAR`, `ENUM`, `UUID`, `JSON`, `BOOLEAN` |
-| — not a field | lists, arrays, structs, maps, blobs, `GEOMETRY`, and types Mosaic does not know (`INTERVAL`, `BIT`, `UHUGEINT`, `TIMESTAMP_S`, `TIME WITH TIME ZONE`) |
-
-The last three read as a number and two times, and are still not fields: every vgplot mark runs
-Mosaic's `jsType` on its columns before it queries, and throws on them. Write such a property as
-a supported type, and it is a field like any other.
+| `numeric` | `int32`, `int64`, `float`, `double` |
+| `temporal` | `date`, `timestamp`, `time`, and the user-defined `year` |
+| `categorical` | `string`, `bool` |
+| — not a field | a list, the user-defined `langString`, and a user-defined type graphar does not define |
 
 | Role | When | Used as |
 | --- | --- | --- |

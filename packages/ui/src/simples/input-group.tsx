@@ -125,7 +125,9 @@ export const InputGroupAddon = (props: InputGroupAddonProps) => {
       className={cn(inputGroupAddonVariants({ align }), className)}
       data-align={align}
       onClick={(e) => {
-        if ((e.target as HTMLElement).closest("button")) {
+        // A press on a control is the control's, and one in a portal a control opened — a menu's
+        // item, bubbled here through the React tree — is not on the addon at all.
+        if (!e.currentTarget.contains(e.target as Node) || (e.target as HTMLElement).closest("button")) {
           return;
         }
         e.currentTarget.parentElement?.querySelector("input")?.focus();

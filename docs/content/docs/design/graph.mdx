@@ -83,7 +83,7 @@ second reader would ask for — then it is asked of graphar, not read around it;
 other than GraphAr, which is a second package answering the same `Graph`.
 
 *Held by* `packages/graph/src/layers.test.ts`, "builds statements only where it reads, writes none in
-a string, names no GraphAr column, and takes only types from graphar"; `packages/graph/src/index.test.ts`,
+a string, names no GraphAr column, and takes from graphar only what a data type is"; `packages/graph/src/index.test.ts`,
 "keeps the second reader deleted: no opener, no source, no slice"; `packages/graph/src/core/store.test.ts`,
 "reads the structure from the Graph, and every vertex by its global id".
 
@@ -126,8 +126,8 @@ shows as its IRI — is its primary property, and the global id itself where the
 `VARCHAR[]` column of `Person`, and a row has all its nicknames. It is a column of its type, in
 `verticesOf` too, and a search can name it (`nickname:ana`); the inspector shows its values,
 comma-separated. It is **not a field**: it is not offered as a position, a group or a timeline column
-in the graph's settings, and `fieldStats` leaves it out (Mosaic's `jsType` has no word for a list), so
-no dashboard facet, axis or question is made of it.
+in the graph's settings, and `fieldStats` leaves it out, so no dashboard facet, axis or question is
+made of it.
 
 **What would reverse it:** a reader who groups or filters by a value of a list — a facet of nicknames.
 Then a pattern names a list property's elements, `UNNEST`ed by the `Graph`, and a field is made of it.
@@ -143,11 +143,11 @@ graph/nothing-to-draw".
 A property's counts — nulls, distinct values, its extent, its commonest values — are the `Graph`'s
 `stats`, read by graphar from the chunks' footers where fossil's writer put them; a property whose
 chunks state nothing has none. The canvas reads none of them; the dashboard's fields read nothing
-else ([Fields](/docs/design/fields)). A year stored as an integer is a number, because the `Graph`
-states GraphAr's types and no datatype beyond them: the timeline offers a `date` or a `timestamp`.
+else ([Fields](/docs/design/fields)). What a property holds is its GraphAr data type, `dataType`,
+never the engine's: the timeline offers every property `isTemporal` keeps, a `year` among them.
 
-**What would reverse it:** the `Graph` stating a datatype from the mapping — then a year is a time
-again, and the timeline offers it with no change here.
+**What would reverse it:** nothing the canvas does. A count the chunks do not state is read by no
+one here: graphar is where a reader would add it.
 
 ## The graph is a client of the page's coordinator
 
@@ -1265,7 +1265,7 @@ or readers asking for a named starting point the axes' defaults do not give them
   vertices.
 - `GraphRoot` and `useGraph` take `graph`, the `Graph` `@kanzo-tech/graphar`'s `attach`
   answers, in place of `from` and `mapping`; the snapshot's `structure` is that `Graph`. The mapping's
-  labels, classes and datatypes are no longer read, so a year the mapping typed `xsd:gYear` is a number.
+  labels and classes are no longer read; what a column holds is the `Graph`'s `dataType`.
 - `verticesOf(graph)` is every vertex as one relation — what `relation="vertices"` named — for a chart
   beside the canvas.
 - `retry()` is on the api. A failure whose `status` is not `failed` is a degradation: do not blank the

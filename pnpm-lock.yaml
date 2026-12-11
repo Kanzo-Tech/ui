@@ -100,8 +100,8 @@ importers:
         specifier: workspace:*
         version: link:../packages/graph
       '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.4
-        version: 0.1.0-alpha.4
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@kanzo-tech/llm':
         specifier: workspace:*
         version: link:../packages/llm
@@ -227,8 +227,8 @@ importers:
         specifier: 1.33.1-dev57.0
         version: 1.33.1-dev57.0
       '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.4
-        version: 0.1.0-alpha.4
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@kanzo-tech/shared':
         specifier: workspace:^
         version: link:../packages/shared
@@ -236,8 +236,8 @@ importers:
   packages/ai:
     dependencies:
       '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.4
-        version: 0.1.0-alpha.4
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@kanzo-tech/llm':
         specifier: workspace:*
         version: link:../llm
@@ -358,8 +358,8 @@ importers:
   packages/graph:
     dependencies:
       '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.4
-        version: 0.1.0-alpha.4
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@kanzo-tech/shared':
         specifier: workspace:^
         version: link:../shared
@@ -456,8 +456,8 @@ importers:
         specifier: 1.33.1-dev57.0
         version: 1.33.1-dev57.0
       '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.4
-        version: 0.1.0-alpha.4
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@kanzo-tech/shared':
         specifier: workspace:^
         version: link:../shared
@@ -580,8 +580,8 @@ importers:
         specifier: ^6.43.1
         version: 6.43.4
       '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.4
-        version: 0.1.0-alpha.4
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@kanzo-tech/mosaic':
         specifier: workspace:*
         version: link:../mosaic
@@ -1736,8 +1736,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kanzo-tech/graphar@0.1.0-alpha.4':
-    resolution: {integrity: sha512-+J8hz//3sAm027/eHeYoo3n2caT6hRLukvCoDo0ATxvI2w41acUWBBz0fYVcTSa+uu4k3S/dnlFPKe9O7SSwbA==}
+  '@kanzo-tech/graphar@0.1.0-alpha.8':
+    resolution: {integrity: sha512-9hbKyUxN34rrmAtPJ+6jSOQH8cd9qi7RJr12KHQ3qZZ3yQks+zBDPpvmZ04E7c9VVFzW6U+zOsuwsbhFr8tYPg==}
 
   '@kanzo-tech/rudof-wasm@0.3.4':
     resolution: {integrity: sha512-ptA6/I5/yBIeLdWxZRGHS7sSvTb5nt5bXGpCZT3YfLSFloB0BRrbIkhkECGBh1V3ZPBBXX1WQhtwA1NkbJBHzg==}
@@ -7379,7 +7379,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@kanzo-tech/graphar@0.1.0-alpha.4':
+  '@kanzo-tech/graphar@0.1.0-alpha.8':
     dependencies:
       '@rdfjs/types': 2.0.1
       js-yaml: 5.4.2
