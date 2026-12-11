@@ -1,7 +1,7 @@
 name: Release
 
-# Publishes every @kanzo-tech package when a GitHub Release is published, and then the
-# storage service's image at the same version (`storage-image`).
+# Publishes every @kanzo-tech package when a GitHub Release is published, and then two images at
+# the same version: the storage service (`storage-image`) and the realm-as-code (`auth-realm-image`).
 # Same shape as rudof's publish.yml: the release is the decision, made by a person,
 # and this workflow is only what carries it out. No version PR, nothing to merge.
 # It keeps the name `release.yml` rather than rudof's `publish.yml` for two
@@ -229,5 +229,61 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-name: ghcr.io/kanzo-tech/keasy-storage
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+  # The realm-as-code image (services/auth): Terraform with the realm, its modules and the dev
+  # seed, run by a deployment's Jobs (apply the realm, then the seed) — an image and not an npm
+  # package, like keasy-storage, and it carries the same version. Today a deployment builds this
+  # itself from a clone of this repo; publishing it here lets it pin a version instead.
+  # Terraform providers are baked per build arch, so this builds linux/amd64 (the deployment
+  # targets); add linux/arm64 (with setup-qemu-action) if a cluster needs it.
+  auth-realm-image:
+    name: Publish ghcr.io/kanzo-tech/auth-realm
+    needs: [publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: ${{ github.event_name == 'release' || !inputs.dry-run }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/kanzo-tech/auth-realm
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.publish.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.publish.outputs.version }}
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: services/auth
+          file: services/auth/Dockerfile
+          build-args: VERSION=${{ needs.publish.outputs.version }}
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'release' || !inputs.dry-run }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=auth-realm
+          cache-to: type=gha,mode=max,scope=auth-realm
+
+      - name: Attest the image
+        if: ${{ github.event_name == 'release' || !inputs.dry-run }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/kanzo-tech/auth-realm
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
