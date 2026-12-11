@@ -227,8 +227,8 @@ importers:
         specifier: 1.33.1-dev57.0
         version: 1.33.1-dev57.0
       '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.4
-        version: 0.1.0-alpha.4
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@kanzo-tech/shared':
         specifier: workspace:^
         version: link:../packages/shared
@@ -1735,9 +1735,6 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
-
-  '@kanzo-tech/graphar@0.1.0-alpha.4':
-    resolution: {integrity: sha512-+J8hz//3sAm027/eHeYoo3n2caT6hRLukvCoDo0ATxvI2w41acUWBBz0fYVcTSa+uu4k3S/dnlFPKe9O7SSwbA==}
 
   '@kanzo-tech/graphar@0.1.0-alpha.8':
     resolution: {integrity: sha512-9hbKyUxN34rrmAtPJ+6jSOQH8cd9qi7RJr12KHQ3qZZ3yQks+zBDPpvmZ04E7c9VVFzW6U+zOsuwsbhFr8tYPg==}
@@ -7381,12 +7378,6 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
-
-  '@kanzo-tech/graphar@0.1.0-alpha.4':
-    dependencies:
-      '@rdfjs/types': 2.0.1
-      js-yaml: 5.4.2
-      n3: 2.13.12
 
   '@kanzo-tech/graphar@0.1.0-alpha.8':
     dependencies:
