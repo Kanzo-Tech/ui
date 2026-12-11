@@ -83,8 +83,9 @@ every view reads it from there ([below](#the-page-provides-the-engine-once-and-e
   and the cache of mosaic-core still apply to it. The coordinator's connector is the engine's own, so
   both doors reach one connection.
 - A statement the library issues itself (a catalog read, `SUMMARIZE`, an answer) goes straight to the
-  connection with its signal. The coordinator's queue batches behind `requestAnimationFrame`, which a
-  hidden tab never fires; that is why `Engine.query` never queued, and still does not.
+  coordinator's connector with its signal, past the coordinator's queue. The queue batches behind
+  `requestAnimationFrame`, which a hidden tab never fires; that is why `Engine.query` never queued, and
+  still does not.
 - **The signal reaches everything.** A client's query carries the `AbortSignal` of the thing that
   asked, through the coordinator to the connection, so a chart that unmounts or a brush that moved on
   stops its stale statement ([real cancellation](#aborting-interrupts-the-statement)).
@@ -130,11 +131,19 @@ the statement and `cancelPendingQuery` on abort — the calls `AsyncDuckDBConnec
 `signal.reason`, so the caller sees the abort it asked for. A statement still waiting its turn is never
 sent; an abort after the statement finished is ignored, as ADBC's cancel finds nothing to cancel.
 
-**There is one path, not two.** The coordinator's connector and `Engine.query` both run a statement
-through it: one lane on the one connection (a pending query is several messages, and a second
-statement sent in between would end it), one cancellation, one `engine/failed` and `engine/lost` path.
-`runQuery` is used nowhere. `Engine.query` decodes the bytes with flechette, as the coordinator does, so
-the `Table` is the same.
+**There is one path, not two, and it is Mosaic's `Connector`.** The engine implements mosaic-core's
+`Connector` interface — `query(request, { signal })`, Arrow IPC bytes or nothing — and hands it to the
+`Coordinator`; `Engine.query` calls the same object. One lane on the one connection (a pending query is
+several messages, and a second statement sent in between would end it), one cancellation, one
+`engine/failed` and `engine/lost` path. From mosaic-core 0.35 the coordinator passes every query a
+signal of its own, aborted on its `timeout` and its `clear()`, so a chart's stale statement is
+interrupted by the same code as a host's. It is written here, about forty lines, rather than taken from
+mosaic-core, because its `wasmConnector` runs a statement with `runQuery`, one message nothing can
+interrupt, and ignores that signal (0.35.1). `runQuery` is used nowhere. `Engine.query` decodes the bytes
+with flechette, as the coordinator does, so the `Table` is the same.
+
+**What would reverse it:** mosaic-core's `wasmConnector` honouring its signal on a connection it is
+handed. Then the engine passes it `{ duckdb, connection }` and this adapter is deleted.
 
 **`send()` itself is not used, and why.** It reads the result with apache-arrow: a different `Table`
 class from the one every reader here is written against, and slower. Measured in Node 22 on DuckDB-WASM
@@ -177,8 +186,10 @@ against the old accepted and ignored one.
 
 **The worker dying after boot is detected, in-flight requests settle with `engine/lost`, the engine
 forgets itself, and the next `engine()` boots another.** The singleton cached its resolved promise
-forever; only a failed boot was forgotten, and `Duck.onError` rejected only the requests pending at
-that moment. A worker that dies later — the tab's 4 GB WebAssembly ceiling is DuckDB's own documented
+forever; only a failed boot was forgotten. DuckDB-WASM's own `onError` logs a worker's `error` and
+clears its pending requests without settling them (still so in `1.33.1-dev129.0`), so the engine does
+not subclass it: it listens on the `Worker` it constructed, and every bindings call it makes waits on
+the worker being alive. A worker that dies later — the tab's 4 GB WebAssembly ceiling is DuckDB's own documented
 limit, and "browsers may impose even stricter limits" — left every later `query` hanging or throwing
 an unclassified error, and `engine()` kept handing out the corpse until reload.
 
@@ -249,8 +260,8 @@ a host sends with its static assets; the policy this README gives already allows
 
 *Held by* `packages/mosaic/src/worker.test.ts`, "drops the line DuckDB prints for each header it
 sends, and keeps every other", "hands DuckDB the messages that arrived before its worker was
-imported, in order, then steps aside" and "matches the one header print in each of the pinned
-DuckDB-WASM's workers"; `packages/mosaic/src/engine.test.ts`, "starts its worker as a module".
+imported, in order, then steps aside" and "matches the one header print in the pinned
+DuckDB-WASM's worker"; `packages/mosaic/src/engine.test.ts`, "starts its worker as a module".
 
 **What would reverse it:** a DuckDB-WASM release that no longer prints headers. Then the wrapper is
 deleted and `engine()` starts DuckDB's worker again. The module worker, by a DuckDB-WASM worker that
@@ -289,9 +300,19 @@ The engine is the port plus what only it can do:
 
 `registerFiles` keeps signed URLs in a map for the page's life, so a name is held until dropped; the
 files a `mount` lends are dropped when it closes, and a host that crashes past `close` leaves them in
-a dead engine that `engine/lost` replaces. Boot loads `parquet`, `httpfs` and `json` from hash-pinned
-binaries shipped in the tarball with `autoload_known_extensions` off, so nothing is fetched from
-`extensions.duckdb.org` and a strict CSP holds (`script-src 'self' 'wasm-unsafe-eval'`). `engine()`
+a dead engine that `engine/lost` replaces. Boot loads `parquet`, `httpfs` and `json` by name, with `autoload_known_extensions` off.
+
+**The extensions come from DuckDB's repository, not the tarball.** DuckDB 2.0 loads an extension only
+from a file named `<name>.duckdb_extension.wasm`, and a host's bundler hashes every asset it emits
+(`parquet.duckdb_extension.b5e9e1a3.wasm` under Next), so the binaries this package used to ship
+could no longer be loaded from where a bundler put them. DuckDB-WASM's own way to self-host is a
+repository at a stable path (`DuckDBConfig.extensionRepository`), which every host would have to
+serve. Decided with the owner on 2026-12-11: load by name from `extensions.duckdb.org`, the default,
+where DuckDB fetches the build for its own version and verifies its signature before it runs it. The
+cost is one origin in the page's `connect-src`; a strict `script-src 'self' 'wasm-unsafe-eval'` still
+holds. **What would reverse it:** a host that cannot reach that origin (an air-gapped deployment, a
+CSP that refuses it). Then the package ships the repository's tree, the host serves it, and
+`engine()` passes its URL as `extensionRepository`. `engine()`
 is the only constructor: mosaic-core's `DuckDBWASMConnector` loads from jsDelivr and a Blob worker if
 it is built without a `duckdb`, so a guard that no shipped source constructs it elsewhere is to be
 added beside the others.
@@ -313,7 +334,8 @@ the lightest could sit in ([architecture](/docs/design/architecture)):
 
 The engine sits behind its own subpath so that a page that only draws from a host-supplied
 engine — a test, a server-rendered chart spec — imports no DuckDB. `@duckdb/duckdb-wasm` stays an
-exact-pinned dependency of that subpath alone (a *dev* build, `1.33.1-dev57.0`, today). The gauge
+exact-pinned dependency of that subpath alone (a *dev* build, `1.33.1-dev114.0`, today: DuckDB
+v2.0.0, and the release mosaic-core 0.35.1 pins). The gauge
 for each entry is measured separately; the engine's 36 MB module is outside any gauge and is
 reported beside the wrapper's size, since the wrapper's 5.2 kB tells a reader nothing about what a
 page downloads.
@@ -344,20 +366,18 @@ while production changed, because fossil had deleted the format it copied.
 **The one engine a test reads from is the real one: DuckDB-WASM, in Node, provided by
 `@kanzo-tech/testing` with the interrupt loop fossil's double has.** graph, ai and the engine's own
 tests use it. There is no native DuckDB in ui's tests and no macro that imitates `parquet_metadata`:
-DuckDB-WASM opens real Parquet, ZSTD included, in Node, offline, when no `XMLHttpRequest` global
-exists, and vitest's `jsdom` installs one that breaks the instance, which is the whole of the trap
-and a rule for the test files that open one ([testing](/docs/design/testing#a-test-reads-from-one-real-engine-and-a-models-test-replays-a-recording)).
+DuckDB-WASM opens real Parquet, ZSTD included, in Node, with `parquet` `LOAD`ed by name as the
+engine loads it, when no `XMLHttpRequest` global exists; vitest's `jsdom` installs one that
+breaks the instance, which is the whole of the trap and a rule for the test files that open one ([testing](/docs/design/testing#a-test-reads-from-one-real-engine-and-a-models-test-replays-a-recording)).
 The fixtures are the Nobel, OpenFlights and SNB datasets written by fossil, so the catalog a test
 reads is the one a host's attach produces, and nothing hand-writes a copy of a format fossil may
 delete. graphar keeps its native double (it must not depend on kanzo) and runs the same kit against
 it, which is what makes the two doubles one contract. The DuckDB version the double runs is stated
-once, beside the engine's pin: `1.33.1-dev57.0` is v1.5.4 and graphar's dev dependency is
+once, beside the engine's pin: `1.33.1-dev114.0` is v2.0.0 and graphar's dev dependency is
 `1.5.5-r.5`, two versions on one contract today.
 
-The boot above loads `parquet`, `httpfs` and `json` from the tarball, so a browser fetches nothing from
-`extensions.duckdb.org`. A test that installs a synchronous `XMLHttpRequest` (fossil's executor test
-does) makes the engine download both extensions instead, and so needs the network; ui's tests install
-none.
+The boot above loads `parquet`, `httpfs` and `json` from DuckDB's repository, and so does a test: a
+test file that opens an engine or a fixture needs the network once, for the extension.
 
 **What would reverse it:** a conformance step that cannot be asserted against a double without a
 real browser (the interrupt). Then that step runs against the browser engine alone, in an end-to-end

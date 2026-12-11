@@ -302,18 +302,20 @@ cassettes are not — they say so below.*
 double that imitates one.** The belief that "this build of DuckDB-WASM cannot open a Parquet file in
 Node" was wrong, and the macros in `packages/graph`'s test fixture that stood in for
 `parquet_metadata` were written on it. The cause was the test environment: vitest's `jsdom`
-installs its own `XMLHttpRequest` on `globalThis`. DuckDB-WASM loads its `parquet` extension on the
-first statement that reads one, and if an `XMLHttpRequest` exists it tries a synchronous request for
-the extension; jsdom refuses a synchronous request that sets `responseType` with an
-`InvalidAccessError`, the exception escapes through the engine's frames, and the instance is broken
-for the rest of the file. With no `XMLHttpRequest` the extension is already present, nothing is
-fetched, and Parquet with ZSTD opens offline, from a registered buffer or a file path. Measured on
-`1.33.1-dev57.0` (the engine's pin) and on fossil's `1.32.0`, in the `mvp` and `eh` bundles.
+installs its own `XMLHttpRequest` on `globalThis`. DuckDB-WASM's Node glue reads an extension with a
+synchronous request when an `XMLHttpRequest` exists; jsdom refuses a synchronous request that sets
+`responseType` with an `InvalidAccessError`, the exception escapes through the engine's frames, and
+the instance is broken for the rest of the file. With no `XMLHttpRequest` the glue reads the file
+itself. DuckDB-WASM 2.0 links no `parquet` into its Node build, so `@kanzo-tech/fixtures` `LOAD`s it
+by name from DuckDB's repository, as `engine()` does, with autoloading off, and Parquet with ZSTD
+opens from a registered buffer or a file path. A test that opens a graph therefore needs the network
+once per file, for the extension. Measured on `1.33.1-dev114.0` (the engine's pin,
+DuckDB v2.0.0) in the `base` bundle.
 
 The rule: **a file that opens a Parquet file declares `// @vitest-environment node`, or removes the
 `XMLHttpRequest` global before its first Parquet statement.** The tests of `graph` that need
 `jsdom` for a canvas keep it in their own files and do not touch an engine. The page's code stays as
-it is: a browser has no synchronous-XHR trap, and the boot loads its extensions from the tarball
+it is: a browser has no synchronous-XHR trap, and the boot loads its extensions from DuckDB's repository
 ([the engine](/docs/design/engine#the-engines-own-surface-files-and-boot)).
 
 **Fixtures are the datasets, written by fossil, and nothing is hand-footed.** Three are canonical:
@@ -360,9 +362,8 @@ Reading the footers is graphar's now, and its tests hold it; what kanzo-ui owes 
 "counts the least distinct values the chunks allow where they only bound it, and none where they say
 nothing".
 
-**The one exception is the integration test of fossil's executor**, which installs a synchronous
-`XMLHttpRequest` and so downloads `httpfs` and `parquet` from `extensions.duckdb.org`: it needs the
-network at test time, and says so. Not tried: `jsdom` 25 (only 29 was).
+**fossil's executor's integration test** installs a synchronous `XMLHttpRequest` and so downloads
+`httpfs` and `parquet` from `extensions.duckdb.org` through it. Not tried: `jsdom` 25 (only 29 was).
 
 **What would reverse it:** a DuckDB-WASM release that no longer loads an extension through
 `XMLHttpRequest`, which removes the node-environment rule and nothing else; or a fixture too large to
