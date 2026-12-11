@@ -55,7 +55,7 @@ import { engine } from "@kanzo-tech/mosaic/engine";
   `stddev`, `mode`), `sql`, `verbatim` and the expression builders the charts, the graph and Ask
   write with — so a consumer never needs a direct `@uwdata` import. **This is the one door to
   Mosaic**: `@kanzo-tech/ui`'s charts, `@kanzo-tech/graph` and `@kanzo-tech/ai` import mosaic-core
-  and mosaic-sql through it and nothing else, and `@kanzo-tech/ui/analytics` re-exports none of it.
+  and mosaic-sql through it and nothing else, and `@kanzo-tech/analytics` re-exports none of it.
   The DuckDB-WASM connector is not among them: `engine()` is the only boot.
 - **`clauseSemiJoin` / `clauseColumns`** — the clause rule. A clause is column predicates on one
   relation, or a semi-join on identity: `clauseSemiJoin("dense_id", ids | query, { source, label })`
@@ -90,8 +90,8 @@ member of a Mosaic object reached from any shipped package.
 
 Reading a column out of an answer and publishing a clause are not user-interface concerns, and the
 consumers that need them are not all charts. `@kanzo-tech/graph` depends on this package and not on
-`@kanzo-tech/ui/analytics`, whose barrel imports `@uwdata/vgplot` statically: a host that draws a
+`@kanzo-tech/analytics`, whose barrel imports `@uwdata/vgplot` statically: a host that draws a
 graph and no chart installs no vgplot.
 
-`@kanzo-tech/ui/analytics` keeps the charts and re-exports none of these names: a chart consumer
+`@kanzo-tech/analytics` keeps the charts and re-exports none of these names: a chart consumer
 imports the charts from there and Mosaic from here, each name one way.

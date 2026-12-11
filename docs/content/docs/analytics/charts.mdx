@@ -10,7 +10,7 @@ chart you need is the one you write — there is no `BarChart` to fork.
 
 ```tsx
 import { count } from "@kanzo-tech/mosaic";
-import { ChartRoot, ChartBarY, ChartToggleX } from "@kanzo-tech/ui/analytics";
+import { ChartRoot, ChartBarY, ChartToggleX } from "@kanzo-tech/analytics";
 ```
 
 Like [CodeEditor](/docs/forms/code-editor) with CodeMirror, the library wraps the engine and
@@ -22,7 +22,7 @@ Component.
 peers**, so `import { Button }` keeps working for everyone who has not installed them.
 
 **Mosaic itself comes through `@kanzo-tech/mosaic`, the one door to it** — `count` above, the
-coordinator, the selections, the clauses, `Query`, `engine()`. This subpath holds the charts and
+coordinator, the selections, the clauses, `Query`, `engine()`. `@kanzo-tech/analytics` holds the charts and
 their parts and re-exports none of Mosaic ([why](/docs/design/analytics#mosaic-is-reached-through-kanzo-techmosaic-and-a-name-through-one-spelling)).
 </Callout>
 
@@ -103,13 +103,14 @@ what makes them vanish cleanly.
 
 ## Installation
 
-The charts live on the `@kanzo-tech/ui/analytics` subpath, never the root barrel, because the
-Mosaic/DuckDB stack is heavy and optional. Install the peers alongside the library —
+The charts are `@kanzo-tech/analytics`, a package of their own beside `@kanzo-tech/ui`, because
+the Mosaic/DuckDB stack is heavy and a design system must not need it. Install it with its peers —
 `@kanzo-tech/mosaic` with its own two, mosaic-core and mosaic-sql; vgplot and mosaic-plot, which
-plot; and `valibot`, which checks a dashboard spec:
+plot; `@tanstack/react-table`, which draws the detail table; and `valibot`, which checks a dashboard
+spec:
 
 ```bash
-pnpm add @kanzo-tech/mosaic @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot valibot
+pnpm add @kanzo-tech/analytics @kanzo-tech/mosaic @kanzo-tech/graphar @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot @tanstack/react-table valibot
 ```
 
 ## The page's one engine
@@ -130,7 +131,7 @@ chart hydrate:
 import { useEffect, useState } from "react";
 import { loadObjects } from "@kanzo-tech/mosaic";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
-import { MosaicProvider } from "@kanzo-tech/ui/analytics";
+import { MosaicProvider } from "@kanzo-tech/analytics";
 
 export default function Analytics({ children }: { children: React.ReactNode }) {
   const [e, setEngine] = useState<Engine | null>(null);
@@ -221,7 +222,7 @@ cannot say:
 "use client";
 
 import { count, verbatim } from "@kanzo-tech/mosaic";
-import { ChartAxisX, ChartBarY, ChartRoot, ChartToggleX } from "@kanzo-tech/ui/analytics";
+import { ChartAxisX, ChartBarY, ChartRoot, ChartToggleX } from "@kanzo-tech/analytics";
 
 function SightingsByRegion({ relation }: { relation: string }) {
   return (
@@ -545,7 +546,7 @@ Three, because wrapping vgplot must stay a convenience:
   with the same interactor-binding semantics as a wrapped mark. What it is mostly reached for is
   one of the six axis marks the axis descriptors compile away from: `axisX({ anchor: "top" })` to
   repeat the measure scale at the top of a long bar list, `axisFy` to label a facet. Those six are
-  on the subpath: they are vgplot's, the plotting half. No token resolution happens inside a raw spec, so pass a Plot-safe
+  in `@kanzo-tech/analytics`: they are vgplot's, the plotting half. No token resolution happens inside a raw spec, so pass a Plot-safe
   colour — `resolveTokenColor(host, "--chart-1")` is exported for exactly this, and reads the
   live cascade rather than a frozen copy of it.
 - **`attributes` on `ChartRoot`** — raw directives applied *last*, so they win over anything the
@@ -733,7 +734,7 @@ retracts its clauses.
 projected for the plots, an answer's rows narrowed from it: their clauses are published on it, and a
 clause on another relation reaches them crossed into it. A `Dashboard` does this for its own tiles.
 
-*Held by* `packages/ui/src/charts/mosaic-clients.test.tsx`, "asks nothing while disabled, keeps
+*Held by* `packages/analytics/src/mosaic-clients.test.tsx`, "asks nothing while disabled, keeps
 its rows, and runs the query it was owed once enabled".
 
 ### ChartRoot
@@ -838,7 +839,7 @@ still hides the axis while keeping the panels.
 
 ### Helpers
 
-On the subpath: `bin`, made once per field and options so a re-render is not a new plot, and the six
+In `@kanzo-tech/analytics`: `bin`, made once per field and options so a re-render is not a new plot, and the six
 axis marks the descriptors withhold on purpose, `axisX` `axisY` `axisFx` `axisFy` `gridFx` `gridFy`,
 which are what [`ChartRaw`](#escape-hatches) is for. vgplot's ~250 plot attributes stay a direct
 import — taking them raw is what an escape hatch *is*.
@@ -851,7 +852,7 @@ directions its `.orderby()` takes; the page's crossfilter over a graph (`crossfi
 ```tsx
 import { count, Query } from "@kanzo-tech/mosaic";
 import { engine } from "@kanzo-tech/mosaic/engine";
-import { ChartBarY, ChartRoot, MosaicProvider } from "@kanzo-tech/ui/analytics";
+import { ChartBarY, ChartRoot, MosaicProvider } from "@kanzo-tech/analytics";
 ```
 
 ### `@kanzo-tech/mosaic`

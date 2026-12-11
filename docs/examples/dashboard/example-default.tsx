@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Dashboard, FilterBar, type DashboardSpec } from "@kanzo-tech/ui/analytics";
+import { Dashboard, FilterBar, type DashboardSpec } from "@kanzo-tech/analytics";
 import { GraphDemo, SIGHTINGS } from "./graph-demo";
 import { EditingPage } from "./editing-page";
 

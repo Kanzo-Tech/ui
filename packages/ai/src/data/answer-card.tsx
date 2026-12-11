@@ -27,7 +27,7 @@ import {
   type Condition,
   type Dashboards,
   type FieldStat,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import type { AnswerOutput } from "./read.js";
 import { unansweredText } from "./answer.js";
 import { answerRelation } from "./ask.js";

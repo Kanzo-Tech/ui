@@ -2,7 +2,7 @@
 //
 // This half used to live in `charts/theme.ts`, which mixed it with two hooks and therefore carried
 // `"use client"`. Two things broke as a result. `chart-config.ts` *calls* `categoricalColor`, so in
-// an RSC graph a public `/analytics` export resolved to a client reference and a Server Component
+// an RSC graph a public charts export resolved to a client reference and a Server Component
 // threw. And the placement rule (a part belongs on a subpath only if it imports that subpath's
 // engine) put a twelve-line token resolver behind the DuckDB/Mosaic peer set — a WebGL graph and a
 // docs helper both paid for the whole analytics stack to reach it.

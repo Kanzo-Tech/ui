@@ -57,8 +57,8 @@ universes that do not assign to each other. `@kanzo-tech/ui` and Ark are peers b
 Ark are two portals and two focus traps. `streamdown`, which draws the markdown, is a dependency:
 nothing outside `Chat` names it.
 
-`@kanzo-tech/ai/data` is a subpath for the reason `/analytics` is one in `@kanzo-tech/ui`: it draws
-with the analytics and table layers, whose engines are optional peers, and a host that only
+`@kanzo-tech/ai/data` is a subpath for the reason `/table` is one in `@kanzo-tech/ui`: it draws
+with `@kanzo-tech/analytics` and the table layer, whose engines are optional peers, and a host that only
 chats must not install DuckDB to import `Chat`. [Ask your data](/docs/ai/data#installing-it) has its peers.
 
 The stylesheet is one line after `@kanzo-tech/ui`'s — `@import "@kanzo-tech/ai/tailwind.css"` — and

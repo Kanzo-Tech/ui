@@ -68,8 +68,8 @@ import {
  *   was live for `useTagsInput` and is closed; the assertion below stayed, because what found it
  *   was a person reading two files and a second case would not be found here either.
  * - **Nothing about behaviour**, which comes from Ark. Ark parity is not checked anywhere.
- * - **Only the root barrel.** `@kanzo-tech/ui/editor`, `/table` and `/analytics` are outside the
- *   corpus, so Shark's `chart.tsx` is compared as unadopted rather than against our Mosaic charts.
+ * - **Only the root barrel.** `@kanzo-tech/ui/editor`, `/table` and `@kanzo-tech/analytics` are outside
+ *   the corpus, so Shark's `chart.tsx` is compared as unadopted rather than against our Mosaic charts.
  * - **Only `simples/`, plus whatever `MODULE_MAP` names — which is one file.** "Our side" is
  *   `readdirSync(SRC/simples)` and that map, so everything in `composites/` and `layouts/` except
  *   `composites/sidebar.tsx` is outside the corpus: **34 value exports across 5 modules** today

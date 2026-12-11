@@ -8,7 +8,7 @@ import {
   ChartIntervalX,
   ChartLineY,
   ChartRoot,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // A count over an ordered axis. A line is stroked rather than filled, so the token lands on

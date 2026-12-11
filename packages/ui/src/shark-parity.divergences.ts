@@ -61,7 +61,7 @@ export const UNADOPTED: Readonly<Record<string, string>> = {
   "bottom-navigation": "Not built. Mobile chrome for a shell that is sidebar-first — `/docs/layout/shell` names the two shapes, and this is not one of them.",
   carousel: "Not built. No renderer in the library or the docs.",
   chart:
-    "Not adopted, and not comparable: Shark's chart wraps Recharts, ours is `@kanzo-tech/ui/analytics` over Mosaic and vgplot — a different engine with a different vocabulary. The optional-peer subpaths are outside this guard's corpus in any case; see the blind spots in `shark-parity.test.ts`.",
+    "Not adopted, and not comparable: Shark's chart wraps Recharts, ours is `@kanzo-tech/analytics` over Mosaic and vgplot — a different engine with a different vocabulary. That package is outside this guard's corpus in any case; see the blind spots in `shark-parity.test.ts`.",
   "circular-progress": "Not built. No renderer in the library or the docs.",
   "circular-slider": "Not built. No renderer in the library or the docs.",
   "context-menu":

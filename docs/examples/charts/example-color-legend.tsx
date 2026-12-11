@@ -11,7 +11,7 @@ import {
   ChartRoot,
   type ChartConfig,
   useMosaic,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Two legends over one series vocabulary. The left one is a key; the right one is a control.

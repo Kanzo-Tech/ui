@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Pattern } from "@kanzo-tech/graphar";
 import { patternKey } from "@kanzo-tech/mosaic";
 import { Skeleton } from "@kanzo-tech/ui";
-import { Dashboard, FilterBar, MosaicProvider, RelationPicker, type DashboardSpec } from "@kanzo-tech/ui/analytics";
+import { Dashboard, FilterBar, MosaicProvider, RelationPicker, type DashboardSpec } from "@kanzo-tech/analytics";
 import { said, useArchive } from "../graph/archive";
 import { EditingPage } from "./editing-page";
 

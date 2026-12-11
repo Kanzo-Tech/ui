@@ -10,7 +10,7 @@ import {
   ChartRoot,
   ChartToggleColor,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Stacked bars by a series column. A column-valued `fill` is also the stacking key: the layer

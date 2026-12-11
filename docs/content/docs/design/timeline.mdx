@@ -40,8 +40,8 @@ Ours is a `ChartRoot` of `ChartRectY` marks and a `ChartIntervalX`. The bins are
 and vgplot builds new interactors with every plot, so a plot rebuilt under a window left that window
 in the selection with no brush to move or clear it, and the next brush published beside it: the
 bar held two windows and intersected them. Two things rebuilt it. `bin()` returns a new closure per
-call, which the plot's signature reads by identity, so every render was a new grammar: `bin` on
-`/analytics` is made once per field and options. And a resize or a theme change rebuilds by design,
+call, which the plot's signature reads by identity, so every render was a new grammar: `bin` in
+`@kanzo-tech/analytics` is made once per field and options. And a resize or a theme change rebuilds by design,
 so **the clause's source is the interactor's place in the plot, not the interactor**: `ChartRoot`
 gives each place a source for the root's life, and whichever interactor holds the place publishes
 under it. Handing the clause from each interactor to the next was not enough. In keasy, the readout
@@ -58,7 +58,7 @@ interactors in vgplot that outlive their plot, or a plot that resizes without be
 there is nothing to hand over and no place to keep.
 
 **It replaced the dashboard's private `Timeline`**, the filter control behind a temporal field's chip
-(`packages/ui/src/charts/dashboard-filters.tsx`), which drew the same marks with no playback and
+(`packages/analytics/src/dashboard-filters.tsx`), which drew the same marks with no playback and
 could not be placed anywhere else. The chip renders `ChartTimeline` now: one implementation, as the
 graph and the dashboard need the same part. **Binning in the browser was turned down**: it needs the
 whole column on the client, and a column grows with the graph. Ours asks the coordinator for one row
@@ -347,13 +347,13 @@ the chart is `aria-busy` while its query runs; the window the clause holds is tw
 `aria-valuetext` read *1950* and *1960*; and a pause or the end is a status, *Paused at 1950 – 1955*.
 `TimelineHarness` brushes in data through the `x` scale Plot puts on the chart's output, and plays.
 
-*Held by* `packages/ui/src/charts/chart-timeline.test.tsx` ("reads a brushed range as the edges it
+*Held by* `packages/analytics/src/chart-timeline.test.tsx` ("reads a brushed range as the edges it
 spans, in axis order — the frames play shows"; "has nothing to play without a range, so
 Play never sweeps a range nobody chose"; "is 50 ms a bar on 60 bars or more, and slower on fewer, so a sweep takes as
 long"; "is 500 ms at least under prefers-reduced-motion"; "reserves the band's height and draws nothing in it — no Play, no ticks — until the bars are
 drawn"; a brushed window sticks to the nearest edges, at least one bar
 wide; a year reads as its integer, on the axis too),
-`packages/ui/src/charts/filter-bar.test.tsx` ("reads a clause as its field and value, whatever
+`packages/analytics/src/filter-bar.test.tsx` ("reads a clause as its field and value, whatever
 relation it was published on"),
 `packages/graph/src/parts/timeline.test.tsx` ("is driven by TimelineHarness: the window the group
 reads, and play and pause through the one button"; "draws the chosen column as a timeline named by it";

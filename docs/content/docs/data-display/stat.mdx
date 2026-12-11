@@ -35,7 +35,7 @@ The form for when a single number, not a plot, is the answer. Every part is opti
 root, and each renders only what you give it. The indicator and the label share the first row, the
 figure and the trend the second, and the delta and the description run full width beneath.
 
-It is in the **root barrel**, not on `/analytics`. A stat takes a number, so making it cost
+It is in the **root barrel**, not in `@kanzo-tech/analytics`. A stat takes a number, so making it cost
 DuckDB-WASM would be absurd — that split is [the engine rule](/docs/philosophy#the-engine-rule),
 the same one behind `Table` and `DataTableRoot`. When the number should come from a query instead,
 [`ChartStat`](/docs/analytics/charts#dashboards) is a `StatValue` that asks the relation.

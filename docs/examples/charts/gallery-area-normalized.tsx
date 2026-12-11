@@ -8,7 +8,7 @@ import {
   ChartLegend,
   ChartRoot,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The stacked area, one prop later. `offset="normalize"` is Plot's stack option, passed straight

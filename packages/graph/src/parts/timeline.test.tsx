@@ -2,7 +2,7 @@ import { TimelineHarness } from "@kanzo-tech/testing";
 import { dom } from "@kanzo-tech/testing/dom";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { KanzoThemeProvider } from "@kanzo-tech/ui";
-import { ChartTimeline, FilterBar, MosaicProvider, useMosaic } from "@kanzo-tech/ui/analytics";
+import { ChartTimeline, FilterBar, MosaicProvider, useMosaic } from "@kanzo-tech/analytics";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   MosaicClient,

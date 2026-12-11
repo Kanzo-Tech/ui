@@ -11,7 +11,7 @@ import {
   ChartRoot,
   ChartToggleX,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Bars and a line in the SAME plot — the thing five parallel preset components could not express.

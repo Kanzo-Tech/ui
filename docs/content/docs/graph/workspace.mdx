@@ -67,7 +67,7 @@ whose `detach()` lets the graph go.
 ```tsx
 import { attach } from "@kanzo-tech/graphar";
 import { engine } from "@kanzo-tech/mosaic/engine";
-import { MosaicProvider } from "@kanzo-tech/ui/analytics";
+import { MosaicProvider } from "@kanzo-tech/analytics";
 
 const e = await engine();
 const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });

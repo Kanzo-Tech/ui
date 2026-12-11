@@ -10,7 +10,7 @@ import {
   ChartRuleY,
   ChartTickX,
   ChartToggleY,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Plot has no box-plot mark, and it does not need one: a box plot is three marks over four

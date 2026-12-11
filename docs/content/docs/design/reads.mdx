@@ -20,7 +20,7 @@ hook is the surface — Ask's `useAskChat` and `AskChips` — and the library's 
 `queryOptions`, no keys and no client of its own. `@tanstack/react-query` is a peer of the one entry
 that reads, and only of it: `@kanzo-tech/ai/data`, an optional peer reached only from that subpath
 through [the engine rule](/docs/philosophy#the-engine-rule) (decided 13 October 2026).
-`@kanzo-tech/ui/analytics` was a second until `useFieldStats` stopped reading: a pattern's fields are
+`@kanzo-tech/analytics` was a second until `useFieldStats` stopped reading: a pattern's fields are
 the `Graph`'s, so the dashboard reads nothing through TanStack and takes no peer for it. `@kanzo-tech/ai`'s root — `Chat`, `Assist`, the chat hooks — reads
 nothing through it, so a host that only draws a field the model helps fill, as metadata-form does,
 installs nothing new. `@kanzo-tech/auth` was a third reader until the session became a prop the

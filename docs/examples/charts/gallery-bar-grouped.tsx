@@ -11,7 +11,7 @@ import {
   ChartRoot,
   ChartToggleColor,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Grouped bars are faceted bars: `fy` splits the plot into one row per region, `y` puts the series

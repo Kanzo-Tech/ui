@@ -1,0 +1,82 @@
+{
+  "name": "@kanzo-tech/analytics",
+  "version": "0.1.0",
+  "description": "Kanzo analytics — charts, dashboards and the filters over them, each a Mosaic client of the page's coordinator: the charts compile to vgplot, the filters publish clauses into the page's selection, and DuckDB answers every read. A front-end of @kanzo-tech/mosaic, drawn with @kanzo-tech/ui.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "size": "size-limit"
+  },
+  "//peers": "All required: there is nothing here without any of them. `@kanzo-tech/ui` draws every part and `@kanzo-tech/ui/table` the detail table, so `@tanstack/react-table` is `/table`'s peer met here; `@kanzo-tech/mosaic` is the conductor every part is a client of — mosaic-core and mosaic-sql are its peers, declared once there; vgplot and mosaic-plot are the plotting half, which is this package's own; `@kanzo-tech/graphar` gives the `Graph` a page hands `MosaicProvider` and the guards that say what a data type is; `valibot` is the dashboard spec's schema; `@ark-ui/react` and `lucide-react` are `@kanzo-tech/ui`'s peers, which the parts render through directly.",
+  "//deps": "`tailwind-variants` is declared because the parts write their appearance in the house idiom — token-backed utilities, logical properties, no literal hues — and that declaration is what puts a package under the repo-wide guards (`packages/ui/src/guard-corpus.ts`).",
+  "peerDependencies": {
+    "@ark-ui/react": "^5.37.2",
+    "@kanzo-tech/graphar": "^0.1.0-alpha.8",
+    "@kanzo-tech/mosaic": "workspace:*",
+    "@kanzo-tech/ui": "workspace:*",
+    "@tanstack/react-table": "^8.0.0",
+    "@uwdata/mosaic-plot": "^0.35.1",
+    "@uwdata/vgplot": "^0.35.1",
+    "lucide-react": "^1.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "valibot": "^1.5.0"
+  },
+  "dependencies": {
+    "tailwind-variants": "^3.2.2"
+  },
+  "devDependencies": {
+    "@ark-ui/react": "^5.37.2",
+    "@kanzo-tech/graphar": "^0.1.0-alpha.8",
+    "@kanzo-tech/mosaic": "workspace:*",
+    "@kanzo-tech/testing": "workspace:*",
+    "@kanzo-tech/ui": "workspace:*",
+    "@tanstack/react-table": "^8.21.3",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@uwdata/mosaic-core": "^0.35.1",
+    "@uwdata/mosaic-plot": "^0.35.1",
+    "@uwdata/mosaic-sql": "^0.35.1",
+    "@uwdata/vgplot": "^0.35.1",
+    "jsdom": "^29.1.1",
+    "lucide-react": "^1.23.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rollup-plugin-preserve-directives": "^0.4.0",
+    "valibot": "^1.5.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kanzo-Tech/ui.git",
+    "directory": "packages/analytics"
+  },
+  "homepage": "https://kanzo-tech.github.io/ui",
+  "bugs": {
+    "url": "https://github.com/Kanzo-Tech/ui/issues"
+  },
+  "//gauges": "One gauge per published entry, and one per tree-shaken import a consumer meets; `scripts/gauges.mjs` (through `.size-limit.mjs`) is what each measures, and every limit's reason — each raise, dated, with its before and after — is a row on /docs/design, *A gauge per entry, and its raises written here*.",
+  "gauges": {
+    ".": "28.8 kB",
+    ". { Dashboard }": "25.8 kB"
+  }
+}

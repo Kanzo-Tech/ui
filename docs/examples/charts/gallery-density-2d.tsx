@@ -6,7 +6,7 @@ import {
   ChartContour,
   ChartDot,
   ChartRoot,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The kernel density of a pair of columns, drawn as iso-lines over the raw points. The smoothing

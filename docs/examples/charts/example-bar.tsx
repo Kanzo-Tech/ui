@@ -8,7 +8,7 @@ import {
   ChartHighlight,
   ChartRoot,
   ChartToggleY,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Categorical bars: group by a string column, sort by descending count, click a bar to toggle that

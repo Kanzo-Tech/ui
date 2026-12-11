@@ -119,7 +119,7 @@ does the opposite because it has no region layer; we do.
 | Presentational (root) | Connected (subpath) | Engine |
 |---|---|---|
 | [`Table`](/docs/data-display/table) — semantic markup, tokenised chrome, no data layer | [`DataTableRoot`](/docs/data-display/data-table) — sorting, filtering, pagination | TanStack Table, on `/table` |
-| [`StatValue`](/docs/data-display/stat) — the figure of a stat; takes a number | [`ChartStat`](/docs/analytics/charts) — the same figure, queried from a relation, reacting to the crossfilter | Mosaic, on `/analytics` |
+| [`StatValue`](/docs/data-display/stat) — the figure of a stat; takes a number | [`ChartStat`](/docs/analytics/charts) — the same figure, queried from a relation, reacting to the crossfilter | Mosaic, in `@kanzo-tech/analytics` |
 
 **Why two and not one.** A subpath entry statically re-exports its engine, so *any* import from it
 resolves that optional peer. Put the presentational half there and showing a number that came from
@@ -131,7 +131,7 @@ yourself reimplementing the markup on the subpath, you have built two components
 and a half.
 
 The corollary is a placement test: **a part belongs on a subpath only if it imports that subpath's
-engine.** Thematic neighbourhood is not a reason: a stat figure on `/analytics` that imports no
+engine.** Thematic neighbourhood is not a reason: a stat figure in `@kanzo-tech/analytics` that imports no
 Mosaic costs every consumer of a number a database.
 
 ## The naming rule
@@ -195,7 +195,7 @@ And one rule about *not* building: **do not add a model before the existing part
 consumer.** Adoption before design.
 
 <Callout title="Two standing exceptions, and both are narrow">
-  The `/analytics` mark and interactor wrappers stay complete even where no example draws one. A
+  `@kanzo-tech/analytics`' mark and interactor wrappers stay complete even where no example draws one. A
   grammar with holes sends the author to `@uwdata` for the one thing we left out, which is the
   import that layer exists to remove — and each wrapper is a single line. It does not generalise
   to components with bodies.
@@ -321,12 +321,13 @@ Not everything belongs in the library, and that is not a loss:
   any persistence.
 - **Sibling packages** — what several products need and `ui` must not know, released beside it.
   `ui` imports the packages below it and no package above or beside it: `@kanzo-tech/theme`, a
-  dependency, and `@kanzo-tech/mosaic` from `/analytics` alone, an optional peer. It imports none of
-  `graph`, `ai`, `auth`, `navigation` or `llm`, and none of them is imported by what lies below `ui`
+  dependency. It imports none of `mosaic`, `analytics`, `graph`, `ai`, `auth`, `navigation` or
+  `llm`, and none of them is imported by what lies below `ui`
   ([the layers](/docs/design/architecture#five-layers-imports-point-down)). `@kanzo-tech/auth` is the first admission rule's *auth*, by name.
   `@kanzo-tech/graph` is its *graphs*: it draws a [fossil](/docs/graph) graph with `ui`'s parts,
   so it depends on `ui` and not the other way round; fossil attaches the graph and the graph reads
-  it as one more client of the page's engine.
+  it as one more client of the page's engine. `@kanzo-tech/analytics` is the charts and dashboards,
+  the other front-end of `@kanzo-tech/mosaic`, drawn with `ui`'s parts the same way.
   `@kanzo-tech/navigation` is a router integration that earned a package: a host wrote its
   unsaved-changes guard as a `history` patch, and doing it without one takes the Navigation API, a
   door into Next's public router and an end-to-end fixture in three engines — none of which a
