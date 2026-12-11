@@ -3,7 +3,7 @@
 import { cn, SectionProvider, useKanzoTheme, type PrefSpecimen } from "@kanzo-tech/ui";
 import { type ReactNode, useId, useMemo } from "react";
 import type { Channels } from "../core/channels";
-import type { Graph } from "@kanzo-tech/graphar";
+import { type Graph, isNumeric, isTemporal } from "@kanzo-tech/graphar";
 import type { Look } from "../core/types";
 import { lookFrom } from "../render/graph-looks";
 import { scaleOf } from "../render/graph-model";
@@ -32,12 +32,6 @@ export function GraphSection({ children }: { children?: ReactNode }) {
   );
 }
 
-/** The DuckDB types a property of GraphAr's numeric types — `int32`, `int64`, `float`, `double` — is read as. */
-const NUMERIC = new Set(["INTEGER", "BIGINT", "FLOAT", "DOUBLE"]);
-
-/** A time by its DuckDB type: GraphAr's `date` and `timestamp`. */
-const TEMPORAL = new Set(["DATE", "TIMESTAMP"]);
-
 /** Every vertex type's properties, once each by name, sorted: all of them, the numeric and the temporal ones. */
 function fieldsOf(structure: Graph | null): Record<"columns" | "numeric-columns" | "temporal-columns", PrefOption[]> {
   const any = new Set<string>();
@@ -49,8 +43,8 @@ function fieldsOf(structure: Graph | null): Record<"columns" | "numeric-columns"
       // The key is the type's, and a list is a value, not an axis or a group.
       if (property.primary || property.list) continue;
       any.add(name);
-      if (NUMERIC.has(property.type)) numeric.add(name);
-      if (TEMPORAL.has(property.type)) times.add(name);
+      if (isNumeric(property)) numeric.add(name);
+      if (isTemporal(property)) times.add(name);
     }
   }
   const options = (names: Set<string>) => [...names].sort().map((name) => ({ value: name, label: name }));

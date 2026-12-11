@@ -58,7 +58,7 @@ const geometry = (over: Partial<Geometry> = {}): Geometry => ({
 });
 /** A structure whose one type carries `lon` and `lat`, so binding both places the points before any geometry loads. */
 const structure = {
-  vertexTypes: [{ type: "Place", count: 4, table: '"Place"', index: "i", properties: ["id", "lon", "lat"].map((name) => ({ name, type: "DOUBLE" })) }],
+  vertexTypes: [{ type: "Place", count: 4, table: '"Place"', index: "i", properties: ["id", "lon", "lat"].map((name) => ({ name, type: "DOUBLE", dataType: "double" as const })) }],
   edgeTypes: [],
 } as unknown as Graph;
 

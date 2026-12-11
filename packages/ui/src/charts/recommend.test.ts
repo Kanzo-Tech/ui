@@ -3,13 +3,14 @@ import { autoDashboard, cardFor, edited, normalizeCard, type ChartTile } from ".
 import type { FieldStat } from "./field-stats.js";
 import { enumerate, explain, rank, rationale, recommend, RULES } from "./recommend.js";
 
-const F = (name: string, kind: FieldStat["kind"], role: FieldStat["role"], distinct: number): FieldStat => ({
+const F = (name: string, kind: FieldStat["kind"], role: FieldStat["role"], distinct: number): FieldStat =>
+  ({
   name,
-  type: kind === "numeric" ? "DOUBLE" : kind === "temporal" ? "TIMESTAMP" : "VARCHAR",
+  dataType: kind === "numeric" ? "double" : kind === "temporal" ? "timestamp" : "string",
   kind,
   role,
   distinct,
-});
+  }) as FieldStat;
 
 const FIELDS = [
   F("region", "categorical", "dimension", 6),

@@ -17,14 +17,15 @@ import { graphOf } from "../../test/graph";
 import { Query, count, verbatim } from "@uwdata/mosaic-sql";
 import type { FieldStat } from "./field-stats.js";
 
-const F = (name: string, kind: FieldStat["kind"], role: FieldStat["role"], distinct: number, extent?: [number, number]): FieldStat => ({
+const F = (name: string, kind: FieldStat["kind"], role: FieldStat["role"], distinct: number, extent?: [number, number]): FieldStat =>
+  ({
   name,
-  type: kind === "numeric" ? "DOUBLE" : kind === "temporal" ? "TIMESTAMP" : "VARCHAR",
+  dataType: kind === "numeric" ? "double" : kind === "temporal" ? "timestamp" : "string",
   kind,
   role,
   distinct,
   ...(extent ? { min: extent[0], max: extent[1] } : {}),
-});
+  }) as FieldStat;
 
 const FIELDS = [
   F("region", "categorical", "dimension", 6),
@@ -101,9 +102,9 @@ describe("measureExpr", () => {
 
 const NOBEL = graphOf(
   [
-    { type: "Award", properties: [{ name: "year", type: "INTEGER" }] },
-    { type: "Affiliation", properties: [{ name: "name", type: "VARCHAR" }] },
-    { type: "University", properties: [{ name: "name", type: "VARCHAR" }] },
+    { type: "Award", properties: [{ name: "year", dataType: "int32" }] },
+    { type: "Affiliation", properties: [{ name: "name", dataType: "string" }] },
+    { type: "University", properties: [{ name: "name", dataType: "string" }] },
   ],
   [
     { edgeType: "affiliation", srcType: "Award", dstType: "Affiliation" },

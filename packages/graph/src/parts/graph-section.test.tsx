@@ -99,9 +99,9 @@ describe("the graph's settings, as its section", () => {
     expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(3);
   });
 
-  it("offers the timeline the graph's temporal fields, by the type the engine reads", async () => {
-    // `born` is an `int32` year, which GraphAr has no type for: a number, and not offered —
-    // `opened` is a GraphAr `date`.
+  it("offers the timeline the graph's temporal fields, by the type the graph states", async () => {
+    // `opened` is a GraphAr `date`. `born` was written as an `int32`, not as the user-defined
+    // `year`: the graph says it is a number, and a number is not offered.
     const corpus = await attach();
     const into: { options?: unknown } = {};
     mount(corpus, into, "graph.time-by");

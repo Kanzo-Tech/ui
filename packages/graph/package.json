@@ -44,7 +44,7 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@kanzo-tech/graphar": "^0.1.0-alpha.4",
+    "@kanzo-tech/graphar": "^0.1.0-alpha.8",
     "@kanzo-tech/shared": "workspace:^",
     "@kanzo-tech/theme": "workspace:^",
     "tailwind-variants": "^3.2.2"

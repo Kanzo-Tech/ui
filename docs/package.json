@@ -34,7 +34,7 @@
     "@kanzo-tech/ai": "workspace:*",
     "@kanzo-tech/auth": "workspace:*",
     "@kanzo-tech/graph": "workspace:*",
-    "@kanzo-tech/graphar": "^0.1.0-alpha.4",
+    "@kanzo-tech/graphar": "^0.1.0-alpha.8",
     "@kanzo-tech/llm": "workspace:*",
     "@kanzo-tech/mosaic": "workspace:*",
     "@kanzo-tech/navigation": "workspace:*",

@@ -1,8 +1,14 @@
-import type { Column, EdgeType, Graph, Pattern, Property, VertexType } from "@kanzo-tech/graphar";
+import type { Column, DataType, EdgeType, Graph, Pattern, Property, VertexType } from "@kanzo-tech/graphar";
 import { column } from "@kanzo-tech/mosaic";
 
-/** A property, as a test states it: a name and a DuckDB type, and whatever else it needs. */
-export type PropertyOf = Pick<Property, "name" | "type"> & Partial<Property>;
+/** A property, as a test states it: a name and a GraphAr data type, and whatever else it needs. */
+export type PropertyOf = Pick<Property, "name" | "dataType"> & Partial<Property>;
+
+/** The DuckDB type graphar's attach reads a data type as: what a test's SQL would see. */
+const STORED: Readonly<Record<DataType, string>> = {
+  bool: "BOOLEAN", int32: "INTEGER", int64: "BIGINT", float: "FLOAT", double: "DOUBLE", string: "VARCHAR",
+  date: "DATE", timestamp: "TIMESTAMP", time: "TIME", year: "INTEGER", langString: 'STRUCT("value" VARCHAR, lang VARCHAR)', unknown: "BLOB",
+};
 
 /** A vertex type, as a test states it. */
 export interface VertexTypeOf {
@@ -14,7 +20,7 @@ export interface VertexTypeOf {
 /** An edge type, as a test states it: its three names, and a count where a fan-out is read. */
 export type EdgeTypeOf = Pick<EdgeType, "edgeType" | "srcType" | "dstType"> & Partial<EdgeType>;
 
-const property = (p: PropertyOf): Property => ({ primary: false, nullable: true, list: false, ...p });
+const property = (p: PropertyOf): Property => ({ type: `${STORED[p.dataType]}${p.list ? "[]" : ""}`, primary: false, nullable: true, list: false, ...p });
 const quote = (name: string) => String(column(name));
 
 /**
@@ -68,8 +74,8 @@ export const SIGHTINGS_GRAPH = graphOf([
     type: "Sighting",
     count: 10,
     properties: [
-      { name: "region", type: "VARCHAR", stats: { distinct: { exact: 4 } } },
-      { name: "bounty", type: "DOUBLE", stats: { distinct: { exact: 9 }, min: "1", max: "9" } },
+      { name: "region", dataType: "string", stats: { distinct: { exact: 4 } } },
+      { name: "bounty", dataType: "double", stats: { distinct: { exact: 9 }, min: "1", max: "9" } },
     ],
   },
 ]);

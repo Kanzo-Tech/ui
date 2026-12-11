@@ -68,8 +68,14 @@ export const PromptInputTextarea = (props: React.ComponentProps<typeof InputGrou
  *
  * `InputGroupAddon`'s own handler focuses an `input`, and a composer has a `textarea` — so the two
  * bands carried `cursor-text` and gave no caret. Same guard: a press on a control is that control's.
+ *
+ * **A press outside the band is not on it**, though React bubbles it here: a menu a control opens is
+ * portalled to `document.body`, and a press on one of its items reaches this handler through the
+ * React tree. Focusing the field then is a press outside the menu, which closes it — and a submenu's
+ * item could never be picked.
  */
 const focusTheField = (event: React.MouseEvent<HTMLDivElement>) => {
+  if (!event.currentTarget.contains(event.target as Node)) return;
   if ((event.target as HTMLElement).closest("button, a, input, textarea")) return;
   event.currentTarget.parentElement?.querySelector("textarea")?.focus();
 };

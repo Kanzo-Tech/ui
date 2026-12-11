@@ -1,4 +1,4 @@
-import { type TableExpr, avg, clauseInterval, clauseMatch, clausePoints, clauseSemiJoin, desc, binDate, binHistogram, count, div, eq, jsType, literal, max, median, min, mul, Query, sum, type ExprNode, type ExprValue, type FilterExpr } from "@kanzo-tech/mosaic";
+import { type TableExpr, avg, clauseInterval, clauseMatch, clausePoints, clauseSemiJoin, desc, binDate, binHistogram, count, div, eq, literal, max, median, min, mul, Query, sum, type ExprNode, type ExprValue, type FilterExpr } from "@kanzo-tech/mosaic";
 import type { Relation, RelationVertex } from "@kanzo-tech/mosaic";
 import * as v from "valibot";
 import type { FieldStat } from "./field-stats.js";
@@ -313,8 +313,8 @@ const TREND_STEPS = 24;
  */
 export function bucketExpr(field: FieldStat): string | ExprNode | null {
   if (field.min === undefined || field.max === undefined) return field.kind === "numeric" ? field.name : null;
-  if (field.kind === "temporal" && jsType(field.type) === "number") {
-    // A year stored as its integer, a time by its datatype: binned as the number it is.
+  if (field.kind === "temporal" && field.dataType === "year") {
+    // A year is its number: binned as the number it is.
     const [from, to] = [new Date(field.min).getUTCFullYear(), new Date(field.max).getUTCFullYear()];
     return field.distinct <= 60 ? field.name : binHistogram(field.name, [from, to], { steps: TREND_STEPS });
   }

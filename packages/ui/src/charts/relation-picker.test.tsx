@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { RelationPicker, variableFor, type RelationPickerProps } from "./relation-picker.js";
 
 // LDBC SNB's places, with the record counts its seed loads.
-const type = (name: string, count: number) => ({ type: name, count, properties: [{ name: "name", type: "VARCHAR" }] });
+const type = (name: string, count: number) => ({ type: name, count, properties: [{ name: "name", dataType: "string" as const }] });
 const edge = (srcType: string, edgeType: string, dstType: string, count: number) => ({ srcType, edgeType, dstType, count });
 const GRAPH = graphOf(
   [type("Place", 1460), type("Comment", 151043), type("Post", 135701), type("Person", 1528)],

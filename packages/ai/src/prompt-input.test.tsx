@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
+import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 import { InputGroupButton, Menu, MenuCheckboxItem, MenuContent, MenuTrigger } from "@kanzo-tech/ui";
 import {
@@ -162,5 +163,21 @@ describe("PromptInput", () => {
 
     await user.click(document.querySelector("[data-slot=prompt-input-header]") as HTMLElement);
     expect(document.activeElement).toBe(screen.getByPlaceholderText("Ask about your data…"));
+  });
+
+  // A menu a pill opens is portalled to the body, and React bubbles a press on its items through the
+  // header: focusing the field then is a press outside the menu, which closes it before a submenu's
+  // item can be picked.
+  it("leaves the caret where it is on a press in a portal a pill opened", async () => {
+    const user = userEvent.setup();
+    render(
+      <PromptInput>
+        <PromptInputHeader>{createPortal(<div role="menuitem">orders.parquet</div>, document.body)}</PromptInputHeader>
+        <PromptInputTextarea placeholder="Ask about your data…" />
+      </PromptInput>,
+    );
+
+    await user.click(screen.getByRole("menuitem", { name: "orders.parquet" }));
+    expect(document.activeElement).not.toBe(screen.getByPlaceholderText("Ask about your data…"));
   });
 });

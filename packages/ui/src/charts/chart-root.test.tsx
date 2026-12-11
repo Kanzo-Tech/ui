@@ -74,7 +74,7 @@ describe("ChartRoot", () => {
  * selection, which relation, and the first draw the root holds while it has not drawn.
  */
 describe("ChartRoot on the page's selection", () => {
-  const GRAPH = graphOf([{ type: "Person", properties: [{ name: "age", type: "INTEGER" }] }]);
+  const GRAPH = graphOf([{ type: "Person", properties: [{ name: "age", dataType: "int32" }] }]);
 
   function wire(node: React.ReactNode) {
     const roots: ChartContextValue[] = [];

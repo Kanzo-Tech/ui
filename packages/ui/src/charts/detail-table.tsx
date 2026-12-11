@@ -1,5 +1,6 @@
 "use client";
 
+import type { Temporal } from "@kanzo-tech/graphar";
 import { asc, count, desc, Query } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "./mosaic-provider.js";
 import { useState } from "react";
@@ -161,25 +162,29 @@ export function DetailTable(props: DetailTableProps) {
 }
 
 /**
- * A time as its column's type says: a `DATE` is a day, a `TIME` a time of day, a `TIMESTAMP` a wall
- * clock reading and a `TIMESTAMPTZ` an instant. Arrow carries the first and third as milliseconds
- * from the epoch in UTC with no zone, so they are read in UTC — a `DATE` read in the viewer's zone
- * is the day before for everyone west of Greenwich. Only an instant is shown in the viewer's zone.
+ * A time as its data type says, each at its grain: a `year` is its number, a `time` a time of day,
+ * a `date` a day and a `timestamp` an instant. Arrow carries a day as milliseconds from the epoch
+ * in UTC, so it is read in UTC: a day read in the viewer's zone is the day before for everyone west
+ * of Greenwich. An instant is shown in the viewer's zone.
  */
-export function formatTemporal(type: string, value: unknown, locale?: string): string {
-  const upper = type.toUpperCase();
-  if (upper.startsWith("TIME") && !upper.startsWith("TIMESTAMP")) return String(value);
-  const date = value instanceof Date ? value : new Date(typeof value === "bigint" ? Number(value) : (value as number));
-  if (Number.isNaN(date.getTime())) return String(value);
-  if (upper === "DATE") return date.toLocaleDateString(locale, { timeZone: "UTC" });
-  const instant = upper === "TIMESTAMPTZ" || upper.includes("WITH TIME ZONE");
-  return date.toLocaleString(locale, instant ? undefined : { timeZone: "UTC" });
+export function formatTemporal(dataType: Temporal, value: unknown, locale?: string): string {
+  switch (dataType) {
+    case "year":
+    case "time":
+      return String(value);
+    case "date":
+    case "timestamp": {
+      const date = value instanceof Date ? value : new Date(typeof value === "bigint" ? Number(value) : (value as number));
+      if (Number.isNaN(date.getTime())) return String(value);
+      return dataType === "date" ? date.toLocaleDateString(locale, { timeZone: "UTC" }) : date.toLocaleString(locale);
+    }
+  }
 }
 
 function Cell({ field, value }: { field: FieldStat | undefined; value: unknown }) {
   const { locale } = useLocale();
   if (value == null) return <span className="text-muted-foreground">—</span>;
   if (field?.kind === "numeric") return <>{Number(value).toLocaleString(locale, { maximumFractionDigits: 2 })}</>;
-  if (field?.kind === "temporal") return <>{formatTemporal(field.type, value, locale)}</>;
+  if (field?.kind === "temporal") return <>{formatTemporal(field.dataType, value, locale)}</>;
   return <>{String(value)}</>;
 }

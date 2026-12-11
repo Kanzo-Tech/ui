@@ -1,5 +1,6 @@
 "use client";
 
+import { isTemporal } from "@kanzo-tech/graphar";
 import { ark } from "@ark-ui/react/factory";
 import {
   Button,
@@ -203,7 +204,10 @@ export function GraphInspector({ children, className, slot, translations, ...res
   const titled = field(options.title);
   const named = titled ?? (typeof iri === "string" && iri !== "" ? localName(iri) : iri);
   const heading = current ? (named === undefined || named === null ? `#${current.vertex}` : text(named, false)) : "";
-  const dated = (name: string) => /date|time/i.test((table && propertyOf(table, name)?.type) ?? "");
+  const dated = (name: string) => {
+    const property = table && propertyOf(table, name);
+    return property ? isTemporal(property) : false;
+  };
   const groups = current
     ? [
         { key: "values", title: t.values, fields: current.fields.filter((f) => f.name !== identity && !dated(f.name)) },
