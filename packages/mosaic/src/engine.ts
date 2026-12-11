@@ -98,8 +98,8 @@ export interface Engine {
   registerFileBuffer(name: string, bytes: Uint8Array): Promise<void>;
   /**
    * The bytes of the file a statement wrote under `name` — `COPY … TO 'name'` — which is how a host
-   * gets out of the worker what DuckDB writes: Parquet chunks, a CSV. It runs in turn with the
-   * statements, so it reads what every statement asked before it wrote. Drop the file once it is read.
+   * gets out of the worker what DuckDB writes: Parquet chunks, a CSV. Ask once the statement that
+   * wrote it has answered, and drop the file once it is read.
    * A file DuckDB does not have is `engine/failed`, DuckDB's message with `name` as the statement.
    */
   copyFileToBuffer(name: string): Promise<Uint8Array>;
@@ -381,12 +381,12 @@ async function start(forget: () => void, deadline: AbortSignal, made: (duckdb: A
         behind.set(name, HELD);
       }),
     copyFileToBuffer: (name) =>
-      lane(() => duckdb.copyFileToBuffer(name).catch((error: unknown) => Promise.reject(failed(name, error)))),
+      serial(() => live(duckdb.copyFileToBuffer(name)).catch((error: unknown) => Promise.reject(failed(name, error)))),
     dropFiles: (names) =>
       serial(async () => {
         // What a statement wrote is in DuckDB's file system and not in the registry: DuckDB-WASM's own
         // `dropFile` removes it, and a name it never had is not an error to it either.
-        for (const name of names) await (behind.has(name) ? release(name) : duckdb.dropFile(name));
+        for (const name of names) await (behind.has(name) ? release(name) : live(duckdb.dropFile(name)));
       }),
   };
   booted = true;
