@@ -333,8 +333,8 @@ named apart from the toolbar's layout transport, which is a play button too.
 
 - **The column is a setting.** `time-by` — *Timeline* in the graph's settings — offers the graph's
   temporal columns, the way *X axis* offers its numeric ones, and `useGraphPrefs().timeline` is the
-  one chosen, `""` for none. A column is temporal by its type as the `Graph` states it, a `date` or a
-  `timestamp`; a year stored as an `int32` is a number ([why](/docs/design/timeline)).
+  one chosen, `""` for none. A column is temporal by its data type as the `Graph` states it — a
+  `date`, a `timestamp`, a `time` or a `year` ([why](/docs/design/timeline)).
 - **Only what is in the window stays in colour.** The window is a clause on `verticesOf(graph)`, the
   relation the canvas reads too, so the canvas reads it as published; the page crosses it into any
   other relation by the vertices it keeps, as it crosses a dashboard's. A vertex stays in colour when it has the column and its value is in the window;
@@ -548,13 +548,13 @@ The page's crossfilter carries a tile's clause on `person.country` to the graph 
 keeps, landed on their global ids — [what the page sees](/docs/analytics/dashboard#what-the-page-sees).
 
 The `Graph` states no IRI, class, datatype or label, so neither does the canvas: a type, an edge and
-a field are called by their names, and a year is a number ([the graph is GraphAr's to
-read](/docs/design/graph#the-graph-is-graphars-to-read)). Its category names are the host's
+a field are called by their names, and what a column holds is its GraphAr data type ([the graph is
+GraphAr's to read](/docs/design/graph#the-graph-is-graphars-to-read)). Its category names are the host's
 (`categories`).
 
 *Held by* `packages/graph/src/core/store.test.ts`, "reads the structure from the Graph, and every
 vertex by its global id"; `packages/graph/src/layers.test.ts`, "builds statements only where it
-reads, writes none in a string, names no GraphAr column, and takes only types from graphar".
+reads, writes none in a string, names no GraphAr column, and takes from graphar only what a data type is".
 
 ## Failures
 
