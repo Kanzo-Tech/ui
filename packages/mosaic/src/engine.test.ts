@@ -355,12 +355,13 @@ describe("engine", () => {
     expect(bytes.byteLength).toBe(3);
   });
 
-  it("drops what it holds, and ignores what it does not", async () => {
+  // A name it never lent may be a file a COPY wrote, so DuckDB is asked to drop it too; it ignores one it lacks.
+  it("drops what it holds, and passes every other name to DuckDB", async () => {
     const e = await engine();
     await e.registerFiles({ "jobs/d/a.parquet": "https://x/a", "jobs/d/b.parquet": "https://x/b" });
     calls.length = 0;
-    await e.dropFiles(["jobs/d/a.parquet", "jobs/d/b.parquet", "never-lent"]);
-    expect(calls).toEqual(["drop jobs/d/a.parquet", "drop jobs/d/b.parquet"]);
+    await e.dropFiles(["jobs/d/a.parquet", "jobs/d/b.parquet", "written.parquet"]);
+    expect(calls).toEqual(["drop jobs/d/a.parquet", "drop jobs/d/b.parquet", "drop written.parquet"]);
     // Dropped means forgotten: the same URL registers again rather than being taken as a no-op.
     await e.registerFiles({ "jobs/d/a.parquet": "https://x/a" });
     expect(calls.at(-1)).toBe("register jobs/d/a.parquet");

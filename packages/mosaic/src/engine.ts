@@ -91,7 +91,17 @@ export interface Engine {
   registerFiles(files: Record<string, string>): Promise<void>;
   /** Registers a copy of `bytes` under `name`, replacing whatever was there. */
   registerFileBuffer(name: string, bytes: Uint8Array): Promise<void>;
-  /** Unregisters the names. A name the engine does not hold is not an error. */
+  /**
+   * The bytes of the file a statement wrote under `name` — `COPY … TO 'name'` — which is how a host
+   * gets out of the worker what DuckDB writes: Parquet chunks, a CSV. It runs in turn with the
+   * statements, so it reads what every statement asked before it wrote. Drop the file once it is read.
+   * A file DuckDB does not have is `engine/failed`, DuckDB's message with `name` as the statement.
+   */
+  copyFileToBuffer(name: string): Promise<Uint8Array>;
+  /**
+   * Unregisters the names, and removes a file a statement wrote under one of them. A name the engine
+   * does not hold is not an error.
+   */
   dropFiles(names: readonly string[]): Promise<void>;
 }
 
@@ -378,9 +388,13 @@ async function start(forget: () => void, made: (duckdb: Duck) => void): Promise<
         await duckdb.registerFileBuffer(name, bytes.slice());
         behind.set(name, HELD);
       }),
+    copyFileToBuffer: (name) =>
+      lane(() => duckdb.copyFileToBuffer(name).catch((error: unknown) => Promise.reject(failed(name, error)))),
     dropFiles: (names) =>
       serial(async () => {
-        for (const name of names) await release(name);
+        // What a statement wrote is in DuckDB's file system and not in the registry: DuckDB-WASM's own
+        // `dropFile` removes it, and a name it never had is not an error to it either.
+        for (const name of names) await (behind.has(name) ? release(name) : duckdb.dropFile(name));
       }),
   };
   return internalEngineOver(door, coordinator);

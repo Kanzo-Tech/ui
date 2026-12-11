@@ -96,7 +96,7 @@ export async function attach(): Promise<Attached> {
     }
   };
   const unused = () => Promise.reject(new Error("the corpus registers no files"));
-  const engine = internalEngineOver({ query, registerFiles: unused, registerFileBuffer: unused, dropFiles: unused }, coordinator);
+  const engine = internalEngineOver({ query, registerFiles: unused, registerFileBuffer: unused, copyFileToBuffer: unused, dropFiles: unused }, coordinator);
   const graph = await attachFixture("toy", engine);
   return { engine, coordinator, graph, sent, answered, asked, refuse: (pattern, error) => refusals.push({ pattern, error }) };
 }

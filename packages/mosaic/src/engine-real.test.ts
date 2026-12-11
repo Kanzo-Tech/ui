@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { Worker as NodeWorker } from "node:worker_threads";
 import { queryableConformance } from "@kanzo-tech/testing";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -175,6 +176,21 @@ describe("the engine on DuckDB-WASM", () => {
       .catch((error: unknown) => error);
     expect(secret).toMatchObject({ code: "engine/failed", data: {} });
     expect(everything(secret)).not.toMatch(/AKIAEXAMPLE|hunter2|KEY_ID/);
+  }, 30_000);
+
+  // `@kanzo-tech/graphar/write` writes every Parquet chunk this way: COPY in DuckDB, the bytes out, put.
+  it("hands back the bytes of a file a COPY wrote, and forgets it when dropped", async () => {
+    const e = await engine();
+    const file = `${tmpdir()}/kanzo-engine-copy.parquet`;
+    await e.query(`COPY (SELECT 42 AS answer) TO '${file}' (FORMAT parquet)`, { signal: signal() });
+    const bytes = await e.copyFileToBuffer(file);
+    // Node's DuckDB-WASM writes to the disk, where a browser's writes to the worker's memory: the
+    // bytes are what DuckDB wrote, and DuckDB reads them back as the row it was asked to write.
+    expect(bytes).toEqual(new Uint8Array(readFileSync(file)));
+    const table = await e.query(`SELECT answer FROM read_parquet('${file}')`, { signal: signal() });
+    expect(table.getChild("answer")?.get(0)).toBe(42);
+    await e.dropFiles([file, "never-held.parquet"]);
+    rmSync(file);
   }, 30_000);
 
   // Below WebAssembly's ceiling, so DuckDB spills or refuses while the worker lives.
