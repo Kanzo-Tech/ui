@@ -166,7 +166,7 @@ export const ChartTextX = mark("ChartTextX", "textX");
 export const ChartTextY = mark("ChartTextY", "textY");
 
 export const ChartVector = mark("ChartVector", "vector");
-// vgplot builds this one with the mark type `vectoX` (still so in 0.32.0, read 2026-10-02), which
+// vgplot builds this one with the mark type `vectoX` (still so in 0.35.1, read 2026-12-11), which
 // Observable Plot has no function for. Wrapped for symmetry; use `<ChartVector>` until upstream fixes the typo.
 export const ChartVectorX = mark("ChartVectorX", "vectorX");
 export const ChartVectorY = mark("ChartVectorY", "vectorY");

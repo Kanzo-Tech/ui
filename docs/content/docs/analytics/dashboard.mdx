@@ -289,11 +289,14 @@ pencil — icon buttons, as the pencil is: an [answer's](/docs/ai/data#the-answe
 ### DetailTable
 
 The rows behind the charts: one page at a time, sorted and counted by DuckDB, so a relation of any
-size costs one page of DOM. A header click cycles ascending, descending, unsorted; a new selection
-returns to page one. Its columns are a `table` tile's, chosen in the editor.
+size costs one page of DOM. A header click sorts ascending, then toggles the direction; a new
+selection returns to page one. Its columns are a `table` tile's, chosen in the editor.
 
-It is the root barrel's `Table`, not `/table`'s: TanStack's row models sort and page in the browser,
-and here the browser never holds more than the page.
+It is a [`DataTable`](/docs/data-display/data-table) in TanStack's server-side mode: `manualSorting`
+and `manualPagination` hand the sort and the page to DuckDB (`ORDER BY`, `LIMIT`/`OFFSET`, `count(*)`
+under the selection), TanStack's row models step aside, and the parts, the sort header and the pager
+are the ones every other table draws with. So the browser never holds more than the page, and there
+is one table.
 
 ### TileEditor
 

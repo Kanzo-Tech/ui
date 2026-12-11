@@ -41,7 +41,7 @@ function start(url: string) {
 }
 
 const page = "https://page.test/_next/static/media/duckdb.worker.0a1b.js";
-const duckdb = "https://page.test/_next/static/media/duckdb-browser-eh.worker.2c3d.js";
+const duckdb = "https://page.test/_next/static/media/duckdb-browser-base.worker.2c3d.js";
 
 /**
  * The wrapper DuckDB's worker runs inside. What this proves is that DuckDB's header print is dropped,
@@ -79,8 +79,8 @@ describe("the engine's worker", () => {
   });
 
   // The filter matches DuckDB's spelling; a release that prints headers under another word prints them again.
-  it("matches the one header print in each of the pinned DuckDB-WASM's workers", () => {
-    for (const build of ["mvp", "eh"]) {
+  it("matches the one header print in the pinned DuckDB-WASM's worker", () => {
+    for (const build of ["base"]) {
       const source = readFileSync(new URL(`../node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-${build}.worker.js`, import.meta.url), "utf8");
       expect(source.match(/console\.log\("HEAD",/g), build).toHaveLength(1);
       expect(source.match(/console\.log\([^)]*UTF8ToString\([^)]*\),\s*UTF8ToString/g), build).toHaveLength(1);

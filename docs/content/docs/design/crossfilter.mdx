@@ -321,7 +321,7 @@ has no such property.
   which calls the clause's source back.
 - **Ours, the one thing Mosaic cannot do: a clause published on relation *A* read by a client on
   relation *B*.** One `SelectionResolver` — Mosaic's own extension point, `new Selection(resolver)`,
-  whose `predicate(clauses, active, client)` receives the client (`@uwdata/mosaic-core` 0.32.0,
+  whose `predicate(clauses, active, client)` receives the client (`@uwdata/mosaic-core` 0.35.1,
   `Selection.ts`) — built over the graph by `crossfilterOver(graph)`, in `@kanzo-tech/mosaic`. A
   clause carries the relation it was published on (`meta.relation`, `onRelation`); a client exposes
   the one it reads now (`relation`). Every part does both: a chart's interactors publish on its
@@ -492,14 +492,14 @@ resolution strategies, `cross` and `empty`; it lists no custom resolver and no c
 
 | Hook | What the crossing does with it | Why it is not public |
 | --- | --- | --- |
-| The resolver class | `GraphResolver` subclasses it, reached as `Selection.crossfilter().resolver.constructor`, and `new Selection(resolver)` is the extension point | mosaic-core 0.32.0 declares `SelectionResolver` as a type only |
+| The resolver class | `GraphResolver` subclasses it, reached as `Selection.crossfilter().resolver.constructor`, and `new Selection(resolver)` is the extension point | mosaic-core 0.35.1 declares `SelectionResolver` as a type only |
 | `meta.relation` on a clause, `relation` on a client | read by the subclass in `predicate(clauses, active, client)` | undocumented upstream |
 | `preaggregator.request` | `preaggregateOwnRelation` wraps it to veto a pre-aggregate for a client the clause crosses into | no per-client veto exists |
 
 The guard that sees Mosaic's private members, `mosaic-public-api.test.ts`, forbids names that begin
 with `_`; none of the three is one, so a mosaic-core release that changes the resolver's constructor,
 the `predicate` signature or `request` does not fail a build. It fails a page, silently: the
-predicate is `FALSE` or `undefined`, not a throw. The peer range `^0.32.0` on a `0.x` package is a
+predicate is `FALSE` or `undefined`, not a throw. The peer range `^0.35.1` on a `0.x` package is a
 pin, so every Mosaic release is a coordinated one; that is the right range and it is also the only
 protection.
 
