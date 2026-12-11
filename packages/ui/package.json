@@ -27,10 +27,6 @@
       "types": "./dist/table.d.ts",
       "import": "./dist/table.js"
     },
-    "./analytics": {
-      "types": "./dist/analytics.d.ts",
-      "import": "./dist/analytics.js"
-    },
     "./tailwind.css": "./src/tailwind.css",
     "./package.json": "./package.json"
   },
@@ -41,7 +37,7 @@
     "size": "size-limit"
   },
   "//deps": "`tailwind.css` is compiled by the consumer, but its `@plugin` and `@import` resolve from THIS package's directory — under pnpm a consumer's own install is not visible from here. So what the entry names is a dependency, and `tailwindcss` is a required peer: the typography plugin requires `tailwindcss/plugin`, and it must be the consumer's copy, the one compiling the page.",
-  "//peers": "Every subpath's engine is an optional peer, so `import { Button }` installs none of them. `/analytics` takes `@kanzo-tech/mosaic` -- the one door to Mosaic, and the crossfilter its parts read: its charts import mosaic-core and mosaic-sql through it and through nothing else, so those two are `@kanzo-tech/mosaic`'s peers, declared once there, as `@kanzo-tech/graph` and `@kanzo-tech/ai` declare them -- with vgplot and mosaic-plot, the plotting half, which are its own. `valibot` is `/analytics`' too: only the dashboard spec's schema imports it, so a consumer of the root barrel never installs a validator it does not run (/docs/design/analytics). `@tanstack/react-table` is `/table`'s and `/analytics`': `DetailTable` is a `DataTable` in TanStack's server-side mode, whose sort and page DuckDB answers. `@kanzo-tech/graphar` is `/analytics`' as well: it imports its types -- the `Graph` a page hands `MosaicProvider`, the `Pattern` a part reads -- and the guards that say what a data type is (`isNumeric`, `isTemporal`), which read nothing; an entry's closure reaches only the peers that entry declares, so `import { Button }` installs no graph reader (/docs/design/architecture, *Packaging follows the entry*).",
+  "//peers": "Every subpath's engine is an optional peer, so `import { Button }` installs none of them: CodeMirror and Lezer are `/editor`'s, `@tanstack/react-table` is `/table`'s. The charts and dashboards are `@kanzo-tech/analytics`, a package of their own over `@kanzo-tech/mosaic` that draws with this one, so nothing here names Mosaic, DuckDB, vgplot or a graph (/docs/design/architecture).",
   "peerDependencies": {
     "@codemirror/autocomplete": "^6.0.0",
     "@codemirror/commands": "^6.0.0",
@@ -49,26 +45,15 @@
     "@codemirror/search": "^6.0.0",
     "@codemirror/state": "^6.0.0",
     "@codemirror/view": "^6.0.0",
-    "@kanzo-tech/graphar": "^0.1.0-alpha.8",
-    "@kanzo-tech/mosaic": "workspace:*",
     "@lezer/highlight": "^1.0.0",
     "@tanstack/react-table": "^8.0.0",
-    "@uwdata/mosaic-plot": "^0.35.1",
-    "@uwdata/vgplot": "^0.35.1",
     "lucide-react": "^1.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwindcss": "^4",
-    "valibot": "^1.5.0"
+    "tailwindcss": "^4"
   },
   "peerDependenciesMeta": {
     "@tanstack/react-table": {
-      "optional": true
-    },
-    "@uwdata/vgplot": {
-      "optional": true
-    },
-    "@uwdata/mosaic-plot": {
       "optional": true
     },
     "@codemirror/autocomplete": {
@@ -91,15 +76,6 @@
     },
     "@lezer/highlight": {
       "optional": true
-    },
-    "@kanzo-tech/graphar": {
-      "optional": true
-    },
-    "@kanzo-tech/mosaic": {
-      "optional": true
-    },
-    "valibot": {
-      "optional": true
     }
   },
   "dependencies": {
@@ -119,8 +95,6 @@
     "@codemirror/search": "^6.5.11",
     "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.43.1",
-    "@kanzo-tech/graphar": "^0.1.0-alpha.8",
-    "@kanzo-tech/mosaic": "workspace:*",
     "@kanzo-tech/testing": "workspace:*",
     "@lezer/highlight": "^1.2.3",
     "@tanstack/react-table": "^8.21.3",
@@ -129,17 +103,12 @@
     "@testing-library/user-event": "^14.6.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@uwdata/mosaic-core": "^0.35.1",
-    "@uwdata/mosaic-plot": "^0.35.1",
-    "@uwdata/mosaic-sql": "^0.35.1",
-    "@uwdata/vgplot": "^0.35.1",
     "jsdom": "^29.1.1",
     "lucide-react": "^1.23.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "rollup-plugin-preserve-directives": "^0.4.0",
-    "tailwindcss": "4",
-    "valibot": "^1.5.0"
+    "tailwindcss": "4"
   },
   "repository": {
     "type": "git",
@@ -155,8 +124,6 @@
     ".": "51 kB",
     "./editor": "4.7 kB",
     "./table": "3.5 kB",
-    "./analytics": "31 kB",
-    "./analytics { Dashboard }": "38.6 kB",
     ". { Button }": "2 kB"
   }
 }

@@ -51,8 +51,8 @@
 
 ## Four one-way doors
 
-- **Optional peers never enter the root barrel.** `/editor`, `/table` and `/analytics` exist for
-  that. A static import of an optional peer from `index.tsx` breaks `import { Button }` for
+- **Optional peers never enter the root barrel.** `/editor` and `/table` exist for that, and the
+  charts are a package of their own, `@kanzo-tech/analytics`. A static import of an optional peer from `index.tsx` breaks `import { Button }` for
   everyone who did not install it.
 - **Theme attributes go on `<html>`.** Ark's overlays portal to `document.body`, outside any
   wrapper, and density sets the root font-size the whole `rem` scale resolves against.

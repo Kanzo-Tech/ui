@@ -237,7 +237,7 @@ const FILES = sourceFiles();
  *
  * A floor rather than a count, because the point is not to freeze the file list — it is that a walk
  * which finds nothing, or a walk that stops descending, reports exactly the same green as a real
- * pass. Every subtree of every package is asked for a file of its own: `ui/charts/` and `ui/table/`
+ * pass. Every subtree of every package is asked for a file of its own: the charts and `ui/table/`
  * were the two that a non-recursive reader would have dropped, and they are the layers with the most
  * colour in them; `ai/` is the whole package that no scan in this directory read until 2026-08-20.
  * The list is derived from the tree rather than written out here, because a hand-written one can

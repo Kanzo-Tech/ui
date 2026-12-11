@@ -10,7 +10,7 @@ import {
   ChartRoot,
   type ChartConfig,
   bin,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The histogram, split by a series. `bin()` keeps the x scale continuous, which is what makes the

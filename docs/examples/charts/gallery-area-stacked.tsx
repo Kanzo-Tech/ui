@@ -9,7 +9,7 @@ import {
   ChartLegend,
   ChartRoot,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Map `fill` to a column and the areas stack by it: the layer copies a column-valued `fill` to `z`,

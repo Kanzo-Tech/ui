@@ -228,7 +228,7 @@ handed it, two hooks over it and the role predicate. Its one peer is `react`. Ea
 was when `AuthProvider` started taking a session instead of an `Auth` to read one through.
 
 The precedent is not hypothetical. `@kanzo-tech/graph/duckdb` reached its coordinator through
-`@kanzo-tech/ui/analytics`, whose barrel names `@uwdata/vgplot` on the way past, so a host that
+`@kanzo-tech/analytics`, whose barrel names `@uwdata/vgplot` on the way past, so a host that
 installed the two peers the docs named still could not open the subpath. The same shape in the other
 direction is what `./server` must not do: importing the root barrel to reuse the claim reader would
 drag a provider and two hooks into a Node process, so modules import each other directly.

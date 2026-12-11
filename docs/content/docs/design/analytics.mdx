@@ -50,7 +50,7 @@ is a public relay upstream in mosaic-core, not an exemption, and `relaySelection
 object in any shipped package", and "is not blind: it sees a relay reached, a resolved list read, a
 filter group destructured and a query's grouping read"; `packages/mosaic/src/relay.test.ts`,
 "withdraws what it relayed when stopped, even with the source's reset still queued", and "loses
-nothing in a burst: the last delivery holds the latest state"; `packages/ui/src/charts/dense-stack.test.ts`,
+nothing in a burst: the last delivery holds the latest state"; `packages/analytics/src/dense-stack.test.ts`,
 "completes every (step, series) pair the filtered query answered with, at zero".
 
 The guard sits in `packages/ui` rather than `packages/mosaic`, because it reads the type
@@ -106,9 +106,9 @@ and the bar draws only what no dashboard holds. And for the hidden view: control
 view they do not filter — a hidden dashboard whose relation the visible view does not answer. Then
 that view draws the clauses as chips alone, as v0.33.0 did.
 
-*Held by* `packages/ui/src/charts/filter-bar.test.tsx`, "draws what a part puts in its slot, and
+*Held by* `packages/analytics/src/filter-bar.test.tsx`, "draws what a part puts in its slot, and
 leaves that part's clauses on its relation to it", and "draws a hidden view's controls as it draws a shown one's,
-querying as the bar does and mounted once"; `packages/ui/src/charts/dashboard.test.tsx`, "are drawn
+querying as the bar does and mounted once"; `packages/analytics/src/dashboard.test.tsx`, "are drawn
 in the page's FilterBar", and "are drawn from
 a dashboard under MosaicClients that is off as when it is shown: control, remove, Add a filter".
 
@@ -142,7 +142,7 @@ a real page. Then the row wraps again, or folds what does not fit into a *+N* ch
 rest. And for the icons: a verb a reader does not recognise from its icon, which then gets its word
 back.
 
-*Held by* `packages/ui/src/charts/filter-bar.test.tsx`, "clears every clause on the page, and keeps
+*Held by* `packages/analytics/src/filter-bar.test.tsx`, "clears every clause on the page, and keeps
 the button in place, disabled, while there is none", "draws what a part puts among its actions
 after the chips, before Clear every filter", "scrolls its chips in one row rather than wrapping, and
 says there are none while there are none", and "scrolls a chip added on its own into view, by the
@@ -168,7 +168,7 @@ which is thrown away while the library is `0.x`.
 returns together with one migration per breaking release, each a schema of its own. Even then,
 nothing would be partly read.
 
-*Held by* `packages/ui/src/charts/dashboard-spec.test.ts`, "refuses what an earlier release saved,
+*Held by* `packages/analytics/src/dashboard-spec.test.ts`, "refuses what an earlier release saved,
 whole, rather than reading part of it"; "coerces, defaults and drops nothing"; "refuses a measure
 that cannot be drawn whatever the relation: a sum of nothing, a share of no value".
 
@@ -191,7 +191,7 @@ new design.
 cases cannot rank. Then the knowledge base becomes a set of constraints and a solver, as Draco's
 is, and `RULES` is retired, not grown.
 
-*Held by* `packages/ui/src/charts/recommend.test.ts`, "is made of Show Me's cases, each rule naming
+*Held by* `packages/analytics/src/recommend.test.ts`, "is made of Show Me's cases, each rule naming
 the one it is"; "enumerates every rule's candidates in the table's order, capped per rule, before
 any weighing"; "explains a candidate with a derived id, so the same fields always give the same
 answer".
@@ -210,7 +210,7 @@ choice the recommender made.
 **What would reverse it:** a rationale that has to change when the rules do, for tiles that have
 already been saved. Then it is derived, and `origin` is deleted.
 
-*Held by* `packages/ui/src/charts/recommend.test.ts`, "is not claimed by a card added by hand, even
+*Held by* `packages/analytics/src/recommend.test.ts`, "is not claimed by a card added by hand, even
 one the rules would propose"; "drops it once the tile reads something else or is renamed".
 
 ## One closed set of kinds, and three tables over it
@@ -231,9 +231,9 @@ which is exactly what `parseDashboards` refuses to do.
 **What would reverse it:** a second consumer that needs a kind which reads a relation in a way
 none of the three does. Then the kind joins the set, here, with its three rows.
 
-*Held by* `packages/ui/src/charts/tile-kinds.test.ts`, "makes every kind with the id it is given, so
+*Held by* `packages/analytics/src/tile-kinds.test.ts`, "makes every kind with the id it is given, so
 making a tile is pure", and "lets every kind become every other, keeping the id and dropping the
-title, and a figure has no width"; `packages/ui/src/charts/dashboard-layering.test.ts`, "keeps React out of the
+title, and a figure has no width"; `packages/analytics/src/dashboard-layering.test.ts`, "keeps React out of the
 spec, the recommender and the kind table".
 
 ## Figures are a band, not grid tiles
@@ -255,10 +255,10 @@ drag to resize, is that and an editor besides.
 **What would reverse it:** a dashboard whose figures belong beside the chart they summarise, read
 together, more than together at the top. Then the fixed-row grid above, and figures leave the band.
 
-*Held by* `packages/ui/src/charts/tile-kinds.test.ts`, "draws a figure in the band and every other
+*Held by* `packages/analytics/src/tile-kinds.test.ts`, "draws a figure in the band and every other
 kind in the grid", and "places a tile among its peers, whatever lies between them in the spec";
-`packages/ui/src/charts/dashboard-spec.test.ts`, "refuses a width on a figure: the band gives it its
-width"; `packages/ui/src/charts/dashboard.test.tsx`, "changes the kind, keeping the id, and a figure
+`packages/analytics/src/dashboard-spec.test.ts`, "refuses a width on a figure: the band gives it its
+width"; `packages/analytics/src/dashboard.test.tsx`, "changes the kind, keeping the id, and a figure
 that becomes a table moves from the band to the grid".
 
 ## The editor is the page's aside, and is loaded on first edit
@@ -334,9 +334,9 @@ without a `TileEditorAside`, is read-only:
 it draws no edit control and never fetches the kind picker, the field pickers, `Select` or
 `RadioGroup`.
 
-*Held by* `packages/ui/src/charts/dashboard-layering.test.ts`, "loads no editor for a read-only
+*Held by* `packages/analytics/src/dashboard-layering.test.ts`, "loads no editor for a read-only
 dashboard", and "is not blind: it sees the editor once the import is static";
-`packages/ui/src/charts/dashboard.test.tsx`, "draws no edit control and never fetches the editor";
+`packages/analytics/src/dashboard.test.tsx`, "draws no edit control and never fetches the editor";
 "opens from the pencil beside the tile it edits, which stays mounted and draws the draft"; "adds a
 tile in a slot of its own at the end, brought into view, which Cancel takes away again"; "draws in
 the host's aside, shown while a tile is edited, and locks nothing"; "offers no editing on a page
@@ -356,7 +356,7 @@ meant to.
 **What would reverse it:** a host that has to tell "never edited" apart from "reset". Neither one
 carries any data, so this case has no evidence that could reverse it, and none is expected.
 
-*Held by* `packages/ui/src/charts/dashboard.test.tsx`, "hands the host undefined, and is disabled
+*Held by* `packages/analytics/src/dashboard.test.tsx`, "hands the host undefined, and is disabled
 while nothing is stored".
 
 ## A hop reads as a sentence, and says what it costs
@@ -415,7 +415,7 @@ Tableau and Looker protect). Each needs a query or a new relation shape.
 then the join becomes left; or a reader surprised that a hop dropped roots — then the item that
 takes it says so, beside its fan-out.
 
-*Held by* `packages/ui/src/charts/relation-picker.test.tsx`, "reads each hop as a sentence, grouped
+*Held by* `packages/analytics/src/relation-picker.test.tsx`, "reads each hop as a sentence, grouped
 by direction and sorted by fan-out" and "lets a host
 phrase an edge, and words every sentence through its translations", "walks a pattern, naming every
 vertex so its properties are fields, and removes any chip, cutting the path there".
@@ -448,7 +448,7 @@ dashboard where a reader expects the page's chip on *Category* to replace the ti
 rather than narrow it. Then the tile's condition is a default the page overrides, as Looker's
 *listens to* does, and it is still the tile's.
 
-*Held by* `packages/ui/src/charts/dashboard-spec.test.ts`, "narrows by a condition on the relation as
+*Held by* `packages/analytics/src/dashboard-spec.test.ts`, "narrows by a condition on the relation as
 its clause"; "keeps a bar chart's top bars by its measure, ties by the bar, and refuses a top on any
 other chart"; "says what the relation cannot read: a field it lacks, a vertex it does not name, a
 condition off it".
@@ -477,7 +477,7 @@ bare `count` says which type it counts in its title, as Malloy's `count()` does 
 vertex's count would be reversed only by a reader who needs the matches themselves, duplicates and
 all, which no reference offers as a count.
 
-*Held by* `packages/ui/src/charts/dashboard-spec.test.ts`, "counts the pattern's first vertex once per
+*Held by* `packages/analytics/src/dashboard-spec.test.ts`, "counts the pattern's first vertex once per
 group across a hop, a named vertex when the count names one, and rows on a vertex alone";
 `packages/ai/src/data/answer.test.ts`, "counts a named vertex when the count names one: the people the
 women know".
@@ -500,19 +500,19 @@ is a sentence: *Click a bar to filter*.
 beside a sidebar — which sizes the band from the card's measured width instead; or Plot's automatic
 margins, which would measure the labels and retire the estimate.
 
-*Held by* `packages/ui/src/charts/chart-card.test.ts`, "ticks whole numbers only, from 0: no 0.5 on a
+*Held by* `packages/analytics/src/chart-card.test.ts`, "ticks whole numbers only, from 0: no 0.5 on a
 count of 2"; "fits a label before it cuts one".
 
 ## Mosaic is reached through `@kanzo-tech/mosaic`, and a name through one spelling
 
-**`@kanzo-tech/mosaic` is the one door to Mosaic: `/analytics` re-exports none of it, and
-`@kanzo-tech/ui`'s charts import Mosaic through it, not from `@uwdata/mosaic-core` or
-`@uwdata/mosaic-sql`.** `/analytics` re-exported about forty-five of its names, keasy imported
+**`@kanzo-tech/mosaic` is the one door to Mosaic: `@kanzo-tech/analytics` re-exports none of it, and
+the charts import Mosaic through it, not from `@uwdata/mosaic-core` or
+`@uwdata/mosaic-sql`.** The charts' barrel re-exported about forty-five of its names, keasy imported
 the join graph's types from both, and the SQL vocabulary arrived from three modules — the aggregates from vgplot,
 `asc` and `desc` from mosaic, `Query` from mosaic-sql through a chart module. `graph` reached
 Mosaic only through the door, and `ai` but for one type it now takes from it; the charts are the third. Every SQL builder a host writes — the
 aggregates, `sql`, `verbatim`, `asc`, `desc`, `Query` — is imported from `@kanzo-tech/mosaic`, which
-holds the aggregates `/analytics` stopped re-exporting. `/analytics` keeps its own parts and the
+holds the aggregates the charts stopped re-exporting. `@kanzo-tech/analytics` keeps its own parts and the
 plotting half — `bin` and the six axis marks its descriptors withhold — and vgplot's `coordinator`
 setter, which only `MosaicProvider` calls, is on neither. mosaic-core and mosaic-sql are
 `@kanzo-tech/mosaic`'s peers, declared once there; `@kanzo-tech/ui` no longer names them, as
@@ -543,19 +543,19 @@ what is Mosaic's about a graph — the page's crossfilter over it, `crossfilterO
 read; that package is deleted.
 
 **What would reverse it:** a Mosaic name a host needs that `@kanzo-tech/mosaic` does not export —
-then mosaic exports it, and `/analytics` still does not. A host that writes an open expression
+then mosaic exports it, and `@kanzo-tech/analytics` still does not. A host that writes an open expression
 builder the door does not hold (`gt`, `regexp_matches`) imports it from mosaic-sql, as the docs'
 standing-orders showcase does; the second host to need one is the case for the door.
 
-**`valibot` is an optional peer of `@kanzo-tech/ui/analytics`.** It was a direct dependency of
-`@kanzo-tech/ui`, and only `/analytics`' dashboard spec imports it, so every consumer of `{ Button }`
-installed a validator it never ran. It joins `/analytics`' other optional peers by
-[the engine rule](/docs/philosophy#the-engine-rule), the rule `/editor` and `/table` follow.
-*What would reverse it:* the root barrel reading a spec — then it is a dependency again.
+**`valibot` is a peer of `@kanzo-tech/analytics`, and nothing of `@kanzo-tech/ui`'s.** It was a
+direct dependency of `@kanzo-tech/ui`, and only the dashboard spec imports it, so every consumer of
+`{ Button }` installed a validator it never ran. It became an optional peer of the charts' entry by
+[the engine rule](/docs/philosophy#the-engine-rule), and a required one when the charts became a
+package of their own, where the spec is always read. *What would reverse it:* `ui` reading a spec.
 
 *Held by* `packages/ui/src/mosaic-public-api.test.ts`, "imports mosaic-core and mosaic-sql through
-@kanzo-tech/mosaic in every shipped package but that one", "passes none of Mosaic through /analytics,
-value or type"; `packages/ui/src/charts/chart-inputs.test.tsx`, "takes its items with their labels
+@kanzo-tech/mosaic in every shipped package but that one"; `packages/analytics/src/index.test.ts`,
+"passes none of Mosaic through, value or type"; `packages/analytics/src/chart-inputs.test.tsx`, "takes its items with their labels
 and skips the lookup", "publishes a ticked item's text, which it read no column value for"; `packages/ui/src/table/data-table-toolbar.test.tsx`, "honours its items and
 their labels".
 

@@ -8,7 +8,7 @@ import {
   ChartRectY,
   ChartRoot,
   bin,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Histogram: `bin()` on a numeric (or temporal) column, an interval brush, and the dual layer —

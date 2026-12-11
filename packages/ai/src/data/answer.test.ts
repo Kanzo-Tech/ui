@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { clausePoints, clauseSemiJoin, GraphResolver, literal, onRelation, Query, relationOver, Selection } from "@kanzo-tech/mosaic";
-import { plotRelation, tileQuery } from "@kanzo-tech/ui/analytics";
+import { plotRelation, tileQuery } from "@kanzo-tech/analytics";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { testDatabase, type TestDatabase } from "../testing/duckdb.js";
 import { KNOWS, PERSON, SNB, SNB_ENGINE, WROTE } from "../testing/snb.js";

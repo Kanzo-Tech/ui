@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { ScreenHeader } from "./header";
 import { GraphCanvas, GraphLegend, GraphToolbar, useGraphState } from "@kanzo-tech/graph";
-import { TileEditorAside, useTileEditorOpen } from "@kanzo-tech/ui/analytics";
+import { TileEditorAside, useTileEditorOpen } from "@kanzo-tech/analytics";
 import {
 	ArchiveFooter,
 	ArchiveGraph,
@@ -63,18 +63,18 @@ import {
  * archive's 1,543 contracts, reports, members, beasts, tags and regions as a GPU force layout, one
  * Mosaic client on the page's engine that greys out what the crossfilter drops and publishes the
  * reader's pick into it, and **Sightings** is
- * a full crossfilter dashboard built from the `@kanzo-tech/ui/analytics` subpath. The dashboard loads
+ * a full crossfilter dashboard built from the `@kanzo-tech/analytics` subpath. The dashboard loads
  * client-only, because evaluating vgplot during the RSC prerender is a TDZ.
  */
 
 /**
  * The Sightings view is the showcase's other region: a real crossfilter dashboard over a real DuckDB
  * relation — the world's own `sightings`, the same rows every chart in these docs reads — built
- * entirely from the `@kanzo-tech/ui/analytics` subpath. It occupies `ShellMain` rather than the dock
+ * entirely from the `@kanzo-tech/analytics` subpath. It occupies `ShellMain` rather than the dock
  * because a dashboard needs the width — a KPI row, five plots and a table do not fit in a 320px
  * inspector.
  *
- * It stays client-only: importing `@kanzo-tech/ui/analytics` at the top of this file would evaluate
+ * It stays client-only: importing `@kanzo-tech/analytics` at the top of this file would evaluate
  * vgplot during the RSC prerender (a TDZ), so it lives behind `ssr: false` — the boundary
  * `docs/examples/charts/mosaic-demo.tsx` documents.
  */

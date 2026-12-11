@@ -12,7 +12,7 @@ import {
   ChartRoot,
   ChartToggleY,
   bin,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The page's selection is a default, not a cage: a mark still takes vgplot's own `filterBy` and an

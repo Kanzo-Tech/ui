@@ -9,7 +9,7 @@ import {
   ChartIntervalX,
   ChartLineY,
   ChartRoot,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // `fx` on a mark is all a small multiple is: one panel per distinct value, one shared pair of

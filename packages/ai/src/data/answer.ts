@@ -1,6 +1,6 @@
 import type { Pattern } from "@kanzo-tech/graphar";
 import { clauseColumns, GraphResolver, relationOf, sameRelation, type ExprNode, type Relation, type SelectionClause } from "@kanzo-tech/mosaic";
-import type { FieldStat, Tile } from "@kanzo-tech/ui/analytics";
+import type { FieldStat, Tile } from "@kanzo-tech/analytics";
 
 /**
  * **An answer: a pattern of the graph, and a dashboard tile on it.** The tile carries the whole

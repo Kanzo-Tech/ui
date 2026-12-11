@@ -10,12 +10,11 @@ calls `selection.reset()`: every clause goes, and every chart that published one
 
 ## Usage
 
-`useMosaic` lives on the `@kanzo-tech/ui/analytics` subpath, never the root barrel: the
-Mosaic/DuckDB stack is heavy and its peers are optional, so `import { Button } from "@kanzo-tech/ui"`
-never pulls it in.
+`useMosaic` lives in `@kanzo-tech/analytics`, never in `@kanzo-tech/ui`: the Mosaic/DuckDB stack
+is heavy, so `import { Button } from "@kanzo-tech/ui"` never pulls it in.
 
 ```tsx
-import { useMosaic } from "@kanzo-tech/ui/analytics";
+import { useMosaic } from "@kanzo-tech/analytics";
 ```
 
 ```tsx

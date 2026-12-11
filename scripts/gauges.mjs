@@ -28,7 +28,7 @@ function closure(file, seen = new Set()) {
   return seen;
 }
 
-/** `"./analytics { Dashboard }"` → the entry and the import; `"./analytics"` → the entry alone. */
+/** `". { Dashboard }"` → the entry and the import; `"./table"` → the entry alone. */
 const parse = (key) => {
   const at = key.indexOf(" {");
   return at < 0 ? { entry: key, names: null } : { entry: key.slice(0, at), names: key.slice(at + 1) };

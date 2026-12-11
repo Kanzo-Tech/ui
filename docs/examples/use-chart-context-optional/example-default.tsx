@@ -9,7 +9,7 @@ import {
   ChartRoot,
   useChartContextOptional,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "../charts/mosaic-demo";
 
 const CONFIG: ChartConfig = {

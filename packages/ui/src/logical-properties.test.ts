@@ -7,7 +7,7 @@ import { code, label, resolvePath, sourceFiles, subtrees, unreadable } from "./g
  *
  * ## What this guard cannot prove
  *
- * - **It reads four subtrees, and the rest are excluded by name.** `ui/charts/` is SVG plot
+ * - **It reads four subtrees, and the rest are excluded by name.** `analytics/` is SVG plot
  *   geometry, `ui/table/` and `ui/theme/` are not appearance, `ui/lib/` has no JSX, and `ui/`
  *   itself is barrels and guards. Those are judgements, not measurements, and `EXCLUDED` below is
  *   where they are written down so that a *new* directory — or a new package — cannot join them by
@@ -46,11 +46,11 @@ const LAYERS = ["ai/", "ai/data/", "graph/parts/", "graph/react/", "ui/composite
 const EXCLUDED: Record<string, string> = {
   "ai/task/": "the Task loop — a model asked, oracles run — with no JSX",
   "ai/testing/": "a mock model for the package's tests — no JSX, and not in the published build",
+  "analytics/": "SVG plot geometry — a mark's x is a coordinate, not a reading direction",
   "graph/": "the barrels and the section manifest — an entry point re-exports, it does not draw",
   "graph/core/": "the store and the corpus's reading — no JSX",
   "graph/render/": "the WebGL renderer — a point's x is a coordinate in cosmos.gl's square, not a reading direction",
   "ui/": "the barrels and the guards — an entry point re-exports, it does not draw",
-  "ui/charts/": "SVG plot geometry — a mark's x is a coordinate, not a reading direction",
   "ui/lib/": "no JSX, and therefore no utility classes",
   "ui/table/": "column plumbing, not appearance",
   "ui/theme/": "attribute and script plumbing, not appearance",

@@ -10,7 +10,7 @@ import {
   ChartToggleY,
   ChartRoot,
   useChartQuery,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "../charts/mosaic-demo";
 
 // Two readings of the same relation: one under the crossfilter, one deliberately outside it

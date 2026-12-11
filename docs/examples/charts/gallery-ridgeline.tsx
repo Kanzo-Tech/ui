@@ -10,7 +10,7 @@ import {
   ChartLineY,
   ChartRoot,
   bin,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // One distribution per row, panels overlapping. `fy` makes the rows; the overlap is the y scale's

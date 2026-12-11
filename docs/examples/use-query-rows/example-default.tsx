@@ -11,7 +11,7 @@ import {
   ChartRoot,
   bin,
   useQueryRows,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "../charts/mosaic-demo";
 
 // A schema is the honest case for a read outside the crossfilter: no brush can change what columns a

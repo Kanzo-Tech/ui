@@ -45,8 +45,8 @@ set on the listbox — the machine only unticks an already-selected value when i
 it also binds Escape to a clear with `stopPropagation()`, which made the key everyone presses to back
 out of a popover silently discard the filter.
 
-`FacetFilter` sits on the **root barrel** because its two consumers are on subpaths that must not see
-each other — `/table` would drag in Mosaic, `/analytics` would drag in TanStack — and being
+`FacetFilter` sits on the **root barrel** because its two consumers must not see each other —
+`/table` would drag in Mosaic, `@kanzo-tech/analytics`' filter bar would drag in TanStack — and being
 presentational it needs neither.
 
 **What would reverse it: nothing on the roles.** The unification of the two filters into one surface

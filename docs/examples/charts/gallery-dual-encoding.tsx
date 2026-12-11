@@ -12,7 +12,7 @@ import {
   ChartRoot,
   ChartToggleX,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Three variables, one plot: bar height is the sighting count, bar opacity is the mean bounty, and

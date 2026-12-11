@@ -52,6 +52,7 @@
   "devDependencies": {
     "@ark-ui/react": "^5.37.2",
     "@cosmos.gl/graph": "^3.4.0",
+    "@kanzo-tech/analytics": "workspace:*",
     "@kanzo-tech/fixtures": "workspace:*",
     "@kanzo-tech/mosaic": "workspace:*",
     "@kanzo-tech/testing": "workspace:*",

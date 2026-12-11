@@ -23,7 +23,7 @@ one crossfilter.
 
 ```tsx
 import { ShellAside, ShellBody, ShellMain } from "@kanzo-tech/ui";
-import { Dashboard, FilterBar, MosaicProvider, TileEditorAside, useTileEditorOpen } from "@kanzo-tech/ui/analytics";
+import { Dashboard, FilterBar, MosaicProvider, TileEditorAside, useTileEditorOpen } from "@kanzo-tech/analytics";
 
 const SIGHTINGS: Pattern = [{ as: "sighting", type: "Sighting" }];
 
@@ -420,7 +420,7 @@ rows its edges make. A type on its own is a pattern of one vertex.
 ```tsx
 import type { Pattern } from "@kanzo-tech/graphar";
 import { patternKey } from "@kanzo-tech/mosaic";
-import { Dashboard, MosaicProvider, RelationPicker } from "@kanzo-tech/ui/analytics";
+import { Dashboard, MosaicProvider, RelationPicker } from "@kanzo-tech/analytics";
 
 const [pattern, setPattern] = useState<Pattern>([{ as: "person", type: "Person" }]);
 

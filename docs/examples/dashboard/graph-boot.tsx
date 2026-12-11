@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Graph } from "@kanzo-tech/graphar";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
-import { MosaicProvider } from "@kanzo-tech/ui/analytics";
+import { MosaicProvider } from "@kanzo-tech/analytics";
 import { Skeleton } from "@kanzo-tech/ui";
 import { attachWritten } from "@/lib/attach-graph";
 import type { ExampleGraph } from "./graph-demo";

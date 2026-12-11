@@ -21,9 +21,9 @@ import { fileURLToPath } from "node:url";
  *
  * **A package is scanned when it declares `tailwind-variants` as a dependency.** That is the tell
  * that it writes appearance in this house's idiom — a `tv()` recipe over token-backed utilities —
- * and it is the exact population every one of these rules is about. It selects `ui`, `ai` and
- * `graph`, and rejects the rest, each for a reason that is the right reason and not an accident of
- * the filter:
+ * and it is the exact population every one of these rules is about. It selects `ui`, `ai`,
+ * `graph` and `analytics`, and rejects the rest, each for a reason that is the right reason and not
+ * an accident of the filter:
  *
  * · `@kanzo-tech/theme` ships `tokens.css`, the theme catalogue and an axis table. No JSX, no
  *   classes, and what colour it holds is either hand-written source (`themes/*.css`) or generated —
@@ -243,7 +243,7 @@ export function sourceFiles(extensions = /\.tsx?$/, roots: readonly Root[] = ROO
 }
 
 /**
- * Every subtree a scan has to reach, spelled as a path prefix: `ui/simples/`, `ui/charts/`, `ai/`.
+ * Every subtree a scan has to reach, spelled as a path prefix: `ui/simples/`, `ui/table/`, `ai/`.
  *
  * This replaces the hand-written `LAYERS` array that four of these guards each kept a copy of. Those
  * arrays could only name what somebody remembered to add, which is the failure mode they existed to
