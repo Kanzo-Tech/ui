@@ -31,7 +31,7 @@ import { SHIPPED } from "./guard-corpus";
  * - **It cannot see whether the floor is honest.** `^1.0.0` on `lucide-react` says every 1.x works;
  *   nothing installs 1.0 to check, and an icon added in 1.20 would break that host silently. Floors
  *   moved only where a release is load-bearing and says so in the package's `//peers` note — mosaic's
- *   `^0.32.0`, navigation's `^15.3.0`.
+ *   `^0.35.1`, navigation's `^15.3.0`.
  * - **It cannot see an older alternative.** navigation's `^15.3.0` is a declared floor, not a tested
  *   line: the devDependency is 16, and only the newest alternative is held to it.
  */

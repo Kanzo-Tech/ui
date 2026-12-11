@@ -28,8 +28,7 @@ export const database: DuckDBBindings = await createDuckDB(
   (() => {
     const dist = dirname(require.resolve("@duckdb/duckdb-wasm"));
     return {
-      mvp: { mainModule: resolve(dist, "duckdb-mvp.wasm"), mainWorker: resolve(dist, "duckdb-node-mvp.worker.cjs") },
-      eh: { mainModule: resolve(dist, "duckdb-eh.wasm"), mainWorker: resolve(dist, "duckdb-node-eh.worker.cjs") },
+      base: { mainModule: resolve(dist, "duckdb-base.wasm"), mainWorker: resolve(dist, "duckdb-node-base.worker.cjs") },
     };
   })(),
   new ConsoleLogger(LogLevel.ERROR),
@@ -44,20 +43,20 @@ await database.instantiate(() => {});
 export const connection = database.connect();
 
 /**
- * **Parquet opens in Node only without an `XMLHttpRequest` global.** DuckDB-WASM loads its `parquet`
- * extension on first use, and when the global exists it downloads the extension with a synchronous
- * request; jsdom's `XMLHttpRequest` refuses one, and the instance is broken from then on. With no such
- * global the extension is already part of the build, so nothing is fetched. It is therefore loaded
- * here once, with the global taken away, before any test runs — so a `jsdom` test file may import
- * this module too.
+ * **Parquet is loaded by name, as `engine()` loads it.** DuckDB-WASM 2.0 links no `parquet` into its
+ * Node build either, so this `LOAD`s it from DuckDB's repository, for the version the engine pins, and
+ * turns autoloading off, as `engine()` does: a test file that imports this module needs the network.
  */
 {
+  // The Node glue fetches with `XMLHttpRequest` when the global exists, and jsdom's refuses a
+  // synchronous request; without it the glue fetches itself. So the global is taken away for the
+  // `LOAD`, which a `jsdom` test file importing this module runs too.
   const host = globalThis as { XMLHttpRequest?: unknown };
   const xhr = host.XMLHttpRequest;
   host.XMLHttpRequest = undefined;
   try {
-    const warm = join(graphOf("openflights"), "vertex");
-    connection.query(`SELECT count(*) FROM read_parquet('${warm}/*/*/chunk*')`);
+    connection.query("SET autoload_known_extensions = false");
+    connection.query("LOAD parquet");
   } finally {
     host.XMLHttpRequest = xhr;
   }
