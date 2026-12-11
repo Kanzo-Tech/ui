@@ -42,9 +42,10 @@ import { engine } from "@kanzo-tech/mosaic/engine";
   (`worker/duckdb.worker.js`), which drops the line it prints for every HTTP header it sends, an
   `s3://` read's credential among them. All six are reached through `new URL(…, import.meta.url)`, so your
   bundler emits them as assets — under Next, `/_next/static/media/duckdb.worker.<hash>.js`,
-  `duckdb-browser-eh.worker.<hash>.js`,
-  `duckdb-eh.<hash>.wasm` and `<extension>.duckdb_extension.<hash>.wasm` for each, or their `mvp` siblings on a browser without WebAssembly
-  exceptions — and there is nothing to copy. Autoloading is off: a function from an extension the
+  `duckdb-browser-base.worker.<hash>.js`,
+  `duckdb-base.<hash>.wasm` and `<extension>.duckdb_extension.<hash>.wasm` for each — and there is
+  nothing to copy. The `base` bundle needs WebAssembly exceptions, which every browser has shipped
+  since 2022. Autoloading is off: a function from an extension the
   engine did not load fails with DuckDB's error naming it, rather than fetching it from
   extensions.duckdb.org. Serve `.wasm` as `application/wasm` (Next does), and
   the page needs no origin but yours:

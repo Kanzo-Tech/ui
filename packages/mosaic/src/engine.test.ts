@@ -88,16 +88,12 @@ vi.stubGlobal(
       workers.push(url);
       workerOptions.push(options);
     }
+    addEventListener() {}
   },
 );
 
 vi.mock("@duckdb/duckdb-wasm", async (original) => ({
   ...(await original<typeof import("@duckdb/duckdb-wasm")>()),
-  // What a browser with WebAssembly exceptions is given.
-  selectBundle: async (bundles: { eh: { mainModule: string; mainWorker: string } }) => ({
-    ...bundles.eh,
-    pthreadWorker: null,
-  }),
   AsyncDuckDB: function () {
     return db;
   },
@@ -128,15 +124,15 @@ describe("engine", () => {
   // The CSP a host can hold is `'self'` because of this: no CDN, no `blob:` worker. Unbundled, the
   // specifier resolves against the module; a bundler resolves it to the dependency and emits it.
   // DuckDB's worker is started inside this package's, which drops its header print, named in the fragment.
-  it("boots the bundle it selected from the package's own DuckDB-WASM", async () => {
+  it("boots DuckDB-WASM's base bundle from the package's own copy", async () => {
     await engine();
     expect(workers).toHaveLength(1);
     const wrapper = new URL(workers[0]!);
     const worker = new URL(decodeURIComponent(wrapper.hash.slice(1)));
     const module = new URL(db.instantiate.mock.calls[0]![0]);
     expect(wrapper.pathname).toMatch(/\/worker\/duckdb\.worker\.js$/);
-    expect(worker.pathname).toMatch(/\/@duckdb\/duckdb-wasm\/dist\/duckdb-browser-eh\.worker\.js$/);
-    expect(module.pathname).toMatch(/\/@duckdb\/duckdb-wasm\/dist\/duckdb-eh\.wasm$/);
+    expect(worker.pathname).toMatch(/\/@duckdb\/duckdb-wasm\/dist\/duckdb-browser-base\.worker\.js$/);
+    expect(module.pathname).toMatch(/\/@duckdb\/duckdb-wasm\/dist\/duckdb-base\.wasm$/);
     expect([wrapper.protocol, worker.protocol, module.protocol]).toEqual(["file:", "file:", "file:"]);
   });
 
@@ -150,7 +146,7 @@ describe("engine", () => {
   // Without httpfs a vended credential has nowhere to go: `CREATE SECRET (TYPE s3 …)` is httpfs's.
   // Without parquet there is no corpus, and no boot: `parquet_metadata_cache` is parquet's setting.
   // Without json, `read_json_auto` is not in the catalog: every JSON source a profile names fails.
-  it("loads parquet, httpfs and json at boot, the builds for the bundle it booted, from beside the package", async () => {
+  it("loads parquet, httpfs and json at boot, the builds for the base bundle, from beside the package", async () => {
     await engine();
     const loads = sql.filter((s) => s.startsWith("LOAD ")).map((s) => new URL(s.slice("LOAD '".length, -1)));
     expect(loads.map((url) => url.pathname.replace(/^.*\/extensions\//, ""))).toEqual([

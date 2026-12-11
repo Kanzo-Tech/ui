@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,8 +29,7 @@ export const database: DuckDBBindings = await createDuckDB(
   (() => {
     const dist = dirname(require.resolve("@duckdb/duckdb-wasm"));
     return {
-      mvp: { mainModule: resolve(dist, "duckdb-mvp.wasm"), mainWorker: resolve(dist, "duckdb-node-mvp.worker.cjs") },
-      eh: { mainModule: resolve(dist, "duckdb-eh.wasm"), mainWorker: resolve(dist, "duckdb-node-eh.worker.cjs") },
+      base: { mainModule: resolve(dist, "duckdb-base.wasm"), mainWorker: resolve(dist, "duckdb-node-base.worker.cjs") },
     };
   })(),
   new ConsoleLogger(LogLevel.ERROR),
@@ -44,20 +44,28 @@ await database.instantiate(() => {});
 export const connection = database.connect();
 
 /**
- * **Parquet opens in Node only without an `XMLHttpRequest` global.** DuckDB-WASM loads its `parquet`
- * extension on first use, and when the global exists it downloads the extension with a synchronous
- * request; jsdom's `XMLHttpRequest` refuses one, and the instance is broken from then on. With no such
- * global the extension is already part of the build, so nothing is fetched. It is therefore loaded
- * here once, with the global taken away, before any test runs — so a `jsdom` test file may import
- * this module too.
+ * **Parquet is the engine's own build, loaded by path.** DuckDB-WASM 2.0 links no `parquet` into its
+ * Node build either, and autoloading would fetch one from extensions.duckdb.org that nothing pins. So
+ * this loads the file `@kanzo-tech/mosaic`'s build fetched and pinned by hash
+ * (`packages/mosaic/scripts/extensions.mjs`) — the bytes a page loads — and turns autoloading off, as
+ * `engine()` does. It is read from the workspace, not resolved as a dependency: this package is never
+ * published, and `@kanzo-tech/mosaic` already depends on it for its tests.
  */
 {
+  const parquet = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "../../packages/mosaic/extensions/wasm_eh/parquet.duckdb_extension.wasm",
+  );
+  if (!existsSync(parquet)) throw new Error(`${parquet} is missing: run \`pnpm --filter @kanzo-tech/mosaic build\``);
+  // The Node glue reads a path with `XMLHttpRequest` when the global exists, and jsdom's refuses a
+  // synchronous request; without it the glue reads the file. So the global is taken away for the
+  // `LOAD`, which a `jsdom` test file importing this module runs too.
   const host = globalThis as { XMLHttpRequest?: unknown };
   const xhr = host.XMLHttpRequest;
   host.XMLHttpRequest = undefined;
   try {
-    const warm = join(graphOf("openflights"), "vertex");
-    connection.query(`SELECT count(*) FROM read_parquet('${warm}/*/*/chunk*')`);
+    connection.query("SET autoload_known_extensions = false");
+    connection.query(`LOAD '${parquet}'`);
   } finally {
     host.XMLHttpRequest = xhr;
   }

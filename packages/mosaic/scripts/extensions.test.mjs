@@ -22,7 +22,7 @@ describe("extensions", () => {
   });
 
   // A pin nothing loads is bytes in every host's bundle; a load nothing pins is a 404 at boot.
-  it("are each pinned for both bundles and loaded by engine() for both", () => {
+  it("are each pinned for the base bundle and loaded by engine()", () => {
     const engine = readFileSync(new URL("../src/engine.ts", import.meta.url), "utf8");
     const loaded = [...engine.matchAll(/"\.\.\/extensions\/(wasm_\w+)\/(\w+)\.duckdb_extension\.wasm"/g)]
       .map(([, platform, name]) => `${platform}/${name}`)
@@ -31,7 +31,7 @@ describe("extensions", () => {
       .flatMap(([name, builds]) => Object.keys(builds).map((platform) => `${platform}/${name}`))
       .sort();
     expect(Object.values(PIN.extensions).map((builds) => Object.keys(builds).sort())).toEqual(
-      Object.keys(PIN.extensions).map(() => ["wasm_eh", "wasm_mvp"]),
+      Object.keys(PIN.extensions).map(() => ["wasm_eh"]),
     );
     expect(loaded).toEqual(pinned);
   });

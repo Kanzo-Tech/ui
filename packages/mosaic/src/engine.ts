@@ -1,5 +1,5 @@
-import { AsyncDuckDB, DuckDBDataProtocol, VoidLogger, selectBundle } from "@duckdb/duckdb-wasm";
-import { Problem, isProblem } from "@kanzo-tech/shared";
+import { AsyncDuckDB, DuckDBDataProtocol, VoidLogger } from "@duckdb/duckdb-wasm";
+import { Problem, isProblem, until, within } from "@kanzo-tech/shared";
 import { Coordinator, decodeIPC, type Connector } from "@uwdata/mosaic-core";
 import { isSecret, redact } from "./redact.js";
 
@@ -62,8 +62,9 @@ export interface Engine {
    * serialise against itself. The two doors take turns on it, one statement at a time, in the order
    * they asked.
    *
-   * **It is not the coordinator's queue.** The statement goes to the connection directly and is
-   * decoded as the coordinator decodes, because the queue batches every Arrow request behind
+   * **It is not the coordinator's queue.** The statement goes to the coordinator's `Connector`
+   * directly, in the same lane as the coordinator's own, and is decoded as the coordinator decodes,
+   * because the queue batches every Arrow request behind
    * `requestAnimationFrame` — the consolidation the charts want — and a hidden tab never fires one:
    * fossil's attach waited forever there with no error, and a host's DDL sat behind chart batches.
    * Nothing is cached: these are statements with effects. A failure is `Problem` `engine/failed`,
@@ -113,34 +114,28 @@ const RANGE_READS = { filesystem: { forceFullHTTPReads: false } };
 const served = (asset: URL) => new URL(asset.href, location.href).href;
 
 /**
- * One build per bundle `selectBundle` chooses between, each with the extensions built for it. The
- * worker and module are `@duckdb/duckdb-wasm`'s own, the release this package pins, named by specifier
- * as DuckDB-WASM documents for webpack: the bundler resolves it to that dependency. The extensions are
- * not on npm, so `scripts/extensions.mjs` fetches the pinned builds into `extensions/` and the tarball
- * carries them. Each is `LOAD`ed by URL, which DuckDB accepts under a hashed file name as long as the
- * name still starts with the extension's — `parquet.`, `httpfs.`, `json.` — the entrypoint is looked up by that
+ * DuckDB-WASM's `base` bundle and the extensions built for it (`wasm_eh`). The worker and module are
+ * `@duckdb/duckdb-wasm`'s own, the release this package pins, named by specifier as DuckDB-WASM
+ * documents for webpack: the bundler resolves it to that dependency. The extensions are not on npm, so
+ * `scripts/extensions.mjs` fetches the pinned builds into `extensions/` and the tarball carries them.
+ * Each is `LOAD`ed by URL, which DuckDB accepts under a hashed file name as long as the name still
+ * starts with the extension's — `parquet.`, `httpfs.`, `json.` — the entrypoint is looked up by that
  * prefix.
+ *
+ * **`base` alone, not `threads`, so there is no `selectBundle`.** `threads` runs only on a page that is
+ * cross-origin isolated (COOP and COEP), and its pthread workers print the same credential headers
+ * `worker/duckdb.worker.js` drops from the main one. What would reverse it: a host that serves itself
+ * isolated, and the wrapper over the pthread worker beside it — then the extensions gain `wasm_threads`.
  */
-function builds() {
+function build() {
   return {
-    mvp: {
-      mainModule: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm", import.meta.url)),
-      mainWorker: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js", import.meta.url)),
-      extensions: [
-        served(new URL("../extensions/wasm_mvp/parquet.duckdb_extension.wasm", import.meta.url)),
-        served(new URL("../extensions/wasm_mvp/httpfs.duckdb_extension.wasm", import.meta.url)),
-        served(new URL("../extensions/wasm_mvp/json.duckdb_extension.wasm", import.meta.url)),
-      ],
-    },
-    eh: {
-      mainModule: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-eh.wasm", import.meta.url)),
-      mainWorker: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js", import.meta.url)),
-      extensions: [
-        served(new URL("../extensions/wasm_eh/parquet.duckdb_extension.wasm", import.meta.url)),
-        served(new URL("../extensions/wasm_eh/httpfs.duckdb_extension.wasm", import.meta.url)),
-        served(new URL("../extensions/wasm_eh/json.duckdb_extension.wasm", import.meta.url)),
-      ],
-    },
+    mainModule: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-base.wasm", import.meta.url)),
+    mainWorker: served(new URL("@duckdb/duckdb-wasm/dist/duckdb-browser-base.worker.js", import.meta.url)),
+    extensions: [
+      served(new URL("../extensions/wasm_eh/parquet.duckdb_extension.wasm", import.meta.url)),
+      served(new URL("../extensions/wasm_eh/httpfs.duckdb_extension.wasm", import.meta.url)),
+      served(new URL("../extensions/wasm_eh/json.duckdb_extension.wasm", import.meta.url)),
+    ],
   };
 }
 
@@ -148,44 +143,10 @@ function builds() {
 const HELD = Symbol("held");
 
 /**
- * The slowest honest boot: the worker, ~30 MB of module and its extensions fetched over a slow link, then
+ * The slowest honest boot: the worker, ~34 MB of module and its extensions fetched over a slow link, then
  * instantiated. The figure and its argument are fossil's `/docs/design/failure`, G1.
  */
 const BOOT_DEADLINE = 60_000;
-
-/**
- * DuckDB-WASM 1.33's `onError` logs a worker's `error` event and clears its pending requests without
- * settling them, so a worker that fails to load leaves `instantiate` waiting forever, and one that dies
- * later leaves every request it held waiting forever. This rejects them first: as `engine/unavailable`
- * until `lost` is set, which is when the boot is over, and as `engine/lost` from then on, for the
- * worker's whole life. The constructor binds `this.onError`, which is why an override reaches the
- * listener; `messageerror` is routed to it as well, since a reply that cannot be read is a worker
- * that cannot be heard.
- */
-class Duck extends AsyncDuckDB {
-  /** Set when the boot is over: called once, with the failure every pending request was rejected with. */
-  lost?: (failure: Problem) => void;
-
-  protected override attach(worker: Worker): void {
-    super.attach(worker);
-    worker.addEventListener("messageerror", this._onErrorHandler as EventListener);
-  }
-
-  protected override onError(event: ErrorEvent): void {
-    const message = event.message || (this.lost ? "it stopped answering" : "it did not load");
-    const failure = this.lost
-      ? new Problem(
-          "engine/lost",
-          `the DuckDB worker died: ${message}`,
-          { reason: /memory|oom/i.test(message) ? "memory" : "worker" },
-          { cause: event.error },
-        )
-      : new Problem("engine/unavailable", `the DuckDB worker failed: ${message}`, {}, { cause: event.error });
-    for (const task of this._pendingRequests.values()) task.promiseRejecter(failure);
-    super.onError(event);
-    this.lost?.(failure);
-  }
-}
 
 /**
  * What DuckDB refusing `sql` is to a caller: `engine/failed`, whose `message` and `data.statement` are
@@ -202,110 +163,81 @@ function failed(sql: string, error: unknown): Problem {
   });
 }
 
-/** `promise`, or `signal.reason` the moment the signal aborts — the work behind it is not stopped. */
-function abandon<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise<T>((resolve, reject) => {
-    const abort = () => reject(signal.reason);
-    signal.addEventListener("abort", abort, { once: true });
-    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
-  });
-}
-
-async function boot(forget: () => void): Promise<Engine> {
-  const deadline = new AbortController();
-  const timer = setTimeout(() => deadline.abort(), BOOT_DEADLINE);
-  let duckdb: Duck | undefined;
-  try {
-    return await abandon(
-      start(forget, (made) => (duckdb = made)),
-      deadline.signal,
-    );
-  } catch (error) {
-    void duckdb?.terminate();
-    if (isProblem(error) && error.code !== "engine/failed") throw error;
-    const after = deadline.signal.aborted ? { after: BOOT_DEADLINE } : {};
-    const message = deadline.signal.aborted
-      ? `DuckDB did not boot within ${BOOT_DEADLINE / 1000} s`
-      : "DuckDB did not boot";
-    throw new Problem("engine/unavailable", message, after, { cause: error });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function start(forget: () => void, made: (duckdb: Duck) => void): Promise<Engine> {
-  const all = builds();
-  const { mainModule } = await selectBundle(all);
-  const build = mainModule === all.eh.mainModule ? all.eh : all.mvp;
-  // DuckDB's worker inside ours, which drops the line it prints for every HTTP header it sends: an
-  // `s3://` read's credential among them (`worker/duckdb.worker.js`).
-  const wrapper = served(new URL("../worker/duckdb.worker.js", import.meta.url));
-  const duckdb = new Duck(
-    new VoidLogger(),
-    new Worker(`${wrapper}#${encodeURIComponent(build.mainWorker)}`, { type: "module" }),
-  );
-  made(duckdb);
-  await duckdb.instantiate(build.mainModule);
-
-  // The connection is ours rather than mosaic-core's connector's: DuckDB-WASM's pending-query protocol is
-  // several messages, so a second statement sent in between would end the one a signal can interrupt.
-  await duckdb.open(RANGE_READS);
-  const connection = await duckdb.connect();
-  const id = connection.useUnsafe((_, conn) => conn);
-
-  // Set when the worker died; every step that has not started then refuses with it instead of waiting
-  // on a worker that will not answer, and the request that was in flight was rejected with it already.
-  let lost: Problem | undefined;
-  const inOrder = () => {
-    let tail: Promise<unknown> = Promise.resolve();
-    return <T>(step: () => Promise<T>): Promise<T> => {
-      const run = tail.then(() => {
-        if (lost) throw lost;
-        return step();
-      });
-      tail = run.catch(() => {}); // the caller holds `run`; the chain only orders the next step
-      return run;
-    };
+/** A lane: each step starts when the one before it settled, and none starts once `alive` aborted. */
+function inOrder(alive: AbortSignal) {
+  let tail: Promise<unknown> = Promise.resolve();
+  return <T>(step: () => Promise<T>): Promise<T> => {
+    const run = tail.then(() => {
+      alive.throwIfAborted();
+      return step();
+    });
+    tail = run.catch(() => {}); // the caller holds `run`; the chain only orders the next step
+    return run;
   };
-  const lane = inOrder();
+}
 
-  /**
-   * **The one way a statement runs**, for the engine's own door and the coordinator's alike: in turn on
-   * the one connection, interrupted when `signal` aborts, refused as `engine/failed` or `engine/lost`.
-   * It is `startPendingQuery`, `pollPendingQuery` and `fetchQueryResults` on the bindings, which are
-   * what `AsyncDuckDBConnection.send()` is made of, and `cancelPendingQuery`, which is `cancelSent()`;
-   * the bytes are Arrow IPC, which the caller decodes with flechette. `send()` itself is not used: it
-   * reads the result with apache-arrow, a different `Table` class, and measured in Node 22 on
-   * DuckDB-WASM 1.33.1-dev57.0 (medians of 5-300 runs) it cost +1.4 ms on a trivial statement and +25% to
-   * +95% at two million rows, where this path was within -13% to +11% of the one-message `runQuery`
-   * it replaced (200,000 rows ×4 columns: -5% to +15%; a trivial statement +0.2 to +0.4 ms).
-   */
-  const execute = (sql: string, signal: AbortSignal): Promise<Uint8Array> => {
+/** The signal of a statement nobody will abort. */
+const UNSIGNALLED = new AbortController().signal;
+
+/**
+ * **Mosaic's `Connector`, over one DuckDB-WASM connection, honouring the signal.** It is the adapter
+ * between the two libraries and nothing more: the coordinator queues, consolidates, caches and decodes,
+ * and DuckDB runs. It is written here rather than taken from mosaic-core because its `wasmConnector`
+ * runs a statement with `runQuery`, one message nothing can interrupt, and ignores the `signal` the
+ * coordinator hands it (mosaic-core 0.35.1) — and a crossfilter over a large graph is a stream of
+ * statements made stale by the next brush.
+ *
+ * - **One statement at a time.** The coordinator sends up to 32 at once. DuckDB-WASM's pending-query
+ *   protocol is several messages, and a second statement started on the connection ends the first, so
+ *   the lane takes them in the order they were asked.
+ * - **An abort stops the statement.** Aborted while it waits its turn, it is never sent. While it
+ *   runs, the signal interrupts it in DuckDB and the call rejects with `signal.reason`; the connection
+ *   answers the next statement as if it had never been sent. Once it has finished, an abort is ignored
+ *   and the call resolves — there is nothing left to interrupt, as ADBC's `AdbcStatementCancel` finds
+ *   nothing to cancel. The coordinator aborts on its `timeout` and its `clear()`; the engine's own door
+ *   passes its caller's signal.
+ * - **A worker that died rejects what it held.** `alive` aborts with the loss, and every step waiting
+ *   or running rejects with it instead of waiting on a worker that will not answer.
+ *
+ * It is `startPendingQuery`, `pollPendingQuery` and `fetchQueryResults` on the bindings, which are
+ * what `AsyncDuckDBConnection.send()` is made of, and `cancelPendingQuery`, which is `cancelSent()`;
+ * the bytes are Arrow IPC, which the caller decodes with flechette. `send()` itself is not used: it
+ * reads the result with apache-arrow, a different `Table` class, and measured in Node 22 on
+ * DuckDB-WASM 1.33.1-dev57.0 (medians of 5-300 runs) it cost +1.4 ms on a trivial statement and +25% to
+ * +95% at two million rows, where this path was within -13% to +11% of the one-message `runQuery`.
+ */
+function duckdbConnector(duckdb: AsyncDuckDB, connection: number, alive: AbortSignal): Connector {
+  const turn = inOrder(alive);
+
+  const read = async (sql: string): Promise<Uint8Array> => {
+    let header = await duckdb.startPendingQuery(connection, sql, false);
+    while (header == null) header = await duckdb.pollPendingQuery(connection);
+    const parts = [header];
+    for (;;) {
+      let part = await duckdb.fetchQueryResults(connection);
+      while (part == null) part = await duckdb.fetchQueryResults(connection);
+      if (part.length === 0) break;
+      parts.push(part);
+    }
+    const bytes = new Uint8Array(parts.reduce((total, one) => total + one.length, 0));
+    let at = 0;
+    for (const one of parts) {
+      bytes.set(one, at);
+      at += one.length;
+    }
+    return bytes;
+  };
+
+  const statement = (sql: string, signal: AbortSignal): Promise<Uint8Array> => {
     if (signal.aborted) return Promise.reject(signal.reason as Error);
     let running = false;
-    const answered = lane(async () => {
-      if (signal.aborted) throw signal.reason; // aborted while it waited its turn: never sent
+    const answered = turn(async () => {
+      signal.throwIfAborted(); // aborted while it waited its turn: never sent
       running = true;
-      const interrupt = () => void duckdb.cancelPendingQuery(id).catch(() => {}); // a cancel that fails is a dead worker, which rejects the statement itself
+      const interrupt = () => void duckdb.cancelPendingQuery(connection).catch(() => {}); // a cancel that fails is a dead worker, which rejects the statement through `alive`
       signal.addEventListener("abort", interrupt, { once: true });
       try {
-        let header = await duckdb.startPendingQuery(id, sql, false);
-        while (header == null) header = await duckdb.pollPendingQuery(id);
-        const parts = [header];
-        for (;;) {
-          let part = await duckdb.fetchQueryResults(id);
-          while (part == null) part = await duckdb.fetchQueryResults(id);
-          if (part.length === 0) break;
-          parts.push(part);
-        }
-        const bytes = new Uint8Array(parts.reduce((total, one) => total + one.length, 0));
-        let at = 0;
-        for (const one of parts) {
-          bytes.set(one, at);
-          at += one.length;
-        }
-        return bytes;
+        return await until(read(sql), alive);
       } catch (error) {
         // A statement that failed or was interrupted on the signal's account is the signal's reason.
         throw signal.aborted ? signal.reason : failed(sql, error);
@@ -321,53 +253,110 @@ async function start(forget: () => void, made: (duckdb: Duck) => void): Promise<
     });
   };
 
-  // The coordinator's statements carry no signal; it decodes the bytes itself.
-  const unsignalled = new AbortController().signal;
-  const connector = {
-    query: (request: { readonly type: string; readonly sql: string }) =>
-      execute(request.sql, unsignalled).then((bytes) => (request.type === "exec" ? undefined : bytes)),
-  } as Connector;
-  // No logger: its default is `console`, which is handed the failure with the statement in its message.
-  const coordinator = new Coordinator(connector, { logger: null });
-  await coordinator.exec("SET autoload_known_extensions = false");
-  for (const extension of build.extensions) await coordinator.exec(`LOAD '${extension}'`);
+  return {
+    query: (async (request: { readonly type: string; readonly sql: string }, options?: { signal?: AbortSignal }) => {
+      const bytes = await statement(request.sql, options?.signal ?? UNSIGNALLED);
+      return request.type === "exec" ? undefined : bytes;
+    }) as Connector["query"],
+  };
+}
+
+/**
+ * The worker's failure as the engine's: `engine/unavailable` while it boots, `engine/lost` after.
+ * DuckDB-WASM 1.33's own `onError` logs a worker's `error` event and clears its pending requests
+ * without settling them (still so in 1.33.1-dev129.0), so the engine listens on the worker it made
+ * rather than on DuckDB-WASM; `messageerror` is one too, since a reply that cannot be read is a worker
+ * that cannot be heard.
+ */
+function loss(event: Event, booted: boolean): Problem {
+  const { message: said, error } = event as Partial<ErrorEvent>;
+  const message = said || (booted ? "it stopped answering" : "it did not load");
+  return booted
+    ? new Problem(
+        "engine/lost",
+        `the DuckDB worker died: ${message}`,
+        { reason: /memory|oom/i.test(message) ? "memory" : "worker" },
+        { cause: error },
+      )
+    : new Problem("engine/unavailable", `the DuckDB worker failed: ${message}`, {}, { cause: error });
+}
+
+async function boot(forget: () => void): Promise<Engine> {
+  let duckdb: AsyncDuckDB | undefined;
+  try {
+    return await within(BOOT_DEADLINE, (deadline) => start(forget, deadline, (made) => (duckdb = made)), {
+      silent: (after) => new Problem("engine/unavailable", `DuckDB did not boot within ${after / 1000} s`, { after }),
+    });
+  } catch (error) {
+    void duckdb?.terminate();
+    if (isProblem(error) && error.code !== "engine/failed") throw error;
+    throw new Problem("engine/unavailable", "DuckDB did not boot", {}, { cause: error });
+  }
+}
+
+async function start(forget: () => void, deadline: AbortSignal, made: (duckdb: AsyncDuckDB) => void): Promise<Engine> {
+  const { mainModule, mainWorker, extensions } = build();
+  // DuckDB's worker inside ours, which drops the line it prints for every HTTP header it sends: an
+  // `s3://` read's credential among them (`worker/duckdb.worker.js`).
+  const wrapper = served(new URL("../worker/duckdb.worker.js", import.meta.url));
+  const worker = new Worker(`${wrapper}#${encodeURIComponent(mainWorker)}`, { type: "module" });
+
+  const alive = new AbortController();
+  let booted = false;
+  const die = (event: Event) => {
+    if (alive.signal.aborted) return;
+    alive.abort(loss(event, booted));
+    if (!booted) return;
+    forget();
+    void duckdb.terminate();
+  };
+  worker.addEventListener("error", die);
+  worker.addEventListener("messageerror", die);
+
+  const duckdb = new AsyncDuckDB(new VoidLogger(), worker);
+  made(duckdb);
+  const live = <T>(call: Promise<T>) => until(call, alive.signal);
+
+  await live(duckdb.instantiate(mainModule));
+  await live(duckdb.open(RANGE_READS));
+  const connection = (await live(duckdb.connect())).useUnsafe((_, id) => id);
+  const connector = duckdbConnector(duckdb, connection, alive.signal);
+  const exec = (sql: string) => connector.query({ type: "exec", sql }, { signal: deadline });
+
+  await exec("SET autoload_known_extensions = false");
+  for (const extension of extensions) await exec(`LOAD '${extension}'`);
   // Files are read lazily by range; caching their metadata is what keeps a pan from re-probing, and
   // caching Parquet footers is what keeps every tile read from re-reading one that grows with the
   // graph — 2.2× on a window's reads, measured in fossil on 2026-09-30.
-  await coordinator.exec("SET enable_http_metadata_cache = true");
-  await coordinator.exec("SET parquet_metadata_cache = true");
-  await coordinator.exec(`SET memory_limit = '${memoryLimit()}MiB'`);
+  await exec("SET enable_http_metadata_cache = true");
+  await exec("SET parquet_metadata_cache = true");
+  await exec(`SET memory_limit = '${memoryLimit()}MiB'`);
+
+  // No logger: its default is `console`, which is handed the failure with the statement in its message.
+  const coordinator = new Coordinator(connector, { logger: null });
 
   const behind = new Map<string, string | typeof HELD>();
 
   // Registry changes run one at a time: two `registerFiles` calls on one name racing each other would each see the
   // old entry, and the second register would be refused.
-  const serial = inOrder();
+  const serial = inOrder(alive.signal);
 
   const release = async (name: string) => {
     if (!behind.has(name)) return;
-    await duckdb.dropFile(name);
+    await live(duckdb.dropFile(name));
     behind.delete(name);
   };
 
-  // `decodeIPC`'s defaults are the coordinator's own: this engine sets no `ipc` options on it.
-  const query = (sql: string, { signal }: { readonly signal: AbortSignal }) =>
-    execute(sql, signal).then((bytes) => decodeIPC(bytes));
-
-  duckdb.lost = (failure) => {
-    lost = failure;
-    forget();
-    void duckdb.terminate();
-  };
-
   const door: Engine = {
-    query,
+    // The connector itself, not the coordinator's queue: see `Engine.query`. `decodeIPC`'s defaults are
+    // the coordinator's own: this engine sets no `ipc` options on it.
+    query: (sql, { signal }) => connector.query({ type: "arrow", sql }, { signal }).then((bytes) => decodeIPC(bytes)),
     registerFiles: (files) =>
       serial(async () => {
         for (const [name, url] of Object.entries(files)) {
           if (behind.get(name) === url) continue;
           await release(name);
-          await duckdb.registerFileURL(name, url, DuckDBDataProtocol.HTTP, false);
+          await live(duckdb.registerFileURL(name, url, DuckDBDataProtocol.HTTP, false));
           behind.set(name, url);
         }
       }),
@@ -375,7 +364,7 @@ async function start(forget: () => void, made: (duckdb: Duck) => void): Promise<
       serial(async () => {
         await release(name);
         // A copy, because DuckDB-WASM transfers the buffer to its worker and detaches the caller's.
-        await duckdb.registerFileBuffer(name, bytes.slice());
+        await live(duckdb.registerFileBuffer(name, bytes.slice()));
         behind.set(name, HELD);
       }),
     dropFiles: (names) =>
@@ -383,6 +372,7 @@ async function start(forget: () => void, made: (duckdb: Duck) => void): Promise<
         for (const name of names) await release(name);
       }),
   };
+  booted = true;
   return internalEngineOver(door, coordinator);
 }
 
@@ -451,5 +441,5 @@ export function engine(options: { readonly signal?: AbortSignal } = {}): Promise
     scope[KEY] = booting = started;
     started.catch(forget); // the callers hold `started`; this only forgets it
   }
-  return options.signal ? abandon(booting, options.signal) : booting;
+  return until(booting, options.signal);
 }

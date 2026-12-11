@@ -16,9 +16,10 @@ import { afterAll, describe, expect, it, vi } from "vitest";
  *
  * **What Node cannot do that a browser can**, and this file stands in for: a `Worker` that is a
  * `worker_threads` thread running DuckDB-WASM's own Node worker, and no `LOAD` of an extension from a
- * file (the glue fetches it, and a path is not a URL it can fetch). The boot's `LOAD`s and the two
- * settings that need `parquet` loaded are therefore sent as `SELECT 1`, and autoloading stays on, which
- * is how Parquet is found here. Everything else the boot sends reaches DuckDB as written.
+ * file (the glue fetches it, and a path is not a URL it can fetch). The boot's `LOAD`s, the setting
+ * that needs `parquet` loaded and the one that turns autoloading off are therefore sent as `SELECT 1`,
+ * and nothing here reads Parquet: `@kanzo-tech/fixtures` is where a test reads a graph, on the blocking
+ * build, which does load the pinned file. Everything else the boot sends reaches DuckDB as written.
  */
 const duckdb = realpathSync(new URL("../node_modules/@duckdb/duckdb-wasm", import.meta.url));
 

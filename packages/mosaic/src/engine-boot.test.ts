@@ -17,17 +17,21 @@ const replies: Record<string, string> = {
 };
 
 class FakeWorker {
-  readonly listeners = new Map<string, (event: unknown) => void>();
+  private readonly listeners = new Map<string, Set<(event: unknown) => void>>();
   terminated = false;
   readonly sent: string[] = [];
   constructor() {
     workers.push(this);
   }
   addEventListener(type: string, listener: (event: unknown) => void) {
-    this.listeners.set(type, listener);
+    this.listeners.set(type, (this.listeners.get(type) ?? new Set()).add(listener));
   }
-  removeEventListener(type: string) {
-    this.listeners.delete(type);
+  removeEventListener(type: string, listener: (event: unknown) => void) {
+    this.listeners.get(type)?.delete(listener);
+  }
+  /** An event as the browser dispatches it: to every listener of its type. */
+  emit(type: string, event: unknown) {
+    for (const listener of this.listeners.get(type) ?? []) listener(event);
   }
   terminate() {
     this.terminated = true;
@@ -35,10 +39,10 @@ class FakeWorker {
   postMessage(message: { messageId: number; type: string }) {
     this.sent.push(message.type);
     if (mode === "error") {
-      queueMicrotask(() => this.listeners.get("error")?.({ message: "404 duckdb-browser-eh.worker.js" }));
+      queueMicrotask(() => this.emit("error", { message: "404 duckdb-browser-base.worker.js" }));
     } else if (mode === "answer") {
       queueMicrotask(() =>
-        this.listeners.get("message")?.({
+        this.emit("message", {
           data: {
             requestId: message.messageId,
             type: message.type === "CONNECT" ? "CONNECTION_INFO" : (replies[message.type] ?? "OK"),
@@ -53,14 +57,6 @@ class FakeWorker {
 vi.stubGlobal("location", new URL("https://page.test/docs/"));
 vi.stubGlobal("Worker", FakeWorker);
 vi.spyOn(console, "error").mockImplementation(() => {});
-
-vi.mock("@duckdb/duckdb-wasm", async (original) => ({
-  ...(await original<typeof import("@duckdb/duckdb-wasm")>()),
-  selectBundle: async (bundles: { eh: { mainModule: string; mainWorker: string } }) => ({
-    ...bundles.eh,
-    pthreadWorker: null,
-  }),
-}));
 
 const { engine, internalCoordinatorOf } = await import("./engine.js");
 
@@ -130,7 +126,7 @@ describe("a worker that dies after the boot", () => {
     const { e, worker } = await booted();
     const held = e.query("SELECT 1", { signal: signal() }).catch((error: unknown) => error);
     await vi.waitFor(() => expect(worker.sent).toContain("START_PENDING_QUERY"));
-    worker.listeners.get("error")?.({ message: "the worker crashed" });
+    worker.emit("error", { message: "the worker crashed" });
     const failure = await held;
     expect(failure).toBeInstanceOf(Problem);
     expect(failure).toMatchObject({ code: "engine/lost", data: { reason: "worker" } });
@@ -141,7 +137,7 @@ describe("a worker that dies after the boot", () => {
     const { e, worker } = await booted();
     const held = e.query("SELECT 1", { signal: signal() }).catch((error: unknown) => error);
     await vi.waitFor(() => expect(worker.sent).toContain("START_PENDING_QUERY"));
-    worker.listeners.get("error")?.({ message: "RuntimeError: memory access out of bounds" });
+    worker.emit("error", { message: "RuntimeError: memory access out of bounds" });
     expect(await held).toMatchObject({ code: "engine/lost", data: { reason: "memory" } });
   });
 
@@ -149,13 +145,13 @@ describe("a worker that dies after the boot", () => {
     const { e, worker } = await booted();
     const held = e.query("SELECT 1", { signal: signal() }).catch((error: unknown) => error);
     await vi.waitFor(() => expect(worker.sent).toContain("START_PENDING_QUERY"));
-    worker.listeners.get("messageerror")?.({});
+    worker.emit("messageerror", {});
     expect(await held).toMatchObject({ code: "engine/lost" });
   });
 
   it("refuses every later statement and file with the same loss, without waiting on the worker", async () => {
     const { e, worker } = await booted();
-    worker.listeners.get("error")?.({ message: "the worker crashed" });
+    worker.emit("error", { message: "the worker crashed" });
     const lost = await e.query("SELECT 1", { signal: signal() }).catch((error: unknown) => error);
     expect(lost).toMatchObject({ code: "engine/lost" });
     await expect(e.query("SELECT 2", { signal: signal() })).rejects.toBe(lost);
@@ -167,7 +163,7 @@ describe("a worker that dies after the boot", () => {
   // is another object, so a count kept per engine object starts at zero.
   it("is forgotten, so the next ask boots another engine with another worker", async () => {
     const { e, worker } = await booted();
-    worker.listeners.get("error")?.({ message: "the worker crashed" });
+    worker.emit("error", { message: "the worker crashed" });
     mode = "answer";
     const before = workers.length;
     const again = await engine();
@@ -181,10 +177,10 @@ describe("a worker that dies after the boot", () => {
 
   it("does not take the loss of an engine it already replaced for the new one", async () => {
     const { e, worker } = await booted();
-    worker.listeners.get("error")?.({ message: "the worker crashed" });
+    worker.emit("error", { message: "the worker crashed" });
     mode = "answer";
     const again = await engine();
-    worker.listeners.get("error")?.({ message: "late echo from the dead worker" });
+    worker.emit("error", { message: "late echo from the dead worker" });
     expect(await engine()).toBe(again);
     expect(e).not.toBe(again);
   });

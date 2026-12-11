@@ -15,8 +15,9 @@
  * `LOAD`, but that says who built it, not that it is the build we tested. When upstream re-uploads an
  * extension for the same DuckDB version the build fails here, and re-pinning is a decision.
  *
- * `mvp` and `eh` only: those are the two bundles `engine()` hands `selectBundle`, so a `threads`
- * build would be bytes no page can load.
+ * `wasm_eh` only: it is the platform of DuckDB-WASM's `base` bundle, the one `engine()` boots, so a
+ * `wasm_threads` build would be bytes no page can load. `base` needs WebAssembly exceptions, which
+ * every engine has shipped since 2022; the `mvp` bundle that did without them left DuckDB-WASM with 2.0.
  */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -30,21 +31,12 @@ import { fileURLToPath } from "node:url";
  * `extensions` is each one's sha256 per platform.
  */
 export const PIN = {
-  duckdbWasm: "1.33.1-dev57.0",
-  duckdb: "v1.5.4",
+  duckdbWasm: "1.33.1-dev114.0",
+  duckdb: "v2.0.0",
   extensions: {
-    parquet: {
-      wasm_mvp: "b64c255a7f7d06cc234535b2f0ecab345fda91bffff5509d3179004bc13aa19a",
-      wasm_eh: "4845705bbd69fc9ad52878d96a505c73cae4a6c509822079cc2413e5eb437f95",
-    },
-    httpfs: {
-      wasm_mvp: "ef756ec28db02feafd02ab036aa01f4fc11ac197bd295bf0f20e4e23d48c54c3",
-      wasm_eh: "576721756dd01b86cdfdcf1303ecdcc9776929fd21c3e3b86fdd43a2259aec5b",
-    },
-    json: {
-      wasm_mvp: "15a89d3fd0fa3449c0d8981e6cb1ca6be8df4bcaf0dfdd6660c17bcc3bdf0af8",
-      wasm_eh: "993b19f7929cc305b2529c548f2842e8e7a5b112d1c88f31c84798b51901ca16",
-    },
+    parquet: { wasm_eh: "d8dc437687baa417b55a2ed4d251f6c2fe92732cc7d8f7904845b63e7627ac7b" },
+    httpfs: { wasm_eh: "925f97b32cfc434b83b190ff679b0836e2ff0d08e96b37620368109395267618" },
+    json: { wasm_eh: "0d4e36ac68c53809c27a4f1e7801142409b2735ad2f7cb7f8b09b8db8d558984" },
   },
 };
 
