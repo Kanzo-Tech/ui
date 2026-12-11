@@ -14,7 +14,7 @@ import {
   bin,
   useClauses,
   useMosaic,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "../charts/mosaic-demo";
 
 // One call for the whole context: the engine, the page's one selection and its joins. Every

@@ -1,9 +1,10 @@
 ---
 title: Analytics
-description: The charts layer and the mini BI kit on one subpath — what they are, how they talk to each other, what you install, and why none of it is on the root barrel.
+description: The charts layer and the mini BI kit, one package over Mosaic — what they are, how they talk to each other, what you install, and why none of it is in @kanzo-tech/ui.
 ---
 
-`@kanzo-tech/ui/analytics` is a **subpath**, not a folder. Everything on it speaks to a live DuckDB
+`@kanzo-tech/analytics` is a **front-end of [`@kanzo-tech/mosaic`](/docs/analytics/charts#the-pages-one-engine)**,
+drawn with `@kanzo-tech/ui`'s parts. Everything in it speaks to a live DuckDB
 relation through [Mosaic](https://idl.uw.edu/mosaic/): a part declares the query it wants, the
 coordinator runs it, and a brush on one chart filters every other part on the page without either
 of them knowing about the other.
@@ -20,7 +21,7 @@ It holds two layers, and the second is made of the first:
 
 ## The mental model
 
-Three things exist on a page that uses this subpath, and every part is one of them or reads one of
+Three things exist on a page that uses this package, and every part is one of them or reads one of
 them.
 
 ### One engine, one provider
@@ -109,16 +110,14 @@ vertex table has one.
 [The graph view](/docs/design/graph#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
 has the rule and what would reverse it.
 
-## Why it is not on the root barrel
+## Why it is not in `@kanzo-tech/ui`
 
 `import { Button } from "@kanzo-tech/ui"` has to work for a host that has never heard of DuckDB.
-A single static `import` of an optional peer from the root barrel breaks that for **everyone** —
-not with a warning, with `ERR_MODULE_NOT_FOUND` at load.
-
-So the database half lives behind `/analytics`, and the door is held shut by a test that packs the
-real tarball, installs it with none of the optional peers, and imports the root barrel. That check is
-the only one that sees the built artefact rather than the source, and it is the reason this page can
-state the boundary as a fact rather than an intention.
+A single static `import` of Mosaic from `ui` breaks that for **everyone** — not with a warning, with
+`ERR_MODULE_NOT_FOUND` at load. And the charts are not a part of the design system: they are a
+client of the page's coordinator, as the graph is, so they are a package beside the graph, over
+`@kanzo-tech/mosaic`, drawing with `ui` ([the layers](/docs/design/architecture#five-layers-imports-point-down)).
+`@kanzo-tech/ui` names no Mosaic, DuckDB or graph package at all.
 
 The parts that take a number and import no engine stay on the root barrel: `Stat` with `StatTrend`
 and `StatDelta`, `Table`, `Card`. `ChartStat` and `DashboardStat` are their connected halves —
@@ -126,16 +125,14 @@ and `StatDelta`, `Table`, `Card`. `ChartStat` and `DashboardStat` are their conn
 
 ## What to install
 
-The peers are **optional in the manifest and required in practice** — optional means "npm will not
-install them for you", not "the code works without them".
+Every peer is required: there is nothing here without any of them.
 
 ```bash
-pnpm add @kanzo-tech/ui @kanzo-tech/mosaic @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot @tanstack/react-table valibot
+pnpm add @kanzo-tech/analytics @kanzo-tech/ui @kanzo-tech/mosaic @kanzo-tech/graphar @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot @tanstack/react-table valibot
 ```
 
 A dashboard reads a graph: `@kanzo-tech/graphar`'s `attach` answers the `Graph` you hand
-`MosaicProvider`, and it arrives with `@kanzo-tech/ui` as a dependency — it links no engine, and
-attaches through the engine you already have.
+`MosaicProvider` — it links no engine, and attaches through the engine you already have.
 
 ```tsx
 <MosaicProvider engine={e} graph={graph}>
@@ -144,8 +141,8 @@ attaches through the engine you already have.
 ```
 
 `@kanzo-tech/mosaic` is the one door to Mosaic: the engine, the selections, the clauses,
-`Query` and the aggregates are imported from it, and `/analytics` holds the charts and re-exports
-none of it. mosaic-core and mosaic-sql are its peers. `valibot` checks a dashboard spec.
+`Query` and the aggregates are imported from it, and `@kanzo-tech/analytics` holds the charts and
+re-exports none of it. mosaic-core and mosaic-sql are its peers. `valibot` checks a dashboard spec.
 
 DuckDB-WASM is not among them. The database in the tab is
 [`engine()`](/docs/analytics/charts#the-pages-one-engine), and `@kanzo-tech/mosaic` depends on the

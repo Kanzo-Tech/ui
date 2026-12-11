@@ -9,7 +9,7 @@ import {
   type Condition,
   type FieldStat,
   type Tile,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { jsonSchema, type JSONSchema7 } from "ai";
 import { defineTask, type Diagnostic, type Finding } from "../task/index.js";
 import type { Answer, AnswerRelation } from "./answer.js";

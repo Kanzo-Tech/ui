@@ -34,7 +34,7 @@ title or ticking three columns is many edits and one decision, so the write wait
 
 ```tsx
 import { useDebouncedCommit } from "@kanzo-tech/ui";
-import { Dashboard, type DashboardSpec } from "@kanzo-tech/ui/analytics";
+import { Dashboard, type DashboardSpec } from "@kanzo-tech/analytics";
 
 function SavedDashboard({ pattern, saved }: { pattern: Pattern; saved: DashboardSpec | undefined }) {
   const key = patternKey(pattern);

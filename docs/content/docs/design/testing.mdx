@@ -57,7 +57,7 @@ model. A page already loaded resolved its models without it.
 rather than the screen, such as component tests that mount a `Dashboard` with a spec. Then the
 harnesses are a convenience for end-to-end alone, and the `dom` environment goes.
 
-*Held by* `packages/ui/src/harnesses.test.tsx`, "reads the readout once it has counted, and a clause
+*Held by* `packages/analytics/src/harnesses.test.tsx`, "reads the readout once it has counted, and a clause
 as a chip it removes by its field", and `packages/testing/e2e/workspace.e2e.test.ts`, "picks a bar by
 its value, and removing the beast filter from the bar retracts it" — the same `FilterBarHarness`, once
 in jsdom and once in Chromium.
@@ -92,7 +92,7 @@ retry on their own.
 measured in a component. Then that component gets a `data-*` of its own, named in this section.
 
 *Held by* `packages/testing/src/environment.test.ts`, "fails a wait with what it waited for, never
-after a fixed time with nothing to say"; `packages/ui/src/harnesses.test.tsx`, "settles once the
+after a fixed time with nothing to say"; `packages/analytics/src/harnesses.test.tsx`, "settles once the
 fields are read and no tile is loading, then finds a tile by its title"; and
 `packages/graph/src/parts/graph-canvas-harness.test.tsx`, "ready() rejects a canvas that finished
 loading without drawing a frame, as one with no WebGL does".
@@ -125,7 +125,7 @@ the element's two functions go. Or a second consumer of the two functions that i
 tour pointing at a vertex — which makes them API in their own right, named on the reference page.
 
 *Held by* `packages/graph/src/parts/graph-canvas-harness.test.tsx`, "says where it draws on its
-element, in every page, and takes it off when it unmounts"; `packages/ui/src/harnesses.test.tsx`,
+element, in every page, and takes it off when it unmounts"; `packages/analytics/src/harnesses.test.tsx`,
 "reads where a value falls from the scale Plot puts on its own output, with no chart registered
 anywhere"; `packages/testing/src/environment.test.ts`, "defines no global of its own: a model script
 is a provider in the registry, asked nothing yet"; and, in Chromium over the keasy showcase's Discover in
@@ -356,7 +356,7 @@ size takes fossil about 25 s and 4.8 MB. `ai`'s answer tests read SNB's twelve p
 their own.
 
 Reading the footers is graphar's now, and its tests hold it; what kanzo-ui owes is to read the
-`Graph`'s statistics as they are stated. *Held by* `packages/ui/src/charts/field-stats.test.tsx`,
+`Graph`'s statistics as they are stated. *Held by* `packages/analytics/src/field-stats.test.tsx`,
 "counts the least distinct values the chunks allow where they only bound it, and none where they say
 nothing".
 

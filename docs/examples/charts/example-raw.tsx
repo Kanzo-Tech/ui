@@ -10,7 +10,7 @@ import {
   ChartRoot,
   ChartToggleY,
   axisX,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The layer wraps every mark vgplot ships but six: `axisX`, `axisY`, `axisFx`, `axisFy`, `gridFx`

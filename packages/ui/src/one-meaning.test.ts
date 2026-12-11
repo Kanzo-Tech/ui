@@ -38,7 +38,7 @@ const COMPILER: ts.CompilerOptions = {
 /**
  * Every entry point, read out of the package manifests rather than listed here. Adding a subpath to
  * `exports` extends this guard's reach for free; a hand-written list goes stale the day someone adds
- * `/graph`. `mosaic` is in it because its names are what `/analytics` and the graph speak in —
+ * `/graph`. `mosaic` is in it because its names are what `@kanzo-tech/analytics` and the graph speak in —
  * `Selection` is Mosaic's class — so a name of ours that means something else collides with it.
  */
 type Entry = { spec: string; types: string };

@@ -8,7 +8,7 @@ import {
   ChartHexgrid,
   ChartIntervalXY,
   ChartRoot,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // A scatter that does not overplot: DuckDB bins the pairs into hexagons and returns one row per

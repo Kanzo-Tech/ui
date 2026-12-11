@@ -149,7 +149,7 @@ export type { LanguagePickerProps, LanguagePickerTranslations } from "./composit
 export { cn } from "./lib/cn.js";
 
 // Token colour, for any surface that paints from `--*` onto something CSS cannot reach — a canvas,
-// a WebGL graph, a plot. Root barrel and not `/analytics`, because none of it imports an engine:
+// a WebGL graph, a plot. Root barrel and not `@kanzo-tech/analytics`, because none of it imports an engine:
 // the placement rule is "a part belongs on a subpath only if it imports that subpath's engine", and
 // this used to fail it in the direction that costs the most — a graph installing DuckDB and Mosaic
 // for twelve lines of arithmetic. `resolveTokenColor` and `useThemeTick` are a pair: resolve the
@@ -290,8 +290,8 @@ export type { FieldArrayProps } from "./simples/FieldArray.js";
 //
 // No `TextField` / `NumberField` / `DateField` / `EmptyState` / `Ribbon` either — five
 // pre-arrangements over parts that all ship. See the tombstones in `index.test.ts` for which parts.
-// The one surface behind every facet filter. Lives in the root barrel because both consumers
-// are on subpaths that must not see each other: `/table` would drag in Mosaic, `/analytics`
+// The one surface behind every facet filter. Lives in the root barrel because its two consumers
+// must not see each other: `/table` would drag in Mosaic, `@kanzo-tech/analytics`' filter bar
 // would drag in TanStack. It is presentational, so it needs neither.
 export { FacetFilter } from "./simples/FacetFilter.js";
 export type { FacetFilterProps, FacetFilterItem } from "./simples/FacetFilter.js";

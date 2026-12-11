@@ -14,12 +14,11 @@ axis (`hour`) and a series (`verdict`).
 </Callout>
 
 <Callout type="warn">
-Everything here imports its parts from `@kanzo-tech/ui/analytics`, not the root barrel, and Mosaic
-— `count`, `Query`, `engine()` — from `@kanzo-tech/mosaic`. The subpath's **optional peers** are
-installed alongside the library:
+Everything here imports its parts from `@kanzo-tech/analytics`, and Mosaic — `count`, `Query`,
+`engine()` — from `@kanzo-tech/mosaic`. The package's **peers** are installed alongside it:
 
 ```bash
-pnpm add @kanzo-tech/mosaic @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot valibot
+pnpm add @kanzo-tech/analytics @kanzo-tech/mosaic @kanzo-tech/graphar @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot @tanstack/react-table valibot
 ```
 
 You also bring the engine, `engine()`'s — see [Charts](/docs/analytics/charts#the-pages-one-engine).

@@ -73,12 +73,12 @@ function internals(paths: readonly string[], virtual: Record<string, string> = {
 describe("the public surface of Mosaic", () => {
   // One program type-checks every shipped package: ~15 s alone, the default limit, more on a loaded runner.
   it("reaches no underscore member of a Mosaic object in any shipped package", () => {
-    for (const needed of ["ui/charts/", "graph/", "mosaic/"]) expect(files.some((f) => label(f).startsWith(needed))).toBe(true);
+    for (const needed of ["analytics/", "graph/", "mosaic/"]) expect(files.some((f) => label(f).startsWith(needed))).toBe(true);
     expect(internals(files)).toEqual([]);
   }, 60_000);
 
   it("is not blind: it sees a relay reached, a resolved list read, a filter group destructured and a query's grouping read", () => {
-    const probe = join(SHIPPED.find((root) => root.name === "ui")!.src, "probe.ts");
+    const probe = join(SHIPPED.find((root) => root.name === "analytics")!.src, "probe.ts");
     const source = [
       `import { Selection, MosaicClient } from "@uwdata/mosaic-core";`,
       `import { Query } from "@uwdata/mosaic-sql";`,
@@ -91,10 +91,10 @@ describe("the public surface of Mosaic", () => {
       `export { n, _filterBy, g, mine };`,
     ].join("\n");
     expect(internals([probe], { [probe]: source })).toEqual([
-      "ui/probe.ts:4 _relay",
-      "ui/probe.ts:5 _resolved",
-      "ui/probe.ts:6 _filterBy",
-      "ui/probe.ts:7 _groupby",
+      "analytics/probe.ts:4 _relay",
+      "analytics/probe.ts:5 _resolved",
+      "analytics/probe.ts:6 _filterBy",
+      "analytics/probe.ts:7 _groupby",
     ]);
   });
 });
@@ -103,8 +103,9 @@ describe("the public surface of Mosaic", () => {
  * **One door to Mosaic.** mosaic-core and mosaic-sql are reached through `@kanzo-tech/mosaic` from
  * every shipped package but that one, which is what it is for (`/docs/design/analytics`). The charts
  * imported them directly, beside the door, so a name came three ways — the aggregates from vgplot,
- * `asc` from the door, `Query` from mosaic-sql through a chart module — and `/analytics` re-exported
- * the lot, so a host had two doors to one name. vgplot and mosaic-plot are the plotting half, the
+ * `asc` from the door, `Query` from mosaic-sql through a chart module — and the charts' barrel
+ * re-exported the lot, so a host had two doors to one name; `@kanzo-tech/analytics`'
+ * `index.test.ts` holds that it passes none of it. vgplot and mosaic-plot are the plotting half, the
  * charts' own, and stay where they are.
  *
  * It reads each shipped file's import and export specifiers, type-only ones included, with the
@@ -127,27 +128,15 @@ function besideTheDoor(paths: readonly string[], read: (path: string) => string 
 describe("one door to Mosaic", () => {
   it("imports mosaic-core and mosaic-sql through @kanzo-tech/mosaic in every shipped package but that one", () => {
     const shipped = files.filter((file) => !/\/testing\//.test(file));
-    for (const needed of ["ui/charts/", "graph/", "ai/data/"]) expect(shipped.some((f) => label(f).startsWith(needed))).toBe(true);
+    for (const needed of ["analytics/", "graph/", "ai/data/"]) expect(shipped.some((f) => label(f).startsWith(needed))).toBe(true);
     expect(besideTheDoor(shipped)).toEqual([]);
   });
 
-  it("passes none of Mosaic through /analytics, value or type", async () => {
-    // The door's names, and vgplot's aggregates, which are the same functions: none is on the subpath.
-    const analytics = (await import("./analytics.js")) as Record<string, unknown>;
-    const mosaic = (await import("@kanzo-tech/mosaic")) as Record<string, unknown>;
-    expect(Object.keys(analytics).filter((name) => name in mosaic)).toEqual([]);
-    for (const name of ["Query", "count", "sql", "asc", "engine", "Selection", "relationOver"]) expect(analytics[name]).toBeUndefined();
-    // A type leaves no runtime key, so the barrel's own specifiers are read: it names no Mosaic module.
-    const barrel = join(SHIPPED.find((root) => root.name === "ui")!.src, "analytics.ts");
-    const named = ts.preProcessFile(readFileSync(barrel, "utf8"), true, true).importedFiles.map((file) => file.fileName);
-    expect(named.filter((name) => name === "@kanzo-tech/mosaic" || CORE.test(name))).toEqual([]);
-  });
-
   it("is not blind: it sees a type-only import, a re-export and a subpath, and leaves the door and vgplot alone", () => {
-    const ui = join(SHIPPED.find((root) => root.name === "ui")!.src, "probe.ts");
+    const client = join(SHIPPED.find((root) => root.name === "analytics")!.src, "probe.ts");
     const door = join(SHIPPED.find((root) => root.name === "mosaic")!.src, "probe.ts");
     const sources: Record<string, string> = {
-      [ui]: [
+      [client]: [
         `import type { Selection } from "@uwdata/mosaic-core";`,
         `export { count } from "@uwdata/mosaic-sql";`,
         `import "@uwdata/mosaic-sql/src/ast/node.js";`,
@@ -156,10 +145,10 @@ describe("one door to Mosaic", () => {
       ].join("\n"),
       [door]: `export { Query } from "@uwdata/mosaic-sql";`,
     };
-    expect(besideTheDoor([ui, door], (path) => sources[path]!)).toEqual([
-      "ui/probe.ts @uwdata/mosaic-core",
-      "ui/probe.ts @uwdata/mosaic-sql",
-      "ui/probe.ts @uwdata/mosaic-sql/src/ast/node.js",
+    expect(besideTheDoor([client, door], (path) => sources[path]!)).toEqual([
+      "analytics/probe.ts @uwdata/mosaic-core",
+      "analytics/probe.ts @uwdata/mosaic-sql",
+      "analytics/probe.ts @uwdata/mosaic-sql/src/ast/node.js",
     ]);
   });
 });

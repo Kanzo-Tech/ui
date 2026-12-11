@@ -10,7 +10,7 @@ import {
   ChartToggleY,
   ChartRoot,
   ChartStat,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The two halves of the tile pair, side by side, because that is the only way to see why there are
@@ -20,8 +20,8 @@ import { MosaicDemo } from "./mosaic-demo";
 // it is not in this relation, and no brush can change it — so making that tile cost DuckDB-WASM
 // would be absurd. That split is the engine rule.
 //
-// **`ChartStat` asks the relation**, under the same crossfilter as the plots, and lives on
-// `/analytics` because it cannot answer without an engine. It is `useChartQuery` wrapped around
+// **`ChartStat` asks the relation**, under the same crossfilter as the plots, and lives in
+// `@kanzo-tech/analytics` because it cannot answer without an engine. It is `useChartQuery` wrapped around
 // `StatValue`, so it re-answers on every clause anyone publishes — including one published by a chart
 // in a different card, which is the case a hand-rolled tile always gets wrong.
 //

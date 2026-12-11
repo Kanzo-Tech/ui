@@ -93,6 +93,9 @@ importers:
       '@kanzo-tech/ai':
         specifier: workspace:*
         version: link:../packages/ai
+      '@kanzo-tech/analytics':
+        specifier: workspace:*
+        version: link:../packages/analytics
       '@kanzo-tech/auth':
         specifier: workspace:*
         version: link:../packages/auth
@@ -254,6 +257,9 @@ importers:
       '@ark-ui/react':
         specifier: ^5.37.2
         version: 5.37.2(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@kanzo-tech/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@kanzo-tech/fixtures':
         specifier: workspace:*
         version: link:../../fixtures
@@ -318,6 +324,76 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0(rollup@4.62.2)
 
+  packages/analytics:
+    dependencies:
+      tailwind-variants:
+        specifier: ^3.2.2
+        version: 3.2.2(tailwind-merge@3.6.0)(tailwindcss@4.3.3)
+    devDependencies:
+      '@ark-ui/react':
+        specifier: ^5.37.2
+        version: 5.37.2(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@kanzo-tech/graphar':
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
+      '@kanzo-tech/mosaic':
+        specifier: workspace:*
+        version: link:../mosaic
+      '@kanzo-tech/testing':
+        specifier: workspace:*
+        version: link:../testing
+      '@kanzo-tech/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@tanstack/react-table':
+        specifier: ^8.21.3
+        version: 8.21.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@testing-library/dom':
+        specifier: ^10.4.1
+        version: 10.4.1
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@testing-library/user-event':
+        specifier: ^14.6.1
+        version: 14.6.1(@testing-library/dom@10.4.1)
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.2.3(@types/react@19.2.17)
+      '@uwdata/mosaic-core':
+        specifier: ^0.32.0
+        version: 0.32.0
+      '@uwdata/mosaic-plot':
+        specifier: ^0.32.0
+        version: 0.32.0
+      '@uwdata/mosaic-sql':
+        specifier: ^0.32.0
+        version: 0.32.0
+      '@uwdata/vgplot':
+        specifier: ^0.32.0
+        version: 0.32.0
+      jsdom:
+        specifier: ^29.1.1
+        version: 29.1.1
+      lucide-react:
+        specifier: ^1.23.0
+        version: 1.23.0(react@19.2.7)
+      react:
+        specifier: ^19.0.0
+        version: 19.2.7
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.7(react@19.2.7)
+      rollup-plugin-preserve-directives:
+        specifier: ^0.4.0
+        version: 0.4.0(rollup@4.62.2)
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@5.9.3)
+
   packages/auth:
     dependencies:
       '@kanzo-tech/shared':
@@ -379,6 +455,9 @@ importers:
       '@cosmos.gl/graph':
         specifier: ^3.4.0
         version: 3.4.0
+      '@kanzo-tech/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@kanzo-tech/fixtures':
         specifier: workspace:*
         version: link:../../fixtures
@@ -579,12 +658,6 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.1
         version: 6.43.4
-      '@kanzo-tech/graphar':
-        specifier: ^0.1.0-alpha.8
-        version: 0.1.0-alpha.8
-      '@kanzo-tech/mosaic':
-        specifier: workspace:*
-        version: link:../mosaic
       '@kanzo-tech/testing':
         specifier: workspace:*
         version: link:../testing
@@ -609,18 +682,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.2.3(@types/react@19.2.17)
-      '@uwdata/mosaic-core':
-        specifier: ^0.32.0
-        version: 0.32.0
-      '@uwdata/mosaic-plot':
-        specifier: ^0.32.0
-        version: 0.32.0
-      '@uwdata/mosaic-sql':
-        specifier: ^0.32.0
-        version: 0.32.0
-      '@uwdata/vgplot':
-        specifier: ^0.32.0
-        version: 0.32.0
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1
@@ -639,9 +700,6 @@ importers:
       tailwindcss:
         specifier: '4'
         version: 4.3.2
-      valibot:
-        specifier: ^1.5.0
-        version: 1.5.0(typescript@5.9.3)
 
   services/storage:
     dependencies:

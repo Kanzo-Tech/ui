@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ShellAside } from "@kanzo-tech/ui";
-import { TileEditorAside, useTileEditorOpen } from "@kanzo-tech/ui/analytics";
+import { TileEditorAside, useTileEditorOpen } from "@kanzo-tech/analytics";
 
 /**
  * A page with an aside at its end edge, the way an app's shell has one: the board scrolls in its own

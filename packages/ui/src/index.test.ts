@@ -45,7 +45,7 @@ import { WITHHELD } from "./shark-parity.divergences";
  * - **Nothing about types.** `export type` contributes no runtime binding, so the entire type
  *   surface is outside this file by construction.
  * - **Nothing about the subpaths.** The three `keeps … off the root barrel` tests assert absence
- *   from the root and never import `/editor`, `/table` or `/analytics`. A name deleted from a
+ *   from the root and never import `/editor`, `/table` or `@kanzo-tech/analytics`. A name deleted from a
  *   subpath satisfies them by being absent, which is precisely what they ask for.
  * - **It cannot tell a tombstone from a name nobody has written yet.** `expect(surface.X)
  *   .toBeUndefined()` reads the same for both, so a tombstone whose reason has expired looks like
@@ -141,8 +141,8 @@ describe("@kanzo-tech/ui public surface", () => {
   });
 
   it("exposes the one facet-filter surface, on the root barrel", () => {
-    // Both consumers sit on subpaths that must not import each other — `/table` would pull in
-    // Mosaic, `/analytics` would pull in TanStack. FacetFilter is presentational, so the root
+    // Its two consumers must not import each other — `/table` would pull in Mosaic,
+    // `@kanzo-tech/analytics`' filter bar would pull in TanStack. FacetFilter is presentational, so the root
     // barrel is the only place it can serve both. It is built on `Listbox`, not on `Menu`:
     // a filter is a value, so its surface is a listbox.
     expect(UI.FacetFilter).toBeTypeOf("function");
@@ -611,7 +611,7 @@ describe("@kanzo-tech/ui public surface", () => {
   it("keeps the Mosaic/vgplot charts off the root barrel", () => {
     // They import @uwdata/vgplot + @uwdata/mosaic-core, OPTIONAL peers that drag in the whole
     // DuckDB/Mosaic analytics stack. Re-exporting them here would make `import { Button }` throw
-    // for everyone who has not installed it. They live on @kanzo-tech/ui/analytics.
+    // for everyone who has not installed it. They are @kanzo-tech/analytics, a package of its own.
     const surface = UI as Record<string, unknown>;
     expect(surface.MosaicProvider).toBeUndefined();
     expect(surface.ChartRoot).toBeUndefined();

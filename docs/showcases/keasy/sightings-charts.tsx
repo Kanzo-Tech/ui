@@ -10,7 +10,7 @@ import {
   MosaicProvider,
   type ChartConfig,
   type DashboardSpec,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { CheckCircle2Icon, CircleHelpIcon, TriangleAlertIcon } from "lucide-react";
 import { SIGHTINGS } from "@/examples/dashboard/graph-demo";
 import { attachWritten } from "@/lib/attach-graph";

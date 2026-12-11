@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { JsonTreeView, Switch, useDebouncedCommit } from "@kanzo-tech/ui";
-import { Dashboard, FilterBar, type ChartConfig, type DashboardSpec } from "@kanzo-tech/ui/analytics";
+import { Dashboard, FilterBar, type ChartConfig, type DashboardSpec } from "@kanzo-tech/analytics";
 import { CheckCircle2Icon, CircleHelpIcon, TriangleAlertIcon } from "lucide-react";
 import { GraphDemo, SIGHTINGS } from "./graph-demo";
 import { EditingPage } from "./editing-page";

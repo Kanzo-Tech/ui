@@ -76,7 +76,7 @@ const namedVertices = (pattern: Pattern) =>
 /**
  * **A pattern's properties as its relation's columns** — each named vertex's, as `variable.property`,
  * with what the graph describes of it: the one list `relationOver` reads and a part describes fields
- * by (`@kanzo-tech/ui/analytics`' `patternColumns`).
+ * by (`@kanzo-tech/analytics`' `patternColumns`).
  */
 export function patternProperties(graph: Graph, pattern: Pattern): { name: string; property: Property }[] {
   return pattern.flatMap((element) => {

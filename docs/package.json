@@ -32,6 +32,7 @@
     "@codemirror/view": "^6.43.1",
     "@internationalized/date": "^3.12.2",
     "@kanzo-tech/ai": "workspace:*",
+    "@kanzo-tech/analytics": "workspace:*",
     "@kanzo-tech/auth": "workspace:*",
     "@kanzo-tech/graph": "workspace:*",
     "@kanzo-tech/graphar": "^0.1.0-alpha.8",

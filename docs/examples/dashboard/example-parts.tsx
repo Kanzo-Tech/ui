@@ -10,7 +10,7 @@ import {
   TileEditor,
   useFieldStats,
   type Tile,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { GraphDemo, SIGHTINGS } from "./graph-demo";
 
 // The parts `Dashboard` is made of, arranged by hand: one `useFieldStats` read, the page's

@@ -25,22 +25,31 @@ pages named there carry the rest.
 | **L1** | `theme`, the `@uwdata/*` door (`@kanzo-tech/mosaic`), `llm`, `auth`, `navigation` | L0 |
 | **L2** | the engine (`@kanzo-tech/mosaic/engine`) | L0, L1 |
 | **L3** | `ui` (its root, `/table`, `/editor`) | L0, L1, L2 |
-| **L4** | `ai`, `graph`, `ui/analytics` | L0 to L3, and the edges named below |
+| **L4** | `ai`, `graph`, `analytics` | L0 to L3, and the edges named below |
 
 **A package imports only from a lower layer.** The same layer is a sibling, and a sibling edge exists
-only where this table names it: `ai/data` reads `ui/analytics`, and `graph` reads `ui/analytics`.
+only where this table names it: `ai/data` reads `analytics`.
 Nothing else at L4 reaches sideways, and nothing at any layer reaches up. `@kanzo-tech/testing` is
 outside the map: production code imports nothing from it, and only a `./testing` entry or a test
 imports it.
 `@kanzo-tech/graphar` shares the scope and is no member of the family: it ships from
 Kanzo-Tech/graphar, and to this map it is a third party's package, like `@uwdata/*` — `mosaic`,
-`ui/analytics`, `graph` and `ai/data` read its `Graph` and `Pattern` as types.
+`analytics`, `graph` and `ai/data` read its `Graph` and `Pattern` as types.
 
 **The layer belongs to an entry, not only to a package.** A package's `exports` map spans layers
 when its entries have different reasons to exist: `mosaic` is the door at its root and the engine at
-`/engine`; `ui` is the design system at its root and a Mosaic client at `/analytics`. Each package
+`/engine`; `ai` is a conversation at its root and a client of `analytics` at `/data`. Each package
 declares one `kanzo.layers` field in its own `package.json` mapping each entry to its layer, so the
 table above is derived from the manifests and has no second copy.
+
+**The charts are a package of their own, over `mosaic`.** They were `@kanzo-tech/ui/analytics`, an
+entry of the design system whose closure was Mosaic, vgplot, DuckDB's door and a graph model, which
+made `ui` declare five optional peers its root never reads and put L4 code inside an L3 package. They
+are `@kanzo-tech/analytics`: a front-end of the conductor `@kanzo-tech/mosaic`, as `graph` is, drawn
+with `ui`'s parts through its public barrels. `mosaic` stays React-free and draws nothing, so the
+conductor has one shape whatever front-end reads it. Decided by the owner on 2026-12-11. *What would
+reverse it:* a consumer that installs `ui` and cannot install a second package, or the charts
+needing a module of `ui` that its barrels do not export.
 
 **Why five, and not the concentric circles.** Cockburn's hexagon names *ports* defined by the party
 driving the conversation, and Martin's rule is that source dependencies point inward and what crosses
@@ -50,10 +59,10 @@ could test; each band here is tested by one import walk.
 
 **What it deletes.** The sentence in the philosophy page that said `ui` "depends on none of" its
 sibling packages. It was false by the manifest: `ui` depends on `@kanzo-tech/theme` and declares
-`@kanzo-tech/mosaic` as an optional peer, because `ui/analytics` is a Mosaic client. The philosophy
-page now states the narrower rule, and the guard below asserts it: **`ui` imports only a lower layer
-(`theme` everywhere, the `@uwdata` door from `/analytics` alone), never `graph`, `ai` or any package
-beside it, and nothing at a lower layer imports `ui`.** The first draft of this rule said `ui`'s root
+`@kanzo-tech/mosaic` as an optional peer, because the charts were a Mosaic client inside it. The
+philosophy page now states the narrower rule, and the guard below asserts it: **`ui` imports only a
+lower layer (`theme`), never `mosaic`, `analytics`, `graph`, `ai` or any package beside it, and
+nothing at a lower layer imports `ui`.** The first draft of this rule said `ui`'s root
 imports no sibling; that was false too, since the root imports `theme`, which is why the sentence was
 written against the manifest and not from memory.
 
@@ -123,7 +132,7 @@ check that it has not grown a row without one.
 
 ## The graph is a port, and it is graphar's
 
-`ui/analytics`, `ai/data` and `graph` all read one model of a graph: its vertex and edge types, each
+`analytics`, `ai/data` and `graph` all read one model of a graph: its vertex and edge types, each
 type's properties with what the writer counted of them, and the reads a page makes — a vertex, the
 links, a search, a property's values, a pattern's rows, the vertices a set of others reaches. That
 model is the `Graph` `@kanzo-tech/graphar`'s `attach` answers, and every package here
@@ -177,7 +186,7 @@ not a guard.
 
 | Was | Becomes | Why |
 | --- | --- | --- |
-| `ui/analytics` over `charts/` | `analytics/` | one thing had two names |
+| `ui/analytics` over `charts/` | `@kanzo-tech/analytics` | one thing had two names, and it is a front-end of `mosaic`, not a part of `ui` (above) |
 | `ui/table` over `table/` | `ui/data-table`, `data-table/` | the root also ships `Table`, the simple one |
 | `ui/editor` over `CodeEditor.tsx` | `ui/code-editor`, `code-editor/` | the entry holds one editor and should say which |
 | `graph/section` | `graph/prefs` | see *section*, below |
@@ -217,7 +226,6 @@ already requires of exports:
 ```
 packages/ui/src/
 ├── index.ts         components/  hooks/  theme/  lib/
-├── analytics.ts     analytics/
 ├── data-table.ts    data-table/
 ├── code-editor.ts   code-editor/
 └── tailwind.css

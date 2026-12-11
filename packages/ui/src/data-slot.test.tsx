@@ -165,10 +165,10 @@ const FILES = sourceFiles(/\.tsx$/);
 const LAYERS = [
   "ai/",
   "ai/data/",
+  "analytics/",
   "graph/",
   "graph/parts/",
   "ui/",
-  "ui/charts/",
   "ui/composites/",
   "ui/layouts/",
   "ui/simples/",

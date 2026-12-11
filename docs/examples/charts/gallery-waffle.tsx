@@ -10,7 +10,7 @@ import {
   ChartToggleColor,
   ChartWaffleX,
   type ChartConfig,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // A bar chart that counts out loud: one cell per `unit` rows. Map `fill` to a column and the cells

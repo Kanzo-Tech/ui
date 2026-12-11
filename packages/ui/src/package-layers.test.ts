@@ -10,13 +10,12 @@ import { label, REPO, SHIPPED, sourceFiles, type Root } from "./guard-corpus";
  *
  * **The table is read off the page, not copied here.** Each row of *Five layers, imports point down*
  * names its members in backticks — a package, or an entry such as `@kanzo-tech/mosaic/engine` — and
- * the sentence under it names the sibling edges, `` `ai/data` reads `ui/analytics` ``. An edit to the
+ * the sentence under it names the sibling edges, `` `ai/data` reads `analytics` ``. An edit to the
  * page is an edit to this guard. Over it, the narrower rule `/docs/philosophy` states for `ui`, read
  * off that page the same way: `ui` imports none of the packages it names.
  *
- * A module's layer is its entry's when the table names one — `ui/analytics`, `mosaic/engine` — and its
- * package's otherwise; `ui`'s charts are `/analytics` behind a directory of another name, so they are
- * held to the root's layer, which is the stricter reading. Inside a package the bands are below, each
+ * A module's layer is its entry's when the table names one — `ui/table`, `mosaic/engine` — and its
+ * package's otherwise. Inside a package the bands are below, each
  * argued on its page: a module imports from its own band or one below it.
  *
  * ## What this cannot prove
@@ -75,7 +74,7 @@ const UI_NEVER = ticks(/It imports none of\s+([\s\S]*?), and none of them/.exec(
  */
 const BANDS: Record<string, readonly (readonly string[])[]> = {
   graph: [["core"], ["render", "section"], ["react"], ["parts"]],
-  ui: [["theme"], ["lib"], ["simples"], ["composites", "layouts", "charts", "table"]],
+  ui: [["theme"], ["lib"], ["simples"], ["composites", "layouts", "table"]],
 };
 
 interface Import {

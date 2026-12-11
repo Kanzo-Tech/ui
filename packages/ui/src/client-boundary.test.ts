@@ -15,7 +15,7 @@ import { label, resolvePath, sourceFiles, subtrees, unreadable } from "./guard-c
  *   resolves to a client *reference*, so a Server Component rendering it threw.
  * - `charts/theme.ts` mixed two hooks in with six pure functions, which forced the directive onto
  *   the pure half — and `chart-config.ts` *calls* one of those functions from a public
- *   `/analytics` export.
+ *   `@kanzo-tech/analytics` export.
  * - 59 files carried the directive and needed none, each one losing server rendering for nothing.
  *
  * CI does not catch any of that, and says so in writing: removing the directive from a thin Ark
@@ -39,7 +39,7 @@ import { label, resolvePath, sourceFiles, subtrees, unreadable } from "./guard-c
  * - **The transitive half of that sentence is not enforced, and must not be** — see
  *   the note on `needsDirective`. It is safe only because the first assertion below makes a
  *   hook-bearing module without a directive impossible.
- * - **It says nothing about `/editor`, `/table` and `/analytics` isolation**, which is
+ * - **It says nothing about `/editor` and `/table` isolation**, which is
  *   `index.test.ts`'s claim, nor about whether a client module is *worth* being one.
  * - **The corpus is `ui`, `ai` and `graph`, derived by `guard-corpus.ts`.** It was `packages/ui/src`
  *   alone until 2026-08-20, and `@kanzo-tech/ai` — a package whose every module is a React component
@@ -162,12 +162,12 @@ describe("the client boundary", () => {
 
   it("keeps the pure half of token colour server-reachable", () => {
     // The specific regression: `chart-config.ts` calls `categoricalColor`, and both its callers are
-    // public `/analytics` exports. If `lib/token-color.ts` ever becomes a client module again, a
+    // public `@kanzo-tech/analytics` exports. If `lib/token-color.ts` ever becomes a client module again, a
     // Server Component calling `chartSeriesEntries` or `chartSeriesColor` throws.
     // Spelled `<package>/<path under src>`, the same way this guard reports a failure — and
     // resolved through `guard-corpus.ts`, so an entry naming a package that left the corpus throws
     // rather than quietly asserting nothing.
-    for (const file of ["ui/lib/token-color.ts", "ui/charts/chart-config.ts", "ui/charts/chart-spec.ts"]) {
+    for (const file of ["ui/lib/token-color.ts", "analytics/chart-config.ts", "analytics/chart-spec.ts"]) {
       // Named, so a rename cannot turn this into three assertions about nothing. `read` throws on
       // a file outside the corpus for the same reason — a missing file used to read as "undefined",
       // match no directive, and pass.

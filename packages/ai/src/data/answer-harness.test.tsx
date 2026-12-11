@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnswerHarness } from "@kanzo-tech/testing";
 import { dom } from "@kanzo-tech/testing/dom";
 import { patternKey, type Selection } from "@kanzo-tech/mosaic";
-import { MosaicProvider, useMosaic, type Dashboards } from "@kanzo-tech/ui/analytics";
+import { MosaicProvider, useMosaic, type Dashboards } from "@kanzo-tech/analytics";
 import { render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";

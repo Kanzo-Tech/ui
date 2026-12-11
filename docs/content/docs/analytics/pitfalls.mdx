@@ -1,6 +1,6 @@
 ---
 title: Pitfalls
-description: The failures on the analytics subpath that point somewhere other than their cause — what each looks like, why it happens, and what to do instead.
+description: The failures in @kanzo-tech/analytics that point somewhere other than their cause — what each looks like, why it happens, and what to do instead.
 ---
 
 Each of these was hit for real, and each one's symptom shows up somewhere other than where it was
@@ -145,16 +145,14 @@ HTTP is not one.
 
 **Instead.** Serve over HTTPS, or reach the dev server as `localhost`.
 
-## The subpath's size, read correctly
+## The package's size, read correctly
 
-The subpath's gauge measures `@kanzo-tech/ui/analytics` **over the root**: 27.5 kB brotlied, what
-an app that imports both pays for the subpath. Measured in isolation it read about 38 kB, because the
-kit composes the root barrel's `Menu`, `Popover`, `Select`, `Table`, `Pagination`, `Card`, `Alert`
-and the `Stat` parts, and a subpath measured alone counts them again. In an app that imports both
-the root barrel and `/analytics` — which is every app with a dashboard — those are the same modules
-and dedupe; the incremental cost is the kit itself.
+The package's gauge measures `@kanzo-tech/analytics` **without `@kanzo-tech/ui`**: about 28.7 kB
+brotlied, the charts' own code. The kit composes `ui`'s `Menu`, `Popover`, `Select`, `Table`,
+`Pagination`, `Card`, `Alert` and the `Stat` parts, and an app with a dashboard imports `ui` anyway,
+so those are the same modules and dedupe; the incremental cost is the kit itself.
 
 The figure that measures what a consumer pays for one component is the tree-shaken one (a `Button`
-resolves to about 1.3 kB), and the kit adds nothing to the root barrel. Treat the subpath
-budget as a change detector, not as a download size. Every package is excluded from all of these —
+resolves to about 1.3 kB), and the kit adds nothing to `ui`. Treat the budget as a change detector,
+not as a download size. Every package is excluded from all of these —
 vgplot, Mosaic and DuckDB-WASM among them: they are the ecosystem's, and an app pays for them once.

@@ -77,9 +77,10 @@ source — that is what prevents a flash of the wrong theme.
 everything downstream — the primary colour, the charts, the graph — reads the tokens it declares.
 See `/docs/onboarding`.
 
-**Optional peers live on subpaths.** Anything needing CodeMirror, TanStack Table or the
-DuckDB/Mosaic analytics stack is on `@kanzo-tech/ui/editor`, `/table` or `/analytics`, so the base
-bundle never pays for a peer you did not install.
+**Optional peers live on subpaths.** Anything needing CodeMirror or TanStack Table is on
+`@kanzo-tech/ui/editor` or `/table`, so the base bundle never pays for a peer you did not install.
+The charts and dashboards over Mosaic and DuckDB are a package of their own,
+`@kanzo-tech/analytics`.
 
 ## Developing
 

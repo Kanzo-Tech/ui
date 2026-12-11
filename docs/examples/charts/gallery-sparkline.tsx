@@ -7,7 +7,7 @@ import {
   ChartAxisY,
   ChartLineY,
   ChartRoot,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // A sparkline is a plot with the furniture removed: `anchor={null}` drops each axis but keeps its

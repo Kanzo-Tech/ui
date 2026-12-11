@@ -14,7 +14,7 @@ import {
   ChartRoot,
   ChartToggleX,
   useMosaic,
-} from "@kanzo-tech/ui/analytics";
+} from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The interactor is a child, not a hardcoded line inside a preset: swapping click-to-toggle for
