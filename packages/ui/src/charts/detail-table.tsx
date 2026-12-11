@@ -1,6 +1,6 @@
 "use client";
 
-import { asc, count, desc, Query, sql, type SelectionClause } from "@kanzo-tech/mosaic";
+import { asc, clauseField, count, desc, Query, Selection, sql, type ClauseSource, type ExprNode, type SelectionClause } from "@kanzo-tech/mosaic";
 import { onRelation, type RelationExpr } from "@kanzo-tech/relations";
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
@@ -17,6 +17,7 @@ import { chartTableKey } from "./chart-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
 import { useMosaic, useRelation } from "./mosaic-provider.js";
+import { ChartFilter } from "./chart-inputs.js";
 import { useChartQuery, useQueryClient } from "./use-chart-query.js";
 import { searchable, searchClause, searchPredicate, TableSearch, type TableSearchValue } from "./table-search.js";
 import { useOverflowing } from "../lib/use-overflowing.js";
@@ -114,6 +115,26 @@ export function DetailTable(props: DetailTableProps) {
       setSearchEpoch((epoch) => epoch + 1);
     },
   }));
+  // The column filters' clauses, held by the table: its own `WHERE` always, and — while `spread` is on —
+  // mirrored into the page's selection, each under a source of the table's, so the rest of the
+  // dashboard follows them and the bar draws their chips. Removing a chip unticks its filter.
+  const [local] = useState(() => Selection.crossfilter());
+  const ticked = useClauses(local).filter((c) => c.predicate != null);
+  const tickedKey = ticked.map((c) => String(c.predicate)).join("\u0000");
+  const [mirrors] = useState(() => new Map<string, ClauseSource>());
+  const mirrorOf = (column: string): ClauseSource => {
+    let mirror = mirrors.get(column);
+    if (!mirror) {
+      mirror = {
+        reset: () => {
+          const own = local.clauses.find((c) => clauseField(c) === column);
+          if (own) local.reset([own]);
+        },
+      };
+      mirrors.set(column, mirror);
+    }
+    return mirror;
+  };
   const searched = searchPredicate(search);
   const searchKey = searched === null ? "" : JSON.stringify(search);
   const onSearch = (next: TableSearchValue | null) => {
@@ -129,6 +150,12 @@ export function DetailTable(props: DetailTableProps) {
     setSeen(clauses);
     setPage(0);
   }
+  const [seenTicked, setSeenTicked] = useState(tickedKey);
+  if (seenTicked !== tickedKey) {
+    setSeenTicked(tickedKey);
+    setPage(0);
+  }
+  const own = ticked.map((c) => c.predicate as ExprNode);
 
   // How many rows the page's filters leave (`all`) and, of them, how many the search matches (`n`).
   // The client is named in the search's clause as exempt from it: the count reads the rows the search
@@ -138,16 +165,17 @@ export function DetailTable(props: DetailTableProps) {
     (filter) =>
       Query.from(table)
         .select(searched === null ? { n: count(), all: count() } : { n: sql`count(*) FILTER (WHERE ${searched})`, all: count() })
-        .where(filter),
-    [key, searchKey],
+        .where(filter)
+        .where(own),
+    [key, searchKey, tickedKey],
     read.relation,
   );
   const { rows } = useChartQuery({
     relation: read.relation,
-    deps: [key, shown.join("\u0000"), page, pageSize, sort?.column, sort?.desc, searchKey],
+    deps: [key, shown.join("\u0000"), page, pageSize, sort?.column, sort?.desc, searchKey, tickedKey],
     query: (filter) => {
       if (shown.length === 0) return null;
-      const query = Query.from(table).select(...shown).where(filter);
+      const query = Query.from(table).select(...shown).where(filter).where(own);
       if (searched !== null) query.where(searched);
       if (sort) query.orderby(sort.desc ? desc(sort.column) : asc(sort.column));
       return query.limit(pageSize).offset(page * pageSize);
@@ -171,11 +199,29 @@ export function DetailTable(props: DetailTableProps) {
     // `searchKey` and `relationKey` stand in for `search` and `read.relation`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spread, searchKey, relationKey, total.client, selection, source]);
+  useEffect(() => {
+    const kept = new Set<string>();
+    if (spread) {
+      for (const clause of ticked) {
+        const column = clauseField(clause);
+        if (column === null) continue;
+        kept.add(column);
+        selection.update(onRelation({ ...clause, source: mirrorOf(column) }, read.relation));
+      }
+    }
+    for (const [column, mirror] of mirrors) {
+      if (!kept.has(column) && selection.clauses.some((c) => c.source === mirror)) selection.update(withdrawn(mirror));
+    }
+    // `tickedKey` and `relationKey` stand in for `ticked` and `read.relation`; `mirrorOf` reads only refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spread, tickedKey, relationKey, selection]);
   useEffect(
     () => () => {
-      if (selection.clauses.some((c) => c.source === source)) selection.update(withdrawn(source));
+      for (const mine of [source, ...mirrors.values()]) {
+        if (selection.clauses.some((c) => c.source === mine)) selection.update(withdrawn(mine));
+      }
     },
-    [selection, source],
+    [selection, source, mirrors],
   );
   const listed = useLatest(rows, scope);
   const n = Number(counted.value?.n ?? 0);
@@ -206,29 +252,53 @@ export function DetailTable(props: DetailTableProps) {
           <TableRow>
             {shown.map((column) => {
               const numeric = byName.get(column)?.kind === "numeric";
+              // A time is filtered by its range in the bar, not by ticking its instants one by one.
+              const filterable = byName.get(column)?.kind !== "temporal";
               const Icon = sort?.column !== column ? ChevronsUpDownIcon : sort.desc ? ArrowDownIcon : ArrowUpIcon;
               return (
                 <TableHead
                   aria-sort={sort?.column === column ? (sort.desc ? "descending" : "ascending") : undefined}
-                  className={cn("relative", numeric && "text-end", widths[column] !== undefined && "overflow-hidden")}
+                  className={cn("group/head relative", numeric && "text-end", widths[column] !== undefined && "overflow-hidden")}
                   key={column}
                   style={sized(column)}
                 >
-                  <Button
-                    className={cn("group/sort -mx-2 max-w-full gap-1", numeric && "flex-row-reverse")}
-                    onClick={() => cycle(column)}
-                    size="sm"
-                    variant="ghost"
-                  >
-                    <span className="truncate">{column}</span>
-                    <Icon
-                      className={cn(
-                        "size-3.5",
-                        sort?.column !== column &&
-                          "text-muted-foreground opacity-0 transition-opacity group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100",
-                      )}
-                    />
-                  </Button>
+                  <div className={cn("-mx-2 flex min-w-0 items-center gap-0.5", numeric && "justify-end")}>
+                    <Button
+                      className={cn("group/sort min-w-0 max-w-full gap-1", numeric && "flex-row-reverse")}
+                      onClick={() => cycle(column)}
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <span className="truncate">{column}</span>
+                      <Icon
+                        className={cn(
+                          "size-3.5",
+                          sort?.column !== column &&
+                            "text-muted-foreground opacity-0 transition-opacity group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100",
+                        )}
+                      />
+                    </Button>
+                    {filterable ? (
+                      // The column's values with their counts, ticked as in a spreadsheet. It publishes into
+                      // the table's own selection (`local`, above), which filters the table, and the whole
+                      // dashboard while `spread` is on. Shown on hover or focus, as the sort arrow is, and
+                      // while it is open or has values ticked (its count badge).
+                      <ChartFilter
+                        as={local}
+                        className="shrink-0"
+                        column={column}
+                        controlClassName={cn(
+                          "relative border-transparent bg-transparent px-1.5 text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent",
+                          "opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 has-[[data-slot=badge]]:opacity-100 motion-reduce:transition-none",
+                        )}
+                        label={<span className="sr-only">{`Filter ${column}`}</span>}
+                        limit={200}
+                        relation={relation}
+                        searchable
+                        size="sm"
+                      />
+                    ) : null}
+                  </div>
                   <ColumnEdge
                     column={column}
                     onReset={() => resize(column, undefined, true)}
