@@ -17,7 +17,7 @@ import {
   ClipboardInput,
   ClipboardLabel,
   ClipboardTrigger,
-  ClipboardValueText,
+  ClipboardValue,
   useClipboard,
 } from "@kanzo-tech/ui";
 ```
@@ -46,7 +46,7 @@ Everything below the root reads its state through context; `useClipboard` (Ark's
 <Clipboard value>
   <ClipboardLabel />
   <ClipboardControl>
-    <ClipboardInput />            (or ClipboardValueText — one or the other)
+    <ClipboardInput />            (or ClipboardValue — one or the other)
     <ClipboardTrigger>
       <ClipboardIndicator copied children />
 ```
@@ -54,7 +54,7 @@ Everything below the root reads its state through context; `useClipboard` (Ark's
 `ClipboardTrigger` is styled as a ghost icon `Button` and defaults its child to a
 `ClipboardIndicator`, so a lone trigger already flips on copy.
 
-`ClipboardValueText` is the read-only half of the pair: it renders the root's `value` as text in
+`ClipboardValue` is the read-only half of the pair: it renders the root's `value` as text in
 the same field box `ClipboardInput` draws, for a share link you show rather than let anyone edit.
 
 ## API Reference

@@ -13,7 +13,7 @@ export const useNumberInput = useNumberInputContext;
 
 // The Control is the input shell (border, focus ring, invalid, disabled) — Ark ships no `Group`
 // part, so the shell lives here and the stepper triggers float at the inline-end edge.
-const numberInputControlVariants = tv({
+const numberInputGroupVariants = tv({
   base: [
     "group/number-input",
     controlHeight,
@@ -78,18 +78,18 @@ export const NumberInputLabel = (
   );
 };
 
-export interface NumberInputControlProps
+export interface NumberInputGroupProps
   extends Omit<React.ComponentProps<typeof ArkNumberInput.Control>, "size">,
-    VariantProps<typeof numberInputControlVariants> {}
+    VariantProps<typeof numberInputGroupVariants> {}
 
-export const NumberInputControl = (props: NumberInputControlProps) => {
+export const NumberInputGroup = (props: NumberInputGroupProps) => {
   const { size = "md", className, slot, ...rest } = props;
 
   return (
     <ArkNumberInput.Control
-      className={cn(numberInputControlVariants({ size }), className)}
+      className={cn(numberInputGroupVariants({ size }), className)}
       {...rest}
-      data-slot={slot ?? "number-input-control"}
+      data-slot={slot ?? "number-input-group"}
     />
   );
 };
@@ -118,7 +118,7 @@ export const NumberInputInput = (
   );
 };
 
-export const NumberInputIncrementTrigger = (
+export const NumberInputIncrement = (
   props: React.ComponentProps<typeof ArkNumberInput.IncrementTrigger>
 ) => {
   const { className, children, slot, ...rest } = props;
@@ -131,14 +131,14 @@ export const NumberInputIncrementTrigger = (
         className
       )}
       {...rest}
-      data-slot={slot ?? "number-input-increment-trigger"}
+      data-slot={slot ?? "number-input-increment"}
     >
       {children ?? <ChevronUpIcon />}
     </ArkNumberInput.IncrementTrigger>
   );
 };
 
-export const NumberInputDecrementTrigger = (
+export const NumberInputDecrement = (
   props: React.ComponentProps<typeof ArkNumberInput.DecrementTrigger>
 ) => {
   const { className, children, slot, ...rest } = props;
@@ -147,7 +147,7 @@ export const NumberInputDecrementTrigger = (
     <ArkNumberInput.DecrementTrigger
       className={cn(numberInputTriggerVariants(), "bottom-0 rounded-ee-lg", className)}
       {...rest}
-      data-slot={slot ?? "number-input-decrement-trigger"}
+      data-slot={slot ?? "number-input-decrement"}
     >
       {children ?? <ChevronDownIcon />}
     </ArkNumberInput.DecrementTrigger>

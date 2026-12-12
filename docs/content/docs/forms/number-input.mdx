@@ -12,9 +12,9 @@ links:
 ```tsx
 import {
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
   NumberInputLabel,
 } from "@kanzo-tech/ui";
@@ -23,16 +23,16 @@ import {
 ```tsx
 <NumberInput defaultValue="3" min={1} max={5}>
   <NumberInputLabel>Party size</NumberInputLabel>
-  <NumberInputControl>
+  <NumberInputGroup>
     <NumberInputInput />
-    <NumberInputIncrementTrigger />
-    <NumberInputDecrementTrigger />
-  </NumberInputControl>
+    <NumberInputIncrement />
+    <NumberInputDecrement />
+  </NumberInputGroup>
 </NumberInput>
 ```
 
 The clamping, keyboard (arrow keys, page up/down), scrubbing and `role="spinbutton"` wiring all
-come from Ark's machine. `NumberInputControl` is the bordered shell — Ark ships no `Group` part,
+come from Ark's machine. `NumberInputGroup` is the bordered shell — Ark ships no `Group` part,
 so the shell lives on the Control and the two stepper triggers float at the inline-end edge.
 
 <Callout type="info">
@@ -71,10 +71,10 @@ becomes a currency, percent or unit.
 ```text
 NumberInput
 ├── NumberInputLabel
-├── NumberInputControl
+├── NumberInputGroup
 │   ├── NumberInputInput
-│   ├── NumberInputIncrementTrigger
-│   └── NumberInputDecrementTrigger
+│   ├── NumberInputIncrement
+│   └── NumberInputDecrement
 ├── NumberInputScrubber
 └── NumberInputValueText
 ```
@@ -87,7 +87,7 @@ Extends `NumberInput.Root` from Ark — `value` / `defaultValue` (string), `onVa
 `max`, `step`, `disabled`, `invalid`, `readOnly`, `required`, `name`, `formatOptions`,
 `allowMouseWheel` and the rest pass through.
 
-### NumberInputControl
+### NumberInputGroup
 
 Renders `NumberInput.Control` as the input shell.
 
@@ -95,4 +95,4 @@ Renders `NumberInput.Control` as the input shell.
 | --- | --- | --- |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` |
 
-`NumberInputControlProps` is exported, so a wrapper can take the same props without restating them.
+`NumberInputGroupProps` is exported, so a wrapper can take the same props without restating them.

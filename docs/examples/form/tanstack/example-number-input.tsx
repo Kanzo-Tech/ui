@@ -8,9 +8,9 @@ import {
   FieldGroup,
   FieldLabel,
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
 } from "@kanzo-tech/ui";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
@@ -64,11 +64,11 @@ export default function Example() {
                 onValueChange={(details) => field.handleChange(details.value)}
                 value={field.state.value}
               >
-                <NumberInputControl>
+                <NumberInputGroup>
                   <NumberInputInput onBlur={field.handleBlur} />
-                  <NumberInputIncrementTrigger />
-                  <NumberInputDecrementTrigger />
-                </NumberInputControl>
+                  <NumberInputIncrement />
+                  <NumberInputDecrement />
+                </NumberInputGroup>
               </NumberInput>
               <FieldDescription>
                 Form value: {JSON.stringify(field.state.value)} — a string, always.

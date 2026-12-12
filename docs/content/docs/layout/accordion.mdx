@@ -13,23 +13,23 @@ links:
 import {
   Accordion,
   AccordionItem,
-  AccordionItemContent,
-  AccordionItemTrigger,
+  AccordionContent,
+  AccordionTrigger,
 } from "@kanzo-tech/ui";
 ```
 
 ```tsx
 <Accordion collapsible defaultValue={["item-1"]}>
   <AccordionItem value="item-1">
-    <AccordionItemTrigger>Section one</AccordionItemTrigger>
-    <AccordionItemContent>…</AccordionItemContent>
+    <AccordionTrigger>Section one</AccordionTrigger>
+    <AccordionContent>…</AccordionContent>
   </AccordionItem>
 </Accordion>
 ```
 
 By default only one panel is open at a time; pass `multiple` to allow several. `collapsible`
-lets the open panel close again. `AccordionItemContent` puts your `className` on an inner
-wrapper, so padding does not fight the height transition, and `AccordionItemTrigger` renders
+lets the open panel close again. `AccordionContent` puts your `className` on an inner
+wrapper, so padding does not fight the height transition, and `AccordionTrigger` renders
 its own rotating chevron.
 
 ## Anatomy
@@ -37,8 +37,8 @@ its own rotating chevron.
 ```text
 <Accordion>
   <AccordionItem value="…">
-    <AccordionItemTrigger>       ← full-width row + chevron indicator
-    <AccordionItemContent>
+    <AccordionTrigger>       ← full-width row + chevron indicator
+    <AccordionContent>
       <div className={…}>        ← your className lands here
 ```
 

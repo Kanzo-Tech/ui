@@ -10,7 +10,7 @@ import {
   FileUploadItemDeleteTrigger,
   FileUploadItemGroup,
   FileUploadItemName,
-  FileUploadItemSizeText,
+  FileUploadItemSize,
   FileUploadTrigger,
   Show,
   useFileUpload,
@@ -21,7 +21,7 @@ const kb = (bytes: number) => `${Math.round(bytes / 1024)} kB`;
 // A CHILD of `<FileUpload>`, and that is the whole rule: the hook reads the machine from context,
 // so the component that renders the root cannot call it — there is no provider above itself yet.
 //
-// What it computes is the reason to reach for the hook at all. `FileUploadItemSizeText` prints one
+// What it computes is the reason to reach for the hook at all. `FileUploadItemSize` prints one
 // file's size; a count and a total across all of them is arithmetic no part does, and the numbers
 // live in the machine rather than in any state of yours.
 function Tally() {
@@ -47,7 +47,7 @@ function Plates() {
           <FileUploadItem file={file} key={file.name}>
             <div className="flex min-w-0 flex-col">
               <FileUploadItemName />
-              <FileUploadItemSizeText />
+              <FileUploadItemSize />
             </div>
             <FileUploadItemDeleteTrigger aria-label={`Remove ${file.name}`}>
               <XIcon />

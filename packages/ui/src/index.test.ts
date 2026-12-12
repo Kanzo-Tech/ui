@@ -487,11 +487,10 @@ describe("@kanzo-tech/ui public surface", () => {
     // The Ark tie-break at `/docs/design/references` closed the twenty-one names
     // `shark-parity.divergences.ts` had pinned as undecided. Every name below was one of them, and
     // the line between the two lists is one question: does `@ark-ui/react`'s own dist ship the part
-    // underneath. `ClipboardValueText` is Shark's `ClipboardValue` under Ark's spelling
-    //, which is why the parity file declares it as
-    // a rename and not as an addition.
+    // underneath. Ark calls the clipboard's part `ValueText`; the export is Shark's `ClipboardValue`,
+    // because a name is the surface's to give (`/docs/design/references`, *A name is Shark's*).
     for (const name of [
-      "ClipboardValueText",
+      "ClipboardValue",
       "FileUploadClearTrigger", "FileUploadItemPreviewImage", "FileUploadRootProvider",
       "useHighlight", "MenuArrow",
     ]) {
@@ -504,11 +503,10 @@ describe("@kanzo-tech/ui public surface", () => {
     // we already export under the machine's own name — `DialogTrigger`, `ComboboxGroupLabel`,
     // `Tour.Control` via `TourActions` — which the record names as the case its line does not
     // reach. The names and their reasons are `WITHHELD`, read here rather than listed twice.
-    // `ClipboardValue` is the rename, not a decline: Shark's name for `ClipboardValueText`.
     const surface = UI as Record<string, unknown>;
     const withheld = Object.keys(WITHHELD).map((key) => key.split(":")[1] as string);
     expect(withheld.length, "WITHHELD is empty, so this loop asserts nothing").toBeGreaterThan(0);
-    for (const name of ["ClipboardValue", ...withheld]) {
+    for (const name of withheld) {
       expect(surface[name], name).toBeUndefined();
     }
     // The names each decline points at instead. A decline that leaves no way to build the thing is
@@ -575,7 +573,7 @@ describe("@kanzo-tech/ui public surface", () => {
       "emptyIndicatorVariants",
       "floatVariants",
       "linkVariants",
-      "numberInputControlVariants",
+      "numberInputGroupVariants",
       "sectionBodyVariants",
       "sectionHeaderVariants",
       "sectionTitleVariants",

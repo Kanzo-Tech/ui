@@ -100,36 +100,6 @@ export const OURS_ALONE: Readonly<Record<string, string>> = {
   swatch: "Ours. A strip that only depicts; Ark's picker swatch parts all require a picker context and compute `checked` against its single value, so a sixteen-slot palette strip cannot be built from them (`index.test.ts`, `exposes the core surface`).",
 };
 
-/**
- * The same Ark part under a different exported name. Declaring these as a pair rather than as one
- * absence plus one addition is the honest shape: nothing is missing and nothing is extra, the two
- * references simply disagree about spelling, and the naming rule picks Ark's part name.
- *
- * Keyed `"<shark file>:<Shark's name>"`.
- */
-export const RENAMED: Readonly<Record<string, { readonly ours: string; readonly reason: string }>> = {
-  "clipboard:ClipboardValue": { ours: "ClipboardValueText", reason: ARK_PART_NAME("ValueText") },
-  "accordion:AccordionTrigger": { ours: "AccordionItemTrigger", reason: ARK_PART_NAME("ItemTrigger") },
-  "accordion:AccordionContent": { ours: "AccordionItemContent", reason: ARK_PART_NAME("ItemContent") },
-  "number-input:NumberInputGroup": { ours: "NumberInputControl", reason: ARK_PART_NAME("Control") },
-  "number-input:NumberInputIncrement": { ours: "NumberInputIncrementTrigger", reason: ARK_PART_NAME("IncrementTrigger") },
-  "number-input:NumberInputDecrement": { ours: "NumberInputDecrementTrigger", reason: ARK_PART_NAME("DecrementTrigger") },
-  "pagination:PaginationPrevious": { ours: "PaginationPrevTrigger", reason: ARK_PART_NAME("PrevTrigger") },
-  "pagination:PaginationNext": { ours: "PaginationNextTrigger", reason: ARK_PART_NAME("NextTrigger") },
-  "file-upload:FileUploadItemSize": { ours: "FileUploadItemSizeText", reason: ARK_PART_NAME("ItemSizeText") },
-};
-
-/** The one rule behind all nine renames, spelled once so it cannot drift into nine variants. */
-function ARK_PART_NAME(part: string): string {
-  return (
-    `Both wrap Ark's \`${part}\`. The naming rule: a part is base plus part, so the ` +
-    `Ark spelling is the one that survives — Shark shortens it instead. Settled 2026-07-31 in ` +
-    `\`/docs/design/references\`: a part name is a fact about the machine, so ` +
-    `it belongs to the reference that owns the machine. That record settles these nine and ` +
-    `deliberately not the general case of the two references disagreeing.`
-  );
-}
-
 const DIALOG_OWNS_THE_TITLE =
   "`DialogTitle` / `DialogDescription` are the parts, and both components say so in their own " +
   "source: `AlertDialog` is `Dialog` with a role and `Sheet` is `Dialog` with a side, one machine " +
@@ -405,19 +375,6 @@ export const BEYOND_THE_SURFACE: readonly {
       "these. The reason they exist is structural rather than preferential — our roots are thin " +
       "where Shark's pre-arrange — but that argument is nowhere in the record, which is why it is " +
       "written here.",
-    held: ["docs/content/docs/design/references.mdx"],
-  },
-  {
-    what: "Nine parts spelled with Ark's name where Shark shortens it.",
-    why:
-      "The two references disagreeing, which the tie-break assigns to the owner rather than to " +
-      "either rule — and the owner took it, narrowly, in " +
-      "`/docs/design/references`: a part name is a fact about the machine. " +
-      "This entry used to read that the eight had never been weighed against parity, which stopped " +
-      "being true the day that record landed and is corrected here. `ClipboardValueText` is the " +
-      "ninth, adopted under the same rule. Nothing is missing either way — RENAMED carries both " +
-      "halves — and what stays open is the general case of the two references colliding, which " +
-      "that record deliberately does not settle.",
     held: ["docs/content/docs/design/references.mdx"],
   },
   {

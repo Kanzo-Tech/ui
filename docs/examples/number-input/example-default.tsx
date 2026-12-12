@@ -1,8 +1,8 @@
 import {
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
   NumberInputLabel,
 } from "@kanzo-tech/ui";
@@ -11,11 +11,11 @@ export default function Example() {
   return (
     <NumberInput className="w-40" defaultValue="3" min={1} max={5}>
       <NumberInputLabel>Party size</NumberInputLabel>
-      <NumberInputControl>
+      <NumberInputGroup>
         <NumberInputInput />
-        <NumberInputIncrementTrigger />
-        <NumberInputDecrementTrigger />
-      </NumberInputControl>
+        <NumberInputIncrement />
+        <NumberInputDecrement />
+      </NumberInputGroup>
     </NumberInput>
   );
 }

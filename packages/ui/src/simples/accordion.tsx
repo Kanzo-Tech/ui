@@ -36,7 +36,7 @@ export const AccordionItem = (
   );
 };
 
-export const AccordionItemTrigger = (
+export const AccordionTrigger = (
   props: React.ComponentProps<typeof ArkAccordion.ItemTrigger>
 ) => {
   const { className, children, slot, ...rest } = props;
@@ -52,7 +52,7 @@ export const AccordionItemTrigger = (
         className
       )}
       {...rest}
-      data-slot={slot ?? "accordion-item-trigger"}
+      data-slot={slot ?? "accordion-trigger"}
     >
       {children}
       <ArkAccordion.ItemIndicator
@@ -65,7 +65,7 @@ export const AccordionItemTrigger = (
   );
 };
 
-export const AccordionItemContent = (
+export const AccordionContent = (
   props: React.ComponentProps<typeof ArkAccordion.ItemContent>
 ) => {
   const { className, children, slot, ...rest } = props;
@@ -80,7 +80,7 @@ export const AccordionItemContent = (
         "motion-reduce:animate-none! motion-reduce:transition-none!"
       )}
       {...rest}
-      data-slot={slot ?? "accordion-item-content"}
+      data-slot={slot ?? "accordion-content"}
     >
       <div className={cn("pb-4 text-muted-foreground text-sm", className)}>
         {children}

@@ -6,9 +6,9 @@ import {
   FieldDescription,
   FieldLabel,
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
 } from "@kanzo-tech/ui";
 
@@ -24,11 +24,11 @@ export default function Example() {
         onValueChange={(details) => setValue(details.value)}
         value={value}
       >
-        <NumberInputControl>
+        <NumberInputGroup>
           <NumberInputInput />
-          <NumberInputIncrementTrigger />
-          <NumberInputDecrementTrigger />
-        </NumberInputControl>
+          <NumberInputIncrement />
+          <NumberInputDecrement />
+        </NumberInputGroup>
       </NumberInput>
       <FieldDescription>
         The value is a string; <code>onValueChange</code> also hands you{" "}

@@ -190,7 +190,7 @@ export const FileUploadItemName = (
   );
 };
 
-export const FileUploadItemSizeText = (
+export const FileUploadItemSize = (
   props: React.ComponentProps<typeof ArkFileUpload.ItemSizeText>
 ) => {
   const { className, slot, ...rest } = props;
@@ -199,7 +199,7 @@ export const FileUploadItemSizeText = (
     <ArkFileUpload.ItemSizeText
       className={cn("text-muted-foreground text-xs", className)}
       {...rest}
-      data-slot={slot ?? "file-upload-item-size-text"}
+      data-slot={slot ?? "file-upload-item-size"}
     />
   );
 };

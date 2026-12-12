@@ -8,8 +8,8 @@ import {
   Pagination,
   PaginationEllipsis,
   PaginationItem,
-  PaginationNextTrigger,
-  PaginationPrevTrigger,
+  PaginationNext,
+  PaginationPrevious,
   type PaginationTranslations,
   usePagination,
 } from "../simples/pagination.js";
@@ -86,9 +86,9 @@ export const DataTablePagination = (props: DataTablePaginationProps) => {
             pageSize={pageSize}
             translations={translations}
           >
-            <PaginationPrevTrigger />
+            <PaginationPrevious />
             <DataTablePages />
-            <PaginationNextTrigger />
+            <PaginationNext />
           </Pagination>
         )}
       </div>

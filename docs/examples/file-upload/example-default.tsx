@@ -10,7 +10,7 @@ import {
   FileUploadItemGroup,
   FileUploadItemName,
   FileUploadItemPreview,
-  FileUploadItemSizeText,
+  FileUploadItemSize,
   FileUploadTrigger,
   useFileUpload,
 } from "@kanzo-tech/ui";
@@ -29,7 +29,7 @@ function UploadedFiles() {
           </FileUploadItemPreview>
           <div className="flex min-w-0 flex-col">
             <FileUploadItemName />
-            <FileUploadItemSizeText />
+            <FileUploadItemSize />
           </div>
           <FileUploadItemDeleteTrigger aria-label="Remove plate">
             <XIcon />

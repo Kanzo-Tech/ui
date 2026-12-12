@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   Clipboard,
   ClipboardControl,
-  ClipboardValueText,
+  ClipboardValue,
 } from "./clipboard.js";
 
-describe("ClipboardValueText", () => {
+describe("ClipboardValue", () => {
   it("renders the root's value as text, without an editable control", () => {
     render(
       <Clipboard value="https://kanzo.tech/share/abc">
         <ClipboardControl>
-          <ClipboardValueText />
+          <ClipboardValue />
         </ClipboardControl>
       </Clipboard>
     );
@@ -23,14 +23,14 @@ describe("ClipboardValueText", () => {
   it("owns its data-slot after the spread, so a caller cannot erase it", () => {
     render(
       <Clipboard value="x">
-        <ClipboardValueText
+        <ClipboardValue
           {...({ "data-slot": "whatever" } as Record<string, string>)}
         />
       </Clipboard>
     );
 
     expect(
-      document.querySelector("[data-slot=clipboard-value-text]")
+      document.querySelector("[data-slot=clipboard-value]")
     ).not.toBeNull();
     expect(document.querySelector("[data-slot=whatever]")).toBeNull();
   });
@@ -38,12 +38,12 @@ describe("ClipboardValueText", () => {
   it("draws the field box its recipe shares with ClipboardInput", () => {
     render(
       <Clipboard value="x">
-        <ClipboardValueText />
+        <ClipboardValue />
       </Clipboard>
     );
 
     const value = document.querySelector(
-      "[data-slot=clipboard-value-text]"
+      "[data-slot=clipboard-value]"
     ) as HTMLElement;
 
     expect(value.className).toContain("border-input");

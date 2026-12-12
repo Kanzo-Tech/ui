@@ -1,8 +1,8 @@
 import {
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
   NumberInputLabel,
 } from "@kanzo-tech/ui";
@@ -21,11 +21,11 @@ export default function Example() {
         step={1}
       >
         <NumberInputLabel>Reward</NumberInputLabel>
-        <NumberInputControl>
+        <NumberInputGroup>
           <NumberInputInput />
-          <NumberInputIncrementTrigger />
-          <NumberInputDecrementTrigger />
-        </NumberInputControl>
+          <NumberInputIncrement />
+          <NumberInputDecrement />
+        </NumberInputGroup>
       </NumberInput>
 
       <NumberInput
@@ -37,11 +37,11 @@ export default function Example() {
         step={0.05}
       >
         <NumberInputLabel>Paid on signing</NumberInputLabel>
-        <NumberInputControl>
+        <NumberInputGroup>
           <NumberInputInput />
-          <NumberInputIncrementTrigger />
-          <NumberInputDecrementTrigger />
-        </NumberInputControl>
+          <NumberInputIncrement />
+          <NumberInputDecrement />
+        </NumberInputGroup>
       </NumberInput>
 
       <NumberInput
@@ -51,11 +51,11 @@ export default function Example() {
         min={0}
       >
         <NumberInputLabel>Travel</NumberInputLabel>
-        <NumberInputControl>
+        <NumberInputGroup>
           <NumberInputInput />
-          <NumberInputIncrementTrigger />
-          <NumberInputDecrementTrigger />
-        </NumberInputControl>
+          <NumberInputIncrement />
+          <NumberInputDecrement />
+        </NumberInputGroup>
       </NumberInput>
     </div>
   );
