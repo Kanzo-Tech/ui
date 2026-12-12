@@ -32,7 +32,7 @@ export type AgentChatOptions<M extends UIMessage> =
  * `useChat` hands back a sentence: the transport writes the failure into the stream as text and the
  * chat rebuilds an `Error` from it, so a `Problem`'s `code` and `data` are gone by the time a host
  * could branch on them. This keeps the value the transport was given and answers it as `error`, the
- * same value every other surface in the library hands over (`/docs/design/failure`).
+ * same value every other surface in the library hands over (`design/failure`).
  *
  * The agent is the first render's, as `useChat` keeps the first transport: a host whose agent waits
  * on something (a schema) draws `ChatSkeleton` until it can build it.

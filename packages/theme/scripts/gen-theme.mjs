@@ -4,7 +4,7 @@
  * Two things: the catalogue of themes, read off `themes/*.css`, and the declaration of the user's
  * preferences — appearance, the theme worn on each side, and density. Nothing a theme owns is here:
  * radius, the faces and every other shape knob are authored in the theme, and a value with no
- * control cannot be overridden by one. See `/docs/design/preferences` for the rule.
+ * control cannot be overridden by one. See `design/preferences` for the rule.
  *
  * **Colour is not an axis** — see the header of `tokens.css`. A theme is `themes/<name>.css`,
  * hand-written source, and this file only enumerates the catalogue.

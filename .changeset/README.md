@@ -10,4 +10,4 @@ changesets in this folder onto the GitHub Release, and those changesets are dele
 change. A changeset present here is therefore one no release has shipped yet.
 
 A changeset addresses a **consumer**: what changed for them, and what to edit if it breaks them. The
-reason a decision was taken goes on `/docs/design`, not here.
+reason a decision was taken goes beside the code that enforces it, not here.

@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
  *   judgement this docblock said would expire the moment that file grew. It grew — the parts wrote
  *   their appearance in dozens of `className`s, with no recipe, physical `left-0` and arbitrary
  *   sizes, seen by no guard — and on 13 October 2026 it declared `tailwind-variants` and joined by
- *   the rule, not by an exception (`/docs/design/graph`, *The parts are under the guards*).
+ *   the rule, not by an exception (`design/graph`, *The parts are under the guards*).
  * · `@kanzo-tech/auth` draws nothing at all. Its one component, `Gate`, renders `children` or does
  *   not; there is no element in the package that could carry a class. `tailwind-variants` is
  *   deliberately absent from its manifest and its `//peers` note says so, so the day somebody gives
@@ -157,7 +157,7 @@ export const READERS: readonly Root[] = [
 
 /**
  * The population for the rules about failure — that a wait ends and a failure reaches the host
- * (fossil's `/docs/design/failure`): every shipped package's `src/`. How a package draws has nothing
+ * (fossil's `design/failure`): every shipped package's `src/`. How a package draws has nothing
  * to do with whether it swallows a rejection, and the engine, the graph and auth draw no recipe.
  * `docs` is out: a showcase is not a surface a host receives a failure through.
  */

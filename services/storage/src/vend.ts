@@ -7,7 +7,7 @@
  * (AWS), a user delegation SAS over a directory (Azure), a Credential Access Boundary (Google). This
  * module chooses the scope and names the keys. Its authority is the deployment's identity — the AWS
  * default chain, `DefaultAzureCredential`, Google's ADC — and the organization grants that identity
- * a role; no secret of the organization's is stored (`/docs/design/services`, *The storage service*).
+ * a role; no secret of the organization's is stored (`design/services`, *The storage service*).
  */
 import { AssumeRoleCommand, STSClient } from "@aws-sdk/client-sts";
 import { DefaultAzureCredential, type TokenCredential } from "@azure/identity";

@@ -12,7 +12,7 @@
  *
  * **There is no sign-in screen, and no relying party.** oauth2-proxy, a platform service in front of
  * the application, signs the person in, keeps the session, renews it and signs out, and forwards the
- * access token (`services/auth`, `/docs/design/auth`). What is shared and left here sits on top of
+ * access token (`services/auth`, `design/auth`). What is shared and left here sits on top of
  * that: reading Keycloak's claims into one session on the server, handing it to the browser, and
  * evaluating a role inside an organization.
  *

@@ -28,7 +28,7 @@ export const TOKEN_HEADER = "x-forwarded-access-token";
 
 /**
  * One fetch of the realm's keys, in milliseconds: `jose` makes the request, so it is handed the
- * figure (`/docs/design/failure`, *one deadline per wait*): one request to the identity provider.
+ * figure (`design/failure`, *one deadline per wait*): one request to the identity provider.
  */
 export const KEYS_WITHIN = 10_000;
 

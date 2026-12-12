@@ -2,7 +2,7 @@
 // points at is the host's — a focus node and a path, a line of a program — and nothing here reads
 // it, so a SHACL report and a compiler's diagnostics are the same two shapes. Not a client module:
 // a Server Component may group what it fetched before it renders a row. The argument is
-// `/docs/design/findings`.
+// `design/findings`.
 
 /** SHACL's three, worst first: `sh:Violation`, `sh:Warning`, `sh:Info`. A compiler's error is a violation. */
 export type FindingSeverity = "violation" | "warning" | "info";

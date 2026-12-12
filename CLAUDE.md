@@ -13,10 +13,11 @@
    **Before adding a way to express something, grep for the ways it is already expressed.**
    Collapsing two or three implementations of one idea is among the most common commits here —
    `git log --oneline` and read the subjects if you want the shape of it.
-3. **Any decision may be reopened.** Every rule on `/docs/design` ends with the evidence that would
-   reverse it — *what would reverse it* — and where the honest answer is nothing, it says nothing
-   and says why. Reopening is editing that paragraph, not winning an argument again. A rule written
-   without it is unfinished.
+3. **Any decision may be reopened.** Every rule ends with the evidence that would reverse it —
+   *what would reverse it* — written **beside the code that enforces it**: the module's doc comment,
+   or the guard test that fails when the code stops matching. Where the honest answer is nothing, it
+   says nothing and says why. Reopening is editing that comment, not winning an argument again. A
+   rule written without it is unfinished. The longer arguments are commit messages, not pages.
 
 ## Where the rules are
 
@@ -28,11 +29,12 @@
   (`/docs/conventions`), and it is the only copy: there is no `CONVENTIONS.md`. The half a consumer
   also needs is on the pages beside it — the recipe and the recipe/inline line on `styling.mdx`,
   the token vocabulary on `theming.mdx`.
-- `docs/content/docs/design/` — why the library is like this: what earns a name, the references and
-  who wins, names and slots, colour, navigation, auth and the graph view. Pages behind a
-  maintainers' divider on the site (`/docs/design`), and the only copy: there is no `decisions/`. A
-  rule that has been reversed is replaced by the sentence that replaced it, never kept beside the
-  tree with a header saying so.
+- `docs/content/docs/design/index.mdx` — ONE page behind the maintainers' divider (`/docs/design`):
+  which reference decides each layer, the layer table `package-layers.test.ts` reads, every departure
+  from a reference with its measure, and the size gauges with their raises. Nothing else goes there,
+  and there is no `decisions/`. The twenty-eight pages it replaced are git history: a comment citing
+  `design/<page>` means `git show fffe078:docs/content/docs/design/<page>.mdx`. Do not restore them;
+  a reason goes beside its code.
   - Two spellings in a *Held by* line are machine-checked by
     `packages/ui/src/documented-evidence.test.ts`: a test cited by its **quoted title** must be a
     real `it()` in the file beside it, and `` `!Name` `` declares that the cited file asserts `Name`
@@ -58,7 +60,7 @@
   wrapper, and density sets the root font-size the whole `rem` scale resolves against.
 - **A theme is source, not output.** `packages/theme/themes/*.css` and `tokens.css` are
   hand-written; only `themes.css` and `theme-data.json` are generated. There is no colour
-  derivation — see `/docs/design/colour`.
+  derivation — see `design/colour`.
 - **Exactly one `<main>` per page**, owned by `ShellMain`. `SidebarInset` is a neutral `<div>`.
 
 ## Working here
@@ -80,7 +82,7 @@
 - **One changeset per change a consumer can see**, in the consumer's words. The tag decides the
   version, so a changeset is only release notes: it is copied onto the GitHub Release and deleted
   when that release ships (`.changeset/README.md`). There is no `CHANGELOG.md`. The *reason* goes
-  on `/docs/design`.
+  beside the code, and in the commit message.
 - Other sessions write to this checkout, and `.claude/worktrees/` holds further full copies of the
   repository. Attribute a stray edit before acting on it, commit by explicit path, and exclude
   those worktrees from any repo-wide count.

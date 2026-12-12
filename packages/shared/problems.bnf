@@ -4,7 +4,7 @@
    The one source of the registry. `pnpm --filter @kanzo-tech/shared gen` writes
    `src/problems.gen.ts` from this file; a server in another language reads the same
    file and generates its own table, so no code is stated twice. It is published
-   beside the code. `/docs/design/failure`, *The registry is generated*.
+   beside the code. `design/failure`, *The registry is generated*.
 
    Reference: RFC 9457 (Problem Details for HTTP APIs). A row is what section 4
    says a problem TYPE definition must document: a type URI, a title, and the HTTP
@@ -35,7 +35,7 @@
                possible and not asked for ("consumers SHOULD NOT automatically
                dereference"). A resolvable URL would be encouraged by the RFC, and
                switching to one later is a new identity for every type, a breaking
-               change; `/docs/design/problems` says what would reverse the choice.
+               change; `design/problems` says what would reverse the choice.
      code      `area/kind`. Stable once released: never reworded, never reused. One
                row a code.
      status    the HTTP status where the code crosses a wire (400 to 599), `-` if it

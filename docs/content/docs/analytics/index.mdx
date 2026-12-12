@@ -107,7 +107,7 @@ relation's. The page's selection writes the second form itself: a column clause 
 relation reaches a part on another as a semi-join on the key they share. A dashboard over a vertex
 table follows a lasso on the canvas beside it because the semi-join names `dense_id`, and every
 vertex table has one.
-[The graph view](/docs/design/graph#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
+[The graph view](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
 has the rule and what would reverse it.
 
 ## Why it is not in `@kanzo-tech/ui`
@@ -116,7 +116,7 @@ has the rule and what would reverse it.
 A single static `import` of Mosaic from `ui` breaks that for **everyone** — not with a warning, with
 `ERR_MODULE_NOT_FOUND` at load. And the charts are not a part of the design system: they are a
 client of the page's coordinator, as the graph is, so they are a package beside the graph, over
-`@kanzo-tech/mosaic`, drawing with `ui` ([the layers](/docs/design/architecture#five-layers-imports-point-down)).
+`@kanzo-tech/mosaic`, drawing with `ui` ([the layers](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/architecture.mdx#five-layers-imports-point-down)).
 `@kanzo-tech/ui` names no Mosaic, DuckDB or graph package at all.
 
 The parts that take a number and import no engine stay on the root barrel: `Stat` with `StatTrend`

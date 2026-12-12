@@ -75,7 +75,7 @@ The token names every organization the person belongs to, not only the one a cal
 [authorizes inside its own organization's entry](#what-your-api-must-validate) and never another's.
 An application whose token cannot name an API — a second one, by [RFC 9700
 §2.3](https://www.rfc-editor.org/rfc/rfc9700#section-2.3)'s one audience per token — is the case that
-would bring back a token exchange ([the decision](/docs/design/auth#one-token-naming-the-applications-api)).
+would bring back a token exchange ([the decision](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#one-token-naming-the-applications-api)).
 
 ## The scope with the star
 
@@ -146,12 +146,12 @@ and its tokens' entries carry `groups: ["<group id>", …]` in place of the path
 - **`overage`**, default 100: past it, the entry carries `groups_overage: true` and no ids, and the
   application reads the membership from the admin API — Microsoft Entra ID's overage rule. That
   lookup is the application's to write, with a service account of its own:
-  [the auth layer's page](/docs/design/auth#a-group-is-granted-to-by-id-with-entras-overage-rule)
+  [the auth layer's page](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#a-group-is-granted-to-by-id-with-entras-overage-rule)
   says what it asks.
 
 The reader ignores any value under `groups` that begins with `/`, so a client without the mapper
 reads as no groups rather than as names. [Why it is shaped this
-way](/docs/design/auth#a-group-is-granted-to-by-id-with-entras-overage-rule).
+way](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#a-group-is-granted-to-by-id-with-entras-overage-rule).
 
 ## What the token actually carries
 
@@ -266,7 +266,7 @@ administrator signs the person out, the SSO session expires, they sign out of an
 `access_token_lifespan`**, and the application hears nothing: it holds no session to end. oauth2-proxy
 has no back-channel logout receiver, so an application behind it registers no
 `backchannel_logout_url`. A token already forwarded to an API is a bearer token until it expires.
-[Hardening](/docs/design/auth-hardening#no-logout-token-reaches-the-application) says what would bring
+[Hardening](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth-hardening.mdx#no-logout-token-reaches-the-application) says what would bring
 a receiver back, and where it would go.
 
 ## Passkeys

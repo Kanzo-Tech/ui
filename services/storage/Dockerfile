@@ -1,6 +1,6 @@
 # The storage service, built from the repository root (compose.yaml's context), because it runs on
 # the workspace's own @kanzo-tech/auth and @kanzo-tech/shared at the same commit — the halves checked
-# against each other (/docs/design/services).
+# against each other (design/services).
 FROM node:24-slim AS build
 RUN corepack enable
 WORKDIR /repo

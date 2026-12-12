@@ -85,7 +85,7 @@ import {
  * - **Only type-free value exports.** `export type` on either side is dropped: a shape is not a
  *   name a consumer calls.
  * - **Only Shark's `registry/react/components/`.** Its 95 example directories are not fetched, so
- *   the claim at `/docs/design/references` that the aliases have no call site
+ *   the claim at `design/references` that the aliases have no call site
  *   inside Shark is, as measured here, a claim about the component files only.
  * - **It cannot tell a good reason from a bad one, and it does not check the SHAPE either.** What
  *   it checks is that a reason exists — `trim().length >= 40` — that anything it cites by path
@@ -411,7 +411,7 @@ describe("the declared divergences", () => {
       .filter(([, reason]) => isUndecided(reason))
       .map(([k]) => k)
       .sort();
-    // Twenty-one until the Ark tie-break at `/docs/design/references`, which adopted seven and
+    // Twenty-one until the Ark tie-break at `design/references`, which adopted seven and
     // declined twelve. The tags-input pair stayed open one record longer: provenance was never what
     // was in the way there, the binding was, and it is closed by taking Shark's shape whole.
     expect(open).toEqual([]);

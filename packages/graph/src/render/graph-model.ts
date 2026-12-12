@@ -120,7 +120,7 @@ export function appearance(look: Look, host: Element, palette: readonly Rgb[] = 
   const [r, g, b] = resolveToken(host, "var(--background)");
   return {
     backgroundColor: [r, g, b, 0],
-    // Screen pixels, cosmos.gl's default and Cosmograph's: `/docs/design/graph` has the measurement.
+    // Screen pixels, cosmos.gl's default and Cosmograph's: `design/graph` has the measurement.
     scalePointsOnZoom: false,
     renderLinks: look.link.render,
     linkOpacity: look.link.opacity,

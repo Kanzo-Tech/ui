@@ -86,7 +86,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
 **The browser reads nothing.** There is no session endpoint, no cache to keep fresh and no renewal
 for tabs to coordinate: the edge renews, and the next page the server renders reads the renewed
 token. A copy as old as the page is enough for what the browser does with it, which is draw
-([why](/docs/design/auth-failure#the-session-arrives-with-the-page)). A test or a documentation page
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth-failure.mdx#the-session-arrives-with-the-page)). A test or a documentation page
 passes a `Session` made with `claims()` from `@kanzo-tech/auth/server`, so what it draws is what a
 token produces.
 
@@ -117,7 +117,7 @@ session.
   `sso_session_max_lifespan`, or signed out from another application — reaches the edge when the access
   token next needs renewing: within the realm's `access_token_lifespan`, five minutes here.
 - **A token already forwarded** to an API is a bearer token until it expires
-  ([the limit](/docs/design/auth-hardening#limits-the-layer-states-instead-of-fixing)).
+  ([the limit](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth-hardening.mdx#limits-the-layer-states-instead-of-fixing)).
 
 ## When a credential is refused, or nobody answers
 
@@ -132,7 +132,7 @@ A server read has three answers, and a product draws each differently:
 The codes are `Problem`s; test one with `isProblem(error, "token/refused")` from
 `@kanzo-tech/shared`. A refused token goes to the problem page and never to sign-in: the edge holds a
 session and would forward the same token, which is a loop. [How the layer
-fails](/docs/design/auth-failure) is why each answer is what it is.
+fails](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth-failure.mdx) is why each answer is what it is.
 
 ## API Reference
 

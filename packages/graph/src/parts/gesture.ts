@@ -238,7 +238,7 @@ export function useGesture(options: GraphSelectionOptions): GraphSelectionGestur
 
 /**
  * **What a gesture makes of the canvas's own clause** — and of nothing else's
- * (`/docs/design/crossfilter#the-verbs-act-on-their-own-sources-clause-nothing-more`). The clause
+ * (`design/crossfilter#the-verbs-act-on-their-own-sources-clause-nothing-more`). The clause
  * keeps a set or leaves one out; ⌘ adds what the gesture caught to what is kept, Alt takes it away,
  * and with no clause Alt leaves it out — `NOT IN` — so the clause stays right when another source's
  * clause changes. `null` is no clause.

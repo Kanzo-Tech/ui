@@ -19,7 +19,7 @@ const model = localModel("Qwen3-4B-q4f16_1-MLC");
 
 **The model is in the page.** The platform's [Tasks](/docs/ai/tasks) are built for one: a small
 model filling a small artefact that a schema or a grammar holds it to, checked by oracles — so no
-provider, no key and no gateway stand between a person and the answer ([why](/docs/design/tasks)).
+provider, no key and no gateway stand between a person and the answer ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx)).
 `localModel` is a `LanguageModel`, so everything above it — `stream`, `ToolLoopAgent`, `Chat`,
 `Assist` — takes any other one the same, [the double](#a-model-double) included.
 
@@ -34,7 +34,7 @@ and the error that reports it names neither copy.
 **Nothing of the SDK passes through this package.** `ToolLoopAgent`, `tool`, `jsonSchema`, `Output`,
 `DirectChatTransport`, `LanguageModel`, `UIMessage` and the rest are imported from `ai` by name, as
 every package here imports them: a host has `ai` installed anyway, so passing them through was a
-second way to write one import ([why](/docs/design/tasks#where-each-dependency-lives)). What is here is what the
+second way to write one import ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx#where-each-dependency-lives)). What is here is what the
 SDK lacks — the two doors every model call the library makes goes through, [`stream`](#stream) and
 [`generate`](#generate), each asking once; [its failures](#failures); `ModelLoad`; and, on subpaths
 whose peers are optional, the model and its double.
@@ -74,7 +74,7 @@ serveLocalModel();
 **A model is resolved by id through one provider registry.** `localModel(id?)` asks it: the model a
 test registered for that id, else the provider the host set with `setLocalProvider`, else WebLLM's
 own prebuilt list — the AI SDK's `customProvider` with its `fallbackProvider`, kept on the page as
-OpenTelemetry keeps its global provider ([why](/docs/design/testing#a-model-is-resolved-through-one-registry)).
+OpenTelemetry keeps its global provider ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)).
 `localProvider({ baseURL, worker })` is WebLLM's provider, configured with where its models are
 served from and the worker its engine runs in — a `LocalProviderSettings`, both optional. Without an id, `localModel()` asks the
 first model served. It is a `LanguageModel`, so `stream`, `ToolLoopAgent` and `Chat` run over it
@@ -85,7 +85,7 @@ downloaded on the first call and cached by the browser, which is asked once to p
 for the page (`navigator.storage.persist()`), so a model is not evicted under pressure. A structured answer (`Output.object`) is
 decoded against its schema; a tool is described in the prompt and parsed out of the model's text, so a
 small model can write a call that does not parse. Why the platform is moving to models in the page,
-and why its Tasks use no tools, is [Tasks](/docs/design/tasks).
+and why its Tasks use no tools, is [Tasks](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx).
 
 **Serve the models yourself, and load one before it is asked.** Without `baseURL` the provider is
 WebLLM's prebuilt list and the weights come from Hugging Face. With it, the page serves exactly what

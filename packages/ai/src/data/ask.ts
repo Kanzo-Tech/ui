@@ -16,7 +16,7 @@ import { defineTask } from "../task/index.js";
 import type { Answer, AnswerRelation } from "./answer.js";
 
 /**
- * **Ask as a Task** — `/docs/design/tasks#ask-from-agent-to-form`. The model fills a spec — the
+ * **Ask as a Task** — `design/tasks#ask-from-agent-to-form`. The model fills a spec — the
  * pattern it reads, how it is shown, what it is narrowed to — as SQL/PGQ writes a `MATCH`: a vertex,
  * then an edge and a vertex, each vertex named, and every field `variable.property`. Nothing is
  * chosen for it and nothing of it is resolved here: the graph's own `match` is the oracle, and a

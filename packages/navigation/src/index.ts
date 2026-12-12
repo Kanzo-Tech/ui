@@ -11,7 +11,7 @@
  * `AlertDialog`, in the product's words.
  *
  * Nothing in this package patches `history`, reads a router's internals, or listens for clicks on
- * the document. `/docs/design/navigation` has each of those and why.
+ * the document. `design/navigation` has each of those and why.
  */
 
 export { useBlocker } from "./use-blocker";

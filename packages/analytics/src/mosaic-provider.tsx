@@ -16,7 +16,7 @@ import { coordinator as setActiveCoordinator } from "@uwdata/vgplot";
  * **Bring-your-own engine**, the way CodeEditor is bring-your-own-language. The provider never
  * boots one: the consumer passes `engine()`'s, the page's one DuckDB-WASM database, the same one it
  * hands the graph and Ask. That keeps the boot out of any React Server Component — it lives in the
- * consumer's `"use client"` island. **No host holds a coordinator** (`/docs/design/engine`, *One
+ * consumer's `"use client"` island. **No host holds a coordinator** (`design/engine`, *One
  * door*): the Mosaic `Coordinator` is the engine's, its cache and consolidator, and a host on a
  * socket or REST connector of its own is not served.
  *

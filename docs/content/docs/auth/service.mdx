@@ -7,7 +7,7 @@ description: The server half of @kanzo-tech/auth — Keycloak with the platform 
 release tag, is that realm: **Keycloak 26.8 with the platform realm as code** — one realm (`kanzo`),
 organizations as the tenant model, and the claim mappers [the Keycloak page](/docs/auth/keycloak)
 asks for, already set. Without the service the package has nothing to talk to; without the package
-the service is a token nobody reads. [Each capability ships both halves](/docs/design/services).
+the service is a token nobody reads. [Each capability ships both halves](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/services.mdx).
 
 ## Run it
 
@@ -30,7 +30,7 @@ itself.
 `compose.yaml` is the service as a deployment runs it too: Keycloak in production mode behind the
 deployment's edge, `KC_HOSTNAME` its public origin, the passwords from the environment. They have no
 default: `KC_DB_PASSWORD` and `KC_ADMIN_PASSWORD` unset, Compose refuses to start and names the one
-missing ([why](/docs/design/services#production-configuration-belongs-to-the-deployment)).
+missing ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/services.mdx#production-configuration-belongs-to-the-deployment)).
 `compose.dev.yaml` is what development adds: dev mode on `:8080`, the declarations in `dev/`, and the
 seed.
 
@@ -175,7 +175,7 @@ inside the network, which is what `kanzoAuth`'s `jwks` names:
 `http://keycloak:8080/realms/kanzo/protocol/openid-connect/certs`. A sign-out at the application goes
 through the proxy's `sign_out`; a session ended at Keycloak reaches the proxy when the access token next
 needs renewing, within the realm's `access_token_lifespan`. [The decision and its
-measurements](/docs/design/auth#the-session-is-the-platforms-edge) are on the auth layer's page.
+measurements](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#the-session-is-the-platforms-edge) are on the auth layer's page.
 
 ## What is not there
 
@@ -191,5 +191,5 @@ measurements](/docs/design/auth#the-session-is-the-platforms-edge) are on the au
 <Cards>
   <Card title="Keycloak" href="/docs/auth/keycloak" description="The realm the package expects, claim by claim, and what a resource server must validate." />
   <Card title="Roles" href="/docs/auth/roles" description="can, Gate, and the roles inside an organization as the package reads them." />
-  <Card title="Both halves" href="/docs/design/services" description="Why the service ships beside its package, and why it names no application." />
+  <Card title="Both halves" href="design/services" description="Why the service ships beside its package, and why it names no application." />
 </Cards>

@@ -7,7 +7,7 @@ description: Component harnesses for a page built with Kanzo UI — a class per 
 has a **harness**: a class that knows how to find that component and how to operate it, and nothing
 about the page around it. The same harness runs in a host's Playwright suite and in a unit test over
 Testing Library, so the library's own tests exercise what a host relies on. [Testing a page built with
-Kanzo UI](/docs/design/testing) is why it is shaped this way.
+Kanzo UI](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx) is why it is shaped this way.
 
 ```sh
 pnpm add -D @kanzo-tech/testing
@@ -90,7 +90,7 @@ The names are [Angular CDK's](https://material.angular.dev/cdk/test-harnesses/ov
 has the operation: `getHarness`, `getAllHarnesses`, `rootElement`, `locatorFor`, `TestElement`,
 `getAttribute`, `getDimensions`, `sendKeys`. `by`, `fill`, `until`, `reveal`, `drag` and `evaluate`
 keep their own, because CDK has none or its namesake does something else
-([why](/docs/design/testing#the-names-are-cdks)).
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#the-names-are-cdks)).
 
 ## The harnesses
 
@@ -177,7 +177,7 @@ await page.goto("/ask");
 provider registry before the page's own scripts run. `localModel(id)` resolves it as it resolves any
 provider — and `localModel()`, which asks the first model served, resolves the first id scripted — on
 every page this one loads, with no WebGPU and nothing downloaded or listed; the page's own code has no
-branch for it ([why](/docs/design/testing#a-model-is-resolved-through-one-registry)). It answers with
+branch for it ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)). It answers with
 `scripted(script)`, the same answering [`@kanzo-tech/llm/testing`](/docs/ai/llm#a-model-double)'s
 `scriptedModel` wraps for a unit test. A `ModelScript` is data, because it crosses into the page:
 

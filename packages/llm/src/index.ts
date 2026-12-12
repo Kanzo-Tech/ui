@@ -4,7 +4,7 @@
  *
  * The AI SDK is a required peer and **none of it is re-exported**: `ai` is a package every host and
  * every package here already imports by name, so a re-export was a second way to write one import
- * (`/docs/design/tasks#where-each-dependency-lives`). What is ours is only the door the SDK lacks. The
+ * (`design/tasks#where-each-dependency-lives`). What is ours is only the door the SDK lacks. The
  * model itself is `localModel`, on `/local`, and the test double on `/testing`: their peers are
  * optional, so neither is on this barrel.
  */

@@ -1,5 +1,5 @@
 /**
- * **A Task** — `/docs/design/tasks`: a small model fills a small artefact whose shape is a schema, the
+ * **A Task** — `design/tasks`: a small model fills a small artefact whose shape is a schema, the
  * oracles check it, and a bounded loop sends what they found back or turns it into a question for the
  * person. No React and no tools: the model answers with `Output.object`, which a constraining provider
  * decodes against the schema, and the loop is this module's — Instructor's pattern on the AI SDK. Every

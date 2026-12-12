@@ -323,7 +323,7 @@ Not everything belongs in the library, and that is not a loss:
   `ui` imports the packages below it and no package above or beside it: `@kanzo-tech/theme`, a
   dependency. It imports none of `mosaic`, `analytics`, `graph`, `ai`, `auth`, `navigation` or
   `llm`, and none of them is imported by what lies below `ui`
-  ([the layers](/docs/design/architecture#five-layers-imports-point-down)). `@kanzo-tech/auth` is the first admission rule's *auth*, by name.
+  ([the layers](/docs/design#five-layers-imports-point-down)). `@kanzo-tech/auth` is the first admission rule's *auth*, by name.
   `@kanzo-tech/graph` is its *graphs*: it draws a [fossil](/docs/graph) graph with `ui`'s parts,
   so it depends on `ui` and not the other way round; fossil attaches the graph and the graph reads
   it as one more client of the page's engine. `@kanzo-tech/analytics` is the charts and dashboards,
@@ -332,12 +332,12 @@ Not everything belongs in the library, and that is not a loss:
   unsaved-changes guard as a `history` patch, and doing it without one takes the Navigation API, a
   door into Next's public router and an end-to-end fixture in three engines — none of which a
   product has. Its root knows no router; the one it adapts is behind `/next`, and [the navigation
-  layer](/docs/design/navigation) says why.
+  layer](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/navigation.mdx) says why.
 - **Services** — the server half of a capability whose client half is a sibling package: under
   `services/` beside `packages/`, released under the same tag. `services/auth` is the Keycloak realm
   `@kanzo-tech/auth` reads. It is domain-free the same way the library is: a service names no application — an application registers itself
   from its own repository — and production configuration is the deployment's.
-  [The services](/docs/design/services) is why.
+  [The services](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/services.mdx) is why.
 
 If a piece cannot pass [admission](#admission), it is a showcase, a sibling package or product code.
 Those are respectable destinations, not rejections.

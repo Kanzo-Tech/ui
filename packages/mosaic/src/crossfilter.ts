@@ -6,7 +6,7 @@ import type { TableExpr } from "./table.js";
 /**
  * **The page's one crossfilter, across relations** — Mosaic's own `Selection.crossfilter()`, with the
  * one thing Mosaic cannot do added through its own extension point, the selection's resolver: a clause
- * published on one relation, read by a client of another (`/docs/design/crossfilter`).
+ * published on one relation, read by a client of another (`design/crossfilter`).
  *
  * Everything else is Mosaic's: one clause per source, a client exempt from the clauses it published,
  * `reset(clauses)` calling each clause's source back, the pre-aggregated views. A clause says which

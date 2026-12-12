@@ -274,7 +274,7 @@ A rule and the vertices that break it, an answer and the vertices it counted, a 
 `key IN (ids)`, whose chip reads `label`. Every clause filters every client, the graph included,
 which greys out the rest. `pick(ids, label)` replaces what that place picked before; `pick(null)`
 withdraws it, and `pick([])` is a clause that keeps nothing
-([why](/docs/design/crossfilter#formal-semantics)).
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/crossfilter.mdx#formal-semantics)).
 
 **Each place is its own source, so picks intersect.** A rule's pick and a lasso together keep the
 vertices both hold, as Mosaic's crossfilter defines it; one place picking twice replaces its own
@@ -336,7 +336,7 @@ named apart from the toolbar's layout transport, which is a play button too.
 - **The column is a setting.** `time-by` — *Timeline* in the graph's settings — offers the graph's
   temporal columns, the way *X axis* offers its numeric ones, and `useGraphPrefs().timeline` is the
   one chosen, `""` for none. A column is temporal by its data type as the `Graph` states it — a
-  `date`, a `timestamp`, a `time` or a `year` ([why](/docs/design/timeline)).
+  `date`, a `timestamp`, a `time` or a `year` ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/timeline.mdx)).
 - **Only what is in the window stays in colour.** The window is a clause on `verticesOf(graph)`, the
   relation the canvas reads too, so the canvas reads it as published; the page crosses it into any
   other relation by the vertices it keeps, as it crosses a dashboard's. A vertex stays in colour when it has the column and its value is in the window;
@@ -345,7 +345,7 @@ named apart from the toolbar's layout transport, which is a play button too.
   filtered through its pattern's vertices, so one with no vertex of a dated type shows no rows, and the
   chip that says why names the column: *birthday 1981 – 1985*.
 - **A date on a relation is a vertex** — the year of a prize, the day two people met — because a
-  graph has no edge properties yet ([why](/docs/design/timeline)). Playing it greys the relations
+  graph has no edge properties yet ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/timeline.mdx)). Playing it greys the relations
   of other years and the edges into them.
 
 ### Settings
@@ -504,8 +504,8 @@ import { clauseSemiJoin } from "@kanzo-tech/mosaic";
 selection.update(clauseSemiJoin("dense_id", [3, 4, 9], { source: panel, label: "Found" }));
 ```
 
-[The clause rule](/docs/design/graph#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
-has why, and [the graph view](/docs/design/graph#the-graph-is-a-client-of-the-pages-coordinator)
+[The clause rule](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
+has why, and [the graph view](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-graph-is-a-client-of-the-pages-coordinator)
 has how the graph answers.
 
 ## Identity
@@ -551,7 +551,7 @@ keeps, landed on their global ids — [what the page sees](/docs/analytics/dashb
 
 The `Graph` states no IRI, class, datatype or label, so neither does the canvas: a type, an edge and
 a field are called by their names, and what a column holds is its GraphAr data type ([the graph is
-GraphAr's to read](/docs/design/graph#the-graph-is-graphars-to-read)). Its category names are the host's
+GraphAr's to read](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-graph-is-graphars-to-read)). Its category names are the host's
 (`categories`).
 
 *Held by* `packages/graph/src/core/store.test.ts`, "reads the structure from the Graph, and every

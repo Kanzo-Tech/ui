@@ -105,7 +105,7 @@ describe("@kanzo-tech/theme", () => {
     // Radius and the faces are authored in `themes/*.css`. They were preferences, written as
     // `[data-radius]` / `[data-font]` / `[data-mono-font]` AFTER the theme imports at the same
     // specificity, so a user's slider silently beat every theme's own radii. See
-    // `/docs/design/preferences`.
+    // `design/preferences`.
     const themes = read("themes.css");
     for (const attr of ["data-radius", "data-font", "data-mono-font"]) {
       expect(AXES.map((a) => a.attr), attr).not.toContain(attr);

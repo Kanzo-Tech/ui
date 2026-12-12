@@ -54,7 +54,7 @@ export const KanzoProvider = ({ children }: { children: ReactNode }) => {
   ));
 
   // The site's one QueryClient, as a host has one: every read a dashboard or Ask makes is a query on
-  // it (`/docs/design/reads`). One per browser tab, made once.
+  // it (`design/reads`). One per browser tab, made once.
   const [queries] = useState(() => new QueryClient());
 
   return (

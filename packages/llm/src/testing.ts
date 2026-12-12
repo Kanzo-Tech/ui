@@ -6,7 +6,7 @@ import { MockLanguageModelV4 } from "ai/test";
  * **The one model double** — the AI SDK's own `MockLanguageModelV4`, answering from a script of turns
  * with `@kanzo-tech/testing`'s `scripted`. A unit test passes it where a model goes; an end-to-end test
  * registers the script for a model id with `playwright(page, { models })`, which registers the same
- * answering as that id's provider in `/local`'s registry (`/docs/design/testing#one-model-double`).
+ * answering as that id's provider in `/local`'s registry (`design/testing#one-model-double`).
  * Every call is recorded on the mock, `doGenerateCalls` and `doStreamCalls`, as the SDK records it;
  * `promptOf(call)`, from `@kanzo-tech/testing`, flattens what one was told.
  *

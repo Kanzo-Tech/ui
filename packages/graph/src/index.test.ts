@@ -10,7 +10,7 @@ import { scaleOf } from "./render/graph-model";
  *
  * Two halves, as in `packages/ui/src/index.test.ts`: a positive set that catches a module which
  * fails to load or a name two modules both export, and tombstones that carry the argument which
- * removed a name. `/docs/design/graph` argues from several of these absences, and cites them.
+ * removed a name. `design/graph` argues from several of these absences, and cites them.
  *
  * What it cannot prove: the barrel's *type* exports are erased before this runs, so `pnpm
  * typecheck` over the docs is what holds those.

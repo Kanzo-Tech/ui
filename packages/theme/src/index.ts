@@ -155,7 +155,7 @@ export interface ThemeOption {
  *
  * Radius and the faces left this table for the theme: they answer what the product looks like, not
  * how a person reads it, and a control for them overrode what every theme authored. See
- * `/docs/design/preferences`.
+ * `design/preferences`.
  *
  * *Free* colour left this table entirely: `palette`, `base`, `accent`, `primary`, `baseTint`,
  * `scheme` and `schemeColors` were seven ways to express *part* of a palette at runtime, and a

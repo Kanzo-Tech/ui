@@ -101,7 +101,7 @@ describe("the public surface of Mosaic", () => {
 
 /**
  * **One door to Mosaic.** mosaic-core and mosaic-sql are reached through `@kanzo-tech/mosaic` from
- * every shipped package but that one, which is what it is for (`/docs/design/analytics`). The charts
+ * every shipped package but that one, which is what it is for (`design/analytics`). The charts
  * imported them directly, beside the door, so a name came three ways — the aggregates from vgplot,
  * `asc` from the door, `Query` from mosaic-sql through a chart module — and the charts' barrel
  * re-exported the lot, so a host had two doors to one name; `@kanzo-tech/analytics`'

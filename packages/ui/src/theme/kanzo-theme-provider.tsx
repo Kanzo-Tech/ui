@@ -43,7 +43,7 @@ export type { ThemePrefs } from "@kanzo-tech/theme";
  * **It stores preferences and nothing a theme owns.** Three, all declared in `CORE_PREFS`: the side
  * (`appearance`), the theme worn on each side (`themeByAppearance`, among those the TENANT published)
  * and `density`. Radius and the faces are the theme's, so there is nothing here that could override
- * one. See `/docs/design/preferences`.
+ * one. See `design/preferences`.
  *
  * `.dark` follows the resolved appearance. While nothing is stored and the tenant set no starting
  * side, that is the OS's `prefers-color-scheme`; once the person picks, the pick wins. A host theme

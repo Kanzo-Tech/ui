@@ -119,7 +119,7 @@ describe("the skip target in a shell", () => {
 
     // `asChild` hands the parent's attributes down and the child writes its own `data-slot` after
     // its own spread, so `shell-main` survives — every recipe selecting it keeps working.
-    // The slot rule is at `/docs/design/naming`, and the count at `/docs/layout/shell`.
+    // The slot rule is at `design/naming`, and the count at `/docs/layout/shell`.
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getByRole("main").getAttribute("data-slot")).toBe("shell-main");
   });

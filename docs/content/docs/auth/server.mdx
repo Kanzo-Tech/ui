@@ -32,7 +32,7 @@ between requests.
 The proxy verified the token too, and the reader verifies it again, because a header is anyone's to
 set who reaches the application without the edge, and a token is only the realm's to sign. That is
 what makes a header that did not come through the proxy worth nothing
-([why](/docs/design/auth#the-forwarded-token-is-verified-on-every-read)). With `jose`, against the
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#the-forwarded-token-is-verified-on-every-read)). With `jose`, against the
 realm's JWK set:
 
 - **the signature**, by a key the realm publishes — an unsigned token, or one signed by any other key,

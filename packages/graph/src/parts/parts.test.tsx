@@ -186,7 +186,7 @@ describe("GraphCounts", () => {
       await settle(corpus);
     });
     // Kept are Person 1–4 — Place and Tag have no `score`, so the clause keeps none of them — and
-    // the edges whose ends are both kept and placed are knows 1→2, 2→3, 3→4 (/docs/design/crossfilter).
+    // the edges whose ends are both kept and placed are knows 1→2, 2→3, 3→4 (design/crossfilter).
     expect(counts()?.textContent).toBe("16 of 20 nodes placed · 3 of 20 edges");
   });
 

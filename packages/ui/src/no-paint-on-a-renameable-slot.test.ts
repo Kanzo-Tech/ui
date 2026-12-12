@@ -50,7 +50,7 @@ import { label, sourceFiles } from "./guard-corpus";
  * - **It says nothing about a relational selector inside a recipe.** `alert-dialog.tsx` carries
  *   `in-[[data-slot=alert-dialog-content]…]:pt-0`, and dozens of parts key on a sibling's
  *   renameable slot the same way. Those break on a rename too, and they are the documented idiom
- *   for a compound talking to its own parts (`/docs/design/naming`), so banning them is a separate
+ *   for a compound talking to its own parts (`design/naming`), so banning them is a separate
  *   argument nobody has made. Only the **root's own** paint is load-bearing here.
  * - **It does not know a rename is reachable.** Inherited from the sibling and deliberate: the prop
  *   is the promise, and a promise nobody has taken up yet is still a promise.

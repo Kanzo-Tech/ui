@@ -8,7 +8,7 @@
  * **This is the one door to Mosaic.** `@kanzo-tech/ui`'s charts, `@kanzo-tech/graph` and
  * `@kanzo-tech/ai` import mosaic-core and mosaic-sql through it and nothing else, and
  * `@kanzo-tech/analytics` re-exports none of it, so a host writes each name one way
- * (`/docs/design/analytics`). The re-exports are deliberate: one import site for `Coordinator` and
+ * (`design/analytics`). The re-exports are deliberate: one import site for `Coordinator` and
  * `Selection` makes one copy of Mosaic the easy outcome, and two copies would be two crossfilters
  * that never hear each other. What would reverse it: a Mosaic name a host or a chart needs that is
  * not here — then it is added here, and nowhere else.

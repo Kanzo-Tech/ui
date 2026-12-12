@@ -5,7 +5,7 @@
  * provider is registered ({@link install}), and the model it registers records each prompt it is
  * asked. Nothing here is a global of its own: the registry is the one production resolves every model
  * through, and the page's code never learns a test is running
- * (`/docs/design/testing#a-model-is-resolved-through-one-registry`).
+ * (`design/testing#a-model-is-resolved-through-one-registry`).
  */
 
 /**
@@ -190,7 +190,7 @@ export function scripted<Call extends PromptedCall>(
 /**
  * The global `@kanzo-tech/llm/local` resolves a model id through, as this package writes to it: the
  * models registered by id, and the host's provider behind them. Declared by shape, because this
- * package imports nothing of `@kanzo-tech/llm`'s; `/docs/design/testing#a-model-is-resolved-through-one-registry`
+ * package imports nothing of `@kanzo-tech/llm`'s; `design/testing#a-model-is-resolved-through-one-registry`
  * is the contract, and `packages/llm/src/testing.test.ts` holds the two to each other.
  */
 interface LocalModelRegistry {

@@ -59,7 +59,7 @@ describe("@kanzo-tech/navigation's surface", () => {
   /**
    * The techniques `next-navigation-guard` is built on, and the reason this package exists instead
    * of adopting it. Each is either a patch on something the router owns or a reach into its
-   * internals, and each was ruled out by name in the design: `/docs/design/navigation`.
+   * internals, and each was ruled out by name in the design: `design/navigation`.
    */
   it("patches no history, reads no router internals and captures no clicks", () => {
     for (const module of shipped) {

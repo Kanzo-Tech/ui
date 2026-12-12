@@ -1,10 +1,10 @@
 import type { Pattern } from "@kanzo-tech/graphar";
 
 /**
- * **Ask's evaluation set** — Kanzo Tasks (`/docs/design/tasks#the-evaluation-set`). Written by hand
+ * **Ask's evaluation set** — Kanzo Tasks (`design/tasks#the-evaluation-set`). Written by hand
  * and never trained on: a case is what a reader asks and what the data says the answer is, so the
  * same set scores today's Ask, a Task, and every model either is run with. It came from keasy's
- * `e2e/eval` (`/docs/design/testing`, *Ask's evaluation set lives beside Ask*), and it is data apart
+ * `e2e/eval` (`design/testing`, *Ask's evaluation set lives beside Ask*), and it is data apart
  * from its runner, `ask.eval.ts`, so a second runner reads the same cases.
  *
  * Every figure is the corpus's own, computed with DuckDB over `fixtures/graphs/<name>/data` — the query

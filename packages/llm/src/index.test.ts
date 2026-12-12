@@ -4,7 +4,7 @@ import * as llm from "./index";
 describe("@kanzo-tech/llm's barrel", () => {
   /**
    * The AI SDK is imported from `ai` by name, everywhere: a re-export was a second way to write one
-   * import (`/docs/design/tasks#where-each-dependency-lives`). Types are erased, so this holds the
+   * import (`design/tasks#where-each-dependency-lives`). Types are erased, so this holds the
    * values; `ToolLoopAgent`, `tool`, `jsonSchema`, `Output` and `DirectChatTransport` were among them.
    *
    * Cannot prove: that no type of the SDK's is re-exported — `index.ts` is short enough to read.

@@ -8,7 +8,7 @@ import { label, sourceFiles, unreadable } from "./guard-corpus";
  * `Eyebrow` was `uppercase tracking-wide` and `MenuShortcut` was `tracking-widest` until the design
  * pass of 2026-11-04: small capitals spaced out, in a run of labels, read as shouting chrome rather
  * than as names, and the weight and the muted ink already rank a label under what it heads
- * (`/docs/design/admission`, *A label is set in its caller's case, untracked*). This keeps them out.
+ * (`design/admission`, *A label is set in its caller's case, untracked*). This keeps them out.
  *
  * ## Why bare `uppercase` is rejected too
  *

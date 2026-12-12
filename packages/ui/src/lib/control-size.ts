@@ -9,7 +9,7 @@
  * variant and puts the second on its `base`, so a text input, a select, a combobox, a date picker
  * and a segment group are the same height at the same token, at every density, by construction.
  *
- * **On the base, not on the size, and not on a `data-slot`**: the reason is on `/docs/design/naming`.
+ * **On the base, not on the size, and not on a `data-slot`**: the reason is on `design/naming`.
  *
  * A control that grows (a tags input with a second row, a textarea) takes `controlMinHeight`
  * instead; one that lives inside another control's border (an input inside a group) is the group's

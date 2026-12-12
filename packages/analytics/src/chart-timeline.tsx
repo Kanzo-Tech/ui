@@ -81,7 +81,7 @@ const NO_RANGE = "Brush a range to play";
  * **A time filter: the distribution over time, a window brushed across it, and a play button that
  * moves the window forward** — Cosmograph's `Timeline`, on the page's selection. The bars behind
  * are the column unfiltered and the bars in front are what the page keeps; the window is one clause,
- * a chip in the `FilterBar` like any control's. `/docs/design/timeline` is why it is shaped so.
+ * a chip in the `FilterBar` like any control's. `design/timeline` is why it is shaped so.
  *
  * The window sticks to the bars' edges, as Cosmograph's `stickySelection` does, so it reads
  * *1910 – 1940* rather than where the pointer let go. Playing asks the window's owner to move it —

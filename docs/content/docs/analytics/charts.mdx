@@ -23,7 +23,7 @@ peers**, so `import { Button }` keeps working for everyone who has not installed
 
 **Mosaic itself comes through `@kanzo-tech/mosaic`, the one door to it** — `count` above, the
 coordinator, the selections, the clauses, `Query`, `engine()`. `@kanzo-tech/analytics` holds the charts and
-their parts and re-exports none of Mosaic ([why](/docs/design/analytics#mosaic-is-reached-through-kanzo-techmosaic-and-a-name-through-one-spelling)).
+their parts and re-exports none of Mosaic ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/analytics.mdx#mosaic-is-reached-through-kanzo-techmosaic-and-a-name-through-one-spelling)).
 </Callout>
 
 <ComponentPreview componentName="charts" />
@@ -188,7 +188,7 @@ naming it. Serve `.wasm` as `application/wasm`, and the page's policy is
 `script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://extensions.duckdb.org <storage>`.
 
 A backend that is not DuckDB-WASM — a socket or REST connector — is not served: `MosaicProvider`
-takes an engine, not a coordinator ([why](/docs/design/engine#one-door-and-the-coordinator-is-its-cache)).
+takes an engine, not a coordinator ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/engine.mdx#one-door-and-the-coordinator-is-its-cache)).
 `engine`, the loaders (`loadObjects`, `loadCSV`, `loadJSON`,
 `loadParquet`, `loadSpatial`, `loadExtension`) and `Selection` are
 `@kanzo-tech/mosaic`'s, so you wire the backend without a direct `@uwdata` import. vgplot's own
@@ -259,7 +259,7 @@ by a part on another.
   `person IN (SELECT …)`. Where this relation holds no vertex of that type, they are carried along the
   graph's one shortest path to its first vertex (`graph.reach`).
 - With **no way across** — no path, or two shortest — it keeps none of the relation, `FALSE`
-  ([why](/docs/design/crossfilter#the-thesis-everything-is-a-filter)).
+  ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/crossfilter.mdx#the-thesis-everything-is-a-filter)).
 
 `relation` may change: the chart re-queries and withdraws the clause it published on the old one, and
 nothing else needs to know. A part handed SQL over a relation — a projection, an answer's rows — is
@@ -528,7 +528,7 @@ as Cosmograph greys it.
 The window sticks to the bars' edges, Cosmograph's `stickySelection`, so it reads *1910 – 1940*
 and not where the pointer let go, and a year on the axis reads *1900*, never *1,900*. Playing asks
 the brushed range's own clause for each frame: a clause belongs to the source that published it
-([why](/docs/design/timeline)). The range never moves; play publishes *[its start, one bar
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/timeline.mdx)). The range never moves; play publishes *[its start, one bar
 further]* until it holds the whole range, Kepler's `incremental` window, each step waiting for the
 page — every client of its selection — to answer the last. With no range Play is
 disabled, *Brush a range to play*. At the end it stops with the whole range, and the next Play starts

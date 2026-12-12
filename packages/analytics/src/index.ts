@@ -5,7 +5,7 @@
 // read the same relation. The components stay `Chart*`: those are charts.
 //
 // A package of its own, a front-end of `@kanzo-tech/mosaic` drawn with `@kanzo-tech/ui`, so `ui`
-// never carries the DuckDB/Mosaic analytics stack (`/docs/design/architecture`). Every peer is
+// never carries the DuckDB/Mosaic analytics stack (`design/architecture`). Every peer is
 // required; mosaic-core, mosaic-sql and DuckDB-WASM arrive with `@kanzo-tech/mosaic`, which is the
 // one door to them (below). No chart boots an engine or holds a Coordinator: the consumer asks
 // `engine()` (in a `"use client"` island) and passes it to `MosaicProvider`, which is what keeps
@@ -50,7 +50,7 @@ export type { ChartMarkProps, ChartRawProps } from "./chart-marks.js";
 
 // Interactors — the crossfilter, as JSX. `ChartHighlight` reads a selection (`by`); the rest
 // publish into one (`as`, defaulting to the root's). Each is vgplot's name, and only that: the
-// gesture names `ChartPick*` and `ChartBrush*` were aliases, and went (`/docs/design/analytics`).
+// gesture names `ChartPick*` and `ChartBrush*` were aliases, and went (`design/analytics`).
 export {
   ChartIntervalX, ChartIntervalY, ChartIntervalXY,
   ChartToggleX, ChartToggleY, ChartToggleColor,
@@ -166,7 +166,7 @@ export type {
 // `@kanzo-tech/mosaic`'s, and a host imports them from there: one door per idea, and the reason that
 // package exists — one copy of Mosaic, so one coordinator. This barrel re-exported about forty-five
 // of them, so the same name had two doors and keasy imported one name from both
-// (`/docs/design/analytics`). What would reverse it: nothing on this side — a Mosaic name a host
+// (`design/analytics`). What would reverse it: nothing on this side — a Mosaic name a host
 // needs and cannot reach is added to `@kanzo-tech/mosaic`, and still not here.
 //
 // What stays is the plotting half, which is this package's: `bin`, made once per field and options

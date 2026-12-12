@@ -15,7 +15,7 @@
 #
 # The two passwords have no default: a deployment sets KC_DB_PASSWORD and KC_ADMIN_PASSWORD, and
 # Compose refuses to start without them. A default here would be one deployment's password shipped
-# as every deployment's (/docs/design/services).
+# as every deployment's (design/services).
 
 name: kanzo-auth
 
@@ -161,7 +161,7 @@ services:
   #   ports        where the browser reaches it
   # The redirect URI is derived from the request's host, so one client serves every organization's
   # host. A sign-out elsewhere at Keycloak ends the session here when its access token next needs
-  # renewing: within the realm's `access_token_lifespan` (realm.tf). /docs/design/auth.
+  # renewing: within the realm's `access_token_lifespan` (realm.tf). design/auth.
   auth-proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:${OAUTH2_PROXY_VERSION:-v7.15.5}
     environment:

@@ -128,7 +128,7 @@ const LEADING = 2;
  * named together with `Intl.ListFormat` — each with its value through `Intl.NumberFormat`: *Univ. of
  * California: 12; Harvard University and MIT: 9.* No verb and no plural, so its only words are its
  * two separators, which `translations` gives. Nothing for a table or a plot of rows, which the card
- * says alone. `/docs/design/tasks#the-sentence-after-a-chart-is-a-minimal-template`.
+ * says alone. `design/tasks#the-sentence-after-a-chart-is-a-minimal-template`.
  */
 export function answerSentence(output: AnswerOutput, translations: AskChatTranslations = ENGLISH): string {
   const t = translations;
@@ -161,7 +161,7 @@ function write(writer: { write: (chunk: InferUIMessageChunk<AskMessage>) => void
 
 /**
  * The transport: one Ask turn per message, its options read anew each time — the page changes. Each
- * answer is read as a query on `client`, the host's (`/docs/design/reads`).
+ * answer is read as a query on `client`, the host's (`design/reads`).
  */
 export function askTransport(
   options: () => AskChatOptions,

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { greyoutOpacity, NON_TEXT_CONTRAST, type Rgb } from "./greyout";
 
 /**
- * **The greyout, against every shipped theme** (`/docs/design/crossfilter#the-greyout`). The oracle is
+ * **The greyout, against every shipped theme** (`design/crossfilter#the-greyout`). The oracle is
  * not the module under test: the tokens are read from `@kanzo-tech/theme`'s own CSS, contrast is
  * `@kanzo-tech/theme`'s `contrast` — the WCAG ratio its theme gate audits with — over the 8-bit hex a
  * screen shows, and the greyed colour is cosmos.gl 3.4.0's shader (`dist/index.js:5239-5256`),

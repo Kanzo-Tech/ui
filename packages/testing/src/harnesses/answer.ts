@@ -10,7 +10,7 @@ const ADDED = /^(Open on|On) the dashboard$/;
 const DATA = /^The rows the answer was read from/;
 
 /**
- * **Asking data, and the `AnswerCard` it draws** — `/docs/design/ai`. The host is the composer, the
+ * **Asking data, and the `AnswerCard` it draws** — `design/ai`. The host is the composer, the
  * textbox named by its placeholder. An answer card is `aria-busy` while the model writes the answer,
  * the engine reads it and the tile is drawn; answered, it holds the tile, an `article`, whose header
  * holds its two verbs as icon buttons named by `aria-label`: **Filter the page to these rows**

@@ -24,7 +24,7 @@ export function maskOf(size: number, ids: Float64Array): Uint8Array {
  * answers the graph's client, which Mosaic exempts from its own clause) narrowed to the canvas's own
  * clause (`pick`), so the canvas's clause is a clause like every other: kept means every clause keeps
  * it. `null` when no clause is set, which keeps everything. A pick of an id the geometry does not hold
- * is no vertex, and keeps nothing. `/docs/design/crossfilter#formal-semantics` defines it.
+ * is no vertex, and keeps nothing. `design/crossfilter#formal-semantics` defines it.
  *
  * A link is kept exactly when its two ends are, `keptLinksOf`, so no clause is on links: the
  * timeline's window is a clause on vertex tables, so it arrives inside `filter`.

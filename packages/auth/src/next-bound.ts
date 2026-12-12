@@ -46,7 +46,7 @@ export interface KanzoAuthConfig extends SessionReaderConfig {
    * them), on the request it forwards (the header Next reads to nonce its own scripts), on the
    * response, and as `x-nonce` for a server component that needs it. `'unsafe-inline'` in
    * `script-src` is refused when the config is read: an inline script on this origin is API access
-   * (`/docs/design/auth-hardening`).
+   * (`design/auth-hardening`).
    */
   readonly csp?: Readonly<Record<string, readonly string[]>>;
   /**

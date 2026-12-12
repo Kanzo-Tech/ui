@@ -108,7 +108,7 @@ const stepOf = ({ edge, direction, to }: Hop) => (direction === "out" ? `>${edge
  * each an edge to the type at its other end, every vertex named (`variableFor`) so its properties are
  * fields — `university.name`. Each hop reads as a sentence, says how many rows it
  * brings per row it leaves, and is a chip any of which can be taken back, cutting the path there.
- * The reasons are on `/docs/design/analytics`.
+ * The reasons are on `design/analytics`.
  *
  * ARIA: a `group` named "Relation". The root is a `Select`; "Add related…" a `Menu` of two labelled
  * groups, each item named by its sentence and described by its fan-out, and carrying its step as
