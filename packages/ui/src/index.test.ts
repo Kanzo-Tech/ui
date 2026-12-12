@@ -70,17 +70,6 @@ describe("@kanzo-tech/ui public surface", () => {
     expect(UI.DataListItem).toBeTypeOf("function");
     expect(UI.DataListItemLabel).toBeTypeOf("function");
     expect(UI.DataListItemValue).toBeTypeOf("function");
-    // Adopted for the same reason and in the same place: the Field notes slip pane (a showcase since
-    // removed, `git show 846465c:docs/showcases/field-notes/default.tsx`) could show a reader where a row came from and gave them no way to
-    // disagree with it. `useImageCropper` is the
-    // context hook here rather than Shark's machine hook — `simples/image-cropper.test.tsx` is
-    // where that binding is pinned, because a name comparison cannot see it.
-    expect(UI.ImageCropper).toBeTypeOf("function");
-    expect(UI.ImageCropperImage).toBeTypeOf("function");
-    expect(UI.ImageCropperSelection).toBeTypeOf("function");
-    expect(UI.ImageCropperHandle).toBeTypeOf("function");
-    expect(UI.ImageCropperGrid).toBeTypeOf("function");
-    expect(UI.useImageCropper).toBeTypeOf("function");
     expect(UI.Float).toBeTypeOf("function");
     expect(UI.ClientOnly).toBeTypeOf("function");
     // Ark's formatters, re-exported so a host formats a file size or a date without its own

@@ -229,7 +229,6 @@ export * from "./simples/float.js";
 export * from "./simples/format.js";
 export * from "./simples/highlight.js";
 export * from "./simples/hover-card.js";
-export * from "./simples/image-cropper.js";
 export * from "./simples/input.js";
 export * from "./simples/input-group.js";
 export * from "./simples/item.js";

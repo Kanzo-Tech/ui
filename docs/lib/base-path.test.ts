@@ -16,11 +16,10 @@ import { describe, expect, it } from "vitest";
  * · `components/preview-iframe.tsx` held `"/view/showcases/<name>"` — EVERY showcase embed on the
  *   site pointed at the organisation's root instead, so every one of them was a 404 in a box.
  * · three image-cropper examples and one showcase held `"/example/<file>.svg"` — a broken image and
- *   an extractor with nothing to read.
+ *   an extractor with nothing to read (all four since removed, with the component).
  *
- * The fix in all four is the same and is what this guard requires: go through
- * `example/assets.ts`'s `asset()`, or read `NEXT_PUBLIC_BASE_PATH` — the one variable
- * `next.config.ts` sets, empty everywhere but the export.
+ * The fix in all of them is the same and is what this guard requires: read
+ * `NEXT_PUBLIC_BASE_PATH` — the one variable `next.config.ts` sets, empty everywhere but the export.
  *
  * ## What this guard cannot prove
  *
@@ -30,8 +29,8 @@ import { describe, expect, it } from "vitest";
  *   fixed, and nothing here would have caught it. If
  *   this rule is ever worth extending, that is the direction and it needs a real parse.
  * - **Only literals.** A path assembled at runtime, or read from a data file, is invisible.
- * - **It cannot tell you the prefix is RIGHT**, only that the value is not a bare literal. A call
- *   to `asset()` with a filename that does not exist passes here.
+ * - **It cannot tell you the prefix is RIGHT**, only that the value is not a bare literal. A
+ *   prefixed path to a file that does not exist passes here.
  * - **It reads `docs/` only.** The library packages emit no site URLs; if one ever does, this scan
  *   will not be looking at it.
  */
@@ -82,7 +81,7 @@ describe("a site path never reaches the browser without its basePath", () => {
 
     expect(
       found,
-      "use `asset()` from example/assets.ts, or prefix with NEXT_PUBLIC_BASE_PATH — a bare /path is a 404 on the published site and renders fine everywhere else",
+      "prefix with NEXT_PUBLIC_BASE_PATH — a bare /path is a 404 on the published site and renders fine everywhere else",
     ).toEqual([]);
   });
 
