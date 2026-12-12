@@ -9,10 +9,12 @@ import {
   MenuItem,
   MenuSeparator,
   MenuTrigger,
+  PreferencesField,
   PreferencesPanel,
   PreferencesRoot,
   PreferencesSections,
   PreferencesTrigger,
+  SegmentGroup,
   Show,
   Sidebar,
   SidebarContent,
@@ -57,6 +59,7 @@ import { initialsOf } from "@/example/people";
 import { Dashboard } from "./dashboard";
 import { INSTANCES, NAV, ROUTES, USER } from "./data";
 import { Discover } from "./discover";
+import { Settings } from "./settings";
 
 const TOUR_STEPS: TourStepType[] = [
   {
@@ -105,6 +108,7 @@ const TOUR_STEPS: TourStepType[] = [
 const SCREENS: Record<string, ComponentType> = {
   [ROUTES.dashboard]: Dashboard,
   [ROUTES.discover]: Discover,
+  [ROUTES.settings]: Settings,
 };
 
 function subscribe(onChange: () => void) {
@@ -131,18 +135,25 @@ function usePath() {
 export function KeasyShowcase() {
   const path = usePath();
   const Screen = SCREENS[path] ?? Dashboard;
+  // keasy's own preference, beside the library's in the same drawer: which side the rail is on.
+  const [placement, setPlacement] = useState<Placement>("left");
+  const rail = (
+    <Show when={path !== ROUTES.discover}>
+      <Rail path={path} placement={placement} />
+    </Show>
+  );
 
   return (
     <Tour steps={TOUR_STEPS}>
       <SidebarProvider className="h-dvh min-h-0 overflow-hidden" hotkey="mod+b">
         {/* The rail is its own component because its switcher, nav and footer all read
             `useSidebar()`, and that context is only readable BELOW the provider. */}
-        <Show when={path !== ROUTES.discover}>
-          <Rail path={path} />
-        </Show>
+        {/* The rail's gap is in flow, so a rail on the right comes after the inset in the tree. */}
+        <Show when={placement === "left"}>{rail}</Show>
         <SidebarInset className="overflow-hidden">
           <Screen />
         </SidebarInset>
+        <Show when={placement === "right"}>{rail}</Show>
         <Toaster />
       </SidebarProvider>
 
@@ -156,11 +167,26 @@ export function KeasyShowcase() {
       </TourContent>
 
       {/* App-wide preferences only: the graph's looks live in Discover's dock, beside the canvas
-          they change. */}
+          they change. The first is keasy's own; the theme's are the library's, the same sections
+          the Settings page renders inline. */}
       <PreferencesRoot hotkey="p">
         {/* Raised clear of the status strip Discover closes with. */}
         <PreferencesTrigger className="bottom-12" />
         <PreferencesPanel>
+          <PreferencesField label="Sidebar side">
+            <SegmentGroup
+              aria-label="Sidebar side"
+              className="w-full"
+              itemClassName="px-2 py-1"
+              onValueChange={(d) => d.value && setPlacement(d.value as Placement)}
+              options={[
+                { value: "left", label: "Left" },
+                { value: "right", label: "Right" },
+              ]}
+              value={placement}
+              variant="solid"
+            />
+          </PreferencesField>
           <PreferencesSections namespace="theme" />
         </PreferencesPanel>
       </PreferencesRoot>
@@ -168,7 +194,9 @@ export function KeasyShowcase() {
   );
 }
 
-function Rail({ path }: { path: string }) {
+type Placement = "left" | "right";
+
+function Rail({ path, placement }: { path: string; placement: Placement }) {
   const [instance, setInstance] = useState("kanzo");
   const { isMobile, setOpenMobile, state } = useSidebar();
 
@@ -179,7 +207,7 @@ function Rail({ path }: { path: string }) {
   const closeMobile = () => setOpenMobile(false);
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" placement={placement}>
       <SidebarHeader>
         <SidebarMenu id="tour-workspace">
           <SidebarMenuItem>
@@ -324,12 +352,11 @@ function Rail({ path }: { path: string }) {
                   Profile
                 </MenuItem>
                 {/* keasy keeps Settings out of the rail: it is reached from here. */}
-                <MenuItem
-                  onClick={() => toast.create({ title: "Settings", type: "info" })}
-                  value="settings"
-                >
-                  <SettingsIcon />
-                  Settings
+                <MenuItem asChild value="settings">
+                  <a href={ROUTES.settings} onClick={closeMobile}>
+                    <SettingsIcon />
+                    Settings
+                  </a>
                 </MenuItem>
                 <MenuSeparator />
                 {/* Log out is an entry with a destructive tint, not a prop: the product owns the

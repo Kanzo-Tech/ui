@@ -1,8 +1,4 @@
 {
   "title": "Showcases",
-  "pages": [
-    "keasy",
-    "settings",
-    "field-notes"
-  ]
+  "pages": ["keasy"]
 }

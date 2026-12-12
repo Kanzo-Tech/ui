@@ -21,6 +21,7 @@ export const PreviewIframe = ({
   title,
   className,
   source,
+  hash = "",
 }: {
   name: string;
   title?: string;
@@ -28,6 +29,8 @@ export const PreviewIframe = ({
   className?: string;
   /** Source path under `showcases/`, without extension. Defaults to `<name>/default`. */
   source?: string;
+  /** The screen to open on, for a showcase whose route is its hash: `#/settings`. */
+  hash?: string;
 }) => {
   const path = `showcases/${source ?? `${name}/default`}.tsx`;
   const file = join(process.cwd(), path);
@@ -41,7 +44,7 @@ export const PreviewIframe = ({
   // The slash matches `trailingSlash: true`: the export writes `…/x/index.html`, and a static host
   // has no redirect to offer the version without it. Same variable as the corpus path in
   // `showcases/keasy/graph-view.tsx`; empty in development.
-  const href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/view/showcases/${name}/`;
+  const href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/view/showcases/${name}/${hash}`;
 
   const iframe = (
     <iframe

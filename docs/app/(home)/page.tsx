@@ -80,16 +80,6 @@ const SHOWCASES: { name: string; body: string; href: string; shots?: Shot[] }[] 
       { name: "Discover", light: discoverLight, dark: discoverDark },
     ],
   },
-  {
-    name: "Settings",
-    body: "The same preference sections on a settings page and in the drawer its trigger opens.",
-    href: "/docs/showcases/settings",
-  },
-  {
-    name: "Field notes",
-    body: "Photographs of handwritten slips in, a ledger out, with the paper beside every number it became.",
-    href: "/docs/showcases/field-notes",
-  },
 ];
 
 const FOOTER = [
