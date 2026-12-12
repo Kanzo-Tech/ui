@@ -1,0 +1,29 @@
+---
+title: useKeyed
+description: One value per key, so an object that is equal across renders can be a hook's dependency.
+---
+
+## Usage
+
+```tsx
+import { useKeyed } from "@kanzo-tech/ui";
+```
+
+```tsx
+const pattern = useKeyed(() => props.pattern, JSON.stringify(props.pattern));
+const fields = useMemo(() => fieldsOf(graph, pattern), [graph, pattern]);
+```
+
+`make()` runs on the first render and again whenever `key` changes. Between changes the same value
+comes back, by identity. It is for a value that is equal across renders without being identical: a
+relation written inline, a spec parsed from JSON, a list rebuilt from rows. The dependency list then
+names what the body reads, and `react-hooks/exhaustive-deps` checks it.
+
+`key` is compared with `Object.is`, element by element when it is an array, so `[engine, graph]` keys
+on both identities and a string keys on its text.
+
+## API Reference
+
+```ts
+function useKeyed<T>(make: () => T, key: unknown): T;
+```

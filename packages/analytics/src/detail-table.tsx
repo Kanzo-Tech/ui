@@ -5,7 +5,7 @@ import { asc, count, desc, Query } from "@kanzo-tech/mosaic";
 import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import type React from "react";
-import { cn, useLocale, Skeleton } from "@kanzo-tech/ui";
+import { cn, useKeyed, useLocale, Skeleton } from "@kanzo-tech/ui";
 import { DataTableContent, DataTablePagination, DataTableRoot, sortableHeader, useDataTable } from "@kanzo-tech/ui/table";
 import { chartTableKey } from "./chart-spec.js";
 import type { FieldStat } from "./field-stats.js";
@@ -68,9 +68,10 @@ export function DetailTable(props: DetailTableProps) {
   });
   const n = Number(total.row?.n ?? 0);
 
+  const named = useKeyed(() => shown, shown.join("\u0000"));
   const columnDefs = useMemo<ColumnDef<ChartQueryRow>[]>(
     () =>
-      shown.map((name) => {
+      named.map((name) => {
         const field = byName.get(name);
         const numeric = field?.kind === "numeric";
         return {
@@ -84,9 +85,7 @@ export function DetailTable(props: DetailTableProps) {
           ),
         };
       }),
-    // `shown` is derived from `columns` and `byName` every render; its joined names are its identity.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shown.join("\u0000"), byName],
+    [named, byName],
   );
 
   const page = useMemo(() => (rows ? [...rows] : EMPTY), [rows]);

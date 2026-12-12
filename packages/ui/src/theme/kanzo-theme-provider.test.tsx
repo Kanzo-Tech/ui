@@ -9,13 +9,12 @@ import {
   type SectionManifest,
   type ThemePrefs,
 } from "@kanzo-tech/theme";
-import { act, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   KanzoThemeProvider,
   useKanzoTheme,
 } from "./kanzo-theme-provider.js";
-import { stripComments } from "../guard-corpus";
 
 function Probe({ onValue }: { onValue: (v: ReturnType<typeof useKanzoTheme>) => void }) {
   onValue(useKanzoTheme());
@@ -58,39 +57,28 @@ const dark = () => html().classList.contains("dark");
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Record<string, unknown>;
 
 /**
- * The memo that RESOLVES the axes lists its dependencies field by field, because in controlled mode
- * the stored blob is a fresh literal on every render and depending on the object would re-resolve —
- * and therefore re-apply every attribute — every time. The cost of that decision is that adding an
- * axis to `AXES` does not add it to the deps, and nothing complains: the axis works on first mount
- * and then never updates again. `data-theme` shipped that way for exactly one commit.
- *
- * It moved from the write effect to the memo when the core started going through `resolvePref`: the
- * effect now depends on the memo's result, so the memo is where a missed axis goes stale.
+ * In controlled mode the stored blob is a fresh literal on every render, so the memo that resolves
+ * the axes is keyed on each axis's value rather than on the object (`useKeyed`, over `AXES`). What
+ * that has to keep true is behaviour: a change to any axis reaches its attribute, and a new literal
+ * with the same values re-applies nothing. An axis that was applied but never watched used to work on
+ * first mount and then never update — `data-theme` shipped that way for one commit.
  */
 describe("KanzoThemeProvider axis wiring", () => {
   const source = readFileSync(resolve(__dirname, "kanzo-theme-provider.tsx"), "utf8");
 
-  // Located by a member it must contain rather than by position, so a new effect above it cannot
-  // make this test read the wrong dependency list.
-  //
-  // Comments are stripped first, and that is not tidiness: the pattern walks to the closing `]`, so
-  // a single square bracket anywhere in the prose inside the list truncates the match and this
-  // reports "could not find the dependency list" for a list that is right there. It happened the
-  // first time a comment in there mentioned a `data-*` selector. Source-reading tests read code, not
-  // prose, through the one `stripComments` the guards share.
-  const code = stripComments(source);
-  const deps = () => code.match(/\}, \[([^\]]*storedPrefs\.density[^\]]*)\]\);/)?.[1] ?? "";
-
-  it("watches every axis it claims to apply", () => {
-    expect(deps(), "could not find the attribute effect's dependency list").not.toBe("");
-    const missing = AXES.map(({ key }) => key).filter(
-      (key) => !deps().includes(`storedPrefs.${key}`),
-    );
-    expect(missing, `axes applied but never watched: ${missing.join(", ")}`).toEqual([]);
-  });
-
-  it("also watches the appearance, which decides `.dark` in the same effect", () => {
-    expect(deps()).toContain("appearance");
+  it("follows every axis it applies when a controlled value changes", () => {
+    const changed: Record<string, Partial<ThemePrefs>> = {
+      density: { density: "compact" },
+      themeByAppearance: { themeByAppearance: { light: "dracula" } },
+    };
+    expect(Object.keys(changed).sort(), "an axis in AXES with no case here").toEqual(AXES.map(({ key }) => key).sort());
+    for (const { key, attr } of AXES) {
+      const { rerender } = render(<KanzoThemeProvider value={{}}>{null}</KanzoThemeProvider>);
+      const before = html().getAttribute(attr);
+      rerender(<KanzoThemeProvider value={changed[key]}>{null}</KanzoThemeProvider>);
+      expect(html().getAttribute(attr), key).not.toBe(before);
+      cleanup();
+    }
   });
 
   it("has a default for every axis, so the attribute can be removed at it", () => {

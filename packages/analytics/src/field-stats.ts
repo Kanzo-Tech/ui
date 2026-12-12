@@ -3,6 +3,7 @@
 import { type Graph, type Numeric, type Pattern, type Property, type Stats, type Temporal, isNumeric, isTemporal } from "@kanzo-tech/graphar";
 import { patternProperties } from "@kanzo-tech/mosaic";
 import { useMemo } from "react";
+import { useKeyed } from "@kanzo-tech/ui";
 import { useMosaic } from "./mosaic-provider.js";
 
 /**
@@ -142,13 +143,11 @@ export interface FieldStats {
  */
 export function useFieldStats(pattern: Pattern, options?: FieldStatsOptions): FieldStats {
   const { graph } = useMosaic();
-  const exclude = (options?.exclude ?? []).join("\u0000");
-  const key = JSON.stringify(pattern);
+  const exclude = useKeyed(() => options?.exclude ?? [], (options?.exclude ?? []).join("\u0000"));
+  const held = useKeyed(() => pattern, JSON.stringify(pattern));
   return useMemo(() => {
     if (!graph) throw new Error("a pattern's fields are its graph's, and the page has none");
-    const { columns, described } = patternColumns(graph, pattern);
-    return { fields: fieldStats(described, { exclude: exclude ? exclude.split("\u0000") : [] }), columns };
-    // `key` stands in for the identity of `pattern`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [graph, key, exclude]);
+    const { columns, described } = patternColumns(graph, held);
+    return { fields: fieldStats(described, { exclude }), columns };
+  }, [graph, held, exclude]);
 }

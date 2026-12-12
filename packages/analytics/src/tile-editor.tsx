@@ -65,10 +65,11 @@ export function TileEditor({ fields, tile: draft, onChange: setDraft, anchor, ti
   // Focus moves into the panel, so Escape and Tab start there.
   const panel = useRef<HTMLElement>(null);
   const titleId = useId();
+  // Read once, at opening: the anchor of the tile being added, not of whatever the host renders next.
+  const opening = useRef(anchor);
   useEffect(() => {
-    anchor()?.scrollIntoView({ block: "nearest" });
+    opening.current()?.scrollIntoView({ block: "nearest" });
     panel.current?.focus({ preventScroll: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const others = tiles.filter((t) => t.id !== draft.id);
   const kinds = Object.keys(TILE_EDITORS) as TileKind[];

@@ -6,7 +6,7 @@ import type React from "react";
 import { ark } from "@ark-ui/react/factory";
 import { useListCollection } from "@ark-ui/react/collection";
 import { useFilter } from "@ark-ui/react/locale";
-import { cn, useDebouncedCommit, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, FacetFilter, type FacetFilterItem, Field, FieldLabel, Input, Skeleton, Slider, SliderLabel, SliderValue } from "@kanzo-tech/ui";
+import { cn, useDebouncedCommit, useKeyed, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, FacetFilter, type FacetFilterItem, Field, FieldLabel, Input, Skeleton, Slider, SliderLabel, SliderValue } from "@kanzo-tech/ui";
 import { chartTableKey } from "./chart-spec.js";
 import { claimPlace, heldClause, releasePlace, type ClausePlace } from "./clause-place.js";
 import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
@@ -85,7 +85,10 @@ export function useMosaicInput<T>(
     [],
   );
   const [selected, setSelected] = useState<T | undefined>(undefined);
-  const decoded = (raw: unknown) => (raw === undefined ? undefined : (latest.current.decode?.(raw) ?? (raw as T)));
+  const decoded = useCallback(
+    (raw: unknown) => (raw === undefined ? undefined : (latest.current.decode?.(raw) ?? (raw as T))),
+    [],
+  );
 
   useEffect(() => {
     if (!as || !client) return;
@@ -103,9 +106,7 @@ export function useMosaicInput<T>(
       releasePlace(at);
       place.current = null;
     };
-    // `decoded` reads `latest`, as `clauseOf` does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [as, client, clauseOf]);
+  }, [as, client, clauseOf, decoded]);
 
   const publish = useCallback(
     (value: T | undefined) => {
@@ -447,12 +448,10 @@ export function ChartSearch(props: ChartSearchProps) {
 
   // Keyed on the values, not on the array: `rows` is a fresh array on every settled query, and
   // setting the collection from an identity-unstable dep is a render loop.
-  const itemsKey = items.map((item) => item.value).join("\u0000");
+  const completed = useKeyed(() => items, items.map((item) => item.value).join("\u0000"));
   useEffect(() => {
-    set(items);
-    // `items` is derived from `itemsKey`; depending on it directly is the loop above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey, set]);
+    set(completed);
+  }, [completed, set]);
 
   const primed = useRef(false);
   useEffect(() => {

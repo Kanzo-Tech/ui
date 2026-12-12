@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cn, useThemeTick } from "@kanzo-tech/ui";
+import { cn, useKeyed, useThemeTick } from "@kanzo-tech/ui";
 
 export interface TokenizedPlotProps {
   /**
@@ -82,14 +82,15 @@ export function TokenizedPlot({ render, deps, className }: TokenizedPlotProps) {
     };
   }, []);
 
+  // One identity per change of any of `deps`, so the effect below can name it.
+  const inputs = useKeyed(() => ({}), deps);
   useEffect(() => {
     const host = container.current;
     if (!host || width === 0) return;
     host.replaceChildren(renderRef.current(width, host));
     return () => host.replaceChildren();
-    // `render` is read through a ref; `tick` re-runs on theme change, `width`/`deps` on resize/input.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, width, ...deps]);
+    // `render` is read through a ref; `tick` re-runs on theme change, `width` and `inputs` on resize and input.
+  }, [tick, width, inputs]);
 
   return <div ref={container} aria-hidden data-slot="chart" className={cn("w-full text-foreground [&>div]:flex-col", className)} />;
 }
