@@ -68,7 +68,7 @@
     "url": "git+https://github.com/Kanzo-Tech/ui.git",
     "directory": "packages/testing"
   },
-  "homepage": "https://kanzo-tech.github.io/ui",
+  "homepage": "https://kanzo-tech.github.io/ui/docs/testing",
   "bugs": {
     "url": "https://github.com/Kanzo-Tech/ui/issues"
   },

@@ -70,17 +70,17 @@ reference, [Design](/docs/design) says why, with the measurement.
 
 | Package | In the chain | Reference |
 | --- | --- | --- |
-| `@kanzo-tech/theme` | tokens and themes, under everything | Tailwind v4, Shark's token vocabulary |
-| `@kanzo-tech/ui` | the components every piece is built from | [Ark UI](https://ark-ui.com) for behaviour, [Shark UI](https://shark.vini.one) for names, parts and recipes, TanStack Table for tables, CodeMirror 6 at `/editor` |
-| `@kanzo-tech/shared` | the one failure, `Problem` | RFC 9457, Problem Details |
-| `@kanzo-tech/mosaic` | the engine and the selection, without React | [Mosaic](https://idl.uw.edu/mosaic/), DuckDB-WASM |
-| `@kanzo-tech/analytics` | charts, dashboards and the filters over them | Mosaic and vgplot |
-| `@kanzo-tech/graph` | the graph view | Apache GraphAr, cosmos.gl |
-| `@kanzo-tech/ai` | chat, Ask and tasks | AI Elements, the AI SDK |
-| `@kanzo-tech/llm` | the model behind them | the AI SDK |
-| `@kanzo-tech/auth` | the session and `can` | the platform's edge |
-| `@kanzo-tech/navigation` | the unsaved-changes guard | TanStack Router's `useBlocker` |
-| `@kanzo-tech/testing` | a harness per component | Angular CDK's component harnesses |
+| [`@kanzo-tech/theme`](/docs/theming) | tokens and themes, under everything | Tailwind v4, Shark's token vocabulary |
+| [`@kanzo-tech/ui`](/docs/installation) | the components every piece is built from | [Ark UI](https://ark-ui.com) for behaviour, [Shark UI](https://shark.vini.one) for names, parts and recipes, TanStack Table for tables, CodeMirror 6 at `/editor` |
+| [`@kanzo-tech/shared`](/docs/shared) | the one failure, `Problem` | RFC 9457, Problem Details |
+| [`@kanzo-tech/mosaic`](/docs/mosaic) | the engine and the selection, without React | [Mosaic](https://idl.uw.edu/mosaic/), DuckDB-WASM |
+| [`@kanzo-tech/analytics`](/docs/analytics) | charts, dashboards and the filters over them | Mosaic and vgplot |
+| [`@kanzo-tech/graph`](/docs/graph) | the graph view | Apache GraphAr, cosmos.gl |
+| [`@kanzo-tech/ai`](/docs/ai) | chat, Ask and tasks | the AI SDK, with AI Elements as a source |
+| [`@kanzo-tech/llm`](/docs/ai/llm) | the model behind them | the AI SDK |
+| [`@kanzo-tech/auth`](/docs/auth) | the session and `can` | the platform's edge |
+| [`@kanzo-tech/navigation`](/docs/navigation-guard) | the unsaved-changes guard | TanStack Router's `useBlocker` |
+| [`@kanzo-tech/testing`](/docs/testing) | a harness per component | Angular CDK's component harnesses |
 
 `@kanzo-tech/ui` alone is a complete design system: nothing in it knows about graphs, Mosaic or a
 model, and `import { Button }` never pulls in an engine.

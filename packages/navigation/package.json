@@ -54,7 +54,7 @@
     "url": "git+https://github.com/Kanzo-Tech/ui.git",
     "directory": "packages/navigation"
   },
-  "homepage": "https://kanzo-tech.github.io/ui",
+  "homepage": "https://kanzo-tech.github.io/ui/docs/navigation-guard",
   "bugs": {
     "url": "https://github.com/Kanzo-Tech/ui/issues"
   },

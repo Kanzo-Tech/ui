@@ -115,7 +115,7 @@
     "url": "git+https://github.com/Kanzo-Tech/ui.git",
     "directory": "packages/ui"
   },
-  "homepage": "https://kanzo-tech.github.io/ui",
+  "homepage": "https://kanzo-tech.github.io/ui/docs/installation",
   "bugs": {
     "url": "https://github.com/Kanzo-Tech/ui/issues"
   },

@@ -3,21 +3,11 @@ title: "@kanzo-tech/llm"
 description: The two doors to a model's answer, without React — stream and generate, each asking once over the AI SDK, which it does not re-export; localModel, a model that runs in the page; and the one model double.
 ---
 
-`@kanzo-tech/llm` is what `@kanzo-tech/ai` talks to a model through: every model call the library
-makes passes through it, once. It has no React in it.
+<include>../../../../packages/llm/README.md</include>
 
-```bash
-pnpm add @kanzo-tech/llm ai
-```
+## A model in the page
 
-```ts
-import { localModel } from "@kanzo-tech/llm/local";
-
-// The model runs in the page, on WebGPU: no key, no server, nothing leaves the browser.
-const model = localModel("Qwen3-4B-q4f16_1-MLC");
-```
-
-**The model is in the page.** The platform's [Tasks](/docs/ai/tasks) are built for one: a small
+The platform's [Tasks](/docs/ai/tasks) are built for one: a small
 model filling a small artefact that a schema or a grammar holds it to, checked by oracles — so no
 provider, no key and no gateway stand between a person and the answer ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx)).
 `localModel` is a `LanguageModel`, so everything above it — `stream`, `ToolLoopAgent`, `Chat`,

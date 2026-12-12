@@ -3,37 +3,9 @@ title: Testing
 description: Component harnesses for a page built with Kanzo UI — a class per component that finds it by its ARIA and drives it, in Playwright or in Testing Library, in Angular CDK's shape. A sibling of @kanzo-tech/ui that imports none of it.
 ---
 
-`@kanzo-tech/testing` is how a host tests a page built with the library. Each component a test drives
-has a **harness**: a class that knows how to find that component and how to operate it, and nothing
-about the page around it. The same harness runs in a host's Playwright suite and in a unit test over
-Testing Library, so the library's own tests exercise what a host relies on. [Testing a page built with
-Kanzo UI](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx) is why it is shaped this way.
-
-```sh
-pnpm add -D @kanzo-tech/testing
-```
-
-It imports none of the components. A harness knows one by its roles, its accessible names and its
-text, and what a graph canvas knows — where it draws — its element says, so it runs against whatever
-version of the components the page loaded.
+<include>../../../../packages/testing/README.md</include>
 
 ## In Playwright
-
-```ts
-import { ChartHarness, FilterBarHarness, GraphCanvasHarness, playwright } from "@kanzo-tech/testing";
-
-const env = await playwright(page);
-await page.goto("/archive");
-
-const graph = await env.getHarness(GraphCanvasHarness);
-await graph.ready();
-
-const lon = await env.getHarness(ChartHarness.with({ title: "Count by Airport.lon" }));
-await lon.brush({ x: [-125, -100] }); // in data, not in pixels
-
-const bar = await env.getHarness(FilterBarHarness);
-await expect.poll(() => bar.readout()).toBe("611 of 3,218 airports");
-```
 
 **`playwright(page, options?)`** resolves with a `HarnessEnvironment`. A [model double](#a-model-double)
 is registered with `addInitScript`, before the page's own scripts run, so make the environment

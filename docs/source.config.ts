@@ -12,6 +12,10 @@ export const docs = defineDocs({
     schema: pageSchema.extend({
       links: z.object({ doc: z.url().optional() }).optional(),
     }),
+    // A package's page opens with its README, `<include>`d, so the page and the README are one
+    // text. The `.mdx` a reader or a model fetches is therefore the processed Markdown, with the
+    // README in it; the raw file would hand them the `<include>` tag instead.
+    postprocess: { includeProcessedMarkdown: true },
   },
 });
 

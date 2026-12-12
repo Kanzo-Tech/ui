@@ -3,18 +3,7 @@ title: Navigation guard
 description: One useBlocker, in TanStack Router's shape, that keeps somebody on a page they have not finished with — over the Navigation API and beforeunload, with no history patch. A sibling of @kanzo-tech/ui, never part of it.
 ---
 
-`@kanzo-tech/navigation` asks before somebody leaves a page with unsaved changes. It is one hook,
-`useBlocker`, and a [`/next` door](/docs/navigation-guard/next) for the two App Router navigations
-the browser cannot see in time.
-
-It is a **sibling** of `@kanzo-tech/ui`, not part of it: [`/docs/philosophy`](/docs/philosophy#where-specificity-is-allowed-to-live)
-puts *any router integration* in the products, and nothing here draws. [The navigation
-layer](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/navigation.mdx) is why it exists at all, rather than a paragraph telling a host it
-cannot be done.
-
-```sh
-pnpm add @kanzo-tech/navigation
-```
+<include>../../../../packages/navigation/README.md</include>
 
 ## `useBlocker`
 

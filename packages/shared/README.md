@@ -1,22 +1,40 @@
-# @kanzo-tech/shared
+`@kanzo-tech/shared` is layer zero: the one failure every other package throws, `Problem`, and the
+one bounded wait, `within`. It imports nothing, declares no dependency and no peer, touches no DOM,
+and does nothing at import.
 
-Layer 0: the one failure every other package throws, and the one bounded wait. It imports nothing,
-declares no dependency and no peer, touches no DOM, and does nothing at import. The argument is
-`design/problems`.
+## In the chain
 
-```ts
-import { Problem, isProblem, isCode, within, until } from "@kanzo-tech/shared";
+Under all of it. `@kanzo-tech/mosaic`'s engine, `@kanzo-tech/graph`, `@kanzo-tech/llm` and
+`@kanzo-tech/auth` throw a `Problem`, and a host branches on its `code` wherever it catches one. A
+server in another language reads the same registry and generates its own table, so a failure that
+crosses the wire is the same `Problem` on both sides.
+
+## Reference
+
+[RFC 9457, Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457): `type` (a tag
+URI derived from `code`), `title`, `status` and `detail` are the RFC's members, and `code`, `data`,
+`help`, `related` and `cause` are its extension members. `toJSON()` is
+`application/problem+json`. The codes are written once, in `problems.bnf`, published beside the code.
+
+## Installation
+
+```sh
+pnpm add @kanzo-tech/shared
 ```
 
-- **`Problem`** — the one failure, in RFC 9457's shape: `type` (a tag URI derived from `code`),
-  `title` (the registry's, one per type), `status`, `detail` (`message`), and the extension members
-  `code` (`area/kind`), `data` (typed per code), `help`, `related`, and `cause`, kept whole in process.
-  `toJSON()` is `application/problem+json` and carries a `cause` only when it is itself a Problem
-  (at most 8 deep, a cycle cut), never a stack. `Problem.from(body)` rebuilds one.
-  `isProblem(error, code?)` is structural, never `instanceof`; `isCode` is the grammar.
-- **`within(ms, wait, { signal, silent })`** — the one bounded wait. `silent(after)` is mandatory and
-  returns the `Problem` that names who did not answer. `until(promise, signal)` abandons a wait that
-  takes no signal.
+Every package that throws a `Problem` depends on it, so a host that imports one already has it.
 
-The codes are written once in `problems.bnf`, published beside the code, and `src/problems.gen.ts` is
-generated from it (`pnpm --filter @kanzo-tech/shared gen`; `pnpm check:generated` fails on a diff).
+## Example
+
+```ts
+import { isProblem, Problem, within } from "@kanzo-tech/shared";
+
+try {
+  await within(30_000, (signal) => e.query(sql, { signal }), {
+    silent: (after) => new Problem("engine/unavailable", "The engine did not answer.", { after }),
+  });
+} catch (error) {
+  if (isProblem(error, "engine/unavailable")) showRetry(error.message);
+  else throw error;
+}
+```
