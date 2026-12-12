@@ -170,7 +170,6 @@ const RUNTIME: Record<string, "zag" | "tailwind" | "knob"> = {
   "--y": "zag",
   "--z-index": "zag",
   "--spacing": "tailwind",
-  "--color-white": "tailwind",
   "--noise": "knob",
 };
 

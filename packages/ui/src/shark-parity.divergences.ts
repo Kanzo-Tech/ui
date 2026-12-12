@@ -72,6 +72,8 @@ export const UNADOPTED: Readonly<Record<string, string>> = {
     "Not built. Shark's wraps Ark's floating-panel machine (fifteen parts, drag, stage, minimise/maximise) and nothing here has needed one. The plain resizable surface that shipped under this name had no caller in any product, so it is a docs example now (`/docs/layout/floating-panel`), not a component.",
   frame: "Not built. `SectionRoot` and its parts are the framed-region composite in this library.",
   hint: "Not built. `Tooltip` is the hover surface here.",
+  "image-cropper":
+    "Removed. It was adopted for the Field notes showcase's slip pane, its one renderer; the showcase went when keasy became the one, and the owner removed the component with it (2026-12-12). What would bring it back: a product that crops an image.",
   "input-otp":
     "Not built. Shark solves one-time codes with `input-otp` and exports no hook for it; nothing in any product here enters one, and Ark's pin-input machine is there to compose when something does. Tombstoned in `index.test.ts`, `tracks Shark's context aliases and parts, in both directions`.",
   "link-overlay": "Not built. No renderer in the library or the docs.",
