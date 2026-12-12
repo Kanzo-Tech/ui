@@ -7,7 +7,7 @@ import type React from "react";
 import { createPortal } from "react-dom";
 import { ark } from "@ark-ui/react/factory";
 import { EllipsisIcon, PlusIcon } from "lucide-react";
-import { cn, Button, Menu, MenuContent, MenuItem, MenuTrigger } from "@kanzo-tech/ui";
+import { cn, Button, useKeyed, Menu, MenuContent, MenuItem, MenuTrigger } from "@kanzo-tech/ui";
 import type { ChartConfig } from "./chart-config.js";
 import { MosaicClients, useEditorAside, useRelation, useTileEditorOpen } from "./mosaic-provider.js";
 import { DashboardFilters } from "./dashboard-filters.js";
@@ -52,15 +52,10 @@ export interface DashboardProps extends Omit<React.ComponentProps<typeof ark.div
 export function Dashboard(props: DashboardProps) {
   const { relation, value, onChange, exclude, config, className, slot, ...rest } = props;
   const read = useRelation(relation);
-  const table = read.table as TableExpr;
+  const table = useKeyed(() => read.table as TableExpr, chartTableKey(read.table as TableExpr));
   const stats = useFieldStats(relation, { exclude });
   // Everything below reads the relation the plots can: see `plotRelation`.
-  const readable = useMemo(
-    () => plotRelation(table, stats),
-    // `chartTableKey` stands in for the identity of `table`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stats, chartTableKey(table)],
-  );
+  const readable = useMemo(() => plotRelation(table, stats), [stats, table]);
 
   return (
     <ark.div className={cn("@container/dashboard flex flex-col gap-4", className)} {...rest} data-slot={slot ?? "dashboard"}>

@@ -173,6 +173,7 @@ export type { DebouncedCommit } from "./lib/use-debounced-commit.js";
 // The one keyboard listener a part registers on the window, so a sibling package's key agrees with
 // ours on what a key is and on the rule that a key pressed while typing is the field's.
 export { useHotkey } from "./lib/use-hotkey.js";
+export { useKeyed } from "./lib/use-keyed.js";
 export type { Hotkey, HotkeyOptions } from "./lib/use-hotkey.js";
 
 // Ark collection helpers — required by consumers to build the `collection` that

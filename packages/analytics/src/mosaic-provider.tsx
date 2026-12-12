@@ -6,7 +6,7 @@ import { internalCoordinatorOf, type Engine } from "@kanzo-tech/mosaic/engine";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ark } from "@ark-ui/react/factory";
-import { cn } from "@kanzo-tech/ui";
+import { cn, useKeyed } from "@kanzo-tech/ui";
 import { coordinator as setActiveCoordinator } from "@uwdata/vgplot";
 
 /**
@@ -70,8 +70,7 @@ export function MosaicProvider({ engine, graph = null, onFailure, children }: Mo
 
   // One selection per engine: a new graph is read by the selection's resolver, not a new selection,
   // which would orphan every clause and every client attached to the old one.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const selection = useMemo(() => crossfilterOver(graph), [engine]);
+  const selection = useKeyed(() => crossfilterOver(graph), engine);
   // Before any child's own effect asks a query, and outside render: the two process-wide things this
   // provider sets are vgplot's active coordinator (`coordinator(instance)` is mosaic-core's global
   // setter, the same call a host's boot makes) and that a clause crossed in from another relation is
@@ -277,14 +276,12 @@ export const exprKey = (expr: RelationExpr | undefined): string | undefined =>
 export function useRelation(expr: RelationExpr | undefined): { table: TableExpr | undefined; relation: Relation | null } {
   const { graph } = useMosaic();
   const reading = useContext(Reading);
-  const key = exprKey(expr);
+  const held = useKeyed(() => expr, exprKey(expr));
   return useMemo(() => {
-    if (expr === undefined) return { table: reading?.table, relation: reading };
-    const read = readOf(graph, expr);
+    if (held === undefined) return { table: reading?.table, relation: reading };
+    const read = readOf(graph, held);
     return { table: read.table, relation: read.relation ?? reading };
-    // `key` stands in for the identity of `expr`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [graph, key, reading]);
+  }, [graph, held, reading]);
 }
 
 /** The relation the clients here read, by the nearest `MosaicClients`; `null` outside one. */

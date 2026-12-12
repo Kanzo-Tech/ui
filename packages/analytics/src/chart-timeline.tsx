@@ -6,7 +6,7 @@ import { Interval1D } from "@uwdata/mosaic-plot";
 import { bin } from "./chart-bin.js";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cn, useLocale } from "@kanzo-tech/ui";
+import { cn, useKeyed, useLocale } from "@kanzo-tech/ui";
 import * as vg from "@uwdata/vgplot";
 import { ChartAxisY } from "./chart-axes.js";
 import { ChartIntervalX } from "./chart-interactors.js";
@@ -109,14 +109,12 @@ export function ChartTimeline({
   const { locale } = useLocale();
   const axis = useMemo(() => axisFor(locale), [locale]);
   const read = useRelation(relation);
-  const key = chartTableKey(read.table);
+  const table = useKeyed(() => read.table, chartTableKey(read.table));
   // The rows that have a time: one without has no bar to stand in, and a bucket of NULLs is no
   // place on a time axis. They are still the relation's rows — the window is published on it.
   const timed = useMemo(
-    () => (read.table === undefined ? undefined : Query.from(read.table).select("*").where(isNotNull(field))),
-    // `key` stands in for the identity of the table.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, field],
+    () => (table === undefined ? undefined : Query.from(table).select("*").where(isNotNull(field))),
+    [table, field],
   );
   return (
     <MosaicClients relation={read.relation ?? undefined}>

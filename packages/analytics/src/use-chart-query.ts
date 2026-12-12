@@ -3,6 +3,7 @@
 import { queryFailure, makeClient, type MosaicClient, type Relation, type RelationClient, type Selection, Query, type FilterExpr } from "@kanzo-tech/mosaic";
 import { internalCoordinatorOf } from "@kanzo-tech/mosaic/engine";
 import { useEffect, useRef, useState } from "react";
+import { useKeyed } from "@kanzo-tech/ui";
 import { useClientsEnabled, useMosaic, useReading } from "./mosaic-provider.js";
 
 /**
@@ -66,6 +67,11 @@ export function useQueryClient(
   // client on every render, and reconnecting re-runs the query.
   const latest = useRef(query);
   latest.current = query;
+  // What a new client is born with, read when it is made; the two effects below follow both after.
+  const born = useRef({ enabled, relation });
+  born.current = { enabled, relation };
+  // One identity per change of any of `deps`: a new client per new query shape.
+  const inputs = useKeyed(() => ({}), deps);
   const [client, setClient] = useState<MosaicClient | null>(null);
   const [rows, setRows] = useState<readonly ChartQueryRow[] | null>(null);
   const [error, setError] = useState<unknown>(undefined);
@@ -77,7 +83,7 @@ export function useQueryClient(
     const instance = makeClient({
       coordinator,
       // Born as `MosaicClients` says now; the effect below follows it after.
-      enabled,
+      enabled: born.current.enabled,
       selection: filterBy ?? undefined,
       query: (filter) => latest.current(filter ?? []),
       queryResult: (data) => {
@@ -92,20 +98,17 @@ export function useQueryClient(
     });
     // Before its first query, which `initialize` asks after a turn: what the page's resolver crosses
     // every other relation's clauses into.
-    (instance as MosaicClient & RelationClient).relation = relation;
+    (instance as MosaicClient & RelationClient).relation = born.current.relation;
     setClient(instance);
     return () => coordinator.disconnect(instance);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, filterBy, onFailure, ...deps]);
+  }, [engine, filterBy, onFailure, inputs]);
 
   // The relation is read when the client asks, so a new one needs no new client — only a new answer.
-  const latestRelation = useRef(relation);
-  latestRelation.current = relation;
   const relationKey = relation?.key ?? null;
   useEffect(() => {
     const at = client as (MosaicClient & RelationClient) | null;
     if (!at || (at.relation?.key ?? null) === relationKey) return;
-    at.relation = latestRelation.current;
+    at.relation = born.current.relation;
     at.requestQuery();
   }, [client, relationKey]);
 

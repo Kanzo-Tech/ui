@@ -427,31 +427,24 @@ export function KanzoThemeProvider({
   const pair = React.useMemo(() => defaultTheme ?? defaultThemePair(themes), [defaultTheme, themes]);
   const defaultThemeFor = React.useCallback((side: Appearance) => pair[side] ?? "", [pair]);
   type Entry = ResolvedPref & { decl: SectionPrefDecl };
+  // The stored axes as text, and read back from that text: in controlled mode `value` is a fresh
+  // literal on every render, and depending on the object would re-resolve — and re-apply every
+  // attribute — each time. Every axis in `AXES` is in the text, so an axis added there is watched
+  // without an edit here, and the memo below reads nothing its dependencies do not name.
+  const axesText = JSON.stringify(Object.fromEntries(AXES.map(({ key }) => [key, storedPrefs[key] ?? null])));
+  const axes = React.useMemo(() => JSON.parse(axesText) as Partial<ThemePrefs>, [axesText]);
   const corePrefs = React.useMemo(() => {
     const out: Record<string, Entry> = { appearance: { ...appearanceResolved, decl: CORE_PREFS.appearance } };
     for (const { key } of AXES) {
       const decl = CORE_PREFS[key as CorePrefKey];
-      const raw = storedPrefs[key];
+      const raw = axes[key];
       const stored = decl.byAppearance
         ? (raw as Record<string, string> | undefined)?.[appearance]
         : (raw as string | undefined);
       out[key] = { ...resolvePref(decl, stored, corePolicy[key]), decl };
     }
     return out;
-    // Field by field, not `prefs`: in controlled mode `prefs` is a fresh literal on every render, so
-    // depending on the object would re-resolve — and therefore re-apply every attribute — every
-    // time. `KanzoThemeProvider.test.tsx` asserts that every axis in `AXES` is named here: one that
-    // is applied but never watched resolves at mount and then silently stops following the
-    // preference, which looks exactly like a control that does nothing. `data-palette` shipped that
-    // way for one commit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    appearanceResolved,
-    corePolicy,
-    appearance,
-    storedPrefs.density,
-    storedPrefs.themeByAppearance,
-  ]);
+  }, [appearanceResolved, corePolicy, appearance, axes]);
 
   // ── Theme ───────────────────────────────────────────────────────────────────────────────
   // Which of the themes the tenant published is applied. An axis like any other: `AXES` carries

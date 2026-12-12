@@ -8,6 +8,7 @@
     "---Forms---",
     "use-async-collection",
     "use-debounced-commit",
+    "use-keyed",
     "---Layout---",
     "use-sidebar",
     "use-tour-context",

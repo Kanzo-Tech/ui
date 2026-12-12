@@ -6,7 +6,7 @@ import { createContext, useContext, useDeferredValue, useEffect, useMemo, useRef
 import type React from "react";
 import { ark } from "@ark-ui/react/factory";
 import * as vg from "@uwdata/vgplot";
-import { cn, useLocale, Show, resolveTokenColor } from "@kanzo-tech/ui";
+import { cn, useKeyed, useLocale, Show, resolveTokenColor } from "@kanzo-tech/ui";
 import { chartColorScale, chartSeriesColor, colorTokenName, isColorToken, type ChartConfig } from "./chart-config.js";
 import {
   buildChartSpec,
@@ -340,15 +340,16 @@ export function ChartRoot(props: ChartRootProps) {
   const [answered, setAnswered] = useState(false);
   useEffect(() => (enabled && !answered ? holdFirstDraw(selection) : undefined), [enabled, answered, selection]);
 
-  const numberKey = JSON.stringify(numberFormat ?? null);
+  const number = useKeyed(() => numberFormat, JSON.stringify(numberFormat ?? null));
   // The relation as the page knows it is part of what was drawn: its clauses are on it.
   const tableKey = `${chartTableKey(table)}\u0000${JSON.stringify(reading)}`;
+  const drawnOn = useKeyed(() => ({ table, relation: reading }), tableKey);
   const context = useMemo<ChartContextValue>(
     () => ({
       engine,
       config,
-      table,
-      relation: reading,
+      table: drawnOn.table,
+      relation: drawnOn.relation,
       selection,
       color: (key) => {
         const value = chartSeriesColor(config, key);
@@ -357,12 +358,10 @@ export function ChartRoot(props: ChartRootProps) {
         return resolveTokenColor(host.current ?? document.documentElement, colorTokenName(value));
       },
       formatNumber: (value, options) =>
-        new Intl.NumberFormat(locale, options ?? numberFormat).format(value),
+        new Intl.NumberFormat(locale, options ?? number).format(value),
       plot: () => drawn.current,
     }),
-    // `numberKey` and `tableKey` stand in for their objects' identities; both are read fresh.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [engine, config, tableKey, selection, locale, numberKey],
+    [engine, config, drawnOn, selection, locale, number],
   );
 
   // Compiled twice on purpose: once here with an identity colour resolver, purely to fingerprint
