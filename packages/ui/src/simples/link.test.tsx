@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Link } from "./Link.js";
+import { Link } from "./link.js";
 
 /**
  * `asChild` is how a router's link wears `Link`: Ark's factory clones the parent's props onto the

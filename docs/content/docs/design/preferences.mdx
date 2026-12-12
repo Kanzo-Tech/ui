@@ -118,7 +118,7 @@ the page is corrected before it is painted.
 That is the case for an explicit "follow system" choice, a third stored value, which this deliberately
 does not add.
 
-*Held by* `packages/ui/src/theme/KanzoThemeProvider.test.tsx`, "starts at the OS's side while nothing
+*Held by* `packages/ui/src/theme/kanzo-theme-provider.test.tsx`, "starts at the OS's side while nothing
 is stored" and "lets a stored pick win over the OS"; `packages/ui/src/theme/theme-script.test.ts`, which
 diffs both sides on a light and a dark OS.
 
@@ -138,7 +138,7 @@ kiosk or a wall display. There the tenant *is* the only reader with a say, and `
 off the declaration for that product. A per-axis switch in the policy would be the wrong way to do it.
 
 *Held by* `packages/theme/src/sections.test.ts`, "never lets a policy pin or withhold a personal
-preference, only start it"; `packages/ui/src/theme/KanzoThemeProvider.test.tsx`, "never pins density:
+preference, only start it"; `packages/ui/src/theme/kanzo-theme-provider.test.tsx`, "never pins density:
 it is the person's, whatever the tenant says".
 
 ### Density multiplies the browser's size
@@ -206,7 +206,7 @@ mount a control for a value the theme owns.
 to mount controls it should not have.
 
 *Held by* `packages/ui/src/index.test.ts`, "drops components superseded by composition or a merge";
-`packages/ui/src/composites/Preferences.test.tsx`, "draws the named ones, in the order the page wrote
+`packages/ui/src/composites/preferences.test.tsx`, "draws the named ones, in the order the page wrote
 them", "hands a control of your own the same value and setter the part uses".
 
 **What a declaration cannot know, its owner answers, for the subtree beneath it.** A manifest is data,
@@ -219,7 +219,7 @@ merges in MUI. Home Assistant's selectors are the reference for the naming: a sc
 whoever holds it fills it. Outside every owner a list is unanswered and the control it fills is not
 drawn, which is what a tenant who published no themes already got.
 
-*Held by* `packages/ui/src/composites/Preferences.test.tsx`, "draws a contributed choice's specimens
+*Held by* `packages/ui/src/composites/preferences.test.tsx`, "draws a contributed choice's specimens
 from the section's owner, above it in the tree", "draws no Select outside the owner that answers its
 list".
 
@@ -228,7 +228,7 @@ segmented set to a few fixed values and a pop-up to a list nobody could count in
 decides, never a count, so there is no number to tune. "None" is Ark's `deselectable` and its clear
 trigger, not an option nobody declared.
 
-*Held by* `packages/ui/src/composites/Preferences.test.tsx`, "draws a list the data answers as a
+*Held by* `packages/ui/src/composites/preferences.test.tsx`, "draws a list the data answers as a
 Select, and a list the author wrote as cards".
 
 **A preference may be offered only beside another: `when`.** Storybook's `argTypes.if`, spelled the
@@ -238,7 +238,7 @@ a declaration cannot hold. It decides what is drawn, never what resolves: a pref
 keeps its stored value, as a tenant's `hidden` does.
 
 *Held by* `packages/theme/src/sections.test.ts`, "decides what is drawn, never what resolves: a hidden
-preference keeps its stored value"; `packages/ui/src/composites/Preferences.test.tsx`, "offers a
+preference keeps its stored value"; `packages/ui/src/composites/preferences.test.tsx`, "offers a
 preference only while its sibling says so, and keeps what it stored meanwhile".
 
 **A range may name its two ends: `ends`.** Where a number alone says nothing a reader can act on —
@@ -248,7 +248,7 @@ minimum and the maximum mean, and `<Pref>` draws them as the slider's own marker
 range that names its ends runs from 0 to 1. **What would reverse it:** a range with other bounds that
 wants its ends named, which asks `Slider` for a marker at any value rather than at its whole numbers.
 
-*Held by* `packages/ui/src/composites/Preferences.test.tsx`, "names a range's two ends with the
+*Held by* `packages/ui/src/composites/preferences.test.tsx`, "names a range's two ends with the
 slider's own markers, and draws none where it names none".
 
 **A choice may be ordered: `ordered: true`.** Where the options are one scale, each adding to the
@@ -259,7 +259,7 @@ least to most; what is stored is still the option's value. Only a listed choice 
 would reverse it:** a scale whose steps a reader picks by their picture — a specimen is a card's
 content, and a marker cannot carry one.
 
-*Held by* `packages/ui/src/composites/Preferences.test.tsx`, "draws an ordered choice as a stepped
+*Held by* `packages/ui/src/composites/preferences.test.tsx`, "draws an ordered choice as a stepped
 slider, its options the markers, and stores the option".
 
 **A section is two columns, and only a toggle takes one.** `PreferencesSections` is a `FieldGroup` of
@@ -269,7 +269,7 @@ rule is the kind's, so no section names which of its preferences pair up. **What
 section whose toggles read as a list rather than as pairs — then the order is the section's to
 declare, and a layout per declaration is the price.
 
-*Held by* `packages/ui/src/composites/Preferences.test.tsx`, "names a toggle beside its switch, and
+*Held by* `packages/ui/src/composites/preferences.test.tsx`, "names a toggle beside its switch, and
 sets two of them in one row".
 
 **Names are checked once an app says what it registered.** TanStack Router's and Query's `Register`:
@@ -302,7 +302,7 @@ that had no size of its own, and nothing else.
 **What would reverse it:** sizes expressed in `em` relative to a scope, which the library does not use
 and has no reason to.
 
-*Held by* `packages/ui/src/theme/KanzoTheme.test.tsx`, "writes the axes it is given and leaves the rest
+*Held by* `packages/ui/src/theme/kanzo-theme.test.tsx`, "writes the axes it is given and leaves the rest
 to the cascade".
 
 ## Tenant policy: selection over preferences, authorship through themes

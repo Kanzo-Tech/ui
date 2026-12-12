@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { DataTableContent } from "./data-table-content.js";
 import { DataTableRoot } from "./data-table-root.js";
-import { sortableHeader } from "./sortableHeader.js";
+import { sortableHeader } from "./sortable-header.js";
 import { useDataTable } from "./use-data-table.js";
 
 interface Item {

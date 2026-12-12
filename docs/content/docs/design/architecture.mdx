@@ -188,7 +188,7 @@ not a guard.
 | --- | --- | --- |
 | `ui/analytics` over `charts/` | `@kanzo-tech/analytics` | one thing had two names, and it is a front-end of `mosaic`, not a part of `ui` (above) |
 | `ui/table` over `table/` | `ui/data-table`, `data-table/` | the root also ships `Table`, the simple one |
-| `ui/editor` over `CodeEditor.tsx` | `ui/code-editor`, `code-editor/` | the entry holds one editor and should say which |
+| `ui/editor` over `code-editor.tsx` | `ui/code-editor`, `code-editor/` | the entry holds one editor and should say which |
 | `graph/section` | `graph/prefs` | see *section*, below |
 | `next-*.ts` in `auth` and `navigation-guard` | `next/` | a filename prefix doing a directory's job |
 
@@ -196,8 +196,9 @@ A docs group documents one package and carries its name. `ui`'s components alone
 Shark's categories, because a reader looks for a dialog, not a package. *What would reverse it:* an
 entry whose code cannot live in one place.
 
-**Every file is kebab-case**, as every file in Shark's registry is; thirteen are not
-(`CodeEditor.tsx`, `KanzoThemeProvider.tsx`, `sortableHeader.tsx` among them). The philosophy page's
+**Every file is kebab-case**, as every file in Shark's registry is. Thirteen were not until
+2026-12-11 (`CodeEditor.tsx`, `KanzoThemeProvider.tsx`, `sortableHeader.tsx` among them); they are
+renamed, and `file-case.test.ts` reads every name under every shipped package's `src/`. The philosophy page's
 naming rule speaks of *export* names — a vendored primitive and the convenience built on it — and no
 longer claims a meaning for file case, which the files never kept: `composites/` held seven of each.
 *What would reverse it:* nothing measurable; it is the reference's spelling.

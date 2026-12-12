@@ -18,12 +18,12 @@ export type {
   // never sees this package.
   ThemeOption,
 } from "@kanzo-tech/theme";
-export { KanzoThemeProvider, useKanzoTheme, cookieStorageAdapter } from "./theme/KanzoThemeProvider.js";
+export { KanzoThemeProvider, useKanzoTheme, cookieStorageAdapter } from "./theme/kanzo-theme-provider.js";
 export type {
   KanzoThemeProviderProps,
   ThemePrefs,
   ThemeStorage,
-} from "./theme/KanzoThemeProvider.js";
+} from "./theme/kanzo-theme-provider.js";
 // SSR anti-FOUC pre-hydration script (see ./theme/theme-script.ts for framework recipes).
 export { themeScript } from "./theme/theme-script.js";
 export type { ThemeScriptOptions } from "./theme/theme-script.js";
@@ -41,7 +41,7 @@ export {
   Pref,
   usePref,
   PreferencesSections,
-} from "./composites/Preferences.js";
+} from "./composites/preferences.js";
 export type {
   PrefName,
   PrefProps,
@@ -53,12 +53,12 @@ export type {
   PreferencesTranslations,
   PreferencesTriggerProps,
   Register,
-} from "./composites/Preferences.js";
+} from "./composites/preferences.js";
 // What only a section's owner knows — its lists and its pictures — for the subtree beneath it.
 export { SectionProvider } from "./theme/section-context.js";
 export type { PrefSpecimen, SectionProviderProps } from "./theme/section-context.js";
-export { ThemePreview } from "./composites/ThemePreview.js";
-export type { ThemePreviewProps } from "./composites/ThemePreview.js";
+export { ThemePreview } from "./composites/theme-preview.js";
+export type { ThemePreviewProps } from "./composites/theme-preview.js";
 // What a check found: one result or a group sharing a rule, an item for each, and a badge that tallies
 // them — a SHACL report in Discover and a compiler's diagnostics in a recipe editor alike.
 export { groupFindings, tallyFindings } from "./lib/findings.js";
@@ -97,8 +97,8 @@ export type {
 // error view and the graph's failure overlay in the docs.
 export { Problem } from "./composites/problem.js";
 export type { ProblemDescription, ProblemProps, ProblemTranslations } from "./composites/problem.js";
-export { MadeWith } from "./composites/MadeWith.js";
-export type { MadeWithProps, MadeWithTranslations } from "./composites/MadeWith.js";
+export { MadeWith } from "./composites/made-with.js";
+export type { MadeWithProps, MadeWithTranslations } from "./composites/made-with.js";
 
 // A question put to the person, answered by picking — a `FieldSet` — on its own, as a guided chat
 // asks one per turn, or in a `Questionnaire`, the sequence over Ark's Steps machine that asks
@@ -131,13 +131,13 @@ export {
   QuestionnaireNext,
   QuestionnaireSubmit,
   useQuestionnaire,
-} from "./composites/Questionnaire.js";
+} from "./composites/questionnaire.js";
 export type {
   QuestionnaireAnswers,
   QuestionnaireProps,
   QuestionnaireActionsProps,
   QuestionnaireTranslations,
-} from "./composites/Questionnaire.js";
+} from "./composites/questionnaire.js";
 
 // A `Combobox` that knows what a language tag is: names in their own language, and what counts as
 // one. Not a `simples/` file — Shark has none, and this is not a fixed arrangement of Combobox
@@ -279,10 +279,10 @@ export * from "./simples/tree-view.js";
 // @codemirror/*, which is an OPTIONAL peer. Re-exporting them here made the root barrel
 // statically import CodeMirror, so `import { Button } from "@kanzo-tech/ui"` failed outright
 // for every consumer that had not installed it. Do not add them back.
-export { Link } from "./simples/Link.js";
-export type { LinkProps } from "./simples/Link.js";
-export { FieldArray } from "./simples/FieldArray.js";
-export type { FieldArrayProps } from "./simples/FieldArray.js";
+export { Link } from "./simples/link.js";
+export type { LinkProps } from "./simples/link.js";
+export { FieldArray } from "./simples/field-array.js";
+export type { FieldArrayProps } from "./simples/field-array.js";
 // No `CardRadioGroup`. A card radio is `RadioGroupCard` — `radio-group.tsx`'s own item styled off
 // `data-[state=checked]`, which is rung 1 of the ladder and was already built. The monolith added a
 // grid and an `options: CardRadioOption[]` array over it: a layout tree written as an attribute,
@@ -293,8 +293,8 @@ export type { FieldArrayProps } from "./simples/FieldArray.js";
 // The one surface behind every facet filter. Lives in the root barrel because its two consumers
 // must not see each other: `/table` would drag in Mosaic, `@kanzo-tech/analytics`' filter bar
 // would drag in TanStack. It is presentational, so it needs neither.
-export { FacetFilter } from "./simples/FacetFilter.js";
-export type { FacetFilterProps, FacetFilterItem } from "./simples/FacetFilter.js";
+export { FacetFilter } from "./simples/facet-filter.js";
+export type { FacetFilterProps, FacetFilterItem } from "./simples/facet-filter.js";
 
 // ── composites ───────────────────────────────────────────────────────────────
 // No `LinkComponent` / `DefaultLink`. They were the routing seam for five composites that took a
@@ -351,8 +351,8 @@ export {
   SidebarIdentityIcon,
   SidebarIdentityLabel,
   SidebarIdentityText,
-} from "./composites/SidebarIdentity.js";
-export type { SidebarIdentityProps } from "./composites/SidebarIdentity.js";
+} from "./composites/sidebar-identity.js";
+export type { SidebarIdentityProps } from "./composites/sidebar-identity.js";
 // The one piece of a navigation column that is logic rather than markup. The column itself is
 // composed from `SidebarMenu*` — see the note on the deleted composites below.
 export { isActivePath } from "./lib/is-active-path.js";

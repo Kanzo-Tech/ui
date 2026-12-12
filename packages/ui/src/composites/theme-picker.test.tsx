@@ -5,8 +5,8 @@ import type { ComponentProps } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { KanzoThemeProvider } from "../theme/KanzoThemeProvider.js";
-import { ThemePicker } from "./ThemePicker.js";
+import { KanzoThemeProvider } from "../theme/kanzo-theme-provider.js";
+import { ThemePicker } from "./theme-picker.js";
 
 const html = () => document.documentElement;
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Partial<ThemePrefs>;

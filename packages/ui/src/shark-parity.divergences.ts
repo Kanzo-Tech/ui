@@ -90,11 +90,11 @@ export const UNADOPTED: Readonly<Record<string, string>> = {
  * instead — admission, and a second call site.
  */
 export const OURS_ALONE: Readonly<Record<string, string>> = {
-  FacetFilter: "Ours. The one facet-filter surface, built on `Listbox` because a filter is a value. On the root barrel because its two consumers sit on subpaths that must not import each other.",
-  FieldArray: "Ours. Repeatable field rows. No Ark machine and no Shark file; `index.test.ts` pins it.",
+  "facet-filter": "Ours. The one facet-filter surface, built on `Listbox` because a filter is a value. On the root barrel because its two consumers sit on subpaths that must not import each other.",
+  "field-array": "Ours. Repeatable field rows. No Ark machine and no Shark file; `index.test.ts` pins it.",
   diagnostic: "Ours. A severity, a message and a list of source positions, over Ark's collapsible — the shape a validation violation, a compiler diagnostic and a stack trace all share. Shark has no file for it; `docs/content/docs/data-display/diagnostic.mdx` is the page, and the frames are the part nothing else here does.",
   eyebrow: "Ours. The small muted line that names a block, one fixed role with no knobs, written out by hand four times before it had a name — `/docs/design/admission`, *A role written out four times is a part*. Shark has no file for it; `docs/content/docs/data-display/eyebrow.mdx` is the page.",
-  Link: "Ours. The styled anchor, and the routing seam every composite reaches through `asChild` — `index.test.ts`, `drops the components that took a layout tree as an array prop`.",
+  link: "Ours. The styled anchor, and the routing seam every composite reaches through `asChild` — `index.test.ts`, `drops the components that took a layout tree as an array prop`.",
   suggestions: "Ours. A row of values on offer, each committing a string and leaving no selection — which by the menu/listbox rule makes it a command surface and not a value one. It is in `ui` and not `@kanzo-tech/ai` because it does not know a model exists, which is the line `/docs/design/admission` draws; the ✨ beside it does, and stays there. Shark has no file for it. **Admission rule 2 is not met yet**: `@kanzo-tech/ai`'s `SuggestList` is the one real consumer, and the second is expected to be a non-model one (recent values, saved filters).",
   stat: "Ours. One dashboard number as a compound over `Card` — `/docs/design/admission`, *One dashboard number, one compound*. Shark has no file for it.",
   swatch: "Ours. A strip that only depicts; Ark's picker swatch parts all require a picker context and compute `checked` against its single value, so a sixteen-slot palette strip cannot be built from them (`index.test.ts`, `exposes the core surface`).",

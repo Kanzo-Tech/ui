@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ThemeOption } from "@kanzo-tech/theme";
-import { KanzoTheme } from "./KanzoTheme.js";
-import { KanzoThemeProvider } from "./KanzoThemeProvider.js";
+import { KanzoTheme } from "./kanzo-theme.js";
+import { KanzoThemeProvider } from "./kanzo-theme-provider.js";
 import { useKanzoThemeOptional } from "./theme-context.js";
 
 /**

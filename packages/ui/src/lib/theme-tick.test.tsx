@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ThemeOption, ThemePrefs } from "@kanzo-tech/theme";
-import { KanzoThemeProvider, useKanzoTheme } from "../theme/KanzoThemeProvider.js";
+import { KanzoThemeProvider, useKanzoTheme } from "../theme/kanzo-theme-provider.js";
 import { useThemeTick } from "./theme-tick.js";
 
 /**

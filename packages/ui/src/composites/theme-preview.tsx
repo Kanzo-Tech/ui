@@ -3,7 +3,7 @@
 import * as React from "react";
 import { themeIndex, type Appearance } from "@kanzo-tech/theme";
 import { cn } from "../lib/cn.js";
-import { KanzoTheme } from "../theme/KanzoTheme.js";
+import { KanzoTheme } from "../theme/kanzo-theme.js";
 import { useKanzoThemeOptional } from "../theme/theme-context.js";
 
 export interface ThemePreviewProps extends React.ComponentPropsWithoutRef<"div"> {

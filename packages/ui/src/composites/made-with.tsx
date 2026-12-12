@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { HeartIcon } from "lucide-react";
 import { cn } from "../lib/cn";
-import { Link } from "../simples/Link";
+import { Link } from "../simples/link";
 
 /** The words around the brand. English by default; the brand is the caller's and is never a word here. */
 export interface MadeWithTranslations {

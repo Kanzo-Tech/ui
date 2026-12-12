@@ -44,7 +44,7 @@ export type { ActionsColumnOptions, ActionsColumnTranslations } from "./table/ac
 
 // Split from DataTable's module so React Fast Refresh sees a component-only file (a mixed
 // component + factory export makes it bail, corrupting the hot module).
-export { sortableHeader } from "./table/sortableHeader.js";
+export { sortableHeader } from "./table/sortable-header.js";
 
 // Re-exported so a consumer types its columns without a direct TanStack import. `HeaderContext`
 // is here because wrapping `sortableHeader` needs it, and needing a direct @tanstack import to

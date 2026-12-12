@@ -9,5 +9,5 @@
 // `value` / `onChange` / `extensions` / `readOnly` / `basics`. A ghost is composed by the caller
 // through `extensions`, over `useInlineCompletion` — which ships from `@kanzo-tech/ai`, not from
 // this barrel.
-export { CodeEditor, kanzoHighlighting } from "./composites/CodeEditor.js";
-export type { CodeEditorProps } from "./composites/CodeEditor.js";
+export { CodeEditor, kanzoHighlighting } from "./composites/code-editor.js";
+export type { CodeEditorProps } from "./composites/code-editor.js";

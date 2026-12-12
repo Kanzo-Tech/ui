@@ -12,7 +12,7 @@ import {
   QuestionnaireSubmit,
   type QuestionnaireAnswers,
   type QuestionnaireProps,
-} from "./Questionnaire.js";
+} from "./questionnaire.js";
 
 /**
  * Four questions, one of each kind the composite claims to support: a required single choice, a

@@ -9,7 +9,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KanzoThemeProvider } from "../theme/KanzoThemeProvider.js";
+import { KanzoThemeProvider } from "../theme/kanzo-theme-provider.js";
 import { SectionProvider } from "../theme/section-context.js";
 import {
   Pref,
@@ -18,7 +18,7 @@ import {
   PreferencesSections,
   PreferencesTrigger,
   usePref,
-} from "./Preferences.js";
+} from "./preferences.js";
 
 // jsdom ships no `matchMedia`; stub it per-file (do not edit `@kanzo-tech/testing/jsdom`).
 function stubMatchMedia(matches = false) {

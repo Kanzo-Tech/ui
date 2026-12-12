@@ -97,12 +97,12 @@ ever needed to reorder. Three attempts have not found one. The exemption that *i
 collection a machine navigates — Ark's `createListCollection` cannot be built from children — so
 `FacetFilter`'s `items`, `Tour`'s `steps` and a faceted column's values stay props.
 
-*Held by* `packages/ui/src/composites/SidebarIdentity.tsx`, the doc comment on `SidebarIdentity`,
+*Held by* `packages/ui/src/composites/sidebar-identity.tsx`, the doc comment on `SidebarIdentity`,
 which is the canonical statement; `packages/ui/src/index.test.ts`, the `CardRadioGroup` tombstone and
 `!SidebarNav` and `!InstanceSwitcher`, two of the three composites deleted for taking one
 (`MadeWith` was the third and is back on [its own page](/docs/layout/made-with), re-admitted with
 the brand as children — which is this rule being followed, not waived);
-`packages/ui/src/simples/FieldArray.tsx`, `children`, which is the sanctioned alternative when you
+`packages/ui/src/simples/field-array.tsx`, `children`, which is the sanctioned alternative when you
 want the ergonomics of a list.
 
 ## One dashboard number, one compound
@@ -241,7 +241,7 @@ on that panel, not asked for in general. A request for a weight
 or a colour is the `Text` atom coming back, and is refused on the same grounds it went.
 
 *Held by* `packages/ui/src/simples/eyebrow.test.tsx`, "lands on the element it heads under asChild,
-and a part keeps its own slot"; `packages/ui/src/composites/Preferences.tsx`, `PREF_HEADING`;
+and a part keeps its own slot"; `packages/ui/src/composites/preferences.tsx`, `PREF_HEADING`;
 `packages/ai/src/tool.tsx`, `Eyebrow`.
 
 ## A label is set in its caller's case, untracked
@@ -590,7 +590,7 @@ same.
 *Held by* `packages/ui/src/index.test.ts`, "exposes one question part, and a Questionnaire that is
 only the sequence around it", `!QuestionnaireItem`, `!QuestionnaireChoice`;
 `packages/ui/src/composites/question.test.tsx`, "is a radio group named by its prompt, a choice per
-radio, outside any questionnaire"; `packages/ui/src/composites/Questionnaire.test.tsx`, "says every
+radio, outside any questionnaire"; `packages/ui/src/composites/questionnaire.test.tsx`, "says every
 word in the root's translations, and a question's own win for that question";
 `packages/ui/src/one-meaning.test.ts`, "gives each name one meaning across every entry, and
 shadows none of the language's".
@@ -609,7 +609,7 @@ found none of them used:
 | `MadeWith` | `src/react/form/MetadataForm.tsx`, the form's attribution line |
 | `FieldArray` | `src/react/form/FieldRenderer.tsx`, a repeated field |
 | `useAsyncCollection` | `src/react/fieldassist/Comboboxes.tsx`, a reference combobox's candidates |
-| `PreferencesRoot`, `PreferencesTrigger`, `PreferencesPanel`, `PreferencesField`, `PreferencesSections` | `playground/src/App.tsx` and `playground/src/Preferences.tsx` |
+| `PreferencesRoot`, `PreferencesTrigger`, `PreferencesPanel`, `PreferencesField`, `PreferencesSections` | `playground/src/App.tsx` and `playground/src/preferences.tsx` |
 
 **`ThemeNotice`, `FloatingPanel` and the `Preferences` all-in-one left the barrel for docs
 examples.** The all-in-one was a fixed arrangement of `PreferencesRoot`, `PreferencesTrigger` and

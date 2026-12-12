@@ -108,8 +108,8 @@ are ours.
 
 ## Naming
 
-**Files are kebab-case**, matching Shark. A few older files are PascalCase — drift, not a semantic
-marker. Never rely on case-insensitive resolution: CI is case-sensitive even though macOS is not, so
+**Files are kebab-case**, matching Shark, and `packages/ui/src/file-case.test.ts` fails on any other
+name under a shipped package's `src/`. Never rely on case-insensitive resolution: CI is case-sensitive even though macOS is not, so
 a case-mismatched import is a failure you cannot reproduce locally. No such pair exists today and
 none can be added by accident: `tsconfig.base.json` sets `forceConsistentCasingInFileNames`, and two
 paths differing only by case cannot both be checked out here in the first place.

@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   KanzoThemeProvider,
   useKanzoTheme,
-} from "./KanzoThemeProvider.js";
+} from "./kanzo-theme-provider.js";
 import { stripComments } from "../guard-corpus";
 
 function Probe({ onValue }: { onValue: (v: ReturnType<typeof useKanzoTheme>) => void }) {
@@ -68,7 +68,7 @@ const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Re
  * effect now depends on the memo's result, so the memo is where a missed axis goes stale.
  */
 describe("KanzoThemeProvider axis wiring", () => {
-  const source = readFileSync(resolve(__dirname, "KanzoThemeProvider.tsx"), "utf8");
+  const source = readFileSync(resolve(__dirname, "kanzo-theme-provider.tsx"), "utf8");
 
   // Located by a member it must contain rather than by position, so a new effect above it cannot
   // make this test read the wrong dependency list.

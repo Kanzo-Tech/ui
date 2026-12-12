@@ -1,9 +1,9 @@
 import { EditorView } from "@codemirror/view";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KanzoThemeProvider } from "../theme/KanzoThemeProvider.js";
+import { KanzoThemeProvider } from "../theme/kanzo-theme-provider.js";
 import { type Tag, tags as t } from "@lezer/highlight";
-import { CodeEditor, kanzoHighlightStyle } from "./CodeEditor.js";
+import { CodeEditor, kanzoHighlightStyle } from "./code-editor.js";
 
 /**
  * **The `darkTheme` facet follows the page, and nothing else in this repository can see that.**
