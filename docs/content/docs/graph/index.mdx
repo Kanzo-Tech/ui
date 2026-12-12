@@ -261,7 +261,9 @@ inside that neighbourhood until its chip is removed.
 `aria-invalid` with the placeholder "The names could not be read." rather than staying disabled.
 
 It is a `Command` and not `ChartSearch` because of what the control means: `ChartSearch` publishes
-a substring filter, which narrows the picture; picking is a value, which goes somewhere.
+a substring filter, which narrows the picture; picking is a value, which goes somewhere. What a word matches is the same in both: the palette builds
+Mosaic's `contains` match over each column, the predicate `ChartSearch` publishes, cast to text so a
+number or a date is searched as it is printed.
 
 ### Pick from beside the canvas
 
