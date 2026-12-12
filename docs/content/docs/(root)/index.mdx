@@ -1,29 +1,89 @@
 ---
 title: Introduction
-description: Ark UI behaviour, design tokens, and one recipe every component follows.
+description: The pieces a graph application is drawn with — one chain from a compiled graph to the screen, each link a reference library and each piece usable alone.
 ---
 
-Kanzo UI is the shared design system behind Kanzo's products. It is not a component grab-bag:
-every component is assembled the same way, so the whole surface re-themes from tokens and none
-of it drifts back into ad-hoc styling.
+Kanzo UI is the set of pieces Kanzo's products are drawn with. **Each piece stands on a reference
+library and works alone; a product is their composition.** The whole set tells one story, in the
+order the data travels: fossil writes a graph, GraphAr stores it, DuckDB reads it, Mosaic filters
+it, and the pieces draw it.
+
+## The chain
+
+```text
+fossil          compiles a mapping to one SQL query whose rows are the graph
+   │
+GraphAr         the graph on object storage: one Parquet table per type, sorted adjacency lists
+   │  attach
+DuckDB          the page's one database (DuckDB-WASM in the tab), reading the files where they lie
+   │  engine
+Mosaic          the page's one selection: every filter is a clause, every view a client
+   │
+the pieces      charts and dashboards · the graph · tables · Ask · the editor
+```
+
+Every link leaves the work to the one below it. A filter is SQL on the page's engine, so a brush
+over a chart, a lasso on the graph and a question to Ask narrow the same rows, and nothing moves
+those rows into JavaScript to do it.
+
+```tsx
+import { attach } from "@kanzo-tech/graphar";
+import { engine } from "@kanzo-tech/mosaic/engine";
+import { ChartRoot, Dashboard, MosaicProvider, useMosaic } from "@kanzo-tech/analytics";
+import { GraphCanvas, GraphRoot } from "@kanzo-tech/graph";
+
+const e = await engine();
+const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
+
+function Workspace() {
+  const { engine, selection, graph } = useMosaic();
+  return (
+    <>
+      <GraphRoot graph={graph} engine={engine} filterBy={selection} onFailure={report}>
+        <GraphCanvas />
+      </GraphRoot>
+      <Dashboard relation={[{ as: "sighting", type: "Sighting" }]} />
+    </>
+  );
+}
+
+<MosaicProvider engine={e} graph={graph} onFailure={report}>
+  <Workspace />
+</MosaicProvider>;
+```
+
+A brush on the dashboard greys out on the canvas the vertices it drops, and a lasso on the canvas
+narrows every chart. Neither knows the other is there.
+
+## Three guides
 
 <Cards>
-  <Card title="Installation" href="/docs/installation" description="The packages, the peers you may not need, one stylesheet and one provider." />
-  <Card title="Philosophy" href="/docs/philosophy" description="The rules the library is built on, and what earns a new component." />
-  <Card title="Styling" href="/docs/styling" description="The recipe every component follows, and how you restyle one from outside." />
-  <Card title="Theming" href="/docs/theming" description="Attributes on <html>, and why a wrapper cannot work." />
-  <Card title="Components" href="/docs/components" description="Every component in the library, grouped by use — generated from these docs." />
-  <Card title="Showcases" href="/docs/showcases" description="Whole screens, assembled the way a product does it." />
+  <Card title="Build an app" href="/docs/installation" description="The packages, one stylesheet, the theme provider, the shell and the session — what every product does once." />
+  <Card title="Read a graph" href="/docs/graph/workspace" description="Attach a GraphAr graph to the page's engine, put it under one selection, and draw it beside the charts." />
+  <Card title="Ask in plain language" href="/docs/ai/data" description="A question becomes a tile over the graph, read under the page's filter and added to it." />
 </Cards>
 
-## What it is built on
+## The packages
 
-**[Ark UI](https://ark-ui.com)** supplies behaviour — state, WAI-ARIA, keyboard, focus
-management — and nothing about appearance. **[Shark UI](https://shark.vini.one)** supplies the
-component recipes, adopted in the shadcn-style registry model and rebranded to our tokens — adopted,
-not vendored: where we diverge, a measurement records why. The layout layer —
-`ShellRoot`, `SectionRoot` and their parts — is ours, built to the same Ark idiom. Appearance is entirely design tokens
-plus `tailwind-variants` recipes over Tailwind v4.
+Each package is one place in the chain and answers to one reference. Where it departs from that
+reference, [Design](/docs/design) says why, with the measurement.
+
+| Package | In the chain | Reference |
+| --- | --- | --- |
+| `@kanzo-tech/theme` | tokens and themes, under everything | Tailwind v4, Shark's token vocabulary |
+| `@kanzo-tech/ui` | the components every piece is built from | [Ark UI](https://ark-ui.com) for behaviour, [Shark UI](https://shark.vini.one) for names, parts and recipes, TanStack Table for tables, CodeMirror 6 at `/editor` |
+| `@kanzo-tech/shared` | the one failure, `Problem` | RFC 9457, Problem Details |
+| `@kanzo-tech/mosaic` | the engine and the selection, without React | [Mosaic](https://idl.uw.edu/mosaic/), DuckDB-WASM |
+| `@kanzo-tech/analytics` | charts, dashboards and the filters over them | Mosaic and vgplot |
+| `@kanzo-tech/graph` | the graph view | Apache GraphAr, cosmos.gl |
+| `@kanzo-tech/ai` | chat, Ask and tasks | AI Elements, the AI SDK |
+| `@kanzo-tech/llm` | the model behind them | the AI SDK |
+| `@kanzo-tech/auth` | the session and `can` | the platform's edge |
+| `@kanzo-tech/navigation` | the unsaved-changes guard | TanStack Router's `useBlocker` |
+| `@kanzo-tech/testing` | a harness per component | Angular CDK's component harnesses |
+
+`@kanzo-tech/ui` alone is a complete design system: nothing in it knows about graphs, Mosaic or a
+model, and `import { Button }` never pulls in an engine.
 
 <Callout title="These docs are also a test">
   The library is consumed by React Server Component hosts, and a Vite playground structurally
