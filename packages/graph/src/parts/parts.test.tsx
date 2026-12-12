@@ -442,7 +442,7 @@ describe("GraphSearch", () => {
     const { corpus, cue } = await searching();
     expect(cue.getAttribute("aria-keyshortcuts")).toBe("Meta+K Control+K");
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(corpus.sent.some((sql) => sql.includes("ILIKE"))).toBe(false);
+    expect(corpus.sent.some((sql) => sql.includes("contains(lower("))).toBe(false);
   });
 
   it("opens and closes the palette on ⌘K or Ctrl+K", async () => {
@@ -466,7 +466,7 @@ describe("GraphSearch", () => {
     await type(input, "person");
     await waitFor(() => expect(options()).toEqual(["Person 0", "Person 1", "Person 2"]));
     expect(groups()).toEqual(["People10"]);
-    expect(corpus.sent.filter((sql) => sql.includes("ILIKE"))).toHaveLength(1);
+    expect(corpus.sent.filter((sql) => sql.includes("contains(lower("))).toHaveLength(1);
     expect(details()).toEqual(["0", "1", "2"]);
     expect(screen.getByText("First 3 of 10 — keep typing to narrow it")).toBeTruthy();
     expect(screen.getByRole("button", { name: /to the subset/ })).toBeTruthy();
@@ -560,7 +560,7 @@ describe("GraphSearch", () => {
     const onFailure = vi.fn();
     const { corpus, input } = await searching(onFailure);
     const refused = refusal();
-    corpus.refuse(/ILIKE/, refused);
+    corpus.refuse(/contains\(lower\(/, refused);
     await type(input, "person");
     await waitFor(() => expect(screen.getByPlaceholderText("The names could not be read.")).toBeTruthy());
     expect(onFailure).toHaveBeenCalledWith(refused);

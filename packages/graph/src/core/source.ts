@@ -1,5 +1,5 @@
 import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar";
-import { Query, and, cast, clauseColumns, column, count, float64, length, literal, not, numbers, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
+import { Query, and, cast, clauseColumns, clauseMatch, column, count, float64, length, literal, not, numbers, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 
 /**
@@ -254,9 +254,16 @@ export function clausesOf(filter: FilterExpr | null | undefined): ExprNode[] {
   return (Array.isArray(filter) ? filter : [filter]).filter((c) => c !== undefined && c !== null) as ExprNode[];
 }
 
-/** `expr` contains `value`, case-insensitively, with a `%` or `_` in it meaning itself. */
-const ilike = (expr: ExprNode | string, value: string): ExprNode =>
-  sql`${cast(expr, "VARCHAR")} ILIKE ${literal(`%${value.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)} ESCAPE ${literal("\\")}`;
+/**
+ * `expr` contains `value`, case-insensitively: Mosaic's own `contains` match, the predicate
+ * `ChartSearch` publishes, so the graph's search and a chart's mean one thing by "contains". The
+ * column is cast to text first, because a vertex's number or date is searched as it is printed.
+ */
+const contains = (expr: ExprNode | string, value: string): ExprNode =>
+  clauseMatch(cast(expr, "VARCHAR"), value, { source: SEARCHED, method: "contains" }).predicate as ExprNode;
+
+/** The clause's source: a predicate built here is read for its SQL and never published. */
+const SEARCHED = {};
 
 /**
  * Every vertex `query` keeps — `id`, `text`, `key` and `type` — as one `UNION ALL` over each type's
@@ -275,7 +282,7 @@ function matching(graph: Graph, query: VertexQuery, title: string | undefined, s
     if (named === undefined && query.text !== "") return [];
     const text = named === undefined ? literal(null) : cast(named, "VARCHAR");
     const identity = identityOf(type);
-    const where = [...(query.text === "" ? [] : [ilike(text, query.text)]), ...fields.map((field) => ilike(field.name as string, field.value))];
+    const where = [...(query.text === "" ? [] : [contains(text, query.text)]), ...fields.map((field) => contains(field.name as string, field.value))];
     // A clause the type cannot answer keeps none of it (`/docs/design/crossfilter#formal-semantics`).
     const inside = subset.length === 0 ? literal(true) : subset.every((clause) => answers(at, clause)) ? and(...subset) : literal(false);
     return [
