@@ -46,7 +46,7 @@ import { describe, expect, it } from "vitest";
  */
 const require_ = createRequire(import.meta.url);
 const VIEW = join(dirname(require_.resolve("@codemirror/view")), "index.js");
-const THEME = join(process.cwd(), "src/composites/CodeEditor.tsx");
+const THEME = join(process.cwd(), "src/composites/code-editor.tsx");
 
 /** The class a `&light …` / `&dark …` rule ultimately targets — the last `.cm-*` in its selector. */
 const targets = (source: string, half: "light" | "dark"): string[] => {

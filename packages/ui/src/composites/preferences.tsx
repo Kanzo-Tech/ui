@@ -17,7 +17,7 @@ import {
   type SectionPrefDecl,
 } from "@kanzo-tech/theme";
 import { createListCollection } from "@ark-ui/react/collection";
-import { useKanzoTheme } from "../theme/KanzoThemeProvider.js";
+import { useKanzoTheme } from "../theme/kanzo-theme-provider.js";
 import { useSectionContribution, type PrefSpecimen } from "../theme/section-context.js";
 import { cn } from "../lib/cn.js";
 import { DialogHotkey } from "../lib/dialog-hotkey.js";
@@ -34,7 +34,7 @@ import {
 } from "../simples/dialog.js";
 import { RadioGroup as ArkRadioGroup } from "@ark-ui/react/radio-group";
 import { RadioGroup, RadioGroupCard } from "../simples/radio-group.js";
-import { ThemePicker, type ThemePickerTranslations } from "./ThemePicker.js";
+import { ThemePicker, type ThemePickerTranslations } from "./theme-picker.js";
 import { Slider, SliderLabel } from "../simples/slider.js";
 import { Switch } from "../simples/switch.js";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../simples/select.js";

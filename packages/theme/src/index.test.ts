@@ -156,7 +156,7 @@ describe("@kanzo-tech/theme", () => {
   });
 
   it("offers exactly the values it generated, so no list is typed twice", () => {
-    // The guard that would have caught `RADII` and `DENSITIES` in `Preferences.tsx`: the panel's
+    // The guard that would have caught `RADII` and `DENSITIES` in `preferences.tsx`: the panel's
     // option lists were hand-typed beside the generated tables they duplicated. Everything a
     // control offers for a generated axis must BE the generated table, in its order.
     for (const [key, table] of Object.entries(tables)) {

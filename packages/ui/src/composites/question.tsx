@@ -78,7 +78,7 @@ export interface QuestionnaireQuestion {
 /**
  * What a sequence around a question hands it: where its answer is kept, whether it is the one on
  * screen, and whether Next was refused on it. `Questionnaire` provides it; it is not a door of its
- * own, so it leaves this module only for `Questionnaire.tsx`.
+ * own, so it leaves this module only for `questionnaire.tsx`.
  */
 export interface QuestionSequence {
   answers: Record<string, QuestionAnswer>;

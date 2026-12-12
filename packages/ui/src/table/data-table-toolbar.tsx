@@ -6,7 +6,7 @@ import { SearchIcon, Settings2Icon } from "lucide-react";
 import type React from "react";
 import { cn } from "../lib/cn.js";
 import { Button } from "../simples/button.js";
-import { FacetFilter, type FacetFilterItem } from "../simples/FacetFilter.js";
+import { FacetFilter, type FacetFilterItem } from "../simples/facet-filter.js";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../simples/input-group.js";
 import {
   Menu,

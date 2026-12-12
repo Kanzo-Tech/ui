@@ -39,7 +39,7 @@ import { createElement } from "react";
 import { AXES, CORE_PREFS, prefOptions, STORAGE_KEY } from "@kanzo-tech/theme";
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KanzoThemeProvider } from "./KanzoThemeProvider.js";
+import { KanzoThemeProvider } from "./kanzo-theme-provider.js";
 import { themeScript } from "./theme-script.js";
 
 function stubMatchMedia(dark: boolean) {

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { FacetFilter, type FacetFilterItem, type FacetFilterProps } from "./FacetFilter.js";
+import { FacetFilter, type FacetFilterItem, type FacetFilterProps } from "./facet-filter.js";
 
 const hosts: FacetFilterItem[] = [
   { count: 7, label: "Alpha", value: "alpha" },
@@ -66,7 +66,7 @@ describe("FacetFilter", () => {
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
   });
 
-  // `modal={false}` in `FacetFilter.tsx`, asserted rather than commented. Our `Popover` defaults to
+  // `modal={false}` in `facet-filter.tsx`, asserted rather than commented. Our `Popover` defaults to
   // modal, and a modal popover marks everything outside it `aria-hidden` — which here is the table
   // being filtered, so a screen reader loses the rows at the exact moment they are being filtered.
   // The prop is one word and an Ark bump restoring its own default would take it back in silence.

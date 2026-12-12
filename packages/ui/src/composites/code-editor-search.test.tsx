@@ -3,7 +3,7 @@ import type { EditorView } from "@codemirror/view";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { CodeEditor } from "./CodeEditor.js";
+import { CodeEditor } from "./code-editor.js";
 
 /**
  * The find/replace panel is ours, and these are the three claims that make that true rather than

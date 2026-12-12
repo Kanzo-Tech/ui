@@ -259,7 +259,7 @@ describe("@kanzo-tech/ui public surface", () => {
   });
 
   it("drops the components that took a layout tree as an array prop", () => {
-    // The rule `SidebarIdentity.tsx` states in full: if a prop's value is markup, it is children.
+    // The rule `sidebar-identity.tsx` states in full: if a prop's value is markup, it is children.
     // A record or array of `ReactNode`s is a layout tree written as an attribute — you cannot
     // reorder it, wrap a region, spread `className`/`data-*`/a handler onto one entry, or use
     // `asChild` on one. All five failed it, and their parts all ship.

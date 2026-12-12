@@ -73,8 +73,8 @@ import {
  * - **Only `simples/`, plus whatever `MODULE_MAP` names — which is one file.** "Our side" is
  *   `readdirSync(SRC/simples)` and that map, so everything in `composites/` and `layouts/` except
  *   `composites/sidebar.tsx` is outside the corpus: **34 value exports across 5 modules** today
- *   (counted 2026-08-19) — `composites/CodeEditor.tsx` (2), `composites/Preferences.tsx` (10),
- *   `composites/SidebarIdentity.tsx` (6), `layouts/section.tsx` (10), `layouts/shell.tsx` (6).
+ *   (counted 2026-08-19) — `composites/code-editor.tsx` (2), `composites/preferences.tsx` (10),
+ *   `composites/sidebar-identity.tsx` (6), `layouts/section.tsx` (10), `layouts/shell.tsx` (6).
  *   `composites/AppearanceToggle.tsx` was the sixth and is deleted; this paragraph is the reason
  *   nothing here went red when it left. Every one of them is the OURS_ALONE category — Shark has no file
  *   for any of them — so this costs nothing in the direction that iterates Shark's list, which is

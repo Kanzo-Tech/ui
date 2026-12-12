@@ -9,9 +9,9 @@ import { useHotkey } from "../lib/use-hotkey.js";
 import { Alert, AlertDescription, AlertTitle } from "../simples/alert.js";
 import { Badge } from "../simples/badge.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../simples/tooltip.js";
-import { KanzoTheme } from "../theme/KanzoTheme.js";
+import { KanzoTheme } from "../theme/kanzo-theme.js";
 import { useKanzoTheme } from "../theme/theme-context.js";
-import { ThemePreview } from "./ThemePreview.js";
+import { ThemePreview } from "./theme-preview.js";
 
 /**
  * Every word the picker authors. The theme labels are the tenant's and are never reworded: the
