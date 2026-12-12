@@ -82,7 +82,7 @@ describe("the ask Task", () => {
   it("says what the graph refuses: an unnamed vertex, an edge it lacks, a property, a count, a chip out of reach", async () => {
     const refusal = async (spec: AskSpec, extra: Partial<AskInput> = {}) => {
       const proposal = await runTask({ ...ask, attempts: 1 }, input("", extra), { model: asking(spec) });
-      return proposal.verdict.ok ? [] : "diagnostics" in proposal.verdict ? proposal.verdict.diagnostics.map((d) => [d.code, d.at]) : [];
+      return proposal.verdict.ok ? [] : "findings" in proposal.verdict ? proposal.verdict.findings.map((f) => [f.rule.id, f.place]) : [];
     };
     const chart = (x: string, more: Partial<AskSpec> = {}): AskSpec => ({ ...byUniversity, show: { ...byUniversity.show, x } as AskSpec["show"], ...more });
     expect(await refusal(chart("university.name", { match: [{ type: "LaureateAward" }] }))).toEqual([["ask/unnamed", "/match/0"]]);

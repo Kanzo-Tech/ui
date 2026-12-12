@@ -10,8 +10,9 @@ import {
   type FieldStat,
   type Tile,
 } from "@kanzo-tech/analytics";
+import type { Finding } from "@kanzo-tech/ui";
 import { jsonSchema, type JSONSchema7 } from "ai";
-import { defineTask, type Diagnostic, type Finding } from "../task/index.js";
+import { defineTask } from "../task/index.js";
 import type { Answer, AnswerRelation } from "./answer.js";
 
 /**
@@ -209,40 +210,51 @@ export function askAnswer(spec: AskSpec, input: Pick<AskInput, "graph">, id: str
   return patterned(spec, input.graph).length === 0 ? { pattern: spec.match, tile: askTile(spec, id) } : undefined;
 }
 
+/** What an Ask oracle refuses, as a `Finding` at a JSON Pointer into the spec. */
+const refused = (id: string, label: string, place: string, message: string): Finding<string> => ({
+  severity: "violation",
+  rule: { id, label },
+  place,
+  message,
+});
+
 /** What the graph's `match` says of the pattern — nothing, or why it has none — with every vertex named and the first measured. */
-function patterned(spec: AskSpec, graph: Graph): Diagnostic[] {
+function patterned(spec: AskSpec, graph: Graph): Finding<string>[] {
   const unnamed = spec.match.findIndex((element, i) => i % 2 === 0 && element.as === undefined);
-  if (unnamed >= 0) return [{ code: "ask/unnamed", at: `/match/${unnamed}`, message: "Name every vertex of the pattern with `as`: its fields are written by that name." }];
+  if (unnamed >= 0) return [refused("ask/unnamed", "Unnamed vertex", `/match/${unnamed}`, "Name every vertex of the pattern with `as`: its fields are written by that name.")];
   try {
     graph.match(spec.match, { columns: [] });
     return [];
   } catch (error) {
-    return [{ code: "ask/no-match", at: "/match", message: `${(error as Error).message}. Write a pattern of the types and edges listed.` }];
+    return [refused("ask/no-match", "Not a pattern of the graph", "/match", `${(error as Error).message}. Write a pattern of the types and edges listed.`)];
   }
 }
 
 /** The oracle the graph is: its `match` reads the pattern, and every field and count is the pattern's. */
-function matches(spec: AskSpec, input: AskInput): Finding[] {
+function matches(spec: AskSpec, input: AskInput): Finding<string>[] {
   const wrong = patterned(spec, input.graph);
   if (wrong.length > 0) return wrong;
   const variables = variablesOf(spec.match);
   const has = new Set(patternColumns(input.graph, spec.match).columns);
-  const findings: Finding[] = [];
+  const findings: Finding<string>[] = [];
   const field = (at: string, name: string) => {
     if (has.has(name)) return;
     const [variable = "", property] = name.split(".", 2);
     const type = variables.get(variable);
-    findings.push({
-      code: "ask/unmatched",
-      at,
-      message: type === undefined ? `${name}: the pattern names no vertex ${variable}.` : `${name}: ${type} has no property ${property ?? "(none)"}.`,
-    });
+    findings.push(
+      refused(
+        "ask/unmatched",
+        "Not a field of the pattern",
+        at,
+        type === undefined ? `${name}: the pattern names no vertex ${variable}.` : `${name}: ${type} has no property ${property ?? "(none)"}.`,
+      ),
+    );
   };
   for (const [at, name] of shownOf(spec)) field(at, name);
   (spec.where ?? []).forEach((condition, i) => field(`/where/${i}/field`, condition.field));
   const measure = measureOf(spec);
   if (measure?.[1].variable !== undefined && !variables.has(measure[1].variable)) {
-    findings.push({ code: "ask/unmatched", at: `${measure[0]}/variable`, message: `The pattern names no vertex ${measure[1].variable} to count.` });
+    findings.push(refused("ask/unmatched", "Not a field of the pattern", `${measure[0]}/variable`, `The pattern names no vertex ${measure[1].variable} to count.`));
   }
   // The page's chips must reach the answer, or its filter keeps none of it: a type the pattern holds,
   // or one the graph's one shortest path carries to its first vertex — one of each chip's types.
@@ -259,24 +271,27 @@ function matches(spec: AskSpec, input: AskInput): Finding[] {
   };
   for (const types of input.under ?? []) {
     if (types.some(reaches)) continue;
-    findings.push({
-      code: "ask/out-of-reach",
-      at: "/match/0",
-      message: `The page is filtered on ${types.join(" or ")}, which this answer does not reach: put one in the pattern, or measure a type with one path to it.`,
-    });
+    findings.push(
+      refused(
+        "ask/out-of-reach",
+        "Out of the page's filter",
+        "/match/0",
+        `The page is filtered on ${types.join(" or ")}, which this answer does not reach: put one in the pattern, or measure a type with one path to it.`,
+      ),
+    );
   }
   return findings;
 }
 
 /** The oracle the dashboard is: the spec's tile is one a dashboard reads. */
-function compiles(spec: AskSpec): Finding | undefined {
+function compiles(spec: AskSpec): Finding<string> | undefined {
   try {
     parseTile(askTile(spec, "answer"));
     return undefined;
   } catch (error) {
     // `parseTile` says where in the tile, `not a tile at y: …`; the model reads it from `show`.
     const message = (error as Error).message.replace(/^not a tile(?: at (\S+))?:/, (_, at?: string) => `${at === "top" || at?.startsWith("where") ? at : `show${at ? `.${at}` : ""}`}:`);
-    return { code: "ask/does-not-compile", message };
+    return refused("ask/does-not-compile", "Not a tile", "", message);
   }
 }
 

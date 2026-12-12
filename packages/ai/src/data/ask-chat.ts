@@ -202,7 +202,7 @@ export function askTransport(
           }
           if (!verdict.ok) {
             writer.write({ type: "data-ask", data: { spec } });
-            write(writer, `${t.failed} ${verdict.diagnostics.map((d) => d.message).join(" ")}`);
+            write(writer, `${t.failed} ${verdict.findings.map((f) => f.message).join(" ")}`);
             writer.write({ type: "finish" });
             return;
           }

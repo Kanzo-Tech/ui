@@ -8,6 +8,7 @@
  */
 
 import { generate } from "@kanzo-tech/llm";
+import type { Finding } from "@kanzo-tech/ui";
 import { Output, type FlexibleSchema, type LanguageModel } from "ai";
 
 /** Where a proposal lands when accepted: an LSP `TextEdit`, or a JSON Patch operation's path. */
@@ -20,13 +21,6 @@ export type Target =
   /** The slot at this JSON Pointer: a chip. */
   | { readonly set: string };
 
-/** What an oracle found wrong, at a JSON Pointer into the artefact when it can say where. */
-export interface Diagnostic {
-  readonly code: string;
-  readonly message: string;
-  readonly at?: string;
-}
-
 /** A question for the person, in the shape of MCP's elicitation: never free text. */
 export interface Decision {
   readonly id: string;
@@ -37,7 +31,7 @@ export interface Decision {
 /** What the oracles said of a proposal. */
 export type Verdict =
   | { readonly ok: true; readonly assumed?: readonly { readonly decision: Decision; readonly option: string }[] }
-  | { readonly ok: false; readonly diagnostics: readonly Diagnostic[] }
+  | { readonly ok: false; readonly findings: readonly Finding<string>[] }
   | { readonly ok: false; readonly decision: Decision };
 
 /**
@@ -57,11 +51,17 @@ export interface Proposal<A> {
   readonly rationale?: string;
 }
 
-/** One oracle's word on an artefact: nothing, what is wrong with it, or a question it raises. */
-export type Finding = Diagnostic | { readonly decision: Decision };
+/**
+ * One oracle's word on an artefact: nothing, what is wrong with it, or a question it raises. What is
+ * wrong is a result of the library's one shape for a check, `@kanzo-tech/ui`'s `Finding`, with a
+ * JSON Pointer into the artefact as its place (`""` is the whole of it), so a host draws an oracle's
+ * findings with `Findings` as it draws a SHACL report's. As SHACL's `sh:conforms` reads a report,
+ * every finding refuses the artefact whatever its severity: the severity is the reader's, not the loop's.
+ */
+type Said = Finding<string> | { readonly decision: Decision };
 
 /** A fact checked of the artefact: the data's or the program's, never the model's opinion. */
-export type Oracle<I, A> = (value: A, input: I) => Finding | readonly Finding[] | undefined | Promise<Finding | readonly Finding[] | undefined>;
+export type Oracle<I, A> = (value: A, input: I) => Said | readonly Said[] | undefined | Promise<Said | readonly Said[] | undefined>;
 
 /**
  * The states a Task passes through, each handed to `onState` as it is entered. Not exported: no
@@ -93,7 +93,7 @@ export interface TaskDefinition<I, A, C = string> {
    * says what it assumed. A decision not here stops the Task and asks.
    */
   readonly decide?: Readonly<Record<string, { readonly assume: string }>>;
-  /** How many times the model is asked before the diagnostics are the answer. */
+  /** How many times the model is asked before the findings are the answer. */
   readonly attempts?: number;
 }
 
@@ -111,7 +111,7 @@ export interface RunOptions {
   readonly id?: string;
 }
 
-const isDecision = (f: Finding): f is { decision: Decision } => "decision" in f;
+const isDecision = (f: Said): f is { decision: Decision } => "decision" in f;
 
 /** `task`, which must declare the schema its artefact is decoded against. */
 function required<I, A, C>(task: TaskDefinition<I, A, C>): TaskDefinition<I, A, C> & { output: NonNullable<TaskDefinition<I, A, C>["output"]> } {
@@ -122,15 +122,15 @@ function required<I, A, C>(task: TaskDefinition<I, A, C>): TaskDefinition<I, A, 
 /** Every oracle's findings on `value`, split into what is wrong and what is the person's to decide. */
 async function check<I, A, C>(task: TaskDefinition<I, A, C>, value: A, input: I) {
   const findings = (await Promise.all((task.verify ?? []).map((oracle) => oracle(value, input)))).flatMap((f) =>
-    f === undefined ? [] : Array.isArray(f) ? f : [f as Finding],
+    f === undefined ? [] : Array.isArray(f) ? f : [f as Said],
   );
   return {
-    diagnostics: findings.filter((f): f is Diagnostic => !isDecision(f)),
+    wrong: findings.filter((f): f is Finding<string> => !isDecision(f)),
     decisions: findings.filter(isDecision).map((f) => f.decision),
   };
 }
 
-/** The verdict on findings with no diagnostic: the first open decision, or accepted with what was assumed. */
+/** The verdict when nothing is wrong: the first open decision, or accepted with what was assumed. */
 function decided<I, A, C>(task: TaskDefinition<I, A, C>, decisions: readonly Decision[]): Verdict {
   const open = decisions.find((d) => task.decide?.[d.id] === undefined);
   if (open) return { ok: false, decision: open };
@@ -143,13 +143,13 @@ function decided<I, A, C>(task: TaskDefinition<I, A, C>, decisions: readonly Dec
  * run on it, as `runTask` runs them on an answer, with no repair to send it back to.
  */
 export async function verify<I, A, C>(task: TaskDefinition<I, A, C>, value: A, input: I): Promise<Verdict> {
-  const { diagnostics, decisions } = await check(task, value, input);
-  return diagnostics.length > 0 ? { ok: false, diagnostics } : decided(task, decisions);
+  const { wrong, decisions } = await check(task, value, input);
+  return wrong.length > 0 ? { ok: false, findings: wrong } : decided(task, decisions);
 }
 
 /**
  * Runs `task` on `input`: the context computed, the artefact asked for, every oracle run on it, and
- * the diagnostics sent back for another attempt while there are attempts left. A decision the task
+ * the findings sent back for another attempt while there are attempts left. A decision the task
  * does not settle ends it as a question; one it settles is recorded as assumed.
  */
 export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, options: RunOptions): Promise<Proposal<A>> {
@@ -165,7 +165,7 @@ export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, 
   const asked = task.prompt(input, context);
 
   let feedback = "";
-  let last: { value: A; diagnostics: Diagnostic[] } | undefined;
+  let last: { value: A; findings: Finding<string>[] } | undefined;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     onState?.(attempt === 1 ? "drafting" : "repairing");
     const prompt = feedback ? `${asked}\n\n${feedback}` : asked;
@@ -176,12 +176,12 @@ export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, 
     ) as A;
 
     onState?.("verifying");
-    const { diagnostics, decisions } = await check(task, value, input);
+    const { wrong, decisions } = await check(task, value, input);
 
-    if (diagnostics.length > 0) {
-      last = { value, diagnostics };
-      feedback = `Your previous answer was ${JSON.stringify(value)}. It does not hold:\n${diagnostics
-        .map((d) => `- ${d.at ? `${d.at}: ` : ""}${d.message}`)
+    if (wrong.length > 0) {
+      last = { value, findings: wrong };
+      feedback = `Your previous answer was ${JSON.stringify(value)}. It does not hold:\n${wrong
+        .map((f) => `- ${f.place ? `${f.place}: ` : ""}${f.message}`)
         .join("\n")}\nAnswer again, fixing these.`;
       continue;
     }
@@ -191,7 +191,7 @@ export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, 
   }
 
   onState?.("failed");
-  return { id, task: task.name, value: last!.value, target, verdict: { ok: false, diagnostics: last!.diagnostics }, attempts };
+  return { id, task: task.name, value: last!.value, target, verdict: { ok: false, findings: last!.findings }, attempts };
 }
 
 /**
@@ -216,8 +216,8 @@ export async function propose<I, A, C>(
   });
   const offered: Proposal<A>[] = [];
   for (const [n, value] of ((output ?? []) as A[]).entries()) {
-    const { diagnostics, decisions } = await check(task, value, input);
-    if (diagnostics.length > 0) continue;
+    const { wrong, decisions } = await check(task, value, input);
+    if (wrong.length > 0) continue;
     const verdict = decided(task, decisions);
     if (!verdict.ok) continue;
     offered.push({ id: `${task.name}-${n}`, task: task.name, value, target, verdict, attempts: 1 });

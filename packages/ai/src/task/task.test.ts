@@ -1,5 +1,6 @@
 import { APICallError, jsonSchema } from "ai";
 import { scriptedModel } from "@kanzo-tech/llm/testing";
+import type { Finding } from "@kanzo-tech/ui";
 import { promptOf } from "@kanzo-tech/testing";
 import { answering } from "../testing/nobel.js";
 import { MockLanguageModelV4 } from "ai/test";
@@ -9,6 +10,13 @@ import { defineTask, propose, runTask, type RunOptions } from "./index.js";
 type TaskState = Parameters<NonNullable<RunOptions["onState"]>>[0];
 
 type Count = { of: string; by?: string };
+
+const same: Finding<string> = {
+  severity: "violation",
+  rule: { id: "same", label: "Same type twice" },
+  place: "/by",
+  message: "of and by are the same type",
+};
 
 const count = defineTask<{ question: string }, Count, readonly string[]>({
   name: "count",
@@ -23,7 +31,7 @@ const count = defineTask<{ question: string }, Count, readonly string[]>({
       additionalProperties: false,
     }),
   verify: [
-    (value) => (value.of === value.by ? { code: "same", message: "of and by are the same type", at: "/by" } : undefined),
+    (value) => (value.of === value.by ? same : undefined),
     (value) =>
       value.by === "Country"
         ? {
@@ -64,10 +72,10 @@ describe("runTask", () => {
     expect(promptOf(model.doGenerateCalls[1]!)).toContain("/by: of and by are the same type");
   });
 
-  it("answers with the diagnostics once the attempts run out", async () => {
+  it("answers with the findings once the attempts run out", async () => {
     const model = answering({ of: "Award", by: "Award" });
     const proposal = await runTask({ ...count, attempts: 2 }, { question: "?" }, { model });
-    expect(proposal.verdict).toEqual({ ok: false, diagnostics: [{ code: "same", message: "of and by are the same type", at: "/by" }] });
+    expect(proposal.verdict).toEqual({ ok: false, findings: [same] });
     expect(proposal.attempts).toBe(2);
   });
 
@@ -139,7 +147,7 @@ describe("a Task held to a grammar", () => {
       instructions: "Write the mapping.",
       prompt: (sources) => sources,
       grammar: () => 'root ::= "People : Person from " ("User" | "Usr")',
-      verify: [(text) => (text.endsWith("User") ? undefined : { code: "unknown-source", message: "Usr is not a source" })],
+      verify: [(text) => (text.endsWith("User") ? undefined : { severity: "violation", rule: { id: "unknown-source", label: "Unknown source" }, place: "", message: "Usr is not a source" })],
     });
     const proposal = await runTask(mapping, "User", { model });
     expect(model.doGenerateCalls[0]?.providerOptions).toEqual({ kanzo: { grammar: 'root ::= "People : Person from " ("User" | "Usr")' } });
