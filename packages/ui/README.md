@@ -1,70 +1,55 @@
-# @kanzo-tech/ui
+`@kanzo-tech/ui` is the components every Kanzo product shares: Ark UI's behaviour, Shark UI's
+names and parts, and tailwind-variants recipes over the tokens of `@kanzo-tech/theme`, exported flat
+from one barrel.
 
-Kanzo's shared UI surface — **Ark UI** behaviour, **tailwind-variants** appearance, design tokens
-between them. The component set is adopted from [Shark UI](https://shark.vini.one) and re-branded to
-the Kanzo tokens.
+## In the chain
 
-```css
+The vocabulary the rest is drawn with. `@kanzo-tech/analytics`, `@kanzo-tech/graph` and
+`@kanzo-tech/ai` build their parts from it; it depends on none of them, and names no Mosaic, DuckDB,
+graph, model or session. Its root barrel never imports an optional peer, so `import { Button }`
+works for everyone: the connected data table and the CodeMirror editors are subpaths of their own,
+`/table` and `/editor`.
+
+## Reference
+
+[Ark UI](https://ark-ui.com) decides each control's behaviour — state, keyboard, accessibility —
+and [Shark UI](https://shark.vini.one), the Ark-based set it is adopted from, decides what a thing is
+called and which parts it has. Appearance is [tailwind-variants](https://www.tailwind-variants.org)
+on [Tailwind CSS v4](https://tailwindcss.com); the data table's column model is
+[TanStack Table](https://tanstack.com/table)'s and the editor is
+[CodeMirror 6](https://codemirror.net)'s extensions.
+
+## Installation
+
+```sh
+pnpm add @kanzo-tech/ui react react-dom lucide-react tailwindcss
+```
+
+```css title="app/globals.css"
 @import "tailwindcss";
 @import "@kanzo-tech/ui/tailwind.css";
 ```
 
+`@kanzo-tech/theme` comes with it. The entry is Tailwind source, not compiled CSS: your build
+compiles it once, with your own utilities, against the same tokens. `@tanstack/react-table` is the
+optional peer of `@kanzo-tech/ui/table`, and the `@codemirror/*` packages with `@lezer/highlight`
+are those of `@kanzo-tech/ui/editor`.
+
+## Example
+
 ```tsx
 import { Button, KanzoThemeProvider } from "@kanzo-tech/ui";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <KanzoThemeProvider>
+          <Button>Get started</Button>
+          {children}
+        </KanzoThemeProvider>
+      </body>
+    </html>
+  );
+}
 ```
-
-The package ships Tailwind v4 source, not compiled CSS: your build compiles it with your own
-utilities, once.
-
-## What is in it
-
-- **`simples/`** — one component, one job: the adopted primitive set (inputs, overlays, menus,
-  navigation, data display) with a flat compound API — `DialogTrigger` and `DialogContent`, not
-  `Dialog.Trigger`.
-- **`composites/`** — assemblies of those that stay domain-free: the sidebar, the code editor, the
-  preferences kit.
-- **`layouts/`** — the Shell and Section regions. Structure only, no appearance.
-
-Everything is exported flat from the root, so a component moving between layers is never a breaking
-change. The docs site lists the surface with a live example per component, and its Philosophy page
-says how the three layers divide and what has to be true before a component is added.
-
-## Subpaths
-
-The root barrel never statically imports an optional peer, because that would break
-`import { Button }` for everyone who did not install it. Anything that needs one lives on its own
-entry:
-
-| Entry | Peer |
-|---|---|
-| `@kanzo-tech/ui` | none beyond React and `lucide-react` |
-| `@kanzo-tech/ui/editor` | `@codemirror/*` |
-| `@kanzo-tech/ui/table` | `@tanstack/react-table` |
-
-The charts and dashboards are not an entry here: they are
-[`@kanzo-tech/analytics`](../analytics), a package of their own over `@kanzo-tech/mosaic` that draws
-with this one, so nothing in `@kanzo-tech/ui` names Mosaic, DuckDB or a graph.
-
-## Theming
-
-`KanzoThemeProvider` writes the theme axes as `data-*` attributes on `<html>` — required, because
-Ark's overlays portal to `document.body`. `useKanzoTheme()` drives them, `themeScript()` prevents an
-SSR flash. Tokens and axes come from `@kanzo-tech/theme`.
-
-### Preference menus
-
-`PreferencesSections` draws every preference a host offers: the theme picker (the side, and a theme
-for each side), density, and whatever the packages a host installed contribute — or one namespace
-of them (`namespace="theme"` is the core's). It is the one way to mount a preference control: radius
-and the faces are the theme's, so there is no control for them. `PreferencesField` /
-`PreferencesFieldSet` title a section of your own the same way. None of them knows what it is mounted
-on — the theme cards lay out on a container query, never a window width.
-
-`PreferencesRoot` (with `PreferencesTrigger` and `PreferencesPanel`) is one **surface** over that
-kit: a non-modal drawer with a hotkey. A product with a real settings area drops the same sections
-into its own page instead, beside its own menu — no drawer, nothing to opt out of, no component to
-import for it. **Both are first-class**, and a section that ever needed to know which one it was on
-would be the design failing. `/docs/layout/preferences` shows the drawer, and
-`showcases/settings` shows the page.
-
-Admission rule: nothing domain-specific — no RDF, SHACL, fossil, graph or auth knowledge.

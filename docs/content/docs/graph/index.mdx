@@ -3,64 +3,9 @@ title: Graph
 description: The graph view over an Apache GraphAr graph — attached to the page's DuckDB, read on the page's engine and filtered as one Mosaic client beside the charts, laid out and drawn with cosmos.gl on the GPU.
 ---
 
-`@kanzo-tech/graph` draws an [Apache GraphAr](https://graphar.apache.org/) graph — what fossil
-compiles a program to. The host attaches it to the page's DuckDB with `@kanzo-tech/graphar`'s
-`attach`, which answers the `Graph`; `GraphRoot` reads through it on the page's engine — its own
-reads with their signal, so Stop stops the statement, and its filter as one Mosaic client like every
-chart beside it — and draws the whole graph with cosmos.gl. It knows no GraphAr file or column: what
-a type, an edge and a property are is the `Graph`'s to say, and it takes only graphar's types.
-
-<ComponentPreview componentName="graph" fileName="example-workspace" hasMaxHeight />
-
-That is the [discovery workspace](/docs/graph/workspace) in miniature — one root, the canvas with
-its toolbar and legend, an Info panel, a Settings panel and the counts in the footer. Each piece is
-taken apart below.
-
-## Installation
-
-```sh
-pnpm add @kanzo-tech/graph @cosmos.gl/graph @kanzo-tech/mosaic @kanzo-tech/ui lucide-react
-```
-
-Its stylesheet entry goes after `@kanzo-tech/ui`'s. The canvas is WebGL, but the palette, the
-inspector and the legend are utilities, and a utility only this package writes is generated only
-when something scans it:
-
-```css title="app/globals.css"
-@import "tailwindcss";
-@import "@kanzo-tech/ui/tailwind.css";
-@import "@kanzo-tech/graph/tailwind.css";
-```
-
-Every peer is required: cosmos.gl draws and lays out, `@kanzo-tech/mosaic` is the page's engine
-and crossfilter, and the parts are built from `@kanzo-tech/ui` and its icons. The host attaches the
-graph with `@kanzo-tech/graphar`'s `attach`, which answers the `Graph` and its
-`detach()`; the graph imports graphar's types alone.
-
-It is a **sibling** of `@kanzo-tech/ui`, not part of it. [The first admission
-rule](/docs/philosophy#admission) is *domain-free — nothing about RDF / SHACL / **graphs** / auth*,
-and a renderer with a required WebGL peer would change what `ui` is. A separate package is the same
-answer `palette` and `theme` already got.
+<include>../../../../packages/graph/README.md</include>
 
 ## Usage
-
-```tsx
-import { attach } from "@kanzo-tech/graphar";
-import { engine } from "@kanzo-tech/mosaic/engine";
-import { GraphCanvas, GraphLegend, GraphRoot, GraphToolbar } from "@kanzo-tech/graph";
-```
-
-```tsx
-const e = await engine();
-const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
-
-<GraphRoot graph={graph} engine={e} r="degree" title="label" onFailure={setFailure}>
-  <GraphCanvas>
-    <GraphToolbar className="absolute end-2 top-2" />
-    <GraphLegend className="absolute start-2 bottom-2" />
-  </GraphCanvas>
-</GraphRoot>;
-```
 
 <ComponentPreview componentName="graph" hasMaxHeight />
 
@@ -69,6 +14,19 @@ gives the attachment back. `graph={null}` is no graph yet. The canvas is mounted
 surface, because a canvas gated on its first answer has no camera to ask with.
 [Discovery workspace](/docs/graph/workspace) is the whole wiring — the engine, one
 crossfilter, the graph and the charts.
+
+<ComponentPreview componentName="graph" fileName="example-workspace" hasMaxHeight />
+
+That is the [discovery workspace](/docs/graph/workspace) in miniature — one root, the canvas with
+its toolbar and legend, an Info panel, a Settings panel and the counts in the footer. Each piece is
+taken apart below.
+
+## Why it is not in `@kanzo-tech/ui`
+
+It is a **sibling** of `@kanzo-tech/ui`, not part of it. [The first admission
+rule](/docs/philosophy#admission) is *domain-free — nothing about RDF / SHACL / **graphs** / auth*,
+and a renderer with a required WebGL peer would change what `ui` is. A separate package is the same
+answer `theme` already got.
 
 ## Anatomy
 
@@ -618,7 +576,8 @@ back to the message.
 ## How far it goes
 
 The layout is tuned by size — how long it cools, how big its square, whether links are drawn while
-it runs — and done in about ten seconds at 200,000 vertices and at 500,000.
+it runs — and done in about ten seconds at 200,000 vertices and at 500,000. At 200,000 vertices the
+viewer's p95 frame interval is 9.0 ms against 9.3 ms for cosmos.gl alone.
 [Layout and camera](/docs/graph/layout#how-the-layout-scales) has the rules and the measurements.
 
 ## Testing

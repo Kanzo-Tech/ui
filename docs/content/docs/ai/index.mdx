@@ -3,7 +3,11 @@ title: AI
 description: What knows a model is on the other end — Tasks, where a small model fills an artefact that oracles check; a field the model helps fill; a conversation, with data or without — over the AI SDK, reached through @kanzo-tech/llm, a model in the page. A sibling of @kanzo-tech/ui, never part of it.
 ---
 
-`@kanzo-tech/ai` ships one pattern and the surfaces built on it, one door each:
+<include>../../../../packages/ai/README.md</include>
+
+## The doors
+
+One pattern and the surfaces built on it, one door each:
 
 | | For | Page |
 | --- | --- | --- |
@@ -23,10 +27,6 @@ last, when keasy's guided chat drew both by hand — the scroll as an effect tha
 the composer from `InputGroup` with Enter wired again. The ✨ stays internal, since nothing draws it
 but `Assist`, and would come out the same way. [The parts](/docs/ai/chat#the-parts) lists them.
 
-The model behind all of them is the [AI SDK](https://ai-sdk.dev)'s, asked through
-[`@kanzo-tech/llm`](/docs/ai/llm)'s two doors — [in the page](/docs/ai/llm#localmodel), on WebGPU.
-The SDK's own names a host imports from `ai`.
-
 ## Why it is not in the library
 
 The line is not *is it AI*. It is **does the component know a model exists**. A `Button` does not,
@@ -38,17 +38,7 @@ The blunter reason is that **the root barrel is a one-way door**: a consumer who
 must not pay for a transcript. A separate package makes that structural. It depends on
 `@kanzo-tech/ui`; nothing in `ui` may depend on it.
 
-## Installing it
-
-```bash
-pnpm add @kanzo-tech/ai @kanzo-tech/llm ai @ai-sdk/react
-```
-
-Its other peers, all **required**:
-
-```bash
-pnpm add @kanzo-tech/ui @ark-ui/react react react-dom lucide-react
-```
+## The peers
 
 `ai` and `@ai-sdk/react` are peers rather than dependencies for the reason
 [`@kanzo-tech/llm`](/docs/ai/llm#one-copy-of-the-sdk) gives: the host's agent and these components

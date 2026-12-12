@@ -1,0 +1,144 @@
+---
+title: Mosaic
+description: The page's one DuckDB-WASM engine, the Mosaic coordinator inside it, and the one crossfilter across relations — the conductor every chart, graph and answer is a client of. No React.
+---
+
+<include>../../../../packages/mosaic/README.md</include>
+
+## `engine()`
+
+`engine()` is the page's DuckDB-WASM database: one per document, however many islands ask, with
+the Mosaic `Coordinator` inside it and the file registry beside it. Hand it to `MosaicProvider`,
+which registers its coordinator as vgplot's active one and owns the page's one
+`Selection`: every chart beneath it filters by it and publishes into it, and nobody passes one in.
+Hand it `graph` — the `Graph` `@kanzo-tech/graphar`'s `attach` answers — and a part may read
+a `Pattern` over it, and a clause published on one relation reaches a chart reading another
+([across relations](/docs/analytics/charts#across-relations)). DuckDB-WASM is browser-only, so ask for it in a
+`"use client"` island loaded with `ssr: false`, render a skeleton until it is ready, and let the
+chart hydrate:
+
+```tsx
+"use client";
+
+import { useEffect, useState } from "react";
+import { loadObjects } from "@kanzo-tech/mosaic";
+import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
+import { MosaicProvider } from "@kanzo-tech/analytics";
+
+export default function Analytics({ children }: { children: React.ReactNode }) {
+  const [e, setEngine] = useState<Engine | null>(null);
+
+  useEffect(() => {
+    engine().then(async (booted) => {
+      await booted.query(String(loadObjects("sightings", rows)), { signal: new AbortController().signal });
+      setEngine(booted);
+    });
+  }, []);
+
+  if (!e) return <Skeleton className="h-40 w-full" />;
+
+  return <MosaicProvider engine={e}>{children}</MosaicProvider>;
+}
+```
+
+`engine()` always settles. A worker that will not load, or a boot slower than 60 s, rejects with a
+`Problem` whose `code` is `"engine/unavailable"` (with `data.after` when the deadline fired), and
+the failure is not kept: the next `engine()` boots again. `engine({ signal })` ends your own wait
+without stopping the boot other islands share.
+
+A worker that dies after the boot (the tab ran out of memory, the browser took it) is a state the
+engine handles: every request it held rejects with a `Problem` whose `code` is `"engine/lost"`
+and `data.reason` is `"worker"` or `"memory"`, every later statement rejects with the same, and the
+engine forgets itself. Call `engine()` again for a new one and attach again — a catalog, registered
+files and a `mount`'s secrets lived in the dead worker, and nothing carries them over. A count a host
+keeps per engine object (a `WeakMap`) starts at zero for the new one. DuckDB's memory limit is set
+at boot, below WebAssembly's ceiling, so a statement that needs more is refused by DuckDB while the
+worker lives.
+
+The engine also owns what DuckDB reads by name. `registerFiles({ name: url })` registers a URL under a
+name — the same URL again is a no-op, a different one replaces the lease, so a re-signed URL never
+meets DuckDB's `File already registered` — `registerFileBuffer(name, bytes)` registers a copy of a buffer, `copyFileToBuffer(name)` hands back
+what a `COPY … TO 'name'` wrote, and `dropFiles(names)` forgets them — DuckDB-WASM's names, which
+fossil's `Engine` and `@kanzo-tech/graphar/write` use too. `query(sql, { signal })` answers in columns — the Arrow table
+DuckDB-WASM produced, uncached — and an abort interrupts the running statement and rejects with
+`signal.reason`. That is the shape fossil's `Engine` asks for, so the engine you chart through is the
+one a graph attaches to.
+
+It boots with DuckDB's `httpfs` loaded, so object storage is SQL rather than another method: a
+reader holding a credential scoped to a prefix runs `CREATE OR REPLACE SECRET … (TYPE s3, …, SCOPE
+'s3://bucket/prefix/')` through `query` and reads `s3://…` by range. Lend under a name without a
+scheme: with `httpfs` loaded, `https://…` and `s3://…` in SQL are read by it before the registry is
+asked. DuckDB's `parquet` and `json` extensions are loaded beside it, for Parquet and for JSON —
+`read_json_auto`, and `loadJSON`.
+
+DuckDB-WASM's worker and module are part of `@kanzo-tech/mosaic`, named with
+`new URL(…, import.meta.url)`, so your bundler emits them as assets and the page loads them from your
+own origin — there is nothing to copy into `public/`. The `parquet`, `httpfs` and `json` extensions
+are DuckDB's, loaded by name from its repository and checked against their signatures. DuckDB's
+autoloading is off, so a function from an extension the engine did not load is DuckDB's error
+naming it. Serve `.wasm` as `application/wasm`, and the page's policy is
+`script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://extensions.duckdb.org <storage>`.
+
+A backend that is not DuckDB-WASM — a socket or REST connector — is not served: `MosaicProvider`
+takes an engine, not a coordinator ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/engine.mdx#one-door-and-the-coordinator-is-its-cache)).
+`engine`, the loaders (`loadObjects`, `loadCSV`, `loadJSON`,
+`loadParquet`, `loadSpatial`, `loadExtension`) and `Selection` are
+`@kanzo-tech/mosaic`'s, so you wire the backend without a direct `@uwdata` import. vgplot's own
+`coordinator()` setter is exported by neither: `MosaicProvider` is the only thing that should ever
+call it.
+
+<Callout type="warn">
+**One engine per page.** `MosaicProvider` registers the engine's coordinator as vgplot's active
+one, and that setter is process-wide: two coordinators on one page and the last one wins, leaving
+the other's charts empty. `engine()` is one per document, so ask it rather than building a
+coordinator (every example below does — see `docs/examples/charts/mosaic-boot.tsx`). Several
+`MosaicProvider`s over the *same* engine are fine; each still owns its own `Selection`.
+</Callout>
+
+## What else it holds
+
+- **Re-exports** of the coordinator, the clients, the five clause builders, the loaders, `Query`
+  with `asc` and `desc`, the aggregates (`count`, `sum`, `avg`, `min`, `max`, `median`, `quantile`,
+  `stddev`, `mode`), `sql`, `verbatim` and the expression builders the charts, the graph and Ask
+  write with — so a consumer never needs a direct `@uwdata` import. **This is the one door to
+  Mosaic**: `@kanzo-tech/ui`'s charts, `@kanzo-tech/graph` and `@kanzo-tech/ai` import mosaic-core
+  and mosaic-sql through it and nothing else, and `@kanzo-tech/analytics` re-exports none of it.
+  The DuckDB-WASM connector is not among them: `engine()` is the only boot.
+- **`clauseSemiJoin` / `clauseColumns`** — the clause rule. A clause is column predicates on one
+  relation, or a semi-join on identity: `clauseSemiJoin("dense_id", ids | query, { source, label })`
+  is `dense_id IN (…)`, with the keys or with a statement that selects them, and it filters every
+  relation whose rows carry the key, whatever the subquery reads. `clauseColumns(filter)` is the
+  columns a clause names on the relation it filters — a subquery's are another relation's — which is
+  how a client knows whether its relation answers it.
+- **`crossfilterOver(graph)` / `relationOver(graph, pattern)` / `onRelation`** — the page's one
+  crossfilter across relations. `relationOver` reads a pattern of `@kanzo-tech/graphar`'s
+  `Graph` as a relation, a column per named vertex and one per property (`u.name`); a clause
+  published on one relation reaches a client of another on the vertex of the same type, or along
+  the graph's one shortest path (`Graph.reach`), and keeps none where there is no way across.
+  `preaggregateOwnRelation(coordinator)` keeps Mosaic's pre-aggregator to a client of the clause's
+  own relation.
+- **`holdFirstDraw(page)` / `firstDrawsPending` / `onFirstDraws`** — what a page has yet to draw for
+  the first time, counted on its selection: a chart holds it until its first answer is drawn, and the
+  graph's first load waits for it.
+- **`relaySelection(from, to, { keep })`** — `from`'s clauses into `to`, as the clause objects
+  themselves, after both exist: what Mosaic's `include` does at construction. It follows `from`'s
+  state, so a reset travels, and its unrelay withdraws what it relayed.
+- **`numbers(answer, field)`** — one numeric column out of an answer, an Arrow table or an array
+  of rows. Reading it is mosaic-core's `toDataColumns`; `numbers` adds the coercion, since Arrow
+  hands back `BigInt` for some integer widths. A field the query did not select throws.
+- **`TableExpr`** — what a `table` takes, here and in the charts: a string is one identifier in the
+  default catalog, a mosaic-sql node is a relation named in SQL — `relationOver(graph, pattern).table`
+  for a pattern of an attached graph.
+
+All of it is on Mosaic's public API: `packages/ui/src/mosaic-public-api.test.ts` fails on any `_`
+member of a Mosaic object reached from any shipped package.
+
+## Why it is not part of `@kanzo-tech/ui`
+
+Reading a column out of an answer and publishing a clause are not user-interface concerns, and the
+consumers that need them are not all charts. `@kanzo-tech/graph` depends on this package and not on
+`@kanzo-tech/analytics`, whose barrel imports `@uwdata/vgplot` statically: a host that draws a
+graph and no chart installs no vgplot.
+
+`@kanzo-tech/analytics` keeps the charts and re-exports none of these names: a chart consumer
+imports the charts from there and Mosaic from here, each name one way.

@@ -3,14 +3,7 @@ title: Auth
 description: The person behind the platform's edge, read on the server from the access token oauth2-proxy forwards; Keycloak's claims as one Session; a role predicate that knows about organizations. A sibling of @kanzo-tech/ui, never part of it.
 ---
 
-`@kanzo-tech/auth` is what a product needs once there is somebody signed in: the person read on the
-server from the access token the platform's edge forwards, Keycloak's claim vocabulary read into one
-session, and the role evaluation that knows about organizations. Signing in, keeping the session
-alive and ending it are not here: they are the edge's, oauth2-proxy in front of the application
-([the identity service](/docs/auth/service#the-sessions-edge)).
-
-It is a **sibling** of `@kanzo-tech/ui`, not part of it. It does not depend on the library, and
-nothing in the library may depend on it.
+<include>../../../../packages/auth/README.md</include>
 
 ## The one rule to read before anything else
 
@@ -58,34 +51,8 @@ organizations — with a forwarder to the application's API and a CSP nonce besi
 ## Adding auth to a product
 
 The edge is a service the application extends ([the identity service](/docs/auth/service#the-sessions-edge)).
-The application's half is one object and three files — [Next.js](/docs/auth/next) has them in full:
-
-```ts title="lib/auth.ts"
-import { kanzoAuth } from "@kanzo-tech/auth/next";
-
-export const auth = kanzoAuth(async () => ({ issuer, clientId, jwks }));
-```
-
-```ts title="proxy.ts"
-export const proxy = (request: NextRequest) => auth.proxy(request);
-```
-
-```tsx title="app/layout.tsx"
-import { AuthProvider } from "@kanzo-tech/auth";
-
-<AuthProvider session={await auth.session()}>{children}</AuthProvider>;
-```
-
-```tsx title="anywhere"
-import { Gate, useSession } from "@kanzo-tech/auth";
-
-const { session, signOutUrl } = useSession();
-
-<Gate role="warden">
-  <Button>Post a contract</Button>
-</Gate>;
-<a href={signOutUrl()}>Sign out</a>;
-```
+The application's half is one object and three files, the example above; [Next.js](/docs/auth/next)
+has them in full.
 
 ## Who is signed in
 
@@ -102,11 +69,7 @@ what they draw is what a token would produce rather than a `Session` somebody ty
 the `Session` it becomes side by side, with the reading client id as a control: the machinery is on
 screen rather than described.
 
-## Installing it
-
-```bash
-pnpm add @kanzo-tech/auth
-```
+## The doors
 
 **The root barrel carries no engine** — `react` and nothing else — which is why the browser half
 of every product imports it.
@@ -120,10 +83,6 @@ of every product imports it.
 A door exists here only because it imports an engine, which is [the engine
 rule](/docs/philosophy#the-engine-rule) the library's own subpaths follow. A consumer installs the
 peer for the door they open and no other.
-
-```bash
-pnpm add @kanzo-tech/auth jose
-```
 
 The two Node doors never reach React: they import the modules under the root barrel directly, so a
 server process does not pull a component library in behind an import of a JWT verifier.

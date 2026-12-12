@@ -1,36 +1,14 @@
 ---
 title: Installation
-description: The packages, the peers you may not need, one Tailwind build and one provider.
+description: "@kanzo-tech/ui: one install, one Tailwind entry and one provider; the subpaths and their optional peers; and where every other package is installed."
 ---
 
-<Steps>
+<include>../../../../packages/ui/README.md</include>
 
-<Step>
+## The subpaths
 
-### Install the packages
-
-`@kanzo-tech/ui` depends on `@kanzo-tech/theme`, so installing the first brings the second.
-
-```npm
-npm install @kanzo-tech/ui
-```
-
-</Step>
-
-<Step>
-
-### Install the peers
-
-React 19, `lucide-react` for icons, and Tailwind CSS v4 — the library ships Tailwind
-source, and your build compiles it.
-
-```npm
-npm install react react-dom lucide-react tailwindcss
-```
-
-Everything else is **optional**, and only if you import the matching subpath. Each subpath
-statically re-exports its engine, so installing its peers is what buys you that subpath and
-nothing else:
+Each subpath statically re-exports its engine, so installing its peers is what buys you that subpath
+and nothing else:
 
 | Subpath | What it is | Optional peers |
 | --- | --- | --- |
@@ -44,166 +22,27 @@ nothing else:
   the subpath. See [the engine rule](/docs/philosophy#the-engine-rule).
 </Callout>
 
-### The graph is a package, not a subpath
+## The other packages
 
-[`@kanzo-tech/graph`](/docs/graph) is installed separately, and the reason it is not a fourth row
-above is the reason it is not in `@kanzo-tech/ui` at all: its renderer peer is **required**, not
-optional, and a required WebGL dependency would change what the base library is — [the first
-admission rule](/docs/philosophy#admission) excludes graphs by name.
+Each is installed on its own page, whose top is its README: one sentence, its place in the chain,
+its reference, the install line and an example.
 
-```bash
-pnpm add @kanzo-tech/graph @cosmos.gl/graph @kanzo-tech/mosaic @kanzo-tech/ui lucide-react react
-```
+| Package | What it is |
+| --- | --- |
+| [`@kanzo-tech/theme`](/docs/theming) | The themes and the preferences over them; it comes with `@kanzo-tech/ui` |
+| [`@kanzo-tech/mosaic`](/docs/mosaic) | The page's one DuckDB-WASM engine and the one crossfilter |
+| [`@kanzo-tech/analytics`](/docs/analytics) | The charts and the mini BI kit, over Mosaic |
+| [`@kanzo-tech/graph`](/docs/graph) | A GraphAr graph, drawn whole with cosmos.gl |
+| [`@kanzo-tech/ai`](/docs/ai) | Tasks, a field the model helps fill, and a conversation |
+| [`@kanzo-tech/llm`](/docs/ai/llm) | The two doors to a model's answer, without React |
+| [`@kanzo-tech/auth`](/docs/auth) | The person behind the platform's edge, and a role predicate |
+| [`@kanzo-tech/navigation`](/docs/navigation-guard) | One `useBlocker` before somebody leaves unsaved changes |
+| [`@kanzo-tech/testing`](/docs/testing) | Component harnesses, for Playwright and Testing Library |
+| [`@kanzo-tech/shared`](/docs/shared) | `Problem`, the one failure, and `within`, the one bounded wait |
 
-Every peer is required: `@kanzo-tech/mosaic` is the engine the graph reads through and the
-crossfilter it shares with the charts. The host attaches a GraphAr graph with
-`@kanzo-tech/graphar`'s `attach` and hands the root the `Graph` it answers; the graph reads
-through that `Graph` and writes no name of the format.
-
-### The AI surfaces are a package too
-
-[`@kanzo-tech/ai`](/docs/ai) is the other sibling, and it is separate for a different reason — not a
-required renderer, but the barrel itself. The line is *does the component know a model exists*:
-`Assist` asks one and `Chat` draws its answers, which is domain knowledge the generic vocabulary does
-not carry, and a consumer who wants a `Button` must not pay for a transcript.
-
-```bash
-pnpm add @kanzo-tech/ai @kanzo-tech/llm @kanzo-tech/ui @ark-ui/react ai @ai-sdk/react lucide-react react react-dom
-```
-
-The model is reached through [`@kanzo-tech/llm`](/docs/ai/llm), which has no React: `localModel`, on
-`@kanzo-tech/llm/local`, runs a model in the page, and every model call goes through its `stream` or
-`generate`, asked once. The AI SDK's own names — the agent, `tool`, the message types — are imported
-from `ai`. `ai` and `@ai-sdk/react` are **required** peers, installed once, because the host's agent and
-these components must share one copy of the SDK's types. `/local`'s WebLLM peers are optional, and
-only that subpath reaches them. Everything `ai` draws with is `@kanzo-tech/ui` and Ark, both required peers, and its
-appearance is one more line in the stylesheet below — its own `@source`s, streamdown's included, and
-nothing else.
-
-[Asking questions of data](/docs/ai/data) — `useAskChat`, `AnswerCard`, `AskChips` — is a subpath,
-`@kanzo-tech/ai/data`, because it draws with `@kanzo-tech/analytics` and `/table`. Its own optional
-peers are `@kanzo-tech/analytics`, `@kanzo-tech/mosaic` and `@tanstack/react-query`, and a host
-that opens it installs the charts' peers (below) as well. `Chat` and `Assist`, on the
-root, need none of them.
-
-### Charts are a package over Mosaic
-
-[`@kanzo-tech/analytics`](/docs/analytics) is the charts, dashboards and their filters, a front-end
-of `@kanzo-tech/mosaic` drawn with `@kanzo-tech/ui`. Every peer is required:
-
-```bash
-pnpm add @kanzo-tech/analytics @kanzo-tech/mosaic @kanzo-tech/graphar @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot @tanstack/react-table valibot
-```
-
-### Authentication is a package that draws nothing
-
-[`@kanzo-tech/auth`](/docs/auth) is the third sibling, and it is the one that needs none of the
-above: it does not import `@kanzo-tech/ui` and it has no stylesheet. Its one component, `Gate`,
-shows its children or a fallback by role and draws nothing of its own. The
-first admission rule excludes auth by name, for the reason the log-out affordance is missing from
-[the sidebar](/docs/navigation/sidebar) — a library whose vocabulary every product shares should not
-know what a session is.
-
-```bash
-pnpm add @kanzo-tech/auth
-```
-
-The session is read on your server from the token the platform's edge forwards and handed to
-`AuthProvider` as a prop ([the session page](/docs/auth/session#the-session-is-a-prop)), so the
-browser half needs nothing else. The root barrel carries no engine, which is what makes it the door
-every consumer's browser half opens. The other two each name theirs, and you install only the one you
-open.
-
-| subpath | what it is | install alongside |
-| --- | --- | --- |
-| `@kanzo-tech/auth/server` | `sessionReader`: the forwarded token verified and read into a `Session`, framework-agnostic | `jose` |
-| `@kanzo-tech/auth/next` | `kanzoAuth`: the server component's session, the proxy and the API forwarder | `jose`, `next` 16+ |
-
-The two server doors are Node's, and nothing on them reaches React —
-`packages/auth/src/server.test.ts` imports them without React to say so, rather than trusting this
-sentence.
-
-### The navigation guard and the harnesses
-
-Two more siblings, neither of which imports `@kanzo-tech/ui` or draws anything.
-
-[`@kanzo-tech/navigation`](/docs/navigation-guard) is `useBlocker`, which asks before somebody leaves
-a page with unsaved changes. Its root needs only React; [`/next`](/docs/navigation-guard/next) adds the
-two App Router navigations the browser cannot see in time, and takes `next` 15.3 or later as its
-optional peer.
-
-```bash
-pnpm add @kanzo-tech/navigation
-```
-
-[`@kanzo-tech/testing`](/docs/testing) is the component harnesses a host's tests drive a page with. It
-is a dev dependency, and each of its doors has one optional peer: the root's is `playwright-core`
-(for its types; a suite on `@playwright/test` already has it), and `/dom`'s is
-`@testing-library/dom`.
-
-```bash
-pnpm add -D @kanzo-tech/testing
-```
-
-</Step>
-
-
-<Step>
-
-### Import the entries into your Tailwind stylesheet
-
-```css title="app/globals.css"
-@import "tailwindcss";
-@import "@kanzo-tech/ui/tailwind.css";
-@import "@kanzo-tech/ai/tailwind.css"; /* only with @kanzo-tech/ai */
-@import "@kanzo-tech/graph/tailwind.css"; /* only with @kanzo-tech/graph */
-```
-
-The entries are Tailwind source, not compiled CSS. `@kanzo-tech/ui`'s carries the tokens, the
-generated themes, the `dark` variant, the typography plugin and the `@source` that finds its own
-components; `@kanzo-tech/ai`'s adds its components and streamdown's, and `@kanzo-tech/graph`'s the
-parts around its canvas. Your build compiles the page
-once — one preflight, one utilities layer, one variant order — and your own utilities resolve
-against the same tokens. Do not import `@kanzo-tech/theme/tokens.css` beside them: the entry
+A package that draws adds its stylesheet entry after `@kanzo-tech/ui`'s — `@kanzo-tech/ai` and
+`@kanzo-tech/graph` have one — and never imports `@kanzo-tech/theme/tokens.css` beside it: the entry
 already does.
-
-</Step>
-
-<Step>
-
-### Wrap the app in the provider
-
-```tsx title="app/layout.tsx"
-import { KanzoThemeProvider } from "@kanzo-tech/ui";
-
-export default function RootLayout({ children }) {
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <body>
-        <KanzoThemeProvider>{children}</KanzoThemeProvider>
-      </body>
-    </html>
-  );
-}
-```
-
-</Step>
-
-<Step>
-
-### Use a component
-
-```tsx
-import { Button } from "@kanzo-tech/ui";
-
-export default function Page() {
-  return <Button>Get started</Button>;
-}
-```
-
-</Step>
-
-</Steps>
 
 ## Running the services
 

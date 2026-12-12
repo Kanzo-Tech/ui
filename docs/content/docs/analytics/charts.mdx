@@ -104,104 +104,14 @@ what makes them vanish cleanly.
 ## Installation
 
 The charts are `@kanzo-tech/analytics`, a package of their own beside `@kanzo-tech/ui`, because
-the Mosaic/DuckDB stack is heavy and a design system must not need it. Install it with its peers —
-`@kanzo-tech/mosaic` with its own two, mosaic-core and mosaic-sql; vgplot and mosaic-plot, which
-plot; `@tanstack/react-table`, which draws the detail table; and `valibot`, which checks a dashboard
-spec:
-
-```bash
-pnpm add @kanzo-tech/analytics @kanzo-tech/mosaic @kanzo-tech/graphar @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot @tanstack/react-table valibot
-```
+the Mosaic/DuckDB stack is heavy and a design system must not need it.
+[Analytics](/docs/analytics#installation) has the install line and why each peer is one.
 
 ## The page's one engine
 
-`engine()` is the page's DuckDB-WASM database: one per document, however many islands ask, with
-the Mosaic `Coordinator` inside it and the file registry beside it. Hand it to `MosaicProvider`,
-which registers its coordinator as vgplot's active one and owns the page's one
-`Selection`: every chart beneath it filters by it and publishes into it, and nobody passes one in.
-Hand it `graph` — the `Graph` `@kanzo-tech/graphar`'s `attach` answers — and a part may read
-a `Pattern` over it, and a clause published on one relation reaches a chart reading another
-([across relations](#across-relations)). DuckDB-WASM is browser-only, so ask for it in a
-`"use client"` island loaded with `ssr: false`, render a skeleton until it is ready, and let the
-chart hydrate:
-
-```tsx
-"use client";
-
-import { useEffect, useState } from "react";
-import { loadObjects } from "@kanzo-tech/mosaic";
-import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
-import { MosaicProvider } from "@kanzo-tech/analytics";
-
-export default function Analytics({ children }: { children: React.ReactNode }) {
-  const [e, setEngine] = useState<Engine | null>(null);
-
-  useEffect(() => {
-    engine().then(async (booted) => {
-      await booted.query(String(loadObjects("sightings", rows)), { signal: new AbortController().signal });
-      setEngine(booted);
-    });
-  }, []);
-
-  if (!e) return <Skeleton className="h-40 w-full" />;
-
-  return <MosaicProvider engine={e}>{children}</MosaicProvider>;
-}
-```
-
-`engine()` always settles. A worker that will not load, or a boot slower than 60 s, rejects with a
-`Problem` whose `code` is `"engine/unavailable"` (with `data.after` when the deadline fired), and
-the failure is not kept: the next `engine()` boots again. `engine({ signal })` ends your own wait
-without stopping the boot other islands share.
-
-A worker that dies after the boot (the tab ran out of memory, the browser took it) is a state the
-engine handles: every request it held rejects with a `Problem` whose `code` is `"engine/lost"`
-and `data.reason` is `"worker"` or `"memory"`, every later statement rejects with the same, and the
-engine forgets itself. Call `engine()` again for a new one and attach again — a catalog, registered
-files and a `mount`'s secrets lived in the dead worker, and nothing carries them over. A count a host
-keeps per engine object (a `WeakMap`) starts at zero for the new one. DuckDB's memory limit is set
-at boot, below WebAssembly's ceiling, so a statement that needs more is refused by DuckDB while the
-worker lives.
-
-The engine also owns what DuckDB reads by name. `registerFiles({ name: url })` registers a URL under a
-name — the same URL again is a no-op, a different one replaces the lease, so a re-signed URL never
-meets DuckDB's `File already registered` — `registerFileBuffer(name, bytes)` registers a copy of a buffer, `copyFileToBuffer(name)` hands back
-what a `COPY … TO 'name'` wrote, and `dropFiles(names)` forgets them — DuckDB-WASM's names, which
-fossil's `Engine` and `@kanzo-tech/graphar/write` use too. `query(sql, { signal })` answers in columns — the Arrow table
-DuckDB-WASM produced, uncached — and an abort interrupts the running statement and rejects with
-`signal.reason`. That is the shape fossil's `Engine` asks for, so the engine you chart through is the
-one a graph attaches to.
-
-It boots with DuckDB's `httpfs` loaded, so object storage is SQL rather than another method: a
-reader holding a credential scoped to a prefix runs `CREATE OR REPLACE SECRET … (TYPE s3, …, SCOPE
-'s3://bucket/prefix/')` through `query` and reads `s3://…` by range. Lend under a name without a
-scheme: with `httpfs` loaded, `https://…` and `s3://…` in SQL are read by it before the registry is
-asked. DuckDB's `parquet` and `json` extensions are loaded beside it, for Parquet and for JSON —
-`read_json_auto`, and `loadJSON`.
-
-DuckDB-WASM's worker and module are part of `@kanzo-tech/mosaic`, named with
-`new URL(…, import.meta.url)`, so your bundler emits them as assets and the page loads them from your
-own origin — there is nothing to copy into `public/`. The `parquet`, `httpfs` and `json` extensions
-are DuckDB's, loaded by name from its repository and checked against their signatures. DuckDB's
-autoloading is off, so a function from an extension the engine did not load is DuckDB's error
-naming it. Serve `.wasm` as `application/wasm`, and the page's policy is
-`script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://extensions.duckdb.org <storage>`.
-
-A backend that is not DuckDB-WASM — a socket or REST connector — is not served: `MosaicProvider`
-takes an engine, not a coordinator ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/engine.mdx#one-door-and-the-coordinator-is-its-cache)).
-`engine`, the loaders (`loadObjects`, `loadCSV`, `loadJSON`,
-`loadParquet`, `loadSpatial`, `loadExtension`) and `Selection` are
-`@kanzo-tech/mosaic`'s, so you wire the backend without a direct `@uwdata` import. vgplot's own
-`coordinator()` setter is exported by neither: `MosaicProvider` is the only thing that should ever
-call it.
-
-<Callout type="warn">
-**One engine per page.** `MosaicProvider` registers the engine's coordinator as vgplot's active
-one, and that setter is process-wide: two coordinators on one page and the last one wins, leaving
-the other's charts empty. `engine()` is one per document, so ask it rather than building a
-coordinator (every example below does — see `docs/examples/charts/mosaic-boot.tsx`). Several
-`MosaicProvider`s over the *same* engine are fine; each still owns its own `Selection`.
-</Callout>
+Every chart reads the page's one engine, `@kanzo-tech/mosaic`'s `engine()`, handed to
+`MosaicProvider` — [`engine()`](/docs/mosaic#engine) has the boot in a `"use client"` island, its
+failures, the files it reads by name, and why there is one per page.
 
 ## A relation in another catalog
 

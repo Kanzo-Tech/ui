@@ -3,13 +3,11 @@ title: Analytics
 description: The charts layer and the mini BI kit, one package over Mosaic — what they are, how they talk to each other, what you install, and why none of it is in @kanzo-tech/ui.
 ---
 
-`@kanzo-tech/analytics` is a **front-end of [`@kanzo-tech/mosaic`](/docs/analytics/charts#the-pages-one-engine)**,
-drawn with `@kanzo-tech/ui`'s parts. Everything in it speaks to a live DuckDB
-relation through [Mosaic](https://idl.uw.edu/mosaic/): a part declares the query it wants, the
-coordinator runs it, and a brush on one chart filters every other part on the page without either
-of them knowing about the other.
+<include>../../../../packages/analytics/README.md</include>
 
-It holds two layers, and the second is made of the first:
+## Two layers
+
+The package holds two layers, and the second is made of the first:
 
 - **The grammar** — `ChartRoot`, about sixty marks, the interactors, the inputs and `ChartStat`:
   Observable Plot's vocabulary as JSX, compiled to one `vg.plot(...)` per root.
@@ -123,13 +121,7 @@ The parts that take a number and import no engine stay on the root barrel: `Stat
 and `StatDelta`, `Table`, `Card`. `ChartStat` and `DashboardStat` are their connected halves —
 [the engine rule](/docs/philosophy#the-engine-rule).
 
-## What to install
-
-Every peer is required: there is nothing here without any of them.
-
-```bash
-pnpm add @kanzo-tech/analytics @kanzo-tech/ui @kanzo-tech/mosaic @kanzo-tech/graphar @uwdata/mosaic-core @uwdata/mosaic-sql @uwdata/vgplot @uwdata/mosaic-plot @tanstack/react-table valibot
-```
+## The peers
 
 A dashboard reads a graph: `@kanzo-tech/graphar`'s `attach` answers the `Graph` you hand
 `MosaicProvider` — it links no engine, and attaches through the engine you already have.
@@ -144,9 +136,8 @@ A dashboard reads a graph: `@kanzo-tech/graphar`'s `attach` answers the `Graph` 
 `Query` and the aggregates are imported from it, and `@kanzo-tech/analytics` holds the charts and
 re-exports none of it. mosaic-core and mosaic-sql are its peers. `valibot` checks a dashboard spec.
 
-DuckDB-WASM is not among them. The database in the tab is
-[`engine()`](/docs/analytics/charts#the-pages-one-engine), and `@kanzo-tech/mosaic` depends on the
-exact `@duckdb/duckdb-wasm` release it boots, so it arrives with the library.
+The database in the tab is [`engine()`](/docs/mosaic#engine), which arrives with
+`@kanzo-tech/mosaic`.
 
 If one is missing you find out at import time, which is the good failure. The bad one — a chart that
 renders empty and says nothing — is what `onFailure` and the in-frame failure exist to rule out.

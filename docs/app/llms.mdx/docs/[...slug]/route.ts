@@ -35,9 +35,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const page = source.getPage(path);
   if (!page) notFound();
 
-  // `raw` (the file off disk), not `processed`: processed Markdown would need
-  // `includeProcessedMarkdown` enabled in source.config.ts.
-  return new Response(await page.data.getText("raw"), {
+  // `processed`, not `raw`: a package page `<include>`s its README, and the raw file is the tag.
+  const text = `# ${page.data.title}\n\n${page.data.description ?? ""}\n\n${await page.data.getText("processed")}`;
+  return new Response(text, {
     headers: { "content-type": "text/markdown; charset=utf-8" },
   });
 }

@@ -1,31 +1,49 @@
-# @kanzo-tech/testing
+`@kanzo-tech/testing` is how a host tests a page built with Kanzo UI: a **harness** per component,
+a class that finds it by its ARIA and drives it, run by Playwright in an end-to-end suite or by
+Testing Library in a unit test.
 
-Component harnesses for a page built with Kanzo UI: a class per component that finds it by its ARIA
-and drives it, in Angular CDK's shape, run by Playwright in a host's end-to-end suite or by Testing
-Library in a unit test.
+## In the chain
+
+It is the last link, and it imports none of the others. A harness knows a component by its roles,
+its accessible names and its text, and what a graph canvas or a chart knows — where it draws — its
+element says, so the same harness runs against whatever version of `@kanzo-tech/ui`,
+`@kanzo-tech/analytics`, `@kanzo-tech/graph` and `@kanzo-tech/ai` the page loaded. The library's own
+tests drive the components through it, so they exercise what a host relies on.
+
+## Reference
+
+[Angular CDK's component harnesses](https://material.angular.dev/cdk/test-harnesses/overview):
+`getHarness`, `getAllHarnesses`, `rootElement`, `locatorFor`, `TestElement` and its operations keep
+CDK's names wherever CDK has the operation. A component is found in
+[Testing Library's order of queries](https://testing-library.com/docs/queries/about#priority) — role,
+then text, and CSS only where nothing accessible says it.
+[The archived design page](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx)
+has why it is shaped this way.
+
+## Installation
 
 ```sh
 pnpm add -D @kanzo-tech/testing
 ```
 
+Every peer is optional: `playwright-core` for its types (a suite on `@playwright/test` has it
+already), `@testing-library/dom` and `@testing-library/react` for `@kanzo-tech/testing/dom`, and
+`vitest` for the `@kanzo-tech/testing/jsdom` setup file.
+
+## Example
+
 ```ts
-import { ChartHarness, FilterBarHarness, playwright } from "@kanzo-tech/testing";
+import { ChartHarness, FilterBarHarness, GraphCanvasHarness, playwright } from "@kanzo-tech/testing";
 
 const env = await playwright(page);
 await page.goto("/archive");
-await (await env.getHarness(ChartHarness.with({ title: "Count by Airport.lon" }))).brush({ x: [-125, -100] });
-await expect.poll(async () => (await env.getHarness(FilterBarHarness)).readout()).toBe("611 of 3,218 airports");
+
+const graph = await env.getHarness(GraphCanvasHarness);
+await graph.ready();
+
+const lon = await env.getHarness(ChartHarness.with({ title: "Count by Airport.lon" }));
+await lon.brush({ x: [-125, -100] }); // in data, not in pixels
+
+const bar = await env.getHarness(FilterBarHarness);
+await expect.poll(() => bar.readout()).toBe("611 of 3,218 airports");
 ```
-
-`dom(container)` from `@kanzo-tech/testing/dom` is the same environment over Testing Library, for
-jsdom. It imports none of the components: where a graph canvas draws, its element says, as
-Observable Plot's output says what its scales are. `playwright(page, { models })` registers a scripted
-provider per model id in `@kanzo-tech/llm/local`'s provider registry before the page loads, so
-`localModel(id)` resolves the script in place of the model as it resolves any provider, and
-`env.prompts(id)` reads what it was asked.
-
-`@kanzo-tech/testing/jsdom` is the vitest setup file for such a suite: it fills what jsdom lacks and
-the components call, and unmounts after each test.
-
-The reference is <https://kanzo-tech.github.io/ui/docs/testing>, and why it is shaped this way is
-<https://kanzo-tech.github.io/uidesign/testing>.

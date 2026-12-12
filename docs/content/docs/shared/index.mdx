@@ -1,0 +1,42 @@
+---
+title: Shared
+description: Layer zero — Problem, the one failure every package throws, in RFC 9457's shape with a generated registry of codes; and within, the one bounded wait. No dependency, no peer, no DOM.
+---
+
+<include>../../../../packages/shared/README.md</include>
+
+## `Problem`
+
+```ts
+import { Problem, isProblem, isCode } from "@kanzo-tech/shared";
+```
+
+- **`Problem`** — the one failure, in RFC 9457's shape: `type` (a tag URI derived from `code`),
+  `title` (the registry's, one per type), `status`, `detail` (`message`), and the extension members
+  `code` (`area/kind`), `data` (typed per code), `help`, `related`, and `cause`, kept whole in process.
+  `new Problem(code, message, data?, options?)` takes `data` only where the code declares it.
+- **`toJSON()`** is `application/problem+json` and carries a `cause` only when it is itself a
+  Problem (at most 8 deep, a cycle cut), never a stack. `Problem.from(body)` rebuilds one.
+- **`isProblem(error, code?)`** is structural, never `instanceof`, so a Problem from a second copy
+  of the package, or rebuilt from a response, still answers. `isCode` is the grammar of a code.
+
+## `within` and `until`
+
+```ts
+import { until, within } from "@kanzo-tech/shared";
+```
+
+- **`within(ms, wait, { signal, silent })`** — the one bounded wait on something outside the
+  process. `wait` is given a signal that aborts when the deadline passes or the caller's does.
+  `silent(after)` is mandatory and returns the `Problem` that names who did not answer; the caller's
+  own abort rejects with the caller's reason. The clock is `setTimeout`, so fake timers drive it.
+- **`until(promise, signal)`** abandons a wait that takes no signal (a call into wasm): the promise,
+  or the signal's reason the moment it aborts.
+
+## The registry
+
+The codes are written once in `problems.bnf`, published beside the code as
+`@kanzo-tech/shared/problems.bnf`, and `src/problems.gen.ts` is generated from it
+(`pnpm --filter @kanzo-tech/shared gen`; `pnpm check:generated` fails on a diff). A row is what
+RFC 9457's section 4 says a problem type definition documents: a type URI, a title and the HTTP
+status it is used with; `data` is the type's extension members.

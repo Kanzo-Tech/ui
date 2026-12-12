@@ -53,7 +53,7 @@
     "url": "git+https://github.com/Kanzo-Tech/ui.git",
     "directory": "packages/mosaic"
   },
-  "homepage": "https://kanzo-tech.github.io/ui",
+  "homepage": "https://kanzo-tech.github.io/ui/docs/mosaic",
   "bugs": {
     "url": "https://github.com/Kanzo-Tech/ui/issues"
   },

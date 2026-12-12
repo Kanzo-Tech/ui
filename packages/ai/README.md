@@ -1,21 +1,49 @@
-# @kanzo-tech/ai
+`@kanzo-tech/ai` is what knows a model is on the other end: Tasks, where a small model fills a small
+artefact that oracles check; a field the model helps fill; and a conversation, with data or without.
 
-The AI surfaces of Kanzo UI: a field the model helps fill (`Assist`), a conversation with one
-(`Chat`, with its transcript, composer, reasoning and tool calls), and Tasks — a small model fills a
-small artefact, an oracle checks it, and a bounded loop repairs it or asks the person.
+## In the chain
+
+It is the last link before the product. It draws with `@kanzo-tech/ui`'s parts and reaches the
+model through [`@kanzo-tech/llm`](https://kanzo-tech.github.io/ui/docs/ai/llm), a model in the page;
+its `/data` door, Ask, answers with an `@kanzo-tech/analytics` tile over a relation of the page's
+DuckDB, read through `@kanzo-tech/mosaic`. Nothing in `@kanzo-tech/ui` may depend on it.
+
+## Reference
+
+[Vercel's AI SDK](https://ai-sdk.dev): `useChat`, the agent and the `UIMessage` are the SDK's,
+and none of it is re-exported, so a host imports it from `ai` by name. The transcript's behaviours
+come from [AI Elements](https://ai-sdk.dev/elements), a source rather than a reference: it is not
+installable here, so nothing goes red when the two drift
+([Chat](https://kanzo-tech.github.io/ui/docs/ai/chat#ai-elements-is-a-source-not-a-reference) has
+what was taken).
+
+## Installation
 
 ```sh
-pnpm add @kanzo-tech/ai @kanzo-tech/ui ai @ai-sdk/react
+pnpm add @kanzo-tech/ai ai @ai-sdk/react @kanzo-tech/ui @ark-ui/react lucide-react
 ```
 
-```ts
-import { Assist, Chat, useTask } from "@kanzo-tech/ai";
-import { defineTask, runTask } from "@kanzo-tech/ai/task";
-import { ask, useAskChat } from "@kanzo-tech/ai/data"; // needs the optional peer @kanzo-tech/mosaic
+```css title="app/globals.css"
+@import "tailwindcss";
+@import "@kanzo-tech/ui/tailwind.css";
+@import "@kanzo-tech/ai/tailwind.css";
 ```
 
-The model is reached through `@kanzo-tech/llm`, and none of the AI SDK is re-exported: import it from
-`ai` by name.
+`@kanzo-tech/llm` comes with it. `@kanzo-tech/ai/data` needs `@kanzo-tech/analytics`,
+`@kanzo-tech/mosaic` and `@tanstack/react-query` as well, optional peers a host that only chats
+never installs.
 
-The reference is <https://kanzo-tech.github.io/ui/docs/ai>, and why it is shaped this way is
-<https://kanzo-tech.github.io/uidesign/ai>.
+## Example
+
+```tsx
+import { localModel } from "@kanzo-tech/llm/local";
+import { ToolLoopAgent } from "ai";
+import { Chat, useAgentChat } from "@kanzo-tech/ai";
+
+const agent = new ToolLoopAgent({ model: localModel("Qwen3-4B-q4f16_1-MLC") });
+
+export function Conversation() {
+  const chat = useAgentChat(agent);
+  return <Chat chat={chat} />;
+}
+```

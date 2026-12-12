@@ -20,7 +20,8 @@ export async function GET() {
   const page = source.getPage([]);
   if (!page) notFound();
 
-  return new Response(await page.data.getText("raw"), {
+  const text = `# ${page.data.title}\n\n${page.data.description ?? ""}\n\n${await page.data.getText("processed")}`;
+  return new Response(text, {
     headers: { "content-type": "text/markdown; charset=utf-8" },
   });
 }
