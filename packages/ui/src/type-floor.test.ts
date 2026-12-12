@@ -40,8 +40,8 @@ import { label, sourceFiles, unreadable } from "./guard-corpus";
  *   `text-(length:--x)` naming a property set at runtime, or anything a consumer passes through
  *   `className` is invisible.
  * - **It reads the corpus — `ui`, `ai`, `graph` — and not `docs/`.** A showcase hand-rolls on
- *   purpose; `docs/showcases/field-notes/default.tsx` sets a 0.625rem slip in tracked capitals, a
- *   hand press's look in a showcase about one, and it is out of reach here by the same decision that
+ *   purpose (the Field notes showcase set a 0.625rem slip in tracked capitals, a hand press's look
+ *   in a showcase about one, `git show 846465c:docs/showcases/field-notes/default.tsx`), and it is out of reach here by the same decision that
  *   keeps it out of every idiom rule.
  * - **It does not measure x-height.** 11px in a face with a small x-height reads smaller than 11px
  *   in one with a large one; the floor is on the declared size, which is what a recipe controls.

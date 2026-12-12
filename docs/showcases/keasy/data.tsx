@@ -45,6 +45,7 @@ export interface NavItem {
 export const ROUTES = {
   dashboard: "#/",
   discover: "#/graphs/archive/discover",
+  settings: "#/settings",
 } as const;
 
 export const NAV: NavItem[] = [

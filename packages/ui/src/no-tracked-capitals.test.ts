@@ -31,7 +31,7 @@ import { label, sourceFiles, unreadable } from "./guard-corpus";
  *   rule nobody approved.
  * - **It reads literal spellings** in the corpus — `ui`, `ai`, `graph` — and not what a consumer
  *   passes through `className`, nor `docs/`, where a showcase hand-rolls on purpose
- *   (`docs/showcases/field-notes/default.tsx` sets a hand press's slip in tracked capitals).
+ *   (the Field notes showcase set a hand press's slip in tracked capitals, `git show 846465c:docs/showcases/field-notes/default.tsx`).
  * - **It cannot see capitals that are typed.** A label written `PARAMETERS` is the caller's case,
  *   and so outside a rule about transforms.
  */
