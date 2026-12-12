@@ -1,16 +1,16 @@
 "use client";
 
-import { type Relation, onRelation, type TableExpr, clauseInterval, clauseMatch, clausePoint, clausePoints, MosaicClient, type Selection, type SelectionClause, count as sqlCount, desc as sqlDesc, max as sqlMax, min as sqlMin, Query, type FilterExpr } from "@kanzo-tech/mosaic";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { type Selection, type TableExpr } from "@kanzo-tech/mosaic";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type React from "react";
 import { ark } from "@ark-ui/react/factory";
 import { useListCollection } from "@ark-ui/react/collection";
 import { useFilter } from "@ark-ui/react/locale";
 import { cn, useDebouncedCommit, useKeyed, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, FacetFilter, type FacetFilterItem, Field, FieldLabel, Input, Skeleton, Slider, SliderLabel, SliderValue } from "@kanzo-tech/ui";
 import { chartTableKey } from "./chart-spec.js";
-import { claimPlace, heldClause, releasePlace, type ClausePlace } from "./clause-place.js";
 import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
-import { useQueryClient, type ChartQueryRow as QueryRow } from "./use-chart-query.js";
+import type { ChartQueryRow as QueryRow } from "./use-chart-query.js";
+import { facetInput, searchInput, sliderInput, useMosaicInput, type SliderInputValue } from "./use-mosaic-input.js";
 
 /**
  * Mosaic **inputs** — controls that publish into a `Selection` without being charts.
@@ -25,103 +25,12 @@ import { useQueryClient, type ChartQueryRow as QueryRow } from "./use-chart-quer
  * The vgplot equivalents (`vg.menu`, `vg.search`, `vg.slider`) build raw HTML. These use our
  * controls, our tokens and our accessibility, and are controllable *and* observable: an external
  * change to the selection flows back into the widget.
- */
-
-
-export interface MosaicInputOptions<T> {
-  /** Filters the widget's own lookup query. `null` = the full relation. */
-  filterBy: Selection | null;
-  /** Where the widget publishes. `null` = nowhere. */
-  as: Selection | null;
-  /** The lookup query, or `null` when there is nothing to ask the coordinator for. */
-  build: (filter: FilterExpr) => Query | null;
-  /** Rebuilds the client — and re-runs the lookup — when any entry changes. */
-  deps: readonly unknown[];
-  clause: (source: MosaicClient, value: T | undefined) => SelectionClause;
-  /** The representative value of the warm-up clause published on hover/focus. */
-  activateValue: T;
-  /** Reads the widget's own clause value back out of the selection. Defaults to an identity cast. */
-  decode?: (value: unknown) => T;
-  /**
-   * The relation the widget reads, as the page knows it: what its clause is published on, and what a
-   * clause published on another relation reaches its lookup crossed into. `null` names none.
-   */
-  relation?: Relation | null;
-}
-
-export interface MosaicInputState<T> {
-  /** Lookup rows, or `null` while the query is in flight (or when there is no query). */
-  rows: readonly QueryRow[] | null;
-  /** What the lookup threw, as thrown; `undefined` while it has not failed. */
-  error: unknown;
-  /** The value this widget currently holds in the selection — its observable half. */
-  selected: T | undefined;
-  publish: (value: T | undefined) => void;
-  activate: () => void;
-}
-
-/**
- * The conversation with Mosaic that every input in this file has: a lookup query that re-runs under
- * the crossfilter, a clause published with `source` set so a control never filters itself, and a
- * warm-up so the first interaction is not the first query.
  *
- * Exported because the three controls here are surfaces over it, not the only surfaces it allows —
- * a chip row, a segmented switch or a map lasso is the same conversation with different chrome, and
- * without this the alternative is reimplementing it.
+ * **This file is the DOM.** The Mosaic half — the conversation, each lookup and each clause — is
+ * `use-mosaic-input.ts`, which draws nothing; a control here spreads its input's spec into
+ * `useMosaicInput` and draws what comes back.
  */
-export function useMosaicInput<T>(
-  options: MosaicInputOptions<T>
-): MosaicInputState<T> {
-  const { filterBy, as, deps, relation = null } = options;
-  const latest = useRef(options);
-  latest.current = options;
-  const { client, rows, error } = useQueryClient(filterBy, (filter) => latest.current.build(filter), deps, relation);
-  /** The page's place for the widget's clause, while it has a client: see `ClausePlace`. */
-  const place = useRef<ClausePlace | null>(null);
-  /** The widget's clause, on the relation it reads, under its place's source; the client is exempt from it. */
-  const clauseOf = useCallback(
-    (source: MosaicClient, value: T | undefined) =>
-      onRelation({ ...latest.current.clause(source, value), source: place.current?.source ?? source }, latest.current.relation),
-    [],
-  );
-  const [selected, setSelected] = useState<T | undefined>(undefined);
-  const decoded = useCallback(
-    (raw: unknown) => (raw === undefined ? undefined : (latest.current.decode?.(raw) ?? (raw as T))),
-    [],
-  );
 
-  useEffect(() => {
-    if (!as || !client) return;
-    const { meta, fields } = clauseOf(client, undefined);
-    const at = (place.current = claimPlace(as, `${JSON.stringify(latest.current.relation)}\0${meta?.type}\0${fields}`));
-    const sync = () => setSelected(decoded(as.valueFor(at.source)));
-    // A clause the page still holds here is this widget's again, republished so its client is exempt.
-    const held = heldClause(at);
-    if (held) as.update((at.last = clauseOf(client, decoded(held.value))));
-    sync();
-    as.addEventListener("value", sync);
-    return () => {
-      as.removeEventListener("value", sync);
-      // The clause is the page's and stays; a remount takes it back.
-      releasePlace(at);
-      place.current = null;
-    };
-  }, [as, client, clauseOf, decoded]);
-
-  const publish = useCallback(
-    (value: T | undefined) => {
-      setSelected(value);
-      if (as && client && place.current) as.update((place.current.last = clauseOf(client, value)));
-    },
-    [as, client, clauseOf],
-  );
-
-  const activate = useCallback(() => {
-    if (as && client) as.activate(clauseOf(client, latest.current.activateValue));
-  }, [as, client, clauseOf]);
-
-  return { rows, error, selected, publish, activate };
-}
 
 /** vgplot's inputs warm the selection on hover/focus; ours do it on the wrapper, and compose. */
 function warmUpHandlers(
@@ -279,26 +188,7 @@ export function ChartFilter(props: ChartFilterProps) {
     filterBy: source,
     relation: reading,
     deps: [chartTableKey(table), JSON.stringify(reading), column, lookup, limit],
-    activateValue: [0],
-    build: (filter) =>
-      lookup
-        ? Query.from(table as TableExpr)
-            .select({ value: column as string, count: sqlCount() })
-            .where(filter)
-            .groupby(column as string)
-            .orderby(sqlDesc(sqlCount()), column as string)
-            // One past the cap: enough to know the tail exists without asking a second question.
-            .limit(limit + 1)
-        : null,
-    clause: (client, value) =>
-      multiple
-        ? // Nothing ticked is no clause, not an empty one: from mosaic-core 0.30 an empty list is
-          // `FALSE`, a filter that drops every row, where 0.29 read it as a retraction.
-          clausePoints([field as string], value?.length ? value.map((entry) => [entry]) : undefined, {
-            source: client,
-          })
-        : clausePoint(field as string, value?.[0], { source: client }),
-    decode: (value) => (multiple ? (value as unknown[][]).map((tuple) => tuple[0]) : [value]),
+    ...facetInput(lookup ? { table: table as TableExpr, column: column as string } : null, field as string, { limit, multiple }),
   });
 
   const primed = useRef(false);
@@ -418,18 +308,7 @@ export function ChartSearch(props: ChartSearchProps) {
     filterBy: source,
     relation: reading,
     deps: [chartTableKey(table), JSON.stringify(reading), column, lookup, autocompleteLimit],
-    activateValue: "",
-    build: (filter) =>
-      lookup
-        ? Query.from(table as TableExpr)
-            .select({ value: column as string })
-            .distinct()
-            .where(filter)
-            .orderby(column as string)
-            .limit(autocompleteLimit)
-        : null,
-    clause: (client, value) =>
-      clauseMatch(field as string, value ?? null, { source: client, method: type, caseSensitive }),
+    ...searchInput(lookup ? { table: table as TableExpr, column: column as string } : null, field as string, { limit: autocompleteLimit, method: type, caseSensitive }),
   });
 
   // The completions, filtered in the browser. The query already asked the database for the
@@ -554,7 +433,6 @@ export interface ChartSliderProps
   disabled?: boolean;
 }
 
-type SliderValueType = number | readonly [number, number];
 
 interface SliderExtent {
   min: number;
@@ -603,28 +481,12 @@ export function ChartSlider(props: ChartSliderProps) {
   // the clause would make the widget's own row type circular.
   const pixelSize = useRef(1);
 
-  const { rows, selected, publish, activate } = useMosaicInput<SliderValueType>({
+  const { rows, selected, publish, activate } = useMosaicInput<SliderInputValue>({
     as: target,
     filterBy: source,
     relation: reading,
     deps: [chartTableKey(table), JSON.stringify(reading), column, lookup],
-    activateValue: select === "interval" ? ([0, 0] as const) : 0,
-    build: (filter) =>
-      lookup
-        ? Query.select({ min: sqlMin(column as string), max: sqlMax(column as string) })
-            .from(table as TableExpr)
-            .where(filter)
-        : null,
-    clause: (client, value) => {
-      if (select !== "interval") return clausePoint(field as string, value, { source: client });
-      const domain = value as [number, number] | undefined;
-      return clauseInterval(field as string, domain ?? null, {
-        source: client,
-        bin: "ceil",
-        scale: domain ? { type: "identity", domain } : undefined,
-        pixelSize: pixelSize.current,
-      });
-    },
+    ...sliderInput(lookup ? { table: table as TableExpr, column: column as string } : null, field as string, { select, pixelSize }),
   });
 
   const extent = useMemo<SliderExtent | null>(() => {
@@ -707,6 +569,6 @@ export function ChartSlider(props: ChartSliderProps) {
   );
 }
 
-function toValues(value: SliderValueType): readonly number[] {
+function toValues(value: SliderInputValue): readonly number[] {
   return typeof value === "number" ? [value] : value;
 }

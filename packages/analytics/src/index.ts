@@ -78,8 +78,8 @@ export type {
 // and publishes a clause carrying its own `source` — not because it looks like one of ours, so a
 // surface we did not think of gets the same conversation instead of reimplementing it. Same move as
 // `useChartQuery` below.
-export { useMosaicInput } from "./chart-inputs.js";
-export type { MosaicInputOptions, MosaicInputState } from "./chart-inputs.js";
+export { useMosaicInput } from "./use-mosaic-input.js";
+export type { MosaicInputOptions, MosaicInputState } from "./use-mosaic-input.js";
 
 // `ChartLegend` is ours (DOM, reads the config); `ChartColorLegend` is vgplot's interactive one.
 export { ChartLegend, ChartColorLegend } from "./chart-legend.js";
