@@ -92,7 +92,7 @@ export interface AntiJoinMetadata extends ClauseMetadata {
  * **`NOT (key IN (members))`, as a clause** — the anti-join on identity: every row but the keys it
  * names. It names the key alone, so every relation that carries the key answers it, as a semi-join.
  * It is what a canvas publishes when the reader takes points away with no clause of its own to take
- * them from (`/docs/design/crossfilter`): the clause is the points left out, so it stays right when
+ * them from (`design/crossfilter`): the clause is the points left out, so it stays right when
  * another source's clause changes, where a copy of what that source kept, less the points, would not.
  * `null` clears the source's clause; an empty list leaves nothing out, so it keeps every row. The
  * key is never `NULL`, so `NOT IN` keeps every other row rather than none.

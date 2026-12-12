@@ -15,7 +15,7 @@ const IDLE: BlockerResolver = {
 
 /**
  * Blocks leaving the page while `shouldBlockFn` says so. TanStack Router's `useBlocker`, verbatim in
- * its options and its resolver; `/docs/design/navigation` is what differs and why.
+ * its options and its resolver; `design/navigation` is what differs and why.
  *
  * With `withResolver`, a navigation `shouldBlockFn` blocks is held — `status: "blocked"` — until
  * `proceed` lets it continue or `reset` stays. The dialog that asks is the product's.

@@ -27,7 +27,7 @@ const { isMobile } = useSidebar();
 ```
 
 It stays off the barrel on purpose: it has one consumer, and its breakpoint is the sidebar's own rather than a viewport question the library answers for you. A name needs a second call
-site outside the component that owns it ([admission](/docs/design/admission)), and a caller who wants
+site outside the component that owns it ([admission](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/admission.mdx)), and a caller who wants
 the viewport asks `useSidebar` or writes the media query for the breakpoint *they* mean.
 </Callout>
 

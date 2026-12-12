@@ -24,7 +24,7 @@ Agents and new contributors start at [`CLAUDE.md`](CLAUDE.md). It names everythi
 ## Services
 
 The server half of a capability whose client half is a package, released under the same tag — see
-[`services/`](services) and `/docs/design/services`.
+[`services/`](services) and `design/services`.
 
 | Service | What it is | Package |
 |---|---|---|

@@ -43,7 +43,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
  * Preferences — every preference a person may change, and nothing a theme owns.
  *
  * What is offered is the declaration's: `CORE_PREFS` lists the side, the theme worn on each side and
- * density, and an installed package contributes its own section. See `/docs/design/preferences`.
+ * density, and an installed package contributes its own section. See `design/preferences`.
  *
  * **Ark's shape, for a preference.** The manifest is the data and its rules (`when`); the theme
  * provider holds the values and each section's owner says, through a `SectionProvider`, what only

@@ -1,5 +1,5 @@
 /**
- * **How faint a greyed-out point is: derived per theme, never chosen** (`/docs/design/crossfilter#the-greyout`).
+ * **How faint a greyed-out point is: derived per theme, never chosen** (`design/crossfilter#the-greyout`).
  *
  * The criterion is WCAG 2.2 SC 1.4.11 at 3 : 1 between a kept mark and the same mark greyed out:
  * what a filter kept is read from that difference. Among the opacities that hold it, the largest is

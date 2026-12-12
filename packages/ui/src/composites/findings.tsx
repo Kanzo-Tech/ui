@@ -3,7 +3,7 @@
 // What a check found, drawn: an item for one result or for many that share a rule, a group of items
 // under a heading, a header that says what was checked, and a badge that tallies them and opens onto
 // the list. The model is `lib/findings.ts`; the place a finding points at is the host's, and reaches
-// an item only through `describe`, so this file knows no RDF and no LSP. `/docs/design/findings` is
+// an item only through `describe`, so this file knows no RDF and no LSP. `design/findings` is
 // the argument.
 
 import { ark } from "@ark-ui/react/factory";

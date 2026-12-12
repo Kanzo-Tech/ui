@@ -97,7 +97,7 @@ const { engine, selection, graph } = useMosaic();
 A chart's brush greys out on the canvas the vertices it drops, and the reader's click or lasso is
 published as a `dense_id` clause that every chart filters by and the graph does not. A table that
 lacks a clause's columns keeps none of its vertices under it, so a clause naming columns no vertex
-table has greys the whole graph ([why](/docs/design/crossfilter#formal-semantics)). A chart reads a type by a
+table has greys the whole graph ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/crossfilter.mdx#formal-semantics)). A chart reads a type by a
 `Pattern` over the graph. A clause on one relation reaches a part on another by the vertices both
 hold, or keeps none of it where there is no way across, so a `Dashboard` over a pattern of the graph
 shares this selection with the graph in both directions — [what the page

@@ -18,7 +18,7 @@
  *    reverse it;
  * 3. an assertion in another guard, cited by file and test name;
  * 4. `Undecided — …`, where nothing above applies. That is a legitimate state
- *    (`/docs/design/references`: *where none of that decides, the owner does, and the case is recorded as undecided rather than argued into one of the branches*),
+ *    (`design/references`: *where none of that decides, the owner does, and the case is recorded as undecided rather than argued into one of the branches*),
  *    and the test pins the exact list, so one cannot be added or quietly resolved without an edit
  *    somebody reviews.
  *
@@ -50,7 +50,7 @@ export const MODULE_MAP: Readonly<Record<string, string>> = {
  * A Shark component we do not ship, keyed by its registry filename.
  *
  * Most of these are the ordinary shape of adopting a reference incrementally rather than a
- * disagreement with it: `/docs/design/admission` says a family nobody renders does not get
+ * disagreement with it: `design/admission` says a family nobody renders does not get
  * built, and an export needs a second call site. Where we solve the same problem differently, the entry names what we solve it
  * with, because that is the thing a reader is looking for.
  */
@@ -65,7 +65,7 @@ export const UNADOPTED: Readonly<Record<string, string>> = {
   "circular-progress": "Not built. No renderer in the library or the docs.",
   "circular-slider": "Not built. No renderer in the library or the docs.",
   "context-menu":
-    "Deleted deliberately. A context menu is `Menu` with a different trigger, which is what `MenuContextTrigger` is — nine of the ten exports were `data-slot` renames of `Menu`'s parts. `/docs/design/admission`; tombstoned in `index.test.ts`, `drops components superseded by composition or a merge`.",
+    "Deleted deliberately. A context menu is `Menu` with a different trigger, which is what `MenuContextTrigger` is — nine of the ten exports were `data-slot` renames of `Menu`'s parts. `design/admission`; tombstoned in `index.test.ts`, `drops components superseded by composition or a merge`.",
   "date-input": "Not built. `DatePicker` over Ark's date-picker machine is the date surface here, and `parseDate` is re-exported from the barrel so its value can be built.",
   drawer: "Not built. `Sheet` is the side-anchored dialog in this library; Shark ships both over the same Ark dialog machine.",
   "floating-panel":
@@ -93,10 +93,10 @@ export const OURS_ALONE: Readonly<Record<string, string>> = {
   "facet-filter": "Ours. The one facet-filter surface, built on `Listbox` because a filter is a value. On the root barrel because its two consumers sit on subpaths that must not import each other.",
   "field-array": "Ours. Repeatable field rows. No Ark machine and no Shark file; `index.test.ts` pins it.",
   diagnostic: "Ours. A severity, a message and a list of source positions, over Ark's collapsible — the shape a validation violation, a compiler diagnostic and a stack trace all share. Shark has no file for it; `docs/content/docs/data-display/diagnostic.mdx` is the page, and the frames are the part nothing else here does.",
-  eyebrow: "Ours. The small muted line that names a block, one fixed role with no knobs, written out by hand four times before it had a name — `/docs/design/admission`, *A role written out four times is a part*. Shark has no file for it; `docs/content/docs/data-display/eyebrow.mdx` is the page.",
+  eyebrow: "Ours. The small muted line that names a block, one fixed role with no knobs, written out by hand four times before it had a name — `design/admission`, *A role written out four times is a part*. Shark has no file for it; `docs/content/docs/data-display/eyebrow.mdx` is the page.",
   link: "Ours. The styled anchor, and the routing seam every composite reaches through `asChild` — `index.test.ts`, `drops the components that took a layout tree as an array prop`.",
-  suggestions: "Ours. A row of values on offer, each committing a string and leaving no selection — which by the menu/listbox rule makes it a command surface and not a value one. It is in `ui` and not `@kanzo-tech/ai` because it does not know a model exists, which is the line `/docs/design/admission` draws; the ✨ beside it does, and stays there. Shark has no file for it. **Admission rule 2 is not met yet**: `@kanzo-tech/ai`'s `SuggestList` is the one real consumer, and the second is expected to be a non-model one (recent values, saved filters).",
-  stat: "Ours. One dashboard number as a compound over `Card` — `/docs/design/admission`, *One dashboard number, one compound*. Shark has no file for it.",
+  suggestions: "Ours. A row of values on offer, each committing a string and leaving no selection — which by the menu/listbox rule makes it a command surface and not a value one. It is in `ui` and not `@kanzo-tech/ai` because it does not know a model exists, which is the line `design/admission` draws; the ✨ beside it does, and stays there. Shark has no file for it. **Admission rule 2 is not met yet**: `@kanzo-tech/ai`'s `SuggestList` is the one real consumer, and the second is expected to be a non-model one (recent values, saved filters).",
+  stat: "Ours. One dashboard number as a compound over `Card` — `design/admission`, *One dashboard number, one compound*. Shark has no file for it.",
   swatch: "Ours. A strip that only depicts; Ark's picker swatch parts all require a picker context and compute `checked` against its single value, so a sixteen-slot palette strip cannot be built from them (`index.test.ts`, `exposes the core surface`).",
 };
 
@@ -107,7 +107,7 @@ const DIALOG_OWNS_THE_TITLE =
   "The name is missing; the capability is not.";
 
 /**
- * The line `/docs/design/references` draws, spelled once.
+ * The line `design/references` draws, spelled once.
  *
  * It has two named weaknesses, both in the record: a part's provenance says nothing about whether
  * we need it, and the rule is silent on the case that turned out to be the commonest here — Ark
@@ -115,13 +115,13 @@ const DIALOG_OWNS_THE_TITLE =
  */
 const ARK_SHIPS_NO_SUCH_PART = (composed: string): string =>
   `Declined. Ark's machine ships no such part: ${composed}. ` +
-  `\`/docs/design/references\` adopts the names whose part Ark already ` +
+  `\`design/references\` adopts the names whose part Ark already ` +
   `ships and declines the ones the reference composed itself.`;
 
 const ALREADY_OURS_UNDER_ARKS_NAME = (part: string): string =>
   `Declined. Ark ships the part and we already export it, as \`${part}\` — so this is a second ` +
   `spelling rather than a missing capability, which is the case ` +
-  `\`/docs/design/references\` does not reach and says so. The same shape ` +
+  `\`design/references\` does not reach and says so. The same shape ` +
   `as the four dialog titles above.`;
 
 const DECLINED_FILE_UPLOAD = ARK_SHIPS_NO_SUCH_PART(
@@ -138,7 +138,7 @@ const DECLINED_PAGINATION =
 
 const DECLINED_SKELETON =
   "Declined. `Skeleton` has no Ark machine at all — it is an `ark.div` with a pulse — so there is " +
-  "no part to adopt, and `/docs/design/references` decides it on that. " +
+  "no part to adopt, and `design/references` decides it on that. " +
   "`simples/skeleton.tsx` carries the older half of the argument: a circle is `size-10 shrink-0 " +
   "rounded-full` on the one export, and `SkeletonText` forced every line to a height its only " +
   "caller did not want.";
@@ -155,7 +155,7 @@ const DECLINED_TOUR_BODY = ARK_SHIPS_NO_SUCH_PART(
  * This map used to be dominated by the parts sweep — thirty-four names withheld because our own
  * root renders the part, plus four recipes withheld because a class list is not API. Both were
  * house principles, and parity restored all thirty-eight against the reference order —
- * `/docs/design/references`. What is left is the shape a
+ * `design/references`. What is left is the shape a
  * withheld name is supposed to have: a decision with its own record, or an open question with
  * nobody's name on it yet.
  */
@@ -167,7 +167,7 @@ export const WITHHELD: Readonly<Record<string, string>> = {
   "sheet:SheetDescription": DIALOG_OWNS_THE_TITLE,
 
   // ── Declined on Ark provenance ───────────────────────────────────────────────────────────────
-  // `/docs/design/references` settled the twenty-one names this map held as
+  // `design/references` settled the twenty-one names this map held as
   // undecided. Seven were adopted and are gone from here; twelve are below; two are still open.
   "command:CommandDialogTrigger": ALREADY_OURS_UNDER_ARKS_NAME("DialogTrigger"),
   "command:CommandGroupLabel": ALREADY_OURS_UNDER_ARKS_NAME("ComboboxGroupLabel"),
@@ -178,8 +178,8 @@ export const WITHHELD: Readonly<Record<string, string>> = {
   "file-upload:FileUploadList":
     "Declined. Not a part in either machine: Shark's `FileUploadList` reads `acceptedFiles` off " +
     "the context and renders the whole item — preview, name, size, delete button, icon — as a " +
-    "fixed arrangement a caller cannot reorder or wrap. `/docs/design/admission` " +
-    "is the rule it fails, and `/docs/design/references` the one that " +
+    "fixed arrangement a caller cannot reorder or wrap. `design/admission` " +
+    "is the rule it fails, and `design/references` the one that " +
     "declines it: Ark ships `ItemGroup` and `Item`, which is the composition without the loop.",
   "pagination:PaginationItemLink": DECLINED_PAGINATION,
   "pagination:PaginationItems": DECLINED_PAGINATION,
@@ -192,14 +192,14 @@ export const WITHHELD: Readonly<Record<string, string>> = {
     "`ALREADY_OURS_UNDER_ARKS_NAME` case, in the shape the rule does not reach. Ark's `Control` " +
     "is a bare `ark.div` with static anatomy attributes and no machine wiring, so a caller laying " +
     "footer content out by hand wants `DialogFooter`. " +
-    "`/docs/design/references`.",
+    "`design/references`.",
 
 };
 
 /**
  * A name we export that Shark's matching component does not, keyed `"<shark file>:<Name>"`.
  *
- * `/docs/design/references` reads, as written, in both directions: *a `useX` or a
+ * `design/references` reads, as written, in both directions: *a `useX` or a
  * part Shark's registry exports, we export under that name; one it does not export, we do not.*
  * Thirteen of the entries below are Ark parts Shark's file does not export, so under the widest
  * reading of that sentence they should not exist. They do exist for one reason, and it is a real
@@ -232,7 +232,7 @@ export const ADDED: Readonly<Record<string, string>> = {
   "rating:RatingHiddenInput": THIN_ROOT("Rating"),
   "rating:RatingLabel": THIN_ROOT("Rating"),
   "sidebar:SidebarIntent":
-    "Ours. A route's request to collapse the sidebar while it is shown, layered over the person's preference instead of written into it — Shark's provider has one state, the preference, and an immersive route could only overwrite it. `/docs/design/navigation`, `A route's intent is not a preference`.",
+    "Ours. A route's request to collapse the sidebar while it is shown, layered over the person's preference instead of written into it — Shark's provider has one state, the preference, and an immersive route could only overwrite it. `design/navigation`, `A route's intent is not a preference`.",
   "tags-input:TagsInputHiddenInput": THIN_ROOT("TagsInput"),
   "tags-input:TagsInputLabel": THIN_ROOT("TagsInput"),
 };
@@ -243,7 +243,7 @@ function THIN_ROOT(component: string): string {
     `An Ark part our \`${component}\` root does not render, so a caller composes it and must be able ` +
     `to import it. Shark's root pre-arranges the same part internally and exports nothing for it — ` +
     `the divergence is where the layout lives, not which parts exist. This is the direction ` +
-    `\`/docs/design/references\` reads on least comfortably; BEYOND_THE_SURFACE ` +
+    `\`design/references\` reads on least comfortably; BEYOND_THE_SURFACE ` +
     `records that.`
   );
 }
@@ -266,11 +266,11 @@ export const BEYOND_THE_SURFACE: readonly {
       "⌘K listener next to the palette it mounts (`header.command.tsx`), its `tags-input/example-combobox` " +
       "composes chips into a combobox by hand, and its list caps at the inline height inside a " +
       "full-height dialog too. The graph's search is the second palette, so the behaviour moved into " +
-      "the parts rather than being written twice; `/docs/design/graph` has the palette's rule.",
+      "the parts rather than being written twice; `design/graph` has the palette's rule.",
     held: [
       "packages/ui/src/simples/command.test.tsx",
       "packages/ui/src/lib/use-hotkey.test.tsx",
-      "docs/content/docs/design/graph.mdx",
+      "docs/content/docs/design/index.mdx",
     ],
   },
   {
@@ -282,7 +282,7 @@ export const BEYOND_THE_SURFACE: readonly {
       "licenses exactly this and no neighbouring recipe.",
     held: [
       "packages/ui/src/simples/button.tsx",
-      "docs/content/docs/design/references.mdx",
+      "docs/content/docs/design/index.mdx",
     ],
   },
   {
@@ -304,7 +304,7 @@ export const BEYOND_THE_SURFACE: readonly {
       "on, with no error and nothing to grep for. Renaming a part is a real need, so it is served " +
       "by a declared `slot?: string` written after the spread.",
     held: [
-      "docs/content/docs/design/naming.mdx",
+      "docs/content/docs/design/index.mdx",
       "packages/ui/src/data-slot.test.tsx",
     ],
   },
@@ -325,7 +325,7 @@ export const BEYOND_THE_SURFACE: readonly {
       "whose type is not exported either. This was invisible while the names were withheld, which " +
       "is the honest reason it is being written down now rather than then.",
     held: [
-      "docs/content/docs/design/references.mdx",
+      "docs/content/docs/design/index.mdx",
       "packages/ui/src/shark-parity.test.ts",
       "packages/ui/src/simples/tour.tsx",
     ],
@@ -341,7 +341,7 @@ export const BEYOND_THE_SURFACE: readonly {
       "and not by binding, which a name-level comparison reports as parity. `shark-parity.test.ts` " +
       "asserts both bindings against Ark, and that no second `useXContext` has appeared beside them.",
     held: [
-      "docs/content/docs/design/references.mdx",
+      "docs/content/docs/design/index.mdx",
       "packages/ui/src/simples/tags-input.tsx",
     ],
   },
@@ -352,7 +352,7 @@ export const BEYOND_THE_SURFACE: readonly {
     why:
       "`alertVariants`, `badgeVariants`, `menuContentVariants` and `toggleVariants` were withheld " +
       "on the house rule that an exported `tv()` freezes a class list as API, and " +
-      "`/docs/design/references` restored them for parity. The " +
+      "`design/references` restored them for parity. The " +
       "reservation the owner stated while choosing parity anyway is the divergence this guard " +
       "cannot see: it compares names and never class strings, and every one of these four differs " +
       "from Shark's in the utilities it holds — `toggleVariants` composes our `buttonVariants` and " +
@@ -361,7 +361,7 @@ export const BEYOND_THE_SURFACE: readonly {
       "does not. The reversal condition is in the record: a consumer reaching into one of these in " +
       "a way that blocks a restyle.",
     held: [
-      "docs/content/docs/design/references.mdx",
+      "docs/content/docs/design/index.mdx",
       "packages/ui/src/index.test.ts",
       "packages/ui/src/simples/toggle.tsx",
     ],
@@ -370,12 +370,12 @@ export const BEYOND_THE_SURFACE: readonly {
     what: "Thirteen Ark parts we export that Shark's matching file does not.",
     why:
       "The mirror image of the sweep, and the reading of " +
-      "`/docs/design/references` that its own text does not settle: the decision " +
+      "`design/references` that its own text does not settle: the decision " +
       "governs *context aliases and re-exported Ark parts*, and taken at that width it forbids " +
       "these. The reason they exist is structural rather than preferential — our roots are thin " +
       "where Shark's pre-arrange — but that argument is nowhere in the record, which is why it is " +
       "written here.",
-    held: ["docs/content/docs/design/references.mdx"],
+    held: ["docs/content/docs/design/index.mdx"],
   },
   {
     what: "The primary button has no coloured shadow at rest; Shark's does.",

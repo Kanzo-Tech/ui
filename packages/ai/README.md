@@ -18,4 +18,4 @@ The model is reached through `@kanzo-tech/llm`, and none of the AI SDK is re-exp
 `ai` by name.
 
 The reference is <https://kanzo-tech.github.io/ui/docs/ai>, and why it is shaped this way is
-<https://kanzo-tech.github.io/ui/docs/design/ai>.
+<https://kanzo-tech.github.io/uidesign/ai>.

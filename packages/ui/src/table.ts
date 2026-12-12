@@ -50,6 +50,6 @@ export { sortableHeader } from "./table/sortable-header.js";
 // is here because wrapping `sortableHeader` needs it, and needing a direct @tanstack import to
 // type your own header defeats the point of the other three. TanStack's `Table` is NOT: it is the
 // instance's type, and `Table` is the root barrel's component, so one name meant two things across
-// two entries (`/docs/design/naming`, *One name, one meaning*). A host that names the instance's
+// two entries (`design/naming`, *One name, one meaning*). A host that names the instance's
 // type imports it from TanStack, which it has installed to use this subpath at all.
 export type { CellContext, ColumnDef, HeaderContext, Row } from "@tanstack/react-table";

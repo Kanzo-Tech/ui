@@ -50,7 +50,7 @@ export interface VertexSelection {
   label: string;
   /**
    * Whether the clause leaves `vertices` out rather than keeping them: what Alt publishes when the
-   * canvas has no clause of its own to take from (`/docs/design/crossfilter`).
+   * canvas has no clause of its own to take from (`design/crossfilter`).
    */
   excludes: boolean;
 }

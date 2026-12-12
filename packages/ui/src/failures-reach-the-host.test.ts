@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { label, REPO, SHIPPED, sourceFiles, unreadable } from "./guard-corpus";
 
 /**
- * The guards fossil's `/docs/design/failure` assigns to this repository, over {@link SHIPPED}: every
+ * The guards fossil's `design/failure` assigns to this repository, over {@link SHIPPED}: every
  * shipped package, because whether a rejection is swallowed has nothing to do with how a package
  * draws. Each rule says what it cannot prove beside it.
  */

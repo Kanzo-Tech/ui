@@ -9,7 +9,7 @@ import { REPO } from "./guard-corpus";
  * the root's component and, through `/table`, TanStack's instance type; `Problem` was a component
  * and the theme's section-validation record; `Selection` was Mosaic's class and the graph's picked
  * vertices; `Pick` shadowed TypeScript's `Pick<T, K>` in any file that imported it. Each import of
- * both had to rename one — the collision announcing itself — and `/docs/design/naming` settles
+ * both had to rename one — the collision announcing itself — and `design/naming` settles
  * them the one way: the reference's name stays, ours moves.
  *
  * **The source of truth is the built surface, not `src`.** `docs/` resolves `@kanzo-tech/ui` to
@@ -147,7 +147,7 @@ describe("one meaning", () => {
     const unsettled = twice.filter(({ name }) => !(name in UNSETTLED));
     expect(
       unsettled.map(({ name, entries }) => `${name}: ${entries.join(", ")}`),
-      "one name, two meanings — rename ours, the way /docs/design/naming settles each",
+      "one name, two meanings — rename ours, the way design/naming settles each",
     ).toEqual([]);
     // A pinned collision that has been settled must leave the list with the rename.
     expect(Object.keys(UNSETTLED).filter((name) => !twice.some((t) => t.name === name))).toEqual([]);

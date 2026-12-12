@@ -26,7 +26,7 @@ import { addressedUrl } from "./next-bound";
  * With neither, this answers `false`. The OWASP CSRF Prevention Cheat Sheet says to treat the absence
  * as unknown and block it. Only the browser calls `/api/*` through the application, so there is no
  * option to let anything else in: a script, a probe or a test runner calls the API at its own origin
- * with its own credential (`/docs/design/auth-hardening`).
+ * with its own credential (`design/auth-hardening`).
  */
 
 /**

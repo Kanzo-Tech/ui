@@ -2,7 +2,7 @@
 
 Layer 0: the one failure every other package throws, and the one bounded wait. It imports nothing,
 declares no dependency and no peer, touches no DOM, and does nothing at import. The argument is
-`/docs/design/problems`.
+`design/problems`.
 
 ```ts
 import { Problem, isProblem, isCode, within, until } from "@kanzo-tech/shared";

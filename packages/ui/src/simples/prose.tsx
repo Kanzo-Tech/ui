@@ -15,7 +15,7 @@ import { cn } from "../lib/cn";
  * So: chrome styles itself, and `Prose` handles the case utilities cannot — a tree of elements
  * you did not author, arriving from a markdown renderer or a CMS. The one other piece of type is
  * `Eyebrow`, which is not a scale: one fixed role with no knobs, admitted because it was written
- * out by hand in four places (`/docs/design/admission`).
+ * out by hand in four places (`design/admission`).
  */
 export const Prose = (props: React.ComponentProps<typeof ark.div>) => {
   const { className, slot, ...rest } = props;

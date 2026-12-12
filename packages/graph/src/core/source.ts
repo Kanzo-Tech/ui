@@ -283,7 +283,7 @@ function matching(graph: Graph, query: VertexQuery, title: string | undefined, s
     const text = named === undefined ? literal(null) : cast(named, "VARCHAR");
     const identity = identityOf(type);
     const where = [...(query.text === "" ? [] : [contains(text, query.text)]), ...fields.map((field) => contains(field.name as string, field.value))];
-    // A clause the type cannot answer keeps none of it (`/docs/design/crossfilter#formal-semantics`).
+    // A clause the type cannot answer keeps none of it (`design/crossfilter#formal-semantics`).
     const inside = subset.length === 0 ? literal(true) : subset.every((clause) => answers(at, clause)) ? and(...subset) : literal(false);
     return [
       Query.select({ id: float64(KEY), text, key: identity === undefined ? literal(null) : cast(identity, "VARCHAR"), type: literal(type.type), inside })

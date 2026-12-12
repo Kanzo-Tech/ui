@@ -161,7 +161,7 @@ describe("@kanzo-tech/ui public surface", () => {
     // `KanzoTheme` — the attributes on a wrapper `<div>` — went twice. The first time because a
     // wrapper cannot theme Ark's portalled overlays and beside the real provider gave callers no way
     // to tell which was which. It came back for previews, and went again with no product calling it:
-    // a name on the barrel is admitted by a product's call site (`/docs/design/admission`), and its
+    // a name on the barrel is admitted by a product's call site (`design/admission`), and its
     // one caller is `ThemePreview`, which imports it from its module. A region a host themes is a
     // `data-theme` attribute and the side's class (`/docs/themes#theming-a-region`).
     const surface = UI as Record<string, unknown>;
@@ -172,7 +172,7 @@ describe("@kanzo-tech/ui public surface", () => {
   it("drops components superseded by composition or a merge", () => {
     // `StatTile` (a closed props form) and the showcase's `MetricCard` (a Card with a status tint,
     // a link and a skeleton) were one idea drawn twice, and hosts copied the one we did not export.
-    // Both are the `Stat*` compound now — `/docs/design/admission`, *One dashboard number, one
+    // Both are the `Stat*` compound now — `design/admission`, *One dashboard number, one
     // compound*. SecretField → folded into password-input (an API key is a password).
     const surface = UI as Record<string, unknown>;
     for (const name of ["StatTile", "StatTileProps", "StatTileDelta", "MetricCard"]) {
@@ -187,7 +187,7 @@ describe("@kanzo-tech/ui public surface", () => {
     // ONE way to mount a preference control: `PreferencesSections` (and the panel that draws it).
     // `AppearanceToggle` and `PreferencesColor` were second doors to the appearance; `ThemePicker`
     // was a third, and the per-axis sections let a host mount a radius control that overrode every
-    // theme. Radius and typography are the theme's — `/docs/design/preferences`.
+    // theme. Radius and typography are the theme's — `design/preferences`.
     for (const name of [
       "AppearanceToggle", "PreferencesColor", "ThemePicker", "PreferencesRadius", "PreferencesFont",
       "PreferencesMonoFont", "PreferencesDensity",
@@ -244,7 +244,7 @@ describe("@kanzo-tech/ui public surface", () => {
     // `FindingsTrigger` was a badge that stopped being a button when nothing was found, and
     // `FindingsGoTo` and `useFinding` read a finding from context to call one `onSelect`. A finding's
     // place is the host's, so its action is too — `FindingsItem`'s `action` — and the badge is
-    // `FindingsBadge`, a button in every state. `/docs/design/findings` has the argument.
+    // `FindingsBadge`, a button in every state. `design/findings` has the argument.
     expect(surface.FindingsTrigger).toBeUndefined();
     expect(surface.FindingsGoTo).toBeUndefined();
     expect(surface.useFinding).toBeUndefined();
@@ -346,7 +346,7 @@ describe("@kanzo-tech/ui public surface", () => {
   it("keeps the composites a product calls, and no others", () => {
     const surface = UI as Record<string, unknown>;
     // A product's call site is what admits a composite: Kanzo-Tech/metadata-form calls each of these
-    // (`/docs/design/admission`, *A composite stays where a product calls it*), and its docs example
+    // (`design/admission`, *A composite stays where a product calls it*), and its docs example
     // is the second call site the rule asks for.
     expect(UI.LanguagePicker).toBeTypeOf("function");
     expect(UI.MadeWith).toBeTypeOf("function");
@@ -370,7 +370,7 @@ describe("@kanzo-tech/ui public surface", () => {
   it("exposes one question part, and a Questionnaire that is only the sequence around it", () => {
     const surface = UI as Record<string, unknown>;
     // A question put to the person is one part, asked alone in a guided chat's turn or in a row by
-    // `Questionnaire` (`/docs/design/admission`, *A question is one part, in `@kanzo-tech/ui`*).
+    // `Questionnaire` (`design/admission`, *A question is one part, in `@kanzo-tech/ui`*).
     // `@kanzo-tech/ai`'s `Question` is gone; `one-meaning.test.ts`'s guard is
     // what fails if a second package exports the name again.
     for (const name of [
@@ -455,7 +455,7 @@ describe("@kanzo-tech/ui public surface", () => {
     // principle overrules neither it nor a measurement. Shark's `registry/react/components/<file>.tsx` exports every name below, so the
     // whole of this list is one fetch away from being falsified by a source outside this repository,
     // which is the property the sweep's argument never had.
-    // `/docs/design/references` carries the composition audit that went
+    // `design/references` carries the composition audit that went
     // with it: for every one of these, Shark's own root renders the part exactly where ours does.
     // The double-render is upstream's shape and we match it — the export was never the defect.
     for (const name of [
@@ -484,11 +484,11 @@ describe("@kanzo-tech/ui public surface", () => {
   });
 
   it("adopts the Shark names Ark ships a part for, and declines the ones Shark composed", () => {
-    // The Ark tie-break at `/docs/design/references` closed the twenty-one names
+    // The Ark tie-break at `design/references` closed the twenty-one names
     // `shark-parity.divergences.ts` had pinned as undecided. Every name below was one of them, and
     // the line between the two lists is one question: does `@ark-ui/react`'s own dist ship the part
     // underneath. Ark calls the clipboard's part `ValueText`; the export is Shark's `ClipboardValue`,
-    // because a name is the surface's to give (`/docs/design/references`, *A name is Shark's*).
+    // because a name is the surface's to give (`design/references`, *A name is Shark's*).
     for (const name of [
       "ClipboardValue",
       "FileUploadClearTrigger", "FileUploadItemPreviewImage", "FileUploadRootProvider",
@@ -550,7 +550,7 @@ describe("@kanzo-tech/ui public surface", () => {
     // The reference, for the four Shark's own registry exports. That is the owner's call and it was
     // taken against a stated reservation — a recipe is a different kind of commitment from a
     // component, because what it promises is *our* class list rather than a shape. It is recorded
-    // with the condition that would reverse it at `/docs/design/references`.
+    // with the condition that would reverse it at `design/references`.
     expect(UI.alertVariants).toBeTypeOf("function");
     expect(UI.badgeVariants).toBeTypeOf("function");
     expect(UI.menuContentVariants).toBeTypeOf("function");
@@ -590,7 +590,7 @@ describe("@kanzo-tech/ui public surface", () => {
     // `BreadcrumbLink` and `MenuItem asChild` would consult. Those parts never navigate — `asChild`
     // hands navigation to the child, which is the product's router link — and a router integration
     // is product territory by `/docs/philosophy`. The guard is `@kanzo-tech/navigation`, and
-    // nothing of it is here: `/docs/design/navigation`.
+    // nothing of it is here: `design/navigation`.
     const surface = UI as Record<string, unknown>;
     expect(surface.NavigationGuard).toBeUndefined();
     expect(surface.useBlocker).toBeUndefined();

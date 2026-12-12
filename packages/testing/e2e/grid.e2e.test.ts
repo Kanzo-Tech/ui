@@ -10,7 +10,7 @@ import { GraphCanvasHarness, playwright } from "../src";
  * **The first block reads the grid layer, the second the composite.** The layer's pixels say what was
  * drawn; a screenshot says what a reader sees through cosmos.gl's canvas, which is where a light page
  * once showed none of it: the canvas cleared to the background's colour at alpha 0 and the compositor
- * added it over everything beneath (`/docs/design/graph`, "The reference grid"). The second block is
+ * added it over everything beneath (`design/graph`, "The reference grid"). The second block is
  * the assertion that the cleared canvas is a colour the compositor can add.
  */
 
@@ -251,7 +251,7 @@ describe("the reference grid seen through the canvas", () => {
         expect(seen.dots).toBeGreaterThan(100);
         // A greyed point is still drawn, and sits nearer the page than it did kept. Which colour it is — the
         // greyout's, over links and over other points — is not read here: stacked marks and a link's own
-        // colour move it, and the unit tests hold the model (`/docs/design/crossfilter#the-greyout`).
+        // colour move it, and the unit tests hold the model (`design/crossfilter#the-greyout`).
         const away = (c: Bytes) => Math.hypot(...c.map((v, i) => v - seen.background[i]!));
         expect(seen.points.length).toBeGreaterThanOrEqual(5);
         expect(seen.points.filter((p) => away(p.grey) < away(p.kept) * 0.85 && away(p.grey) > 3).length / seen.points.length).toBeGreaterThanOrEqual(0.7);

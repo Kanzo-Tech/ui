@@ -17,7 +17,7 @@ import { isSameSite } from "./same-site";
  * ```
  *
  * The token is forwarded as it came, with no exchange: the edge asked for the API's scope at
- * sign-in, so `aud` already names it (`/docs/design/auth`, *The session is the platform's edge*).
+ * sign-in, so `aud` already names it (`design/auth`, *The session is the platform's edge*).
  * It is verified here before it is forwarded — the same check every server read makes — so a header
  * that did not come through the edge is refused at this line and never reaches an API, which
  * verifies it again itself.
@@ -55,7 +55,7 @@ import { isSameSite } from "./same-site";
  * the organization, and **400** for a path under no mount.
  */
 
-/** Until the upstream's headers, in milliseconds (`/docs/design/failure`, *one deadline per wait*). */
+/** Until the upstream's headers, in milliseconds (`design/failure`, *one deadline per wait*). */
 export const FORWARD_WITHIN = 25_000;
 
 export interface ApiHandlers {

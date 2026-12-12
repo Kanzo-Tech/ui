@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { attach, type Attached } from "../../test/corpus";
 
 /**
- * **The page's one selection across relations, as properties** — `/docs/design/crossfilter#one-selection-across-relations`.
+ * **The page's one selection across relations, as properties** — `design/crossfilter#one-selection-across-relations`.
  * Each run takes two random patterns over the corpus's graph (a vertex, or a path of up to two edges
  * from it), publishes a random clause on the first, and reads the second through the page's resolver
  * — against an oracle that is not the resolver: DuckDB asked for each pattern's rows on its own, and

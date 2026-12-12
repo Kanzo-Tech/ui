@@ -81,7 +81,7 @@ function outputOf(answer: Answer, rows: readonly QueryRow[], clauses: ReturnType
 /**
  * The rows `answer` reads on the page's engine, under the page's chips as its tiles read them — on the
  * engine's own door, not the coordinator's queue, which waits for a frame a hidden tab never fires
- * (`/docs/design/ai`). A clause the relation cannot answer keeps none of its rows, and is said.
+ * (`design/ai`). A clause the relation cannot answer keeps none of its rows, and is said.
  */
 export async function readAnswer(answer: Answer, about: AnswerRelation, page: AnswerPage): Promise<AnswerOutput> {
   const { sql, clauses } = statementOf(answer, about, page);
@@ -98,7 +98,7 @@ export const keyOf = (of: object) => {
 };
 
 /**
- * `readAnswer` as a query on the host's `QueryClient` (`/docs/design/reads`): keyed by the engine and
+ * `readAnswer` as a query on the host's `QueryClient` (`design/reads`): keyed by the engine and
  * the statement, which holds the page's clauses, so the same answer under the same chips reads once.
  * It never retries and is kept for the page's life; a failure is not kept. The chat's signal cancels
  * the query, and the read ends with the signal's reason, as a read on the engine's door would.

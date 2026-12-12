@@ -73,7 +73,7 @@ describe("a modified gesture over a filtered page", () => {
     expect(searchHolds()).toBe(true);
   });
 
-  it("leaves out what Alt caught when the canvas has no clause, and stays right when another clause changes (/docs/design/crossfilter, invariant 9)", async () => {
+  it("leaves out what Alt caught when the canvas has no clause, and stays right when another clause changes (design/crossfilter, invariant 9)", async () => {
     const { corpus, lasso, search, searchHolds, store, crossfilter } = await searched();
     lasso([1, 10], { altKey: true });
     // The canvas's clause is what it left out, not a copy of what the search kept less those.

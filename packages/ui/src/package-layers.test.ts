@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { label, REPO, SHIPPED, sourceFiles, type Root } from "./guard-corpus";
 
 /**
- * Imports point down: between the packages, by the layer table on `/docs/design/architecture`, and
+ * Imports point down: between the packages, by the layer table on `design/architecture`, and
  * inside the two packages whose design pages draw layers of their own.
  *
  * **The table is read off the page, not copied here.** Each row of *Five layers, imports point down*
@@ -34,7 +34,7 @@ import { label, REPO, SHIPPED, sourceFiles, type Root } from "./guard-corpus";
  *   its layer is not this map's to give.
  */
 
-const ARCHITECTURE = readFileSync(join(REPO, "docs/content/docs/design/architecture.mdx"), "utf8");
+const ARCHITECTURE = readFileSync(join(REPO, "docs/content/docs/design/index.mdx"), "utf8");
 const PHILOSOPHY = readFileSync(join(REPO, "docs/content/docs/(root)/philosophy.mdx"), "utf8");
 
 const ticks = (text: string) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
@@ -66,7 +66,7 @@ const OUTSIDE = new Set([...section.matchAll(/`@kanzo-tech\/([a-z-]+)` is\s+outs
 const UI_NEVER = ticks(/It imports none of\s+([\s\S]*?), and none of them/.exec(PHILOSOPHY)?.[1] ?? "");
 
 /**
- * The bands inside a package, bottom first. `graph`'s are `/docs/design/graph`'s *The layers*, with
+ * The bands inside a package, bottom first. `graph`'s are `design/graph`'s *The layers*, with
  * `section.ts` beside `render/`, whose builders parse it. `ui`'s are `/docs/philosophy`'s *The three
  * layers* — a composite is an assembly of simples, a layout positions them — over `lib/`, and `theme/`
  * under that, the appearance plane `lib/` reads. A top-level module no band names is an entry, and a

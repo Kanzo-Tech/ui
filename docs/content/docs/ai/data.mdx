@@ -8,7 +8,7 @@ description: Ask — questions about data answered with a dashboard tile over a 
 a figure, a chart or a table — and the conditions a dashboard's filters publish. It writes no SQL:
 the pattern is vertices and edges out of enums the page generated from the graph, every field is
 `variable.property` — `university.name` — and the graph's own `match` reads it, as a
-[dashboard's pattern](/docs/analytics/dashboard#patterns) is read. That is Ask as a [Task](/docs/design/tasks); [Asking data](/docs/design/ai) is why. The live
+[dashboard's pattern](/docs/analytics/dashboard#patterns) is read. That is Ask as a [Task](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx); [Asking data](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx) is why. The live
 version is the **Ask** panel of [Discover](/docs/showcases/keasy#discover), in the keasy showcase: a recorded model,
 but every tile is read for real, under the filter you set on the page.
 
@@ -138,7 +138,7 @@ applies as it is when the answer runs.
 **What the spec cannot say gets no answer.** A ratio of two measures, a window, a pattern the graph
 does not match: there is no way to write it, and what the oracles refuse after the last repair is
 said to the reader rather than answered as a different question. There is no SQL beside it as a
-fallback; [Asking data](/docs/design/ai) says why, and what would reverse it.
+fallback; [Asking data](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx) says why, and what would reverse it.
 
 *Held by* `packages/ai/src/data/answer.test.ts`, "reads its tile's rows with the one compiler the
 dashboard's tile reads"; "reads across the pattern's edges: whom the women know, by gender, ranked";
@@ -146,7 +146,7 @@ dashboard's tile reads"; "reads across the pattern's edges: whom the women know,
 
 ## Ask
 
-`useAskChat(options)` is `useChat` over a transport that runs the [`ask` Task](/docs/design/tasks#ask-from-agent-to-form)
+`useAskChat(options)` is `useChat` over a transport that runs the [`ask` Task](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx#ask-from-agent-to-form)
 once per question, in the page, and writes what it found into the transcript as a `data-answer`
 part — written as asked, then again under the same `id` once read; the part `AnswerCard` draws — followed by a sentence. There is no tool loop and no second call to
 the model: the spec is the model's, everything after it is the page's.
@@ -299,12 +299,12 @@ afterwards, the card follows. A kept answer is names, not SQL, so a restored tra
 again over the host's graph, and one whose pattern that graph no longer matches is a `Problem`.
 
 In the tile's header, beside its title, are the two verbs the shape gives — icon buttons, named by
-`aria-label` and by a tooltip, as a dashboard tile's pencil is ([why](/docs/design/ai#an-answers-verbs-are-on-its-tile-and-filter-is-there-only-when-it-filters)):
+`aria-label` and by a tooltip, as a dashboard tile's pencil is ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#an-answers-verbs-are-on-its-tile-and-filter-is-there-only-when-it-filters)):
 
 - **Filter the page to these rows** narrows the page to the answer: the rows its tile reads —
   `tileQuery`'s, its conditions and ranking in them — and for a bar chart the categories it answered,
   published as one semi-join on the pattern's first vertex — a
-  [`clauseSemiJoin`](/docs/design/graph#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
+  [`clauseSemiJoin`](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
   — so the graph and every panel that shares the key follow.
   It is `aria-pressed` while the clause holds, and pressed again it takes the clause back. Its chip
   in the page's `FilterBar` names what it filters, each clause as the bar reads one: *Ask:

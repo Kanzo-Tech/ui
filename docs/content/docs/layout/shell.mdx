@@ -151,7 +151,7 @@ const [panel, setPanel] = useState<Panel | null>("info");
 It is a single-select [`ToggleGroup`](/docs/actions/toggle), so its roles, roving focus and checked
 state are Ark's, and each item is a `ToggleGroupItem` whose child is the `Tooltip` trigger — the
 nesting that keeps the group's items collectable; the other one leaves the arrow keys dead with no
-error. Why one part and not a pattern per page is on [the shell's dock](/docs/design/shell).
+error. Why one part and not a pattern per page is on [the shell's dock](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/shell.mdx).
 
 **It is generic over the page's panel id**, inferred from `value`: `onValueChange` hands back
 `Panel | null`, so `setPanel` takes it as it is, with nothing to narrow.

@@ -53,7 +53,7 @@ type Table = ReturnType<typeof decodeIPC>;
  * package depends on neither. Its answer is {@link Table}.
  *
  * **It is `@kanzo-tech/mosaic/engine`, not the root**, so a page that only draws from a host-supplied
- * engine imports no DuckDB (`/docs/design/engine`, *Two entries, one direction*).
+ * engine imports no DuckDB (`design/engine`, *Two entries, one direction*).
  */
 
 export interface Engine {
@@ -157,7 +157,7 @@ const HELD = Symbol("held");
 
 /**
  * The slowest honest boot: the worker, ~34 MB of module and its extensions fetched over a slow link, then
- * instantiated. The figure and its argument are fossil's `/docs/design/failure`, G1.
+ * instantiated. The figure and its argument are fossil's `design/failure`, G1.
  */
 const BOOT_DEADLINE = 60_000;
 
@@ -394,7 +394,7 @@ async function start(forget: () => void, deadline: AbortSignal, made: (duckdb: A
 }
 
 /**
- * **The coordinator is the engine's, and no host holds one** (`/docs/design/engine`, *One door*). It
+ * **The coordinator is the engine's, and no host holds one** (`design/engine`, *One door*). It
  * is on the engine under a registered symbol rather than in a `WeakMap` for the reason `engine()`'s
  * slot is on `globalThis`: two copies of this package in one bundle must still agree on it, and a
  * `WeakMap` is one copy's. The symbol is on no type, so a host reading `engine.coordinator` finds
@@ -423,7 +423,7 @@ export function internalEngineOver<E extends Engine>(engine: E, coordinator: Coo
  * or refuses with its own out-of-memory error while the worker is still alive, instead of the tab
  * taking the worker. **Neither figure is measured.** The ceiling is DuckDB-WASM's documented one; the
  * 3 GiB cap and the half of the device's memory under it are a margin chosen by argument. The figure
- * `/docs/design/engine` wants is the peak heap of the graph benchmark at 200,000 vertices, which has
+ * `design/engine` wants is the peak heap of the graph benchmark at 200,000 vertices, which has
  * not been run. `navigator.deviceMemory` is Chromium's, rounded to a power of two and capped at 8
  * (GiB); where it is absent the cap alone stands.
  */

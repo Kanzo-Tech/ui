@@ -21,7 +21,7 @@ type LanguageModelV4 = Extract<LanguageModel, { specificationVersion: "v4" }>;
  * `@kanzo-tech/ui`: the provider and WebLLM are optional peers, and a static import of either from
  * `index.ts` would break `import { stream }` for every host that did not install them.
  *
- * It is the model Kanzo's Tasks are built for (`/docs/design/tasks`): a structured answer
+ * It is the model Kanzo's Tasks are built for (`design/tasks`): a structured answer
  * (`Output.object`) is decoded against its JSON Schema by WebLLM's XGrammar, and a call that passes a
  * grammar is held to it. A tool is described in the prompt and parsed out of the text, which is why
  * Tasks use none.
@@ -78,7 +78,7 @@ export interface LocalCallOptions {
  * `customProvider`: models registered by id first, then the fallback provider, WebLLM's own prebuilt
  * list until a host sets one. A global and not a module's variable, so whatever runs before the
  * app's own scripts registers in the same one, as every copy of this module reads it
- * (`/docs/design/testing#a-model-is-resolved-through-one-registry`).
+ * (`design/testing#a-model-is-resolved-through-one-registry`).
  */
 interface LocalModelRegistry {
   languageModels: Map<string, LocalEngine>;
@@ -383,7 +383,7 @@ function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefin
    * first structured request and the GPU's pipelines run for the first time on the first generation.
    * So the load ends with one generation of two tokens under a trivial schema, in its turn. A warm-up
    * that fails changes nothing: the next call pays what it would have. `kanzo:llm:*` spans say
-   * whether it was worth it (`/docs/design/failure#a-load-ends-warm`).
+   * whether it was worth it (`design/failure#a-load-ends-warm`).
    */
   const warm = async () => {
     const start = now();

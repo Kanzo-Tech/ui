@@ -7,7 +7,7 @@ import { useMosaic } from "./mosaic-provider.js";
 
 /**
  * **What a pattern's columns can do in a dashboard**, from what the graph says of them — never from a
- * column's name or a threshold (`/docs/design/fields`).
+ * column's name or a threshold (`design/fields`).
  *
  * What a column is comes from its property, as the `Graph` describes it: its GraphAr data type and
  * whether it is its type's primary key. What it holds comes from the property's `stats`, which the

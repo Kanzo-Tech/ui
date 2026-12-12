@@ -6,7 +6,7 @@ import type { ChartConfig } from "./chart-config.js";
 
 /**
  * Past this many rows a chart's text alternative is a summary, not a table: a table of 4,000 bars is
- * not one anyone reads. A decision, not a measurement (`/docs/design/analytics`).
+ * not one anyone reads. A decision, not a measurement (`design/analytics`).
  */
 const ALT_ROWS = 50;
 

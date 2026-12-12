@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SHIPPED } from "./guard-corpus.js";
 
 /**
- * **Every file is kebab-case** (`/docs/design/architecture`), as every file in Shark's registry is.
+ * **Every file is kebab-case** (`design/architecture`), as every file in Shark's registry is.
  *
  * Thirteen were not until 2026-12-11 — `CodeEditor.tsx`, `KanzoThemeProvider.tsx`,
  * `sortableHeader.tsx` among them — and the conventions page called that "drift", which is the word

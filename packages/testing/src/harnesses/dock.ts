@@ -1,7 +1,7 @@
 import { ComponentHarness, type By, type TestElement, type HarnessQuery } from "../environment";
 
 /**
- * **A `ShellDockSwitcher`** — `/docs/design/shell`: a single-select `ToggleGroup`, so Ark makes it a
+ * **A `ShellDockSwitcher`** — `design/shell`: a single-select `ToggleGroup`, so Ark makes it a
  * `radiogroup`, with a `radio` per panel named by its label and checked while that panel is open.
  * Pressing the checked one again collapses the dock. The page names the group — it has no name of its
  * own — so `with({ name })` picks one, and the bare harness takes the first radiogroup on the page. Any

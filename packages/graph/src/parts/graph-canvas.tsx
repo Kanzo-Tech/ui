@@ -90,12 +90,12 @@ const graphCanvas = tv({
  *
  * The grid is the one layer under the surface, which is positioned so tree order decides: cosmos.gl
  * clears to a transparent background (`appearance`) and this element paints the colour. It is a
- * `<canvas>` drawn by `overlays.ts` when the camera moved — `/docs/design/graph`, "The reference grid".
+ * `<canvas>` drawn by `overlays.ts` when the camera moved — `design/graph`, "The reference grid".
  *
  * The surface is never gated on the first answer: rendered behind a placeholder it deadlocks — no
  * element, no renderer, no camera, no question. Waiting is an overlay over an empty canvas.
  *
- * What a test reads (`/docs/design/testing`): the element is `aria-busy` until the graph's first drawn
+ * What a test reads (`design/testing`): the element is `aria-busy` until the graph's first drawn
  * frame, and `data-frame` counts the frames drawn — the one attribute with no accessible equivalent,
  * and the only way to see that a WebGL canvas moved. Where it draws a vertex, or a point of the data,
  * its element says: `screenOf(vertex)` and `screenAt({ x, y })` (`./screen`).

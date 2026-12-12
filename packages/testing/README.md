@@ -28,4 +28,4 @@ provider per model id in `@kanzo-tech/llm/local`'s provider registry before the 
 the components call, and unmounts after each test.
 
 The reference is <https://kanzo-tech.github.io/ui/docs/testing>, and why it is shaped this way is
-<https://kanzo-tech.github.io/ui/docs/design/testing>.
+<https://kanzo-tech.github.io/uidesign/testing>.

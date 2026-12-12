@@ -7,7 +7,7 @@ import type { FieldStat, Tile } from "@kanzo-tech/analytics";
  * question — what is shown, its own conditions (`where`) and its ranking (`top`) — so an answer added
  * to a dashboard is still the question that was asked. It compiles with what a dashboard compiles
  * with, and only that: `relationOver` reads the pattern, and `tileQuery` the tile's queries.
- * `/docs/design/ai` says why there is no SQL.
+ * `design/ai` says why there is no SQL.
  */
 export interface Answer {
   /** What is asked about: the vertices and edges the tile's fields are on, the first the one measured. */
@@ -40,7 +40,7 @@ export const unansweredText = (unanswered: readonly UnansweredClause[]) =>
 
 /**
  * The page's clauses, split by whether a relation answers them — the clause rule of
- * `/docs/design/crossfilter#formal-semantics`, read as the page's own resolver reads it for a tile. A
+ * `design/crossfilter#formal-semantics`, read as the page's own resolver reads it for a tile. A
  * clause published on a relation (`relationOf`) is asked of `resolver`: as it is on that relation, and
  * on any other by the vertices it keeps — landed where the other holds a vertex of the same type, or
  * carried along the graph's one shortest path — as the dashboard's tiles are narrowed, and `FALSE`

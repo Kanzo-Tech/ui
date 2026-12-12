@@ -115,7 +115,7 @@ development realm's own declarations: two organizations and the conformance clie
 
 The application sits behind `auth-proxy`, which asks for its API's scope at sign-in, so the access
 token it forwards names the API in `aud` and the application calls it with that token as it came
-(`/docs/design/auth`). Then map the application's roles onto an
+(`design/auth`). Then map the application's roles onto an
 organization's groups — what an organization admin does in the console — with
 
 ```sh

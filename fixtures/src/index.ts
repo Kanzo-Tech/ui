@@ -11,7 +11,7 @@ import { attach, type Engine, type Graph, type Table } from "@kanzo-tech/graphar
  * under `graphs/<name>/graph/`, then attached here the
  * way a page attaches one: `@kanzo-tech/graphar`'s `attach`, on DuckDB-WASM, in this
  * process. What a test reads is what the writer wrote and what the attach made of it; nothing is
- * stated by hand (`/docs/design/testing#a-test-reads-from-one-real-engine-and-a-models-test-replays-a-recording`).
+ * stated by hand (`design/testing#a-test-reads-from-one-real-engine-and-a-models-test-replays-a-recording`).
  */
 export type FixtureGraph = "nobel" | "openflights" | "snb" | "toy";
 

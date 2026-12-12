@@ -3,7 +3,7 @@ import { ChartHarness } from "./chart";
 
 /**
  * **A `ChartTimeline`**: a chart, found by its title and brushed in data as `ChartHarness` brushes
- * one, plus what `/docs/design/timeline` names for a test to read — play and pause are one button,
+ * one, plus what `design/timeline` names for a test to read — play and pause are one button,
  * `aria-pressed` while it plays, and the brushed range is a group whose `aria-valuetext` reads
  * *1950 – 1960*.
  */

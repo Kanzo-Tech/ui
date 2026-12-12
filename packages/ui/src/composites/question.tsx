@@ -51,7 +51,7 @@ import { Textarea } from "../simples/textarea.js";
  * `onValueChange` still is.
  *
  * It knows no model. A model's decision is data — a question and its options — and drawing it is a
- * form, which is why the part is here and not in `@kanzo-tech/ai` (`/docs/design/admission`).
+ * form, which is why the part is here and not in `@kanzo-tech/ai` (`design/admission`).
  */
 
 /** One question's answer: a string for a single choice or a freeform answer, a list for `multiple`. */

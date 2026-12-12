@@ -3,7 +3,7 @@
  * host and hands it to a harness, and the harness operates it through a `TestElement` that does not
  * know which runner it is in. `playwright(page)` and `dom(container)` are the two environments; every
  * harness runs in both. Where CDK has an operation, it has CDK's name; where it has none, or its
- * namesake does something else, it keeps its own (`/docs/design/testing#the-names-are-cdks`).
+ * namesake does something else, it keeps its own (`design/testing#the-names-are-cdks`).
  */
 
 /**

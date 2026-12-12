@@ -2,7 +2,7 @@
  * `@kanzo-tech/auth/server` — the person, read on the server from what the platform's edge forwards.
  *
  * The relying party is not here. oauth2-proxy, in front of the application, signs the person in,
- * keeps the session and renews it (`services/auth`, `/docs/design/auth`); what is left for a server
+ * keeps the session and renews it (`services/auth`, `design/auth`); what is left for a server
  * is to verify the access token it forwards and read Keycloak's claims into a {@link Session}. The
  * verification is `jose`'s, which is this door's one engine.
  *

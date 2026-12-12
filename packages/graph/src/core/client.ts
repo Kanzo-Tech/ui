@@ -68,7 +68,7 @@ export class GraphClient extends MosaicClient implements RelationClient {
     const clauses = clausesOf(filter);
     const structure = this.#structure();
     if (!structure || clauses.length === 0) return UNFILTERED;
-    // The clause rule (`/docs/design/crossfilter#formal-semantics`): a table answers a clause when it
+    // The clause rule (`design/crossfilter#formal-semantics`): a table answers a clause when it
     // has every column the clause names, and a clause a table cannot answer keeps none of it — so a
     // table is asked only when it answers every clause, and asked under all of them. When none does,
     // nothing is kept: an answer with no rows, which is not the unfiltered one.
@@ -105,7 +105,7 @@ export class GraphClient extends MosaicClient implements RelationClient {
  * own gestures publish from the graph's client, which the crossfilter exempts, so the graph asks
  * nothing for them and narrows what the page keeps by them itself (`keptOf`); a pick from anywhere
  * else — a search, a rule, an answer — filters the graph like any other clause. `null` withdraws the
- * source's clause; an empty list is a clause, and keeps nothing (`/docs/design/crossfilter`).
+ * source's clause; an empty list is a clause, and keeps nothing (`design/crossfilter`).
  */
 export function publish(
   selection: Selection,

@@ -3,7 +3,7 @@
  * draws, and nothing crosses between them but GraphAr's catalog: the host attaches the graph with
  * `attach` on the page's `engine()`, and `GraphRoot` draws the whole of it.
  *
- * Four layers, imports pointing down, each the shape of a named reference — `/docs/design/graph`:
+ * Four layers, imports pointing down, each the shape of a named reference — `design/graph`:
  *
  * - `core/` — the reads, each table read whole into arrays indexed by the global id, and a store in
  *   TanStack Query's observer shape. No React and no cosmos.gl; its statements are built from

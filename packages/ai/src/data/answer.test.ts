@@ -81,7 +81,7 @@ describe("an answer", () => {
 
   it("reads under a page clause its relation cannot answer as the tile does: keeping none of its rows", async () => {
     // A column another relation has: Person has no `kind`, so the clause keeps none of it
-    // (/docs/design/crossfilter#formal-semantics) — the tile's read under every clause, `FALSE` for it.
+    // (design/crossfilter#formal-semantics) — the tile's read under every clause, `FALSE` for it.
     const page = Selection.crossfilter();
     page.update(clauseSemiJoin("person", first(5), { source: {}, label: "Lasso" }));
     page.update(clausePoints(["kind"], [["contract"]], { source: {} }));

@@ -37,7 +37,7 @@
     "size": "size-limit"
   },
   "//deps": "`tailwind.css` is compiled by the consumer, but its `@plugin` and `@import` resolve from THIS package's directory — under pnpm a consumer's own install is not visible from here. So what the entry names is a dependency, and `tailwindcss` is a required peer: the typography plugin requires `tailwindcss/plugin`, and it must be the consumer's copy, the one compiling the page.",
-  "//peers": "Every subpath's engine is an optional peer, so `import { Button }` installs none of them: CodeMirror and Lezer are `/editor`'s, `@tanstack/react-table` is `/table`'s. The charts and dashboards are `@kanzo-tech/analytics`, a package of their own over `@kanzo-tech/mosaic` that draws with this one, so nothing here names Mosaic, DuckDB, vgplot or a graph (/docs/design/architecture).",
+  "//peers": "Every subpath's engine is an optional peer, so `import { Button }` installs none of them: CodeMirror and Lezer are `/editor`'s, `@tanstack/react-table` is `/table`'s. The charts and dashboards are `@kanzo-tech/analytics`, a package of their own over `@kanzo-tech/mosaic` that draws with this one, so nothing here names Mosaic, DuckDB, vgplot or a graph (design/architecture).",
   "peerDependencies": {
     "@codemirror/autocomplete": "^6.0.0",
     "@codemirror/commands": "^6.0.0",

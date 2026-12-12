@@ -7,7 +7,7 @@ import { matchingIds, parseQuery } from "./source";
 import { createGraph } from "./store";
 
 /**
- * **The invariants of `/docs/design/crossfilter#invariants`, as properties.** Each run publishes a
+ * **The invariants of `design/crossfilter#invariants`, as properties.** Each run publishes a
  * random set of clauses, from random sources, in a random order, and checks what the store says is
  * kept against an oracle that is not the store: DuckDB, asked directly over the graph's views. The
  * clauses are identity clauses (`dense_id IN …`), which every type answers, so the properties here
@@ -55,7 +55,7 @@ async function mapped() {
 
 /**
  * Every clause the page holds at the end, the canvas's included. `null` is no clause; an empty set is
- * a clause that keeps nothing, as `clauseSemiJoin` builds it (`/docs/design/crossfilter#formal-semantics`).
+ * a clause that keeps nothing, as `clauseSemiJoin` builds it (`design/crossfilter#formal-semantics`).
  */
 const held = (state: Record<Source, number[] | null>, canvas: number[] | null) =>
   [...SOURCES.map((s) => state[s]), canvas].filter((set): set is number[] => set !== null);
@@ -210,7 +210,7 @@ describe("the page's crossfilter, as properties of kept", () => {
 
 /**
  * **A clause a type cannot answer keeps none of that type** — the rule decided on
- * `/docs/design/crossfilter#formal-semantics`, `ans(c, v) = false` when `T(v)` lacks a column of `c`.
+ * `design/crossfilter#formal-semantics`, `ans(c, v) = false` when `T(v)` lacks a column of `c`.
  * Column clauses join the identity ones here: `score` only Person has, `name` Person and Place have,
  * and Tag has neither. The oracle applies the rule in SQL over every type's rows, a column a type lacks
  * reading NULL there so that a clause on it keeps none of them — read from the types' own relations and

@@ -164,7 +164,7 @@ whatever host it names, drops `set-cookie` from the answer, and drops `content-e
 Keycloak's Organizations model: **one client shared by every organization**, with the tenant in the
 token. The token names every organization the person belongs to, so the forwarder refuses a request
 for one it does not name before the API is asked, and each API authorises inside its own
-organization's entry ([why](/docs/design/auth#one-token-naming-the-applications-api)). A request
+organization's entry ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#one-token-naming-the-applications-api)). A request
 that addresses no organization — a bare host — gets `undefined` from the function, and `api`
 answers it 404.
 

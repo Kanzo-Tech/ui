@@ -5,7 +5,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /**
- * The layers of `/docs/design/graph`, held where they can be read off the source: the graph reads a
+ * The layers of `design/graph`, held where they can be read off the source: the graph reads a
  * GraphAr graph through the `Graph` `@kanzo-tech/graphar` answers, takes its types and nothing
  * else from that package, and imports nothing of fossil's; it names no column GraphAr defines — the
  * `Graph` names each relation and index; every statement is built from mosaic-sql's nodes, in the two

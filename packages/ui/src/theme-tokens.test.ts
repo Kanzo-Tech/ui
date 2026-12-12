@@ -81,7 +81,7 @@ import { label, READERS, REPO, sourceFiles } from "./guard-corpus";
  *   Tailwind scans the file that reads it. `@kanzo-tech/ui/tailwind.css` scans ui's `dist/`; a
  *   package whose output is not scanned would read an unemitted name and pass here.
  * - **`.mdx` is not read.** A code fence in `docs/content` is prose that often names a deleted
- *   token on purpose (`/docs/design/colour` is a history of them).
+ *   token on purpose (`design/colour` is a history of them).
  * - **A Tailwind utility naming a colour the bridge lacks** — `bg-warning-a3` — is not a `var()`
  *   and is not read here. Tailwind drops it without a word; the third test below catches the
  *   step-shaped spelling the deleted tier used, and nothing catches a new misspelling.

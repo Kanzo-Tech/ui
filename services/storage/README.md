@@ -40,7 +40,7 @@ only it joins. It forwards the person's access token as the edge forwarded it; t
 it against the realm (`@kanzo-tech/auth/server`), requires a member of the deployment's
 organization (`AUTH_ORGANIZATION`), and names the person in the cloud's audit log
 (`RoleSessionName`). Whether this person may open this path is the application's decision: the
-service holds no permissions of its own. `/docs/design/services` says why, and what would reverse it.
+service holds no permissions of its own. `design/services` says why, and what would reverse it.
 
 ## Running it
 

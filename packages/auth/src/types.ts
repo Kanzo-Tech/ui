@@ -28,7 +28,7 @@ export interface AuthUser {
  *
  * `groupsOverage` is Microsoft Entra ID's overage rule: the person is in more groups there than the
  * token carries, so `groups` is empty **and means nothing**. Read the membership from the realm
- * instead — the realm's admin API, as `/docs/design/auth` sketches — and never read the empty list as
+ * instead — the realm's admin API, as `design/auth` sketches — and never read the empty list as
  * "in no group".
  */
 export interface Organization {

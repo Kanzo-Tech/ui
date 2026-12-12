@@ -32,7 +32,7 @@ waits on something draws [`ChatSkeleton`](#before-it-can-be-drawn) until it can 
 into the stream as text and the chat rebuilds an `Error` from the words, so a `Problem`'s `code`
 and `data` are gone before a host could branch on them. `useAgentChat`'s `error` is the value the
 agent threw, whole — the same value every other surface in the library hands over
-([failure](/docs/design/failure)).
+([failure](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/failure.mdx)).
 
 For an agent that runs on a server behind the host's own HTTP route, import `useChat` from
 `@ai-sdk/react`, a required peer: that is a different transport, not a second door to this one, and a failure there
@@ -167,7 +167,7 @@ the question will be typed. Pressing one asks it. Both go once the conversation 
 <ComponentPreview componentName="chat" fileName="example-proposals" />
 
 **Questions to start from are a Task's proposals.** A model offers them as it offers anything — the
-artefact a [Task](/docs/design/tasks) declares, asked with `propose(task, input, { model, count })`
+artefact a [Task](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx) declares, asked with `propose(task, input, { model, count })`
 from `@kanzo-tech/ai/task`, each checked by the Task's oracles, and only those every oracle accepts
 kept. A pill is the Task's `Proposal`, the same one a field's `Assist` offers, and `Chat` takes it
 whole: **pressing a pill sends its value, never its words**, so what the oracles checked is what is
@@ -300,7 +300,7 @@ hook's are, settling when that save is written.
 *Held by* `packages/ai/src/kept-chat.test.tsx`, "opens where it stood: the chat of its id is read
 once, validated, and drawn", "is saved at the end of every turn, whole, through keep", "never opens
 empty in place of a chat it cannot read, and never saves over it", "saves one at a time, in order,
-and refuses what keep left unreadable". Why it is shaped this way is [Asking data](/docs/design/ai#a-chat-is-kept-in-the-ai-sdks-shape).
+and refuses what keep left unreadable". Why it is shaped this way is [Asking data](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#a-chat-is-kept-in-the-ai-sdks-shape).
 
 ## The parts
 
@@ -365,5 +365,5 @@ and `AgentChatOptions`, and a kept chat's as `KeptChat`, `KeptChatOptions`, `Kep
 The behaviours above — the pin, the fold that opens while it streams, the tool frame that opens when
 it settles — come from Vercel's AI Elements; the names, and the decision to ship a door beside the
 parts, are this house's. AI Elements is not installable here, so nothing goes red when this
-drifts from it. [The references](/docs/design/references#ai-elements-is-a-source-not-a-reference) has
+drifts from it. [The references](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/references.mdx#ai-elements-is-a-source-not-a-reference) has
 what was taken, what was re-pointed and what was refused.
