@@ -26,9 +26,9 @@ import {
   NativeSelect,
   NativeSelectOption,
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
   PasswordInput,
   PasswordInputGroup,
@@ -122,11 +122,11 @@ function Controls({ size }: { size: Size }) {
         </TagsInputControl>
       </TagsInput>
       <NumberInput defaultValue="3">
-        <NumberInputControl size={size}>
+        <NumberInputGroup size={size}>
           <NumberInputInput />
-          <NumberInputIncrementTrigger />
-          <NumberInputDecrementTrigger />
-        </NumberInputControl>
+          <NumberInputIncrement />
+          <NumberInputDecrement />
+        </NumberInputGroup>
       </NumberInput>
       <PasswordInput size={size}>
         <PasswordInputGroup>

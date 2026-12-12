@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
   NumberInputLabel,
 } from "./number-input.js";
@@ -14,11 +14,11 @@ function Sample(props: { defaultValue?: string }) {
   return (
     <NumberInput defaultValue={props.defaultValue ?? "1"} min={0} max={10}>
       <NumberInputLabel>Quantity</NumberInputLabel>
-      <NumberInputControl>
+      <NumberInputGroup>
         <NumberInputInput />
-        <NumberInputIncrementTrigger />
-        <NumberInputDecrementTrigger />
-      </NumberInputControl>
+        <NumberInputIncrement />
+        <NumberInputDecrement />
+      </NumberInputGroup>
     </NumberInput>
   );
 }

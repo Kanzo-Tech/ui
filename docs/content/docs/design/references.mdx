@@ -170,35 +170,33 @@ ones our own root renders" and "keeps a recipe off the public surface unless the
 module ships it"; `packages/ui/src/shark-parity.test.ts`, "ships every name Shark ships, or declares
 why not", which is what makes the claim checkable against a source outside this repository.
 
-## A part is named by its machine
+## A name is Shark's, even where Ark spells the part differently
 
-Where Ark and Shark spell the same part differently, the exported name is **Ark's**.
-`AccordionItemTrigger`, not `AccordionTrigger`. `NumberInputIncrementTrigger`, not
-`NumberInputIncrement`. `PaginationPrevTrigger`, not `PaginationPrevious`. `FileUploadItemSizeText`,
-not `FileUploadItemSize`. Nine parts, one rule.
+Ark owns behaviour and Shark owns surface, and a name is surface. Where the two spell the same part
+differently, the exported name is **Shark's**: `AccordionTrigger`, `NumberInputGroup`,
+`NumberInputIncrement`, `PaginationPrevious`, `FileUploadItemSize`, `ClipboardValue`. Nine parts used
+to be spelled the other way, under a narrower rule that a part name is a fact about the machine; on
+2026-12-12 the owner made it general, and they were renamed with no alias, as every rename here is.
 
-The name of a part is a fact about the machine underneath it, not a choice about how the surface
-looks, so it belongs to the reference that owns the machine. A reader who meets `AccordionItemTrigger`
-and goes to Ark's documentation finds it under that name; one who meets `AccordionTrigger` has to
-guess which part of the machine it wraps before they can look anything up. Shark shortens because it
-flattens compounds for a copy-paste registry, which is a different problem from the one this library
-has.
+The narrow rule had a real argument — a reader who meets `AccordionItemTrigger` finds it in Ark's
+documentation under that name — and it is what this paragraph gives up. What it bought was nine
+exceptions in a surface that otherwise reads as Shark's, two references deciding one question, and a
+`RENAMED` table in the parity guard whose only job was to say that nothing was missing. A caller who
+reads Shark's docs, or copies one of its examples, now meets the same name here. The data slot
+follows the name (`accordion-trigger`, `number-input-group`), because a slot is the name in kebab case.
 
-**This settles nine names and not the general question.** It does not rank Ark against Shark; it says
-only that a *part name* is behaviour's to give. The owner was offered the general question and chose
-the narrow answer, which is the right size — a tie-break invented ahead of the cases it must settle is
-how a rule ends up claiming more than it can prove.
+**This settles names, not anatomy.** Which parts exist is still Ark's question, and the tie-break below
+still decides it: a part Shark composed and Ark does not ship stays declined. A part we already export
+under another name (`DialogTrigger` for `CommandDialogTrigger`) is a second spelling of one part, and
+the decline stands, because two names for one export is the alias the house refuses.
 
-**What would reverse it:** a part whose Ark name describes the machine's internals rather than the
-thing a caller places — a name that is precise and useless. None of the nine is: every one names an
-element a consumer writes by hand. Also reversed if **Ark itself renames a part**, in which case the
-exported name follows Ark rather than freezing, because the reason here is the pointer to the
-documentation and not the spelling.
+**What would reverse it:** Shark renaming a part to something that no longer says what a caller
+places, or Ark and Shark converging, which would make the question disappear. A consumer who needs
+the Ark spelling is not a reason: Ark's own components are one import away under it.
 
-*Held by* `packages/ui/src/shark-parity.divergences.ts`, whose `RENAMED` table declares all nine as a
-pair; `packages/ui/src/shark-parity.test.ts`, which reads that table and fails. It is the
-reference-level justification for the base-plus-part rule on
-[Conventions](/docs/conventions#naming).
+*Held by* `packages/ui/src/shark-parity.test.ts`, "ships every name Shark ships, or declares why not",
+which now has no rename category to hide a divergence in; the base-plus-part rule on
+[Conventions](/docs/conventions#naming) is the same rule from the other side.
 
 ## Adopt the part the machine ships; decline the one the reference composed
 
@@ -208,7 +206,7 @@ underneath, decline it if Shark composed the part itself. Where the machine ship
 a thin wrapper over something we already depend on, and declining leaves our compound missing a part
 the machine offers; where the reference composed it, the name carries a layout choice we did not make.
 
-**Adopted** — `ClipboardValue` (as `ClipboardValueText`, Ark's spelling), `FileUploadClearTrigger`,
+**Adopted** — `ClipboardValue`, `FileUploadClearTrigger`,
 `FileUploadItemPreviewImage`, `FileUploadRootProvider`, `useHighlight`, `MenuArrow`. Ark ships
 `clipboard-value-text`, `file-upload-clear-trigger`, `file-upload-item-preview-image`,
 `file-upload-root-provider`, `use-highlight`, `menu-arrow` and `menu-arrow-tip`.

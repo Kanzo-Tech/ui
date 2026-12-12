@@ -7,7 +7,7 @@ import { Button } from "./simples/button";
 import { Card } from "./simples/card";
 import { DialogHeader } from "./simples/dialog";
 import { FileUpload, FileUploadTrigger } from "./simples/file-upload";
-import { Pagination, PaginationItem, PaginationPrevTrigger } from "./simples/pagination";
+import { Pagination, PaginationItem, PaginationPrevious } from "./simples/pagination";
 import { ToggleGroup, ToggleGroupItem } from "./simples/toggle-group";
 
 /**
@@ -468,12 +468,12 @@ describe("the slot prop", () => {
     // which is the only state where a recipe can select something that will never match.
     const pagination = render(
       <Pagination count={30} pageSize={10}>
-        <PaginationPrevTrigger />
+        <PaginationPrevious />
         <PaginationItem type="page" value={1} />
       </Pagination>
     ).container;
 
-    expect(pagination.querySelector("[data-slot=pagination-prev-trigger]")).not.toBeNull();
+    expect(pagination.querySelector("[data-slot=pagination-previous]")).not.toBeNull();
     expect(pagination.querySelector("[data-slot=pagination-item]")).not.toBeNull();
 
     const upload = render(

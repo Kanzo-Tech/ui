@@ -14,17 +14,17 @@ import {
   Pagination,
   PaginationEllipsis,
   PaginationItem,
-  PaginationNextTrigger,
-  PaginationPrevTrigger,
+  PaginationNext,
+  PaginationPrevious,
   usePagination,
 } from "@kanzo-tech/ui";
 ```
 
 ```tsx
 <Pagination count={100} pageSize={10}>
-  <PaginationPrevTrigger />
+  <PaginationPrevious />
   <Pages /> {/* reads usePagination().pages and maps them */}
-  <PaginationNextTrigger />
+  <PaginationNext />
 </Pagination>
 ```
 
@@ -55,10 +55,10 @@ the rest stay ghost — nothing to wire by hand.
 
 ```text
 <Pagination>              ← <nav aria-label="Pagination">
-  <PaginationPrevTrigger />
+  <PaginationPrevious />
   <PaginationItem />      ← one per page; current carries data-selected
   <PaginationEllipsis />  ← gap marker between page ranges
-  <PaginationNextTrigger />
+  <PaginationNext />
 ```
 
 `siblingCount` controls how many pages flank the active one; `boundaryCount` how many pin to each

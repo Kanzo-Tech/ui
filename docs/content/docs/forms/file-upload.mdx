@@ -21,7 +21,7 @@ import {
   FileUploadItemName,
   FileUploadItemPreview,
   FileUploadItemPreviewImage,
-  FileUploadItemSizeText,
+  FileUploadItemSize,
   FileUploadRootProvider,
   FileUploadTrigger,
   useFileUpload,
@@ -53,7 +53,7 @@ FileUpload                       (or FileUploadRootProvider, given a useFileUplo
 │       ├── FileUploadItemPreview
 │       │   └── FileUploadItemPreviewImage
 │       ├── FileUploadItemName
-│       ├── FileUploadItemSizeText
+│       ├── FileUploadItemSize
 │       └── FileUploadItemDeleteTrigger
 ├── FileUploadClearTrigger
 └── FileUploadHiddenInput
@@ -101,7 +101,7 @@ machine's click handler.
 
 `FileUploadItem` takes the `file` it renders. `FileUploadItemDeleteTrigger` is a ghost
 `icon-sm` `Button`. The rest — `FileUploadLabel`, `FileUploadDropzone`, `FileUploadItemGroup`,
-`FileUploadItemPreview`, `FileUploadItemName`, `FileUploadItemSizeText` and
+`FileUploadItemPreview`, `FileUploadItemName`, `FileUploadItemSize` and
 `FileUploadHiddenInput` — take their Ark part's props and add none of their own.
 `useFileUpload` re-exports `useFileUploadContext`: `acceptedFiles`, `rejectedFiles` and the
 imperative `setFiles` / `clearFiles`.

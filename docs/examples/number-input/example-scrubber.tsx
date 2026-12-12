@@ -1,8 +1,8 @@
 import {
   NumberInput,
-  NumberInputControl,
-  NumberInputDecrementTrigger,
-  NumberInputIncrementTrigger,
+  NumberInputGroup,
+  NumberInputDecrement,
+  NumberInputIncrement,
   NumberInputInput,
   NumberInputLabel,
   NumberInputScrubber,
@@ -20,11 +20,11 @@ export default function Example() {
           Days to deliver
         </NumberInputLabel>
       </NumberInputScrubber>
-      <NumberInputControl>
+      <NumberInputGroup>
         <NumberInputInput />
-        <NumberInputIncrementTrigger />
-        <NumberInputDecrementTrigger />
-      </NumberInputControl>
+        <NumberInputIncrement />
+        <NumberInputDecrement />
+      </NumberInputGroup>
     </NumberInput>
   );
 }

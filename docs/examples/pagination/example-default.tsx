@@ -4,8 +4,8 @@ import {
   Pagination,
   PaginationEllipsis,
   PaginationItem,
-  PaginationNextTrigger,
-  PaginationPrevTrigger,
+  PaginationNext,
+  PaginationPrevious,
   usePagination,
 } from "@kanzo-tech/ui";
 import { QUESTS } from "@/example/quests";
@@ -32,9 +32,9 @@ export default function Example() {
   return (
     // The whole board, ten contracts to a page.
     <Pagination count={QUESTS.length} defaultPage={3} pageSize={10} siblingCount={1}>
-      <PaginationPrevTrigger />
+      <PaginationPrevious />
       <Pages />
-      <PaginationNextTrigger />
+      <PaginationNext />
     </Pagination>
   );
 }

@@ -65,7 +65,7 @@ export const ClipboardInput = (
   );
 };
 
-export const ClipboardValueText = (
+export const ClipboardValue = (
   props: React.ComponentProps<typeof ArkClipboard.ValueText>
 ) => {
   const { className, slot, ...rest } = props;
@@ -79,7 +79,7 @@ export const ClipboardValueText = (
         className
       )}
       {...rest}
-      data-slot={slot ?? "clipboard-value-text"}
+      data-slot={slot ?? "clipboard-value"}
     />
   );
 };

@@ -48,13 +48,13 @@ export const Pagination = (props: PaginationProps) => {
   );
 };
 
-export const PaginationPrevTrigger = (
+export const PaginationPrevious = (
   { slot, ...rest }: React.ComponentProps<typeof ArkPagination.PrevTrigger>
 ) => (
   <ArkPagination.PrevTrigger asChild {...rest}>
     <Button
       size="icon-md"
-      slot={slot ?? "pagination-prev-trigger"}
+      slot={slot ?? "pagination-previous"}
       variant="ghost"
     >
       <ChevronLeftIcon aria-hidden className="rtl:rotate-180" />
@@ -62,13 +62,13 @@ export const PaginationPrevTrigger = (
   </ArkPagination.PrevTrigger>
 );
 
-export const PaginationNextTrigger = (
+export const PaginationNext = (
   { slot, ...rest }: React.ComponentProps<typeof ArkPagination.NextTrigger>
 ) => (
   <ArkPagination.NextTrigger asChild {...rest}>
     <Button
       size="icon-md"
-      slot={slot ?? "pagination-next-trigger"}
+      slot={slot ?? "pagination-next"}
       variant="ghost"
     >
       <ChevronRightIcon aria-hidden className="rtl:rotate-180" />

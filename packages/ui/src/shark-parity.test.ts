@@ -19,7 +19,6 @@ import {
   BEYOND_THE_SURFACE,
   MODULE_MAP,
   OURS_ALONE,
-  RENAMED,
   UNADOPTED,
   WITHHELD,
 } from "./shark-parity.divergences";
@@ -211,8 +210,6 @@ const adopted = Object.keys(snapshot.components).filter(
 );
 
 const key = (component: string, name: string) => `${component}:${name}`;
-const renamedFromShark = new Set(Object.keys(RENAMED));
-const renamedToOurs = new Set(Object.values(RENAMED).map((r) => r.ours));
 
 const missing: string[] = [];
 const added: string[] = [];
@@ -220,10 +217,10 @@ for (const component of adopted) {
   const theirs = new Set(snapshot.components[component]);
   const ours = new Set(ourModules.get(component)?.values);
   for (const name of theirs) {
-    if (!ours.has(name) && !renamedFromShark.has(key(component, name))) missing.push(key(component, name));
+    if (!ours.has(name)) missing.push(key(component, name));
   }
   for (const name of ours) {
-    if (!theirs.has(name) && !renamedToOurs.has(name)) added.push(key(component, name));
+    if (!theirs.has(name)) added.push(key(component, name));
   }
 }
 
@@ -231,7 +228,6 @@ for (const component of adopted) {
 const reasons = [
   ...Object.values(UNADOPTED),
   ...Object.values(OURS_ALONE),
-  ...Object.values(RENAMED).map((r) => r.reason),
   ...Object.values(WITHHELD),
   ...Object.values(ADDED),
   ...BEYOND_THE_SURFACE.map((d) => d.why),
@@ -325,14 +321,6 @@ describe("the Shark UI surface", () => {
       Object.keys(OURS_ALONE).filter((k) => !ourModules.has(k)),
       "declared ours alone, but no such module",
     ).toEqual([]);
-    expect(
-      Object.entries(RENAMED).filter(
-        ([k, r]) =>
-          !snapshot.components[k.split(":")[0] as string]?.includes(k.split(":")[1] as string) ||
-          !ourModules.get(k.split(":")[0] as string)?.values.includes(r.ours),
-      ).map(([k]) => k),
-      "declared as a rename, but one of the two names is gone",
-    ).toEqual([]);
   });
 
   it("puts every adopted module's exports on the public barrel", () => {
@@ -391,7 +379,6 @@ describe("the declared divergences", () => {
   it("gives every one of them a reason", () => {
     const empty = [
       ...Object.entries({ ...UNADOPTED, ...OURS_ALONE, ...WITHHELD, ...ADDED }),
-      ...Object.entries(RENAMED).map(([k, r]) => [k, r.reason] as const),
       ...BEYOND_THE_SURFACE.map((d) => [d.what, d.why] as const),
     ].filter(([, reason]) => (reason ?? "").trim().length < 40);
     expect(empty.map(([k]) => k), "a divergence with no recorded reason is the thing this file exists to refuse").toEqual([]);
@@ -420,7 +407,6 @@ describe("the declared divergences", () => {
     // stop being open, without an edit somebody reviews. The list is the agenda.
     const open = [
       ...Object.entries({ ...UNADOPTED, ...OURS_ALONE, ...WITHHELD, ...ADDED }),
-      ...Object.entries(RENAMED).map(([k, r]) => [k, r.reason] as const),
     ]
       .filter(([, reason]) => isUndecided(reason))
       .map(([k]) => k)

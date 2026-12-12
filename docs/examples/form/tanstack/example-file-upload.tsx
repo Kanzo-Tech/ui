@@ -13,7 +13,7 @@ import {
   FileUploadItemGroup,
   FileUploadItemName,
   FileUploadItemPreview,
-  FileUploadItemSizeText,
+  FileUploadItemSize,
   FileUploadLabel,
   FileUploadTrigger,
   useFileUpload,
@@ -43,7 +43,7 @@ function AcceptedFiles() {
           </FileUploadItemPreview>
           <div className="flex min-w-0 flex-col">
             <FileUploadItemName />
-            <FileUploadItemSizeText />
+            <FileUploadItemSize />
           </div>
           <FileUploadItemDeleteTrigger aria-label="Remove plate">
             <XIcon />
