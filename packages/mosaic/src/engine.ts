@@ -344,6 +344,13 @@ async function start(forget: () => void, deadline: AbortSignal, made: (duckdb: A
   await exec("SET enable_http_metadata_cache = true");
   await exec("SET parquet_metadata_cache = true");
   await exec(`SET memory_limit = '${memoryLimit()}MiB'`);
+  // DuckDB 2.0's httpfs pins a read to the ETag its HEAD answered, by `If-Match`. DuckDB-WASM's
+  // XHR bridge sends every header value but `Authorization` through `encodeURI`, so the quoted
+  // ETag leaves the page as `%22…%22`, no server matches it, and every `s3://` or `https://` read
+  // answers 412 (duckdb/duckdb-wasm#2306). Off, a read goes out unconditioned, as it did before
+  // 2.0. What would reverse it: a DuckDB-WASM release with duckdb/duckdb-wasm#2297, which sends
+  // header values as they are (1.33.1-dev129.0, `next` on 2026-12-13, still encodes them).
+  await exec("SET unsafe_disable_etag_checks = true");
 
   // No logger: its default is `console`, which is handed the failure with the statement in its message.
   const coordinator = new Coordinator(connector, { logger: null });
