@@ -166,6 +166,13 @@ describe("engine", () => {
     expect(sql.filter((s) => s.includes("parquet_metadata_cache"))).toHaveLength(1);
   });
 
+  // With the check on, every httpfs read in a browser answers 412: the worker URL-encodes the
+  // `If-Match` it sends. The reason, and what would reverse it, are beside the statement in engine.ts.
+  it("reads without an ETag condition", async () => {
+    await engine();
+    expect(sql).toContain("SET unsafe_disable_etag_checks = true");
+  });
+
   it("answers on the coordinator's own connection, in columns, uncached", async () => {
     const e = await engine();
     const before = sql.length;
