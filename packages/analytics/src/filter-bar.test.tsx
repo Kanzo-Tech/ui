@@ -1,3 +1,4 @@
+import { stubCoordinator } from "../test/coordinator";
 import { engineOver } from "../test/engine";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -200,5 +201,27 @@ describe("FilterBar", () => {
     } finally {
       rect.mockRestore();
     }
+  });
+});
+
+describe("the readout", () => {
+  // "Counting…" for ever was how every failed count read: the readout ignored the client's error.
+  it("says a count that failed, rather than counting for ever, and hands the host the thrown value", async () => {
+    const failure = new Error("Catalog Error: Table sightings does not exist");
+    const onFailure = vi.fn();
+    const { coordinator: failing } = stubCoordinator(() => {
+      throw failure;
+    });
+    render(
+      <MosaicProvider engine={engineOver(failing)} onFailure={onFailure}>
+        <FilterBar relation="sightings" />
+      </MosaicProvider>,
+    );
+    const readout = await screen.findByText("Could not be counted");
+    expect(readout.getAttribute("aria-busy")).toBeNull();
+    expect(readout.hasAttribute("data-failed")).toBe(true);
+    expect(screen.queryByText("Counting…")).toBeNull();
+    await waitFor(() => expect(onFailure).toHaveBeenCalled());
+    expect(onFailure.mock.calls[0]![0]).toBe(failure);
   });
 });
