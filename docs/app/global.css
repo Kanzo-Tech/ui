@@ -20,6 +20,7 @@
 @import "@kanzo-tech/ui/tailwind.css";
 @import "@kanzo-tech/ai/tailwind.css";
 @import "@kanzo-tech/graph/tailwind.css";
+@import "@kanzo-tech/analytics/tailwind.css";
 
 /* The docs' own headings — fumadocs' page titles and the prose — read the theme's heading face, as
    the library's title parts do. */

@@ -1,0 +1,14 @@
+/*
+ * @kanzo-tech/analytics — the Tailwind v4 entry, imported after `@kanzo-tech/ui`'s:
+ *
+ *     @import "tailwindcss";
+ *     @import "@kanzo-tech/ui/tailwind.css";
+ *     @import "@kanzo-tech/analytics/tailwind.css";
+ *
+ * Sources and nothing else, as `@kanzo-tech/ai`'s and `@kanzo-tech/graph`'s: the tokens, the variant
+ * and the plugin are `ui`'s. The charts left `ui` for this package without one, and a utility only
+ * this package writes exists in a page only if something scans it: `ChartTimeline`'s band waits at
+ * `opacity-0` for `data-drawn:opacity-100`, which no host's stylesheet emitted, so the timeline drew
+ * its bars and stayed invisible.
+ */
+@source "../dist/**/*.js";
