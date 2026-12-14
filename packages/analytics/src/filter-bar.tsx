@@ -38,6 +38,8 @@ export interface FilterBarTranslations {
   remove: (label: string) => string;
   /** The readout while the total is being counted. */
   counting: string;
+  /** The readout when either count failed: the failure itself goes to the provider's `onFailure`. */
+  failed: string;
   /** The readout when every row is kept, given the total and `rowNoun`. */
   all: (total: string, rowNoun: string) => string;
   /** The readout when filters keep some, given what they keep, the total and `rowNoun`. */
@@ -50,6 +52,7 @@ const ENGLISH: FilterBarTranslations = {
   clear: "Clear every filter",
   remove: (label) => `Remove ${label}`,
   counting: "Counting…",
+  failed: "Could not be counted",
   all: (total, rowNoun) => `${total} ${rowNoun}`,
   kept: (rows, total, rowNoun) => `${rows} of ${total} ${rowNoun}`,
 };
@@ -212,14 +215,19 @@ function Readout({ table, relation, rowNoun, t }: { table: TableExpr; relation: 
   const rows = Number(shown.row?.n ?? 0);
   const total = Number(all.row?.n ?? 0);
   const { locale } = useLocale();
+  // A count that failed is said, not left counting: "Counting…" forever hid every failed read.
+  const failed = all.error !== undefined || shown.error !== undefined;
   return (
     <span
-      aria-busy={all.rows === null || shown.rows === null || undefined}
+      aria-busy={(!failed && (all.rows === null || shown.rows === null)) || undefined}
       className="shrink-0 ps-1 text-muted-foreground text-xs tabular-nums"
+      data-failed={failed ? "" : undefined}
       data-slot="filter-bar-readout"
       role="status"
     >
-      {all.rows === null
+      {failed
+        ? t.failed
+        : all.rows === null
         ? t.counting
         : rows === total
           ? t.all(total.toLocaleString(locale), rowNoun)

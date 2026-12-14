@@ -634,7 +634,8 @@ Every other prop goes to the root `section` (`data-slot="filter-bar"`).
 
 `FilterBarTranslations`: `filters` (*Filters*, the bar's accessible name), `none` (*No filters*),
 `clear` (*Clear every filter*, the verb's name and tooltip), `remove(label)` (*Remove \{label\}*, a
-chip's ×), `counting` (*Counting…*), and the readout, given counts already formatted for the
+chip's ×), `counting` (*Counting…*), `failed` (*Could not be counted*, when either count failed; the
+failure goes to the provider's `onFailure`), and the readout, given counts already formatted for the
 locale: `all(total, rowNoun)` (*\{total\} \{rowNoun\}*) and `kept(rows, total, rowNoun)` (*\{rows\}
 of \{total\} \{rowNoun\}*). `rowNoun` stays a prop: it names this page's rows, not a language's
 words.
