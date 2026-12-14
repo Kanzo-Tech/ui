@@ -26,6 +26,12 @@ pnpm add @kanzo-tech/analytics @kanzo-tech/ui @kanzo-tech/mosaic @kanzo-tech/gra
   @tanstack/react-table valibot
 ```
 
+```css title="app/globals.css"
+@import "tailwindcss";
+@import "@kanzo-tech/ui/tailwind.css";
+@import "@kanzo-tech/analytics/tailwind.css";
+```
+
 Every peer is required: there is nothing here without any of them. DuckDB-WASM is not among them;
 `@kanzo-tech/mosaic` depends on the exact release its `engine()` boots.
 
