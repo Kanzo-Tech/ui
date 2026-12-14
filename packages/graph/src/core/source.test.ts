@@ -1,7 +1,7 @@
 import { Query } from "@kanzo-tech/mosaic";
 import { describe, expect, it } from "vitest";
 import { attach } from "../../test/corpus";
-import { identityOf, placed, readLinks, typeRows, sizeOf, verticesOf } from "./source";
+import { identityOf, placed, readLinks, readTitles, typeRows, sizeOf, verticesOf } from "./source";
 
 /**
  * The global id, over a real DuckDB through a real coordinator: what the `Graph` says of each type
@@ -42,5 +42,19 @@ describe("the global id, as the canvas reads it", () => {
       type: "json",
     })) as Iterable<{ id: number; index: number | null }>;
     expect(Array.from(rows, (r) => (r.index === null ? null : Number(r.index)))).toEqual([...Array(10).fill(null), 0, 1, 2, 3, 4, 5, ...Array(4).fill(null)]);
+  });
+});
+
+describe("a label's text", () => {
+  it("is one statement per vertex type, however many vertices it names", async () => {
+    const { engine, graph, sent } = await attach();
+    const before = sent.length;
+    // Seven people and two places, out of order, and a tag, whose type has its identity and no name.
+    const titles = await readTitles(engine, graph, [9, 0, 3, 12, 1, 5, 10, 7, 2, 4, 16], "name");
+    expect(sent.length - before).toBe(3);
+    expect(titles.get(0)).toBe("Person 0");
+    expect(titles.get(9)).toBe("Person 9");
+    expect(titles.get(12)).toBe("Place 2");
+    expect(titles.size).toBe(11);
   });
 });

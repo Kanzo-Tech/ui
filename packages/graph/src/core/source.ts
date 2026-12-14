@@ -1,11 +1,11 @@
 import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar";
-import { Query, and, cast, clauseColumns, clauseMatch, column, count, float64, length, literal, not, numbers, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
+import { Query, and, cast, clauseColumns, clauseMatch, column, count, float64, isIn, length, literal, not, numbers, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 
 /**
- * **What the graph reads.** The host attaches the graph and hands its `Graph` over; every read of a
- * vertex and of the links is the SQL the `Graph` answers — `vertex`, `links` — run here on the page's
- * engine, and every column a statement here names is one the `Graph` named: a type's `table` and
+ * **What the graph reads.** The host attaches the graph and hands its `Graph` over; a vertex's row
+ * and the links are the SQL the `Graph` answers — `vertex`, `links` — run here on the page's
+ * engine, and a batch of titles is one statement per type over {@link typeRows}; and every column a statement here names is one the `Graph` named: a type's `table` and
  * `index`, a property's `name`. Nothing here knows the format. The search is a statement here: the
  * palette keeps a type, matches a column of any type, and counts inside the subset, in one statement.
  *
@@ -184,7 +184,18 @@ export async function readVertex(engine: Engine, graph: Graph, vertex: number, s
   return { vertex, table: at.type.type, fields: at.type.properties.map(({ name }) => ({ name, value: answer.getChild(name)?.get(0) ?? null })) };
 }
 
-/** The text of a few vertices, by id — a label's, a hover card's: each `Graph.vertex`, its title read. */
+/**
+ * The text of a few vertices, by id — a label's, a hover card's: **one statement per vertex type**,
+ * each type's titles read by their global ids from {@link typeRows}.
+ *
+ * It was one `Graph.vertex` per id, and that is what a label level asks for at once: Top's and
+ * Visible's budgets, a hundred and fifty statements and more, every one a scan of its type's files.
+ * The engine runs one statement at a time, in the order asked, so a filter's count or a chart's read
+ * asked behind them waited for all of them: on CI's software GPU, ~0.8 s each, keasy's Filters readout
+ * sat on *Counting…* for over a minute after the view switched to Graph (2026-12-14). One read per
+ * type is one place in that queue. What would reverse it: a type whose title read by `IN` costs more
+ * than the per-id reads did, which DuckDB's filter pushdown into the scan rules out.
+ */
 export async function readTitles(
   engine: Engine,
   graph: Graph,
@@ -193,13 +204,24 @@ export async function readTitles(
   signal?: AbortSignal,
 ): Promise<Map<number, string>> {
   const found = new Map<number, string>();
+  const byType = new Map<Placed, { property: string; ids: number[] }>();
+  for (const vertex of vertices) {
+    const at = tableOf(graph, vertex);
+    const property = at && titleColumn(at.type, title);
+    if (!at || property === undefined) continue;
+    const entry = byType.get(at) ?? { property, ids: [] };
+    entry.ids.push(vertex);
+    byType.set(at, entry);
+  }
   await Promise.all(
-    vertices.map(async (vertex) => {
-      const at = tableOf(graph, vertex);
-      const property = at && titleColumn(at.type, title);
-      if (!at || property === undefined) return;
-      const answer = await ask(engine, graph.vertex(at.type.type, vertex - at.first).sql, signal);
-      if (answer.numRows > 0) found.set(vertex, String(answer.getChild(property)?.get(0) ?? ""));
+    [...byType].map(async ([at, { property, ids }]) => {
+      const query = Query.select({ [KEY]: KEY, title: property })
+        .from(typeRows(at))
+        .where(isIn(column(KEY), ids.map((id) => literal(id))));
+      const answer = await ask(engine, query, signal);
+      const key = answer.getChild(KEY);
+      const text = answer.getChild("title");
+      for (let row = 0; row < answer.numRows; row++) found.set(Number(key?.get(row)), String(text?.get(row) ?? ""));
     }),
   );
   return found;
