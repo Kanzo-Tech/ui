@@ -330,6 +330,9 @@ describe("GraphToolbar", () => {
 /** The SQL of `Graph.vertex`: one row of a type, by its index. */
 const VERTEX_READ = /^SELECT \* FROM .+ WHERE "[^"]+" = \d+$/;
 
+/** The SQL of `readTitles`: one type's titles, by their global ids. */
+const TITLE_READ = /AS "title" FROM .+ IN \(/;
+
 describe("GraphInspector", () => {
   async function inspecting(children?: (detail: { fields: readonly { name: string; value: unknown }[] }) => React.ReactNode, refused?: unknown) {
     const corpus = await attach();
@@ -571,7 +574,7 @@ describe("GraphCanvas", () => {
   it("hands onFailure the thrown value when a label's read rejects", async () => {
     const corpus = await attach();
     const refused = refusal();
-    corpus.refuse(VERTEX_READ, refused);
+    corpus.refuse(TITLE_READ, refused);
     const onFailure = vi.fn();
     render(
       <GraphRoot {...over(corpus)} onFailure={onFailure}>
