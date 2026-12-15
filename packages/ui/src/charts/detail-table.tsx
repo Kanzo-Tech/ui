@@ -38,6 +38,14 @@ export interface DetailTableProps extends React.ComponentProps<typeof ark.div> {
    * double-clicking it. Without it the widths still change, for as long as the table is shown.
    */
   onWidthsChange?: (widths: Readonly<Record<string, number>>) => void;
+  /** Called with the table's own filters and order whenever they change, so an export can follow them. */
+  onViewChange?: (view: DetailTableView) => void;
+}
+
+/** What the table adds to the page's filters: its search and column filters, and its order. */
+export interface DetailTableView {
+  where: readonly ExprNode[];
+  sort: { column: string; desc: boolean } | null;
 }
 
 /** The page sizes a reader can pick; the table's `pageSize` is where it starts. A menu, not a `Select`: a read-only dashboard loads no editor part. */
@@ -73,7 +81,7 @@ function useLatest<T>(value: T | null | undefined, scope: string): { value: T | 
  * browser never holds more than the page.
  */
 export function DetailTable(props: DetailTableProps) {
-  const { relation, fields, columns, pageSize: initialPageSize = 25, widths: given, onWidthsChange, className, slot, ...rest } = props;
+  const { relation, fields, columns, pageSize: initialPageSize = 25, widths: given, onWidthsChange, onViewChange, className, slot, ...rest } = props;  
   const { selection } = useMosaic();
   const { locale } = useLocale();
   const read = useRelation(relation);
@@ -223,6 +231,12 @@ export function DetailTable(props: DetailTableProps) {
     },
     [selection, source, mirrors],
   );
+  // The table's own filters and order, for an export to follow.
+  useEffect(() => {
+    onViewChange?.({ where: searched === null ? own : [...own, searched], sort });
+    // `searchKey` and `tickedKey` stand in for `searched` and `own`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchKey, tickedKey, sort?.column, sort?.desc, onViewChange]);
   const listed = useLatest(rows, scope);
   const n = Number(counted.value?.n ?? 0);
   const all = Number(counted.value?.all ?? 0);
