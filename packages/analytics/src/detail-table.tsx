@@ -8,6 +8,7 @@ import type React from "react";
 import { cn, useKeyed, useLocale, Skeleton } from "@kanzo-tech/ui";
 import { DataTableContent, DataTablePagination, DataTableRoot, sortableHeader, useDataTable } from "@kanzo-tech/ui/table";
 import { chartTableKey } from "./chart-spec.js";
+import { TruncatedText } from "./truncated-text.js";
 import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
 import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
@@ -79,9 +80,9 @@ export function DetailTable(props: DetailTableProps) {
           accessorFn: (row) => row[name],
           header: sortableHeader(name, { align: numeric ? "end" : "start" }),
           cell: ({ getValue }) => (
-            <div className={cn("max-w-64 truncate", numeric && "text-end tabular-nums")}>
+            <TruncatedText className={cn("max-w-64", numeric && "text-end tabular-nums")}>
               <Cell field={field} value={getValue()} />
-            </div>
+            </TruncatedText>
           ),
         };
       }),

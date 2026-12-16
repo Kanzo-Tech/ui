@@ -11,6 +11,7 @@ import { DetailTable } from "./detail-table.js";
 import { EditTileButton } from "./edit-tile-button.js";
 import type { FieldStat } from "./field-stats.js";
 import { tileTitle } from "./tile-kinds.js";
+import { TruncatedText } from "./truncated-text.js";
 import { MosaicClients } from "./mosaic-provider.js";
 import { useTile } from "./use-tile.js";
 
@@ -43,7 +44,9 @@ function TableCard({ relation, fields, tile, onEdit, actions, className }: TileV
   return (
     <Card className={cn("[--space:--spacing(4)] min-w-0 gap-3", className)}>
       <CardHeader>
-        <CardTitle className="truncate font-medium text-sm">{tileTitle(tile)}</CardTitle>
+        <CardTitle className="min-w-0 font-medium text-sm">
+          <TruncatedText>{tileTitle(tile)}</TruncatedText>
+        </CardTitle>
         {onEdit || actions ? (
           <CardAction className="-my-1 flex items-center gap-1">
             {actions}
