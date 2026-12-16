@@ -13,6 +13,7 @@ import type { FieldStat } from "./field-stats.js";
 import { tileTitle } from "./tile-kinds.js";
 import { TruncatedText } from "./truncated-text.js";
 import { MosaicClients } from "./mosaic-provider.js";
+import { TableExport } from "./table-export.js";
 import { useTile } from "./use-tile.js";
 
 /**
@@ -41,18 +42,20 @@ type Views = { [K in TileKind]: { View: (props: TileViewProps<Extract<Tile, { ki
 /** A `TableTile`: the rows under the selection, narrowed by the tile's own question, in a titled card. */
 function TableCard({ relation, fields, tile, onEdit, actions, className }: TileViewProps<TableTile>) {
   const read = useTile(relation, tile, fields);
+  const title = tileTitle(tile);
   return (
     <Card className={cn("[--space:--spacing(4)] min-w-0 gap-3", className)}>
       <CardHeader>
         <CardTitle className="min-w-0 font-medium text-sm">
-          <TruncatedText>{tileTitle(tile)}</TruncatedText>
+          <TruncatedText>{title}</TruncatedText>
         </CardTitle>
-        {onEdit || actions ? (
-          <CardAction className="-my-1 flex items-center gap-1">
-            {actions}
-            {onEdit ? <EditTileButton label="Edit table" onClick={onEdit} /> : null}
-          </CardAction>
-        ) : null}
+        <CardAction className="-my-1 flex items-center gap-1">
+          {actions}
+          {"missing" in read.query ? null : (
+            <TableExport columns={tile.columns} fields={fields} reading={read.relation} relation={read.query.table} title={title} />
+          )}
+          {onEdit ? <EditTileButton label="Edit table" onClick={onEdit} /> : null}
+        </CardAction>
       </CardHeader>
       <CardContent>
         {"missing" in read.query ? (
