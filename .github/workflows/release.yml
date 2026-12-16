@@ -1,7 +1,7 @@
 name: Release
 
-# Publishes every @kanzo-tech package when a GitHub Release is published, and then the
-# storage service's image at the same version (`storage-image`).
+# Publishes every @kanzo-tech package when a GitHub Release is published, and then its service
+# images at the same version (the `images` matrix: keasy-storage, auth-realm).
 # Same shape as rudof's publish.yml: the release is the decision, made by a person,
 # and this workflow is only what carries it out. No version PR, nothing to merge.
 # It keeps the name `release.yml` rather than rudof's `publish.yml` for two
@@ -169,16 +169,34 @@ jobs:
           pnpm -r --filter "./packages/*" publish \
             --access public --tag "${{ steps.ver.outputs.tag }}" --no-git-checks --dry-run
 
-  # The storage service (services/storage) is run by a deployment, not imported, so its release
-  # is an image and not an npm package. It follows `publish`: an image is never tagged for a
-  # release whose packages did not ship. It carries the same version, so an application pins
-  # `@kanzo-tech/ui` and this image to one number. Node runs the service's TypeScript as it is,
-  # and Node refuses that under node_modules, which is why it is not a package.
-  # A dry run builds both platforms and pushes nothing.
-  storage-image:
-    name: Publish ghcr.io/kanzo-tech/keasy-storage
+  # The service images (not npm packages): a service run by a deployment, not imported, ships an
+  # image. They follow `publish` — an image is never tagged for a release whose packages did not
+  # ship — and carry the same version, so an application pins `@kanzo-tech/ui` and these images to
+  # one number. One matrix, so a new image is one `include` entry; `fail-fast: false` because the
+  # images are independent and one failing must not cancel the others. A dry run builds every
+  # platform and pushes nothing.
+  images:
+    name: Publish ghcr.io/kanzo-tech/${{ matrix.image }}
     needs: [publish]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Storage: Node runs its TypeScript as it is (refused under node_modules, so not a
+          # package). Context is the repo root — the Dockerfile builds the workspace's own
+          # @kanzo-tech/auth and @kanzo-tech/kernel at this commit. arm64 emulates a pnpm install.
+          - image: keasy-storage
+            context: .
+            file: services/storage/Dockerfile
+          # Realm as code (services/auth): Terraform with the realm, its modules and the dev seed,
+          # run by a deployment's Jobs. A deployment builds this itself today from a clone of this
+          # repo; publishing it lets it pin a version. Each arch leg bakes its own Terraform
+          # providers (keycloak/keycloak ships linux_arm64), so arm64 emulates a provider download.
+          - image: auth-realm
+            context: services/auth
+            file: services/auth/Dockerfile
+            build-args: VERSION=${{ needs.publish.outputs.version }}
     permissions:
       contents: read
       packages: write
@@ -186,9 +204,6 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v5
-
-      # The service is JavaScript: building arm64 on this runner emulates a pnpm install, not a
-      # compiler, so it is slower rather than fragile.
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
@@ -205,29 +220,28 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/kanzo-tech/keasy-storage
+          images: ghcr.io/kanzo-tech/${{ matrix.image }}
           tags: |
             type=semver,pattern={{version}},value=${{ needs.publish.outputs.version }}
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.publish.outputs.version }}
 
-      # The repository root is the context: the Dockerfile builds the workspace's own
-      # @kanzo-tech/auth and @kanzo-tech/kernel at this commit.
       - id: build
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: services/storage/Dockerfile
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          build-args: ${{ matrix.build-args }}
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name == 'release' || !inputs.dry-run }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=keasy-storage
-          cache-to: type=gha,mode=max,scope=keasy-storage
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
       - name: Attest the image
         if: ${{ github.event_name == 'release' || !inputs.dry-run }}
         uses: actions/attest-build-provenance@v2
         with:
-          subject-name: ghcr.io/kanzo-tech/keasy-storage
+          subject-name: ghcr.io/kanzo-tech/${{ matrix.image }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
