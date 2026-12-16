@@ -20,9 +20,12 @@ export interface DetailTableProps extends Omit<React.ComponentProps<typeof DataT
   fields: readonly FieldStat[];
   /** The columns shown, in order. */
   columns: readonly string[];
-  /** Rows per page. Default 25. */
+  /** Rows per page the table starts with; the reader can change it. Default 25. */
   pageSize?: number;
 }
+
+/** The page sizes a reader can pick beside the pager; the table's `pageSize` is where it starts. */
+const PAGE_SIZES = [10, 25, 50, 100];
 
 /**
  * The rows behind the charts, re-queried against the crossfilter: one page at a time, sorted and
@@ -35,17 +38,17 @@ export interface DetailTableProps extends Omit<React.ComponentProps<typeof DataT
  * the parts, the sort header and the pager are the ones every other table draws with.
  */
 export function DetailTable(props: DetailTableProps) {
-  const { relation, fields, columns, pageSize = 25, className, slot, ...rest } = props;
+  const { relation, fields, columns, pageSize: initialPageSize = 25, className, slot, ...rest } = props;
   const { selection } = useMosaic();
   const { locale } = useLocale();
   const read = useRelation(relation);
   const table = read.table!;
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: initialPageSize });
   const [sorting, setSorting] = useState<SortingState>([]);
   const key = chartTableKey(table);
   const byName = useMemo(() => new Map(fields.map((f) => [f.name, f])), [fields]);
   const shown = columns.filter((name) => byName.has(name));
-  const { pageIndex } = pagination;
+  const { pageIndex, pageSize } = pagination;
   const sort = sorting[0];
 
   // A new selection is a new result: page one of it, not page seven of something smaller.
@@ -97,7 +100,12 @@ export function DetailTable(props: DetailTableProps) {
     manualSorting: true,
     rowCount: n,
     state: { pagination, sorting },
-    onPaginationChange: setPagination,
+    // A new page size starts again from the first page, as a new sort does.
+    onPaginationChange: (updater) =>
+      setPagination((current) => {
+        const next = typeof updater === "function" ? updater(current) : updater;
+        return next.pageSize === current.pageSize ? next : { ...next, pageIndex: 0 };
+      }),
     onSortingChange: (updater) => {
       setSorting(updater);
       setPagination((current) => ({ ...current, pageIndex: 0 }));
@@ -113,7 +121,7 @@ export function DetailTable(props: DetailTableProps) {
             ? "0 rows"
             : `${(pageIndex * pageSize + 1).toLocaleString(locale)}–${Math.min(n, (pageIndex + 1) * pageSize).toLocaleString(locale)} of ${n.toLocaleString(locale)}`}
         </span>
-        <DataTablePagination className="ms-auto" />
+        <DataTablePagination className="ms-auto" pageSizes={PAGE_SIZES} />
       </div>
     </DataTableRoot>
   );
