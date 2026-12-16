@@ -1,7 +1,7 @@
 "use client";
 
 import type { Temporal } from "@kanzo-tech/graphar";
-import { asc, count, desc, Query } from "@kanzo-tech/mosaic";
+import { asc, count, desc, Query, sql } from "@kanzo-tech/mosaic";
 import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
 import { createContext, use, useMemo, useRef, useState } from "react";
 import type React from "react";
@@ -13,6 +13,7 @@ import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
 import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
 import { useChartQuery, type ChartQueryRow } from "./use-chart-query.js";
+import { searchable, searchPredicate, TableSearch, type TableSearchValue } from "./table-search.js";
 
 export interface DetailTableProps extends Omit<React.ComponentProps<typeof DataTableRoot>, "table"> {
   /** The relation the rows are read from, as `ChartRoot` takes it. */
@@ -43,6 +44,19 @@ const DRAG_SLOP = 3;
 /** A column's width as inline styles, which hold it whatever its content; none for a column that sizes to it. */
 const sizedTo = (width: number | undefined): React.CSSProperties | undefined =>
   width === undefined ? undefined : { width, minWidth: width, maxWidth: width };
+
+/**
+ * An answer that outlives the next query: `useChartQuery` gives `null` from the moment its
+ * dependencies change until the new answer lands, and this keeps the last one meanwhile, `stale`
+ * while it is not the current one. A new `scope` drops it, so another table never shows this one's.
+ */
+function useLatest<T>(value: T | null | undefined, scope: string): { value: T | null | undefined; stale: boolean } {
+  const [kept, setKept] = useState<{ scope: string; value: T } | null>(null);
+  if (value != null && (kept === null || kept.value !== value || kept.scope !== scope)) setKept({ scope, value });
+  if (value != null) return { value, stale: false };
+  const held = kept !== null && kept.scope === scope ? kept.value : undefined;
+  return held === undefined ? { value, stale: false } : { value: held, stale: true };
+}
 
 /**
  * The rows behind the charts, re-queried against the crossfilter: one page at a time, sorted and
@@ -81,6 +95,15 @@ export function DetailTable(props: DetailTableProps) {
   const shown = columns.filter((name) => byName.has(name));
   const { pageIndex, pageSize } = pagination;
   const sort = sorting[0];
+  // The reader's search over one column: this table's alone, so a `WHERE` of its own and no clause.
+  const [search, setSearch] = useState<TableSearchValue | null>(null);
+  const searched = searchPredicate(search);
+  const searchKey = searched === null ? "" : JSON.stringify(search);
+  const onSearch = (next: TableSearchValue | null) => {
+    if ((next === null ? "" : JSON.stringify(next)) === searchKey) return;
+    setSearch(next);
+    setPagination((current) => ({ ...current, pageIndex: 0 }));
+  };
 
   // A new selection is a new result: page one of it, not page seven of something smaller.
   const clauses = useClauses(selection);
@@ -90,18 +113,34 @@ export function DetailTable(props: DetailTableProps) {
     setPagination((current) => ({ ...current, pageIndex: 0 }));
   }
 
-  const total = useChartQuery({ deps: [key], relation: read.relation, query: (filter) => Query.from(table).select({ n: count() }).where(filter) });
+  // How many rows the page's filters leave (`all`) and, of them, how many the search matches (`n`).
+  const total = useChartQuery({
+    deps: [key, searchKey],
+    relation: read.relation,
+    query: (filter) =>
+      Query.from(table)
+        .select(searched === null ? { n: count(), all: count() } : { n: sql`count(*) FILTER (WHERE ${searched})`, all: count() })
+        .where(filter),
+  });
   const { rows } = useChartQuery({
     relation: read.relation,
-    deps: [key, shown.join("\u0000"), pageIndex, pageSize, sort?.id, sort?.desc],
+    deps: [key, shown.join("\u0000"), pageIndex, pageSize, sort?.id, sort?.desc, searchKey],
     query: (filter) => {
       if (shown.length === 0) return null;
       const query = Query.from(table).select(...shown).where(filter);
+      if (searched !== null) query.where(searched);
       if (sort) query.orderby(sort.desc ? desc(sort.id) : asc(sort.id));
       return query.limit(pageSize).offset(pageIndex * pageSize);
     },
   });
-  const n = Number(total.row?.n ?? 0);
+  // While the next answer is on its way, the last one stays, dimmed: a new page, sort or search
+  // does not flash the skeleton. Another table or other columns start again from the skeleton.
+  const scope = `${key ?? ""}\u0000${shown.join("\u0000")}`;
+  const counted = useLatest(total.row, key ?? "");
+  const listed = useLatest(rows, scope);
+  const n = Number(counted.value?.n ?? 0);
+  const all = Number(counted.value?.all ?? 0);
+  const searchFields = searchable(fields, shown);
 
   const named = useKeyed(() => shown, shown.join("\u0000"));
   const columnDefs = useMemo<ColumnDef<ChartQueryRow>[]>(
@@ -130,7 +169,7 @@ export function DetailTable(props: DetailTableProps) {
     [named, byName],
   );
 
-  const page = useMemo(() => (rows ? [...rows] : EMPTY), [rows]);
+  const page = useMemo(() => (listed.value ? [...listed.value] : EMPTY), [listed.value]);
   const data = useDataTable<ChartQueryRow>({
     columns: columnDefs,
     data: page,
@@ -161,7 +200,21 @@ export function DetailTable(props: DetailTableProps) {
       {...rest}
       slot={slot ?? "detail-table"}
     >
-      <DataTableContent empty={rows === null ? <Skeleton className="h-40 w-full" /> : "No rows in the current selection."} maxHeight="28rem" stickyHeader />
+      {searchFields.length > 0 ? (
+        <TableSearch
+          fields={searchFields}
+          matching={counted.value ? n : undefined}
+          onChange={onSearch}
+          total={counted.value ? all : undefined}
+        />
+      ) : null}
+      <DataTableContent
+        aria-busy={listed.stale || undefined}
+        className={cn("transition-opacity motion-reduce:transition-none", listed.stale && "opacity-60")}
+        empty={listed.value == null ? <Skeleton className="h-40 w-full" /> : "No rows in the current selection."}
+        maxHeight="28rem"
+        stickyHeader
+      />
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-muted-foreground text-xs tabular-nums">
           {n === 0
