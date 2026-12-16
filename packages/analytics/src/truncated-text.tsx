@@ -10,14 +10,14 @@ import { useOverflowing } from "./use-overflowing.js";
  * on pointer and on keyboard focus. It takes focus only while it is cut, so a line that fits adds
  * no tab stop.
  */
-export function TruncatedText({ children, className }: { children: React.ReactNode; className?: string }) {
+export function TruncatedText({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   const text = useRef<HTMLSpanElement>(null);
   const cut = useOverflowing(text, children);
 
   return (
     <Tooltip disabled={!cut}>
       <TooltipTrigger asChild slot="truncated-text">
-        <span className={cn("block min-w-0 truncate", className)} ref={text} tabIndex={cut ? 0 : undefined}>
+        <span className={cn("block min-w-0 truncate", className)} ref={text} style={style} tabIndex={cut ? 0 : undefined}>
           {children}
         </span>
       </TooltipTrigger>

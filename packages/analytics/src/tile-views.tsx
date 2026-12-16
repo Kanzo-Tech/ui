@@ -32,6 +32,8 @@ export interface TileViewProps<T extends Tile = Tile> {
   config?: Readonly<Record<string, ChartConfig>>;
   /** Puts an edit button in the header; the host opens the editor. */
   onEdit?: () => void;
+  /** Saves a change made on the view itself, with no editor: a table's column widths. */
+  onChange?: (tile: T) => void;
   /** The host's own controls in the header, before the pencil — icon buttons, as the pencil is. */
   actions?: React.ReactNode;
   className?: string;
@@ -40,7 +42,7 @@ export interface TileViewProps<T extends Tile = Tile> {
 type Views = { [K in TileKind]: { View: (props: TileViewProps<Extract<Tile, { kind: K }>>) => React.ReactNode } };
 
 /** A `TableTile`: the rows under the selection, narrowed by the tile's own question, in a titled card. */
-function TableCard({ relation, fields, tile, onEdit, actions, className }: TileViewProps<TableTile>) {
+function TableCard({ relation, fields, tile, onEdit, onChange, actions, className }: TileViewProps<TableTile>) {
   const read = useTile(relation, tile, fields);
   const title = tileTitle(tile);
   return (
@@ -62,12 +64,26 @@ function TableCard({ relation, fields, tile, onEdit, actions, className }: TileV
           <p className="text-muted-foreground text-sm">{`The relation has no ${read.query.missing.join(", ")} any more.`}</p>
         ) : (
           <MosaicClients relation={read.relation ?? undefined}>
-            <DetailTable columns={tile.columns} fields={fields} relation={read.query.table} />
+            <DetailTable
+              columns={tile.columns}
+              fields={fields}
+              onWidthsChange={onChange && ((widths) => onChange(withWidths(tile, widths)))}
+              relation={read.query.table}
+              widths={tile.widths}
+            />
           </MosaicClients>
         )}
       </CardContent>
     </Card>
   );
+}
+
+/** `tile` with `widths`, and with no `widths` at all once every column sizes to its content again. */
+function withWidths(tile: TableTile, widths: Readonly<Record<string, number>>): TableTile {
+  if (Object.keys(widths).length > 0) return { ...tile, widths: { ...widths } };
+  const rest = { ...tile };
+  delete rest.widths;
+  return rest;
 }
 
 export const TILE_VIEWS: Views = {
@@ -77,7 +93,12 @@ export const TILE_VIEWS: Views = {
       <DashboardStat actions={actions} className={className} fields={fields} onEdit={onEdit} relation={relation} stat={tile} />
     ),
   },
-  chart: { View: ({ tile, ...rest }) => <ChartCard {...rest} card={tile} /> },
+  // A chart saves nothing from its own view, so `onChange` is not passed on.
+  chart: {
+    View: ({ tile, relation, fields, config, onEdit, actions, className }) => (
+      <ChartCard actions={actions} card={tile} className={className} config={config} fields={fields} onEdit={onEdit} relation={relation} />
+    ),
+  },
   table: { View: TableCard },
 };
 

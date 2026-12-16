@@ -3,7 +3,7 @@
 import type { Temporal } from "@kanzo-tech/graphar";
 import { asc, count, desc, Query } from "@kanzo-tech/mosaic";
 import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
+import { createContext, use, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { cn, useKeyed, useLocale, Skeleton } from "@kanzo-tech/ui";
 import { DataTableContent, DataTablePagination, DataTableRoot, sortableHeader, useDataTable } from "@kanzo-tech/ui/table";
@@ -22,10 +22,27 @@ export interface DetailTableProps extends Omit<React.ComponentProps<typeof DataT
   columns: readonly string[];
   /** Rows per page the table starts with; the reader can change it. Default 25. */
   pageSize?: number;
+  /** A column's width in CSS pixels, by column; a column not here sizes to its content. */
+  widths?: Readonly<Record<string, number>>;
+  /**
+   * Called with every column's width when the reader lets go of a column's edge, or resets one by
+   * double-clicking it. Without it the widths still change, for as long as the table is shown.
+   */
+  onWidthsChange?: (widths: Readonly<Record<string, number>>) => void;
 }
 
 /** The page sizes a reader can pick beside the pager; the table's `pageSize` is where it starts. */
 const PAGE_SIZES = [10, 25, 50, 100];
+
+/** The narrowest and widest a reader can drag a column, in CSS pixels, and what an arrow key moves it by. */
+const WIDTH = { min: 64, max: 640, step: 16 } as const;
+
+/** How far, in CSS pixels, a press on a column's edge moves before it is a drag rather than a click. */
+const DRAG_SLOP = 3;
+
+/** A column's width as inline styles, which hold it whatever its content; none for a column that sizes to it. */
+const sizedTo = (width: number | undefined): React.CSSProperties | undefined =>
+  width === undefined ? undefined : { width, minWidth: width, maxWidth: width };
 
 /**
  * The rows behind the charts, re-queried against the crossfilter: one page at a time, sorted and
@@ -38,13 +55,27 @@ const PAGE_SIZES = [10, 25, 50, 100];
  * the parts, the sort header and the pager are the ones every other table draws with.
  */
 export function DetailTable(props: DetailTableProps) {
-  const { relation, fields, columns, pageSize: initialPageSize = 25, className, slot, ...rest } = props;
+  const { relation, fields, columns, pageSize: initialPageSize = 25, widths: given, onWidthsChange, className, slot, ...rest } = props;
   const { selection } = useMosaic();
   const { locale } = useLocale();
   const read = useRelation(relation);
   const table = read.table!;
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: initialPageSize });
   const [sorting, setSorting] = useState<SortingState>([]);
+  // The widths drawn: the given ones, and the reader's while a column's edge is dragged.
+  const [widths, setWidths] = useState<Readonly<Record<string, number>>>(given ?? {});
+  const [seenWidths, setSeenWidths] = useState(given);
+  if (seenWidths !== given) {
+    setSeenWidths(given);
+    setWidths(given ?? {});
+  }
+  const resize = (name: string, to: number | undefined, commit: boolean) => {
+    const next = { ...widths };
+    if (to === undefined) delete next[name];
+    else next[name] = Math.round(Math.min(WIDTH.max, Math.max(WIDTH.min, to)));
+    setWidths(next);
+    if (commit) onWidthsChange?.(next);
+  };
   const key = chartTableKey(table);
   const byName = useMemo(() => new Map(fields.map((f) => [f.name, f])), [fields]);
   const shown = columns.filter((name) => byName.has(name));
@@ -78,14 +109,21 @@ export function DetailTable(props: DetailTableProps) {
       named.map((name) => {
         const field = byName.get(name);
         const numeric = field?.kind === "numeric";
+        const Sort = sortableHeader<ChartQueryRow, unknown>(<span className="truncate">{name}</span>, { align: numeric ? "end" : "start" });
         return {
           id: name,
           accessorFn: (row) => row[name],
-          header: sortableHeader(name, { align: numeric ? "end" : "start" }),
+          // The widths are read from `ColumnWidths`, not closed over here: a column that changed with
+          // every pixel dragged would draw its header again, and its edge would lose the pointer.
+          header: (context) => (
+            <SizedHeader name={name}>
+              <Sort {...context} />
+            </SizedHeader>
+          ),
           cell: ({ getValue }) => (
-            <TruncatedText className={cn("max-w-64", numeric && "text-end tabular-nums")}>
+            <SizedCell name={name} numeric={numeric}>
               <Cell field={field} value={getValue()} />
-            </TruncatedText>
+            </SizedCell>
           ),
         };
       }),
@@ -113,7 +151,16 @@ export function DetailTable(props: DetailTableProps) {
   });
 
   return (
-    <DataTableRoot className={className} table={data} {...rest} slot={slot ?? "detail-table"}>
+    <ColumnWidths value={{ widths, resize }}>
+    <DataTableRoot
+      // A table stretched to its box shares the spare width out among its columns, so a column given a
+      // narrower width than its share would not get narrower. While any column has a width, the last
+      // column takes what is left over, as a spreadsheet's empty columns do, and the rest keep theirs.
+      className={cn(className, Object.keys(widths).length > 0 && "[&_th:last-child]:w-full")}
+      table={data}
+      {...rest}
+      slot={slot ?? "detail-table"}
+    >
       <DataTableContent empty={rows === null ? <Skeleton className="h-40 w-full" /> : "No rows in the current selection."} maxHeight="28rem" stickyHeader />
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-muted-foreground text-xs tabular-nums">
@@ -124,6 +171,7 @@ export function DetailTable(props: DetailTableProps) {
         <DataTablePagination className="ms-auto" pageSizes={PAGE_SIZES} />
       </div>
     </DataTableRoot>
+    </ColumnWidths>
   );
 }
 
@@ -147,6 +195,129 @@ export function formatTemporal(dataType: Temporal, value: unknown, locale?: stri
       return dataType === "date" ? date.toLocaleDateString(locale, { timeZone: "UTC" }) : date.toLocaleString(locale);
     }
   }
+}
+
+/** The columns' widths and how to change one, to the headers and cells of a `DetailTable`. */
+const ColumnWidths = createContext<{
+  widths: Readonly<Record<string, number>>;
+  resize: (name: string, width: number | undefined, commit: boolean) => void;
+}>({ widths: {}, resize: () => {} });
+
+/** A header's sort button and, beside it rather than in it, the edge that resizes the column. */
+function SizedHeader({ name, children }: { name: string; children: React.ReactNode }) {
+  const { widths, resize } = use(ColumnWidths);
+  const width = widths[name];
+  return (
+    <div className="relative flex min-w-0 items-center" style={sizedTo(width)}>
+      <div className="min-w-0 flex-1 overflow-hidden">{children}</div>
+      <ColumnEdge
+        column={name}
+        onReset={() => resize(name, undefined, true)}
+        onResize={(to, commit) => resize(name, to, commit)}
+        width={width}
+      />
+    </div>
+  );
+}
+
+/** A body cell at its column's width, cut where it ends and shown whole on hover and focus. */
+function SizedCell({ name, numeric, children }: { name: string; numeric: boolean; children: React.ReactNode }) {
+  const { widths } = use(ColumnWidths);
+  return (
+    <TruncatedText className={cn("max-w-64", numeric && "text-end tabular-nums")} style={sizedTo(widths[name])}>
+      {children}
+    </TruncatedText>
+  );
+}
+
+/**
+ * A column header's end edge, dragged to set the column's width, which is kept when the pointer lets
+ * go; double-clicked, the column sizes to its content again. A separator, so the keyboard reaches it:
+ * the arrow keys move it a step at a time. It is beside the sort button, not in it, so letting go
+ * never sorts. It sits over the header cell's own end padding, where the column ends.
+ */
+function ColumnEdge({
+  column,
+  width,
+  onResize,
+  onReset,
+}: {
+  column: string;
+  width: number | undefined;
+  onResize: (width: number, commit: boolean) => void;
+  onReset: () => void;
+}) {
+  // The drag under way: where it started, whether the pointer has moved yet, and the last width it
+  // set, which is what a lost release keeps. A press that never moves sets no width: a click, or
+  // the two of a double-click, leave the column as it was.
+  const drag = useRef<{ x: number; start: number; direction: number; moved: boolean; last: number } | null>(null);
+  // The column's content width: its header cell, less the cell's padding.
+  const contentWidth = (edge: HTMLElement) => {
+    const th = edge.closest("th");
+    if (!th) return width ?? WIDTH.min;
+    const style = getComputedStyle(th);
+    return th.getBoundingClientRect().width - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+  };
+  // Toward the end of the line widens, which is leftward in a right-to-left page.
+  const direction = (edge: HTMLElement) => (getComputedStyle(edge).direction === "rtl" ? -1 : 1);
+  return (
+    <span
+      aria-label={`Resize ${column}`}
+      aria-orientation="vertical"
+      aria-valuemax={WIDTH.max}
+      aria-valuemin={WIDTH.min}
+      aria-valuenow={width}
+      className="absolute -inset-y-2 -end-2 z-10 w-1.5 cursor-col-resize touch-none select-none hover:bg-border focus-visible:bg-ring focus-visible:outline-none"
+      onDoubleClick={onReset}
+      onKeyDown={(event) => {
+        const by = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (by === 0) return;
+        event.preventDefault();
+        const edge = event.currentTarget;
+        onResize((width ?? contentWidth(edge)) + by * direction(edge) * WIDTH.step, true);
+      }}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        const edge = event.currentTarget;
+        edge.setPointerCapture(event.pointerId);
+        const start = contentWidth(edge);
+        drag.current = { x: event.clientX, start, direction: direction(edge), moved: false, last: start };
+      }}
+      onPointerMove={(event) => {
+        const at = drag.current;
+        if (!at) return;
+        // No button held: the release never reached the edge, so the drag ended where it last was,
+        // and the pointer passing over the edge now resizes nothing.
+        if ((event.buttons & 1) === 0) {
+          drag.current = null;
+          if (at.moved) onResize(at.last, true);
+          return;
+        }
+        const by = event.clientX - at.x;
+        if (!at.moved && Math.abs(by) < DRAG_SLOP) return;
+        at.moved = true;
+        at.last = at.start + by * at.direction;
+        onResize(at.last, false);
+      }}
+      onPointerUp={(event) => {
+        const at = drag.current;
+        if (!at) return;
+        drag.current = null;
+        if (at.moved) onResize(at.start + (event.clientX - at.x) * at.direction, true);
+      }}
+      // The edge lost the pointer before it was let go of (the window lost it, say): the drag ends
+      // where it last was.
+      onLostPointerCapture={() => {
+        const at = drag.current;
+        if (!at) return;
+        drag.current = null;
+        if (at.moved) onResize(at.last, true);
+      }}
+      role="separator"
+      tabIndex={0}
+    />
+  );
 }
 
 function Cell({ field, value }: { field: FieldStat | undefined; value: unknown }) {
