@@ -31,6 +31,14 @@ export interface DetailTableProps extends Omit<React.ComponentProps<typeof DataT
    * double-clicking it. Without it the widths still change, for as long as the table is shown.
    */
   onWidthsChange?: (widths: Readonly<Record<string, number>>) => void;
+  /** Called with the table's own filters and order whenever they change, so an export can follow them. */
+  onViewChange?: (view: DetailTableView) => void;
+}
+
+/** What the table adds to the page's filters: its search and column filters, and its order. */
+export interface DetailTableView {
+  where: readonly ExprNode[];
+  sort: { column: string; desc: boolean } | null;
 }
 
 /** The page sizes a reader can pick beside the pager; the table's `pageSize` is where it starts. */
@@ -75,7 +83,7 @@ function useLatest<T>(value: T | null | undefined, scope: string): { value: T | 
  * the parts, the sort header and the pager are the ones every other table draws with.
  */
 export function DetailTable(props: DetailTableProps) {
-  const { relation, fields, columns, pageSize: initialPageSize = 25, widths: given, onWidthsChange, className, slot, ...rest } = props;
+  const { relation, fields, columns, pageSize: initialPageSize = 25, widths: given, onWidthsChange, onViewChange, className, slot, ...rest } = props;
   const { selection } = useMosaic();
   const { locale } = useLocale();
   const read = useRelation(relation);
@@ -139,7 +147,7 @@ export function DetailTable(props: DetailTableProps) {
     },
     [mirrors, local],
   );
-  const searched = searchPredicate(search);
+  const searched = useMemo(() => searchPredicate(search), [search]);
   const searchKey = searched === null ? "" : JSON.stringify(search);
   const onSearch = (next: TableSearchValue | null) => {
     if ((next === null ? "" : JSON.stringify(next)) === searchKey) return;
@@ -159,7 +167,7 @@ export function DetailTable(props: DetailTableProps) {
     setSeenTicked(tickedKey);
     setPagination((current) => ({ ...current, pageIndex: 0 }));
   }
-  const own = ticked.map((c) => c.predicate as ExprNode);
+  const own = useMemo(() => ticked.map((c) => c.predicate as ExprNode), [ticked]);
 
   // How many rows the page's filters leave (`all`) and, of them, how many the search matches (`n`).
   // The client is named in the search's clause as exempt from it: the count reads the rows the search
@@ -224,6 +232,15 @@ export function DetailTable(props: DetailTableProps) {
     },
     [selection, source, mirrors],
   );
+  // The table's own filters and order, for an export to follow.
+  const sortColumn = sort?.id;
+  const sortDesc = sort?.desc ?? false;
+  useEffect(() => {
+    onViewChange?.({
+      where: searched === null ? own : [...own, searched],
+      sort: sortColumn === undefined ? null : { column: sortColumn, desc: sortDesc },
+    });
+  }, [own, searched, sortColumn, sortDesc, onViewChange]);
   const listed = useLatest(rows, scope);
   const n = Number(counted.value?.n ?? 0);
   const all = Number(counted.value?.all ?? 0);

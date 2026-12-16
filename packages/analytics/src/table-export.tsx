@@ -1,11 +1,12 @@
 "use client";
 
-import { Query, type Relation } from "@kanzo-tech/mosaic";
+import { asc, desc, Query, type Relation } from "@kanzo-tech/mosaic";
 import { DownloadIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Spinner } from "@kanzo-tech/ui";
 import { chartTableKey } from "./chart-spec.js";
 import { toCsv } from "./csv.js";
+import type { DetailTableView } from "./detail-table.js";
 import type { FieldStat } from "./field-stats.js";
 import { useRelation, type RelationExpr } from "./mosaic-provider.js";
 import { useChartQuery } from "./use-chart-query.js";
@@ -19,11 +20,14 @@ export interface TableExportProps {
   fields: readonly FieldStat[];
   /** The table's title, which names the file. */
   title: string;
+  /** The table's own search, column filters and order, so the file holds the rows the table shows. */
+  view?: DetailTableView;
 }
 
 /**
- * Downloads a table's rows as CSV: every row under the page's filters, not the page the table shows,
- * in its columns, unsorted. The rows are asked for when it is pressed, and not before.
+ * Downloads a table's rows as CSV: every row the table shows across all its pages, under the page's
+ * filters and the table's own search and column filters, in its columns and its order. The rows are
+ * asked for when it is pressed, and not before.
  */
 export function TableExport(props: TableExportProps) {
   const [asked, setAsked] = useState(false);
@@ -48,12 +52,17 @@ export function TableExport(props: TableExportProps) {
 }
 
 /** The one query an export asks, as a client of the page's selection; it saves the file and is gone. */
-function Download({ relation, reading, columns, fields, title, onDone }: TableExportProps & { onDone: () => void }) {
+function Download({ relation, reading, columns, fields, title, view, onDone }: TableExportProps & { onDone: () => void }) {
   const table = useRelation(relation).table!;
   const { rows, error } = useChartQuery({
     relation: reading,
     deps: [chartTableKey(table), columns.join("\u0000")],
-    query: (filter) => Query.from(table).select(...columns).where(filter),
+    query: (filter) => {
+      const query = Query.from(table).select(...columns).where(filter);
+      if (view && view.where.length > 0) query.where([...view.where]);
+      if (view?.sort) query.orderby(view.sort.desc ? desc(view.sort.column) : asc(view.sort.column));
+      return query;
+    },
   });
   // One file per press: the effect may run again before the button takes this client away.
   const saved = useRef(false);

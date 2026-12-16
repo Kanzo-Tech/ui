@@ -2,12 +2,13 @@
 
 import type { RelationExpr } from "./mosaic-provider.js";
 import type React from "react";
+import { useState } from "react";
 import { cn, Card, CardAction, CardContent, CardHeader, CardTitle } from "@kanzo-tech/ui";
 import { ChartCard } from "./chart-card.js";
 import type { ChartConfig } from "./chart-config.js";
 import type { TableTile, Tile, TileKind, TileSpan } from "./dashboard-spec.js";
 import { DashboardStat } from "./dashboard-stat.js";
-import { DetailTable } from "./detail-table.js";
+import { DetailTable, type DetailTableView } from "./detail-table.js";
 import { EditTileButton } from "./edit-tile-button.js";
 import type { FieldStat } from "./field-stats.js";
 import { tileTitle } from "./tile-kinds.js";
@@ -45,6 +46,8 @@ type Views = { [K in TileKind]: { View: (props: TileViewProps<Extract<Tile, { ki
 function TableCard({ relation, fields, tile, onEdit, onChange, actions, className }: TileViewProps<TableTile>) {
   const read = useTile(relation, tile, fields);
   const title = tileTitle(tile);
+  // The table's own search, column filters and order, which the export follows.
+  const [view, setView] = useState<DetailTableView>();
   return (
     <Card className={cn("[--space:--spacing(4)] min-w-0 gap-3", className)}>
       <CardHeader>
@@ -54,7 +57,14 @@ function TableCard({ relation, fields, tile, onEdit, onChange, actions, classNam
         <CardAction className="-my-1 flex items-center gap-1">
           {actions}
           {"missing" in read.query ? null : (
-            <TableExport columns={tile.columns} fields={fields} reading={read.relation} relation={read.query.table} title={title} />
+            <TableExport
+              columns={tile.columns}
+              fields={fields}
+              reading={read.relation}
+              relation={read.query.table}
+              title={title}
+              view={view}
+            />
           )}
           {onEdit ? <EditTileButton label="Edit table" onClick={onEdit} /> : null}
         </CardAction>
@@ -67,6 +77,7 @@ function TableCard({ relation, fields, tile, onEdit, onChange, actions, classNam
             <DetailTable
               columns={tile.columns}
               fields={fields}
+              onViewChange={setView}
               onWidthsChange={onChange && ((widths) => onChange(withWidths(tile, widths)))}
               relation={read.query.table}
               widths={tile.widths}
