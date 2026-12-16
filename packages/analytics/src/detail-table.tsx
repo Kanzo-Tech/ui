@@ -1,12 +1,13 @@
 "use client";
 
 import type { Temporal } from "@kanzo-tech/graphar";
-import { asc, count, desc, onRelation, Query, sql, type SelectionClause } from "@kanzo-tech/mosaic";
+import { asc, clauseField, count, desc, onRelation, Query, Selection, sql, type ClauseSource, type ExprNode, type SelectionClause } from "@kanzo-tech/mosaic";
 import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
-import { createContext, use, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { cn, useKeyed, useLocale, Skeleton } from "@kanzo-tech/ui";
 import { DataTableContent, DataTablePagination, DataTableRoot, sortableHeader, useDataTable } from "@kanzo-tech/ui/table";
+import { ChartFilter } from "./chart-inputs.js";
 import { chartTableKey } from "./chart-spec.js";
 import { TruncatedText } from "./truncated-text.js";
 import type { FieldStat } from "./field-stats.js";
@@ -114,6 +115,30 @@ export function DetailTable(props: DetailTableProps) {
       setSearchEpoch((epoch) => epoch + 1);
     },
   }));
+  // The column filters' clauses, held by the table: its own `WHERE` always, and — while `spread` is on —
+  // mirrored into the page's selection, each under a source of the table's, so the rest of the
+  // dashboard follows them and the bar draws their chips. Removing a chip unticks its filter.
+  const [local] = useState(() => Selection.crossfilter());
+  const localClauses = useClauses(local);
+  const tickedKey = localClauses.filter((c) => c.predicate != null).map((c) => String(c.predicate)).join("\u0000");
+  const ticked = useKeyed(() => localClauses.filter((c) => c.predicate != null), tickedKey);
+  const [mirrors] = useState(() => new Map<string, ClauseSource>());
+  const mirrorOf = useCallback(
+    (column: string): ClauseSource => {
+      let mirror = mirrors.get(column);
+      if (!mirror) {
+        mirror = {
+          reset: () => {
+            const own = local.clauses.find((c) => clauseField(c) === column);
+            if (own) local.reset([own]);
+          },
+        };
+        mirrors.set(column, mirror);
+      }
+      return mirror;
+    },
+    [mirrors, local],
+  );
   const searched = searchPredicate(search);
   const searchKey = searched === null ? "" : JSON.stringify(search);
   const onSearch = (next: TableSearchValue | null) => {
@@ -129,6 +154,12 @@ export function DetailTable(props: DetailTableProps) {
     setSeen(clauses);
     setPagination((current) => ({ ...current, pageIndex: 0 }));
   }
+  const [seenTicked, setSeenTicked] = useState(tickedKey);
+  if (seenTicked !== tickedKey) {
+    setSeenTicked(tickedKey);
+    setPagination((current) => ({ ...current, pageIndex: 0 }));
+  }
+  const own = ticked.map((c) => c.predicate as ExprNode);
 
   // How many rows the page's filters leave (`all`) and, of them, how many the search matches (`n`).
   // The client is named in the search's clause as exempt from it: the count reads the rows the search
@@ -138,16 +169,17 @@ export function DetailTable(props: DetailTableProps) {
     (filter) =>
       Query.from(table)
         .select(searched === null ? { n: count(), all: count() } : { n: sql`count(*) FILTER (WHERE ${searched})`, all: count() })
-        .where(filter),
-    [key, searchKey],
+        .where(filter)
+        .where(own),
+    [key, searchKey, tickedKey],
     read.relation,
   );
   const { rows } = useChartQuery({
     relation: read.relation,
-    deps: [key, shown.join("\u0000"), pageIndex, pageSize, sort?.id, sort?.desc, searchKey],
+    deps: [key, shown.join("\u0000"), pageIndex, pageSize, sort?.id, sort?.desc, searchKey, tickedKey],
     query: (filter) => {
       if (shown.length === 0) return null;
-      const query = Query.from(table).select(...shown).where(filter);
+      const query = Query.from(table).select(...shown).where(filter).where(own);
       if (searched !== null) query.where(searched);
       if (sort) query.orderby(sort.desc ? desc(sort.id) : asc(sort.id));
       return query.limit(pageSize).offset(pageIndex * pageSize);
@@ -168,11 +200,29 @@ export function DetailTable(props: DetailTableProps) {
     if (clause) selection.update(onRelation(clause, read.relation));
     else if (selection.clauses.some((c) => c.source === source)) selection.update(withdrawn(source));
   }, [spread, search, read.relation, total.client, selection, source]);
+  // The ticked column filters, mirrored while `spread` is on, and withdrawn from the page when it goes
+  // off or a filter is cleared.
+  useEffect(() => {
+    const kept = new Set<string>();
+    if (spread) {
+      for (const clause of ticked) {
+        const column = clauseField(clause);
+        if (column === null) continue;
+        kept.add(column);
+        selection.update(onRelation({ ...clause, source: mirrorOf(column) }, read.relation));
+      }
+    }
+    for (const [column, mirror] of mirrors) {
+      if (!kept.has(column) && selection.clauses.some((c) => c.source === mirror)) selection.update(withdrawn(mirror));
+    }
+  }, [spread, ticked, read.relation, selection, mirrors, mirrorOf]);
   useEffect(
     () => () => {
-      if (selection.clauses.some((c) => c.source === source)) selection.update(withdrawn(source));
+      for (const mine of [source, ...mirrors.values()]) {
+        if (selection.clauses.some((c) => c.source === mine)) selection.update(withdrawn(mine));
+      }
     },
-    [selection, source],
+    [selection, source, mirrors],
   );
   const listed = useLatest(rows, scope);
   const n = Number(counted.value?.n ?? 0);
@@ -185,6 +235,8 @@ export function DetailTable(props: DetailTableProps) {
       named.map((name) => {
         const field = byName.get(name);
         const numeric = field?.kind === "numeric";
+        // A time is filtered by its range in the bar, not by ticking its instants one by one.
+        const filterable = field?.kind !== "temporal";
         const Sort = sortableHeader<ChartQueryRow, unknown>(<span className="truncate">{name}</span>, { align: numeric ? "end" : "start" });
         return {
           id: name,
@@ -193,7 +245,31 @@ export function DetailTable(props: DetailTableProps) {
           // every pixel dragged would draw its header again, and its edge would lose the pointer.
           header: (context) => (
             <SizedHeader name={name}>
-              <Sort {...context} />
+              <div className="flex min-w-0 items-center gap-0.5">
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <Sort {...context} />
+                </div>
+                {filterable ? (
+                  // The column's values with their counts, ticked as in a spreadsheet. It publishes into
+                  // the table's own selection (`local`, above), which filters the table, and the whole
+                  // dashboard while `spread` is on. Shown on hover or focus, as the sort arrow is, and
+                  // while it is open or has values ticked (its count badge).
+                  <ChartFilter
+                    as={local}
+                    className="shrink-0"
+                    column={name}
+                    controlClassName={cn(
+                      "relative border-transparent bg-transparent px-1.5 text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent",
+                      "opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 has-[[data-slot=badge]]:opacity-100 motion-reduce:transition-none",
+                    )}
+                    label={<span className="sr-only">{`Filter ${name}`}</span>}
+                    limit={200}
+                    relation={relation}
+                    searchable
+                    size="sm"
+                  />
+                ) : null}
+              </div>
             </SizedHeader>
           ),
           cell: ({ getValue }) => (
@@ -203,7 +279,7 @@ export function DetailTable(props: DetailTableProps) {
           ),
         };
       }),
-    [named, byName],
+    [named, byName, local, relation],
   );
 
   const page = useMemo(() => (listed.value ? [...listed.value] : EMPTY), [listed.value]);
@@ -301,8 +377,8 @@ function SizedHeader({ name, children }: { name: string; children: React.ReactNo
   const { widths, resize } = use(ColumnWidths);
   const width = widths[name];
   return (
-    <div className="relative flex min-w-0 items-center" style={sizedTo(width)}>
-      <div className="min-w-0 flex-1 overflow-hidden">{children}</div>
+    <div className="group/head relative flex min-w-0 items-center" style={sizedTo(width)}>
+      <div className="min-w-0 flex-1">{children}</div>
       <ColumnEdge
         column={name}
         onReset={() => resize(name, undefined, true)}
