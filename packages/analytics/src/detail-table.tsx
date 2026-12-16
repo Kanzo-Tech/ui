@@ -1,9 +1,9 @@
 "use client";
 
 import type { Temporal } from "@kanzo-tech/graphar";
-import { asc, count, desc, Query, sql } from "@kanzo-tech/mosaic";
+import { asc, count, desc, onRelation, Query, sql, type SelectionClause } from "@kanzo-tech/mosaic";
 import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
-import { createContext, use, useMemo, useRef, useState } from "react";
+import { createContext, use, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { cn, useKeyed, useLocale, Skeleton } from "@kanzo-tech/ui";
 import { DataTableContent, DataTablePagination, DataTableRoot, sortableHeader, useDataTable } from "@kanzo-tech/ui/table";
@@ -12,8 +12,8 @@ import { TruncatedText } from "./truncated-text.js";
 import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
 import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
-import { useChartQuery, type ChartQueryRow } from "./use-chart-query.js";
-import { searchable, searchPredicate, TableSearch, type TableSearchValue } from "./table-search.js";
+import { useChartQuery, useQueryClient, type ChartQueryRow } from "./use-chart-query.js";
+import { searchable, searchClause, searchPredicate, TableSearch, type TableSearchValue } from "./table-search.js";
 
 export interface DetailTableProps extends Omit<React.ComponentProps<typeof DataTableRoot>, "table"> {
   /** The relation the rows are read from, as `ChartRoot` takes it. */
@@ -44,6 +44,11 @@ const DRAG_SLOP = 3;
 /** A column's width as inline styles, which hold it whatever its content; none for a column that sizes to it. */
 const sizedTo = (width: number | undefined): React.CSSProperties | undefined =>
   width === undefined ? undefined : { width, minWidth: width, maxWidth: width };
+
+/** A clause that takes `source`'s off the selection without calling its `reset`: no predicate, nothing kept. */
+function withdrawn(source: object): SelectionClause {
+  return { source, fields: [], value: null, predicate: null };
+}
 
 /**
  * An answer that outlives the next query: `useChartQuery` gives `null` from the moment its
@@ -95,8 +100,20 @@ export function DetailTable(props: DetailTableProps) {
   const shown = columns.filter((name) => byName.has(name));
   const { pageIndex, pageSize } = pagination;
   const sort = sorting[0];
-  // The reader's search over one column: this table's alone, so a `WHERE` of its own and no clause.
+  // The reader's search over one column: a `WHERE` of this table's own, and — while `spread` is on —
+  // a clause of the page's selection too, so the rest of the dashboard follows it (see below).
   const [search, setSearch] = useState<TableSearchValue | null>(null);
+  const [spread, setSpread] = useState(false);
+  // The search clause's source, for this table's life: the bar's chip, or "Clear filters", resets it,
+  // and that empties the search. The switch is the reader's alone: it says where the search applies,
+  // and only a click on it changes that. `searchEpoch` draws the search row anew, empty.
+  const [searchEpoch, setSearchEpoch] = useState(0);
+  const [source] = useState(() => ({
+    reset: () => {
+      setSearch(null);
+      setSearchEpoch((epoch) => epoch + 1);
+    },
+  }));
   const searched = searchPredicate(search);
   const searchKey = searched === null ? "" : JSON.stringify(search);
   const onSearch = (next: TableSearchValue | null) => {
@@ -114,14 +131,17 @@ export function DetailTable(props: DetailTableProps) {
   }
 
   // How many rows the page's filters leave (`all`) and, of them, how many the search matches (`n`).
-  const total = useChartQuery({
-    deps: [key, searchKey],
-    relation: read.relation,
-    query: (filter) =>
+  // The client is named in the search's clause as exempt from it: the count reads the rows the search
+  // leaves out too, so `all` stays the rows under the page's other filters.
+  const total = useQueryClient(
+    selection,
+    (filter) =>
       Query.from(table)
         .select(searched === null ? { n: count(), all: count() } : { n: sql`count(*) FILTER (WHERE ${searched})`, all: count() })
         .where(filter),
-  });
+    [key, searchKey],
+    read.relation,
+  );
   const { rows } = useChartQuery({
     relation: read.relation,
     deps: [key, shown.join("\u0000"), pageIndex, pageSize, sort?.id, sort?.desc, searchKey],
@@ -136,7 +156,24 @@ export function DetailTable(props: DetailTableProps) {
   // While the next answer is on its way, the last one stays, dimmed: a new page, sort or search
   // does not flash the skeleton. Another table or other columns start again from the skeleton.
   const scope = `${key ?? ""}\u0000${shown.join("\u0000")}`;
-  const counted = useLatest(total.row, key ?? "");
+  const counted = useLatest(total.rows?.[0], key ?? "");
+
+  // While `spread` is on, the search is a clause on the table's relation: KPIs, charts and other tables
+  // follow it, and the bar draws its chip. The table keeps its own `WHERE` either way, so its rows do
+  // not wait on the selection. Published again when the search or the count's client changes; withdrawn
+  // (a clause with no predicate replaces it) when the switch goes off, the search empties or the
+  // table goes away.
+  useEffect(() => {
+    const clause = spread ? searchClause(search, { source, clients: total.client ? new Set([total.client]) : undefined }) : null;
+    if (clause) selection.update(onRelation(clause, read.relation));
+    else if (selection.clauses.some((c) => c.source === source)) selection.update(withdrawn(source));
+  }, [spread, search, read.relation, total.client, selection, source]);
+  useEffect(
+    () => () => {
+      if (selection.clauses.some((c) => c.source === source)) selection.update(withdrawn(source));
+    },
+    [selection, source],
+  );
   const listed = useLatest(rows, scope);
   const n = Number(counted.value?.n ?? 0);
   const all = Number(counted.value?.all ?? 0);
@@ -202,9 +239,12 @@ export function DetailTable(props: DetailTableProps) {
     >
       {searchFields.length > 0 ? (
         <TableSearch
+          key={searchEpoch}
           fields={searchFields}
           matching={counted.value ? n : undefined}
           onChange={onSearch}
+          onSpreadChange={setSpread}
+          spread={spread}
           total={counted.value ? all : undefined}
         />
       ) : null}
