@@ -26,6 +26,7 @@ import type { ChartTile, DashboardChartType } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { rationale as rationaleOf } from "./recommend.js";
 import { tileTitle } from "./tile-kinds.js";
+import { TruncatedText } from "./truncated-text.js";
 import { useChartQuery } from "./use-chart-query.js";
 import { useTile } from "./use-tile.js";
 
@@ -77,7 +78,9 @@ export function ChartCard(props: ChartCardProps) {
       slot={slot ?? "chart-card"}
     >
       <CardHeader className="gap-0.5">
-        <CardTitle className="truncate font-medium text-sm">{tileTitle(card)}</CardTitle>
+        <CardTitle className="min-w-0 font-medium text-sm">
+          <TruncatedText>{tileTitle(card)}</TruncatedText>
+        </CardTitle>
         <CardDescription className="text-xs">
           {rationale ? `${rationale} · ${CHART_TYPE[card.type].hint}` : CHART_TYPE[card.type].hint}
         </CardDescription>
