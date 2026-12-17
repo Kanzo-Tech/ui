@@ -1,10 +1,10 @@
 "use client";
 
-import { type ExprValue, type TableExpr, Query } from "@kanzo-tech/mosaic";
+import { type ExprValue, type TableExpr, Query, count } from "@kanzo-tech/mosaic";
 import type { Relation } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "./mosaic-provider.js";
 import type React from "react";
-import { useLocale, StatDelta, StatLabel, StatRoot, StatTrend } from "@kanzo-tech/ui";
+import { useLocale, StatDelta, StatDescription, StatLabel, StatRoot, StatTrend } from "@kanzo-tech/ui";
 import { ChartStat } from "./chart-stat.js";
 import { chartTableKey } from "./chart-spec.js";
 import { EditTileButton } from "./edit-tile-button.js";
@@ -44,6 +44,7 @@ export function DashboardStat(props: DashboardStatProps) {
       : (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 1, notation: Math.abs(v) >= 10_000 ? "compact" : "standard" });
   const trend = fields.find((f) => f.name === stat.trend);
   const tile = useTile(relation, stat, fields);
+  const basis = statBasis(stat);
 
   return (
     <StatRoot {...rest}>
@@ -59,7 +60,7 @@ export function DashboardStat(props: DashboardStatProps) {
       ) : (
         // The figure reads the tile's own question, and is a client of the relation it narrows.
         <MosaicClients relation={tile.relation ?? undefined}>
-          <ChartStat format={format} relation={tile.query.table} value={tile.query.measure!} />
+          <ChartStat format={format} relation={tile.query.table} unit={share ? undefined : stat.unit} value={tile.query.measure!} />
           {trend ? (
             <Trend
               field={trend}
@@ -68,6 +69,15 @@ export function DashboardStat(props: DashboardStatProps) {
               reading={tile.relation}
               table={tile.query.table}
               unit={share ? "pp" : undefined}
+            />
+          ) : null}
+          {basis ? (
+            <Basis
+              field={basis}
+              reading={tile.relation}
+              showBase={stat.showBase === true}
+              showExcluded={stat.showExcluded === true}
+              table={tile.query.table}
             />
           ) : null}
         </MosaicClients>
@@ -118,5 +128,52 @@ function Trend({
         </StatDelta>
       ) : null}
     </>
+  );
+}
+
+/**
+ * The field a figure's rows are counted against when it says how many it reads and leaves out — the
+ * measure's own field — or `null` when there is nothing to say: neither is asked for, or the measure
+ * is a count of rows, which leaves no row out.
+ */
+export function statBasis(stat: StatTile): string | null {
+  if (stat.showBase !== true && stat.showExcluded !== true) return null;
+  const { op, field } = stat.measure;
+  if (op === "count" || field === undefined) return null;
+  return field;
+}
+
+/** *3,211 of 3,218 rows · 7 left out*: the rows under the selection, and those with no value in `field`. */
+export function basisText(n: number, valid: number, show: { base: boolean; excluded: boolean }): string {
+  const parts: string[] = [];
+  if (show.base) parts.push(`${valid.toLocaleString()} of ${n.toLocaleString()} rows`);
+  if (show.excluded) parts.push(`${(n - valid).toLocaleString()} left out`);
+  return parts.join(" · ");
+}
+
+function Basis({
+  table,
+  reading,
+  field,
+  showBase,
+  showExcluded,
+}: {
+  table: TableExpr;
+  reading: Relation | null;
+  field: string;
+  showBase: boolean;
+  showExcluded: boolean;
+}) {
+  const { row } = useChartQuery({
+    relation: reading,
+    deps: [chartTableKey(table), field],
+    // `count(field)` skips the rows whose field is NULL: what the measure could not read.
+    query: (filter) => Query.from(table).select({ n: count(), valid: count(field) }).where(filter),
+  });
+  if (!row) return null;
+  return (
+    <StatDescription className="text-xs" slot="stat-basis">
+      {basisText(Number(row.n ?? 0), Number(row.valid ?? 0), { base: showBase, excluded: showExcluded })}
+    </StatDescription>
   );
 }
