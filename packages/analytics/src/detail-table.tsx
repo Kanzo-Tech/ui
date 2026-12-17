@@ -46,6 +46,7 @@ const PAGE_SIZES = [10, 25, 50, 100];
 
 /** The narrowest and widest a reader can drag a column, in CSS pixels, and what an arrow key moves it by. */
 const WIDTH = { min: 64, max: 640, step: 16 } as const;
+const clampWidth = (width: number) => Math.round(Math.min(WIDTH.max, Math.max(WIDTH.min, width)));
 
 /** How far, in CSS pixels, a press on a column's edge moves before it is a drag rather than a click. */
 const DRAG_SLOP = 3;
@@ -97,10 +98,16 @@ export function DetailTable(props: DetailTableProps) {
     setSeenWidths(given);
     setWidths(given ?? {});
   }
-  const resize = (name: string, to: number | undefined, commit: boolean) => {
-    const next = { ...widths };
+  // The first width set keeps every other column but the last where it was drawn (`others`), as a
+  // spreadsheet does: else the columns that shared the spare width would give it all to the last one,
+  // and the column beside the dragged edge would jump to it.
+  const resize = (name: string, to: number | undefined, commit: boolean, others?: Readonly<Record<string, number>>) => {
+    const next: Record<string, number> = {};
+    if (Object.keys(widths).length === 0 && others)
+      for (const [other, at] of Object.entries(others)) next[other] = clampWidth(at);
+    else Object.assign(next, widths);
     if (to === undefined) delete next[name];
-    else next[name] = Math.round(Math.min(WIDTH.max, Math.max(WIDTH.min, to)));
+    else next[name] = clampWidth(to);
     setWidths(next);
     if (commit) onWidthsChange?.(next);
   };
@@ -386,7 +393,7 @@ export function formatTemporal(dataType: Temporal, value: unknown, locale?: stri
 /** The columns' widths and how to change one, to the headers and cells of a `DetailTable`. */
 const ColumnWidths = createContext<{
   widths: Readonly<Record<string, number>>;
-  resize: (name: string, width: number | undefined, commit: boolean) => void;
+  resize: (name: string, width: number | undefined, commit: boolean, others?: Readonly<Record<string, number>>) => void;
 }>({ widths: {}, resize: () => {} });
 
 /** A header's sort button and, beside it rather than in it, the edge that resizes the column. */
@@ -394,12 +401,12 @@ function SizedHeader({ name, children }: { name: string; children: React.ReactNo
   const { widths, resize } = use(ColumnWidths);
   const width = widths[name];
   return (
-    <div className="group/head relative flex min-w-0 items-center" style={sizedTo(width)}>
+    <div className="group/head relative flex min-w-0 items-center" data-column={name} style={sizedTo(width)}>
       <div className="min-w-0 flex-1">{children}</div>
       <ColumnEdge
         column={name}
         onReset={() => resize(name, undefined, true)}
-        onResize={(to, commit) => resize(name, to, commit)}
+        onResize={(to, commit, others) => resize(name, to, commit, others)}
         width={width}
       />
     </div>
@@ -430,19 +437,40 @@ function ColumnEdge({
 }: {
   column: string;
   width: number | undefined;
-  onResize: (width: number, commit: boolean) => void;
+  onResize: (width: number, commit: boolean, others?: Readonly<Record<string, number>>) => void;
   onReset: () => void;
 }) {
   // The drag under way: where it started, whether the pointer has moved yet, and the last width it
   // set, which is what a lost release keeps. A press that never moves sets no width: a click, or
   // the two of a double-click, leave the column as it was.
-  const drag = useRef<{ x: number; start: number; direction: number; moved: boolean; last: number } | null>(null);
-  // The column's content width: its header cell, less the cell's padding.
-  const contentWidth = (edge: HTMLElement) => {
-    const th = edge.closest("th");
-    if (!th) return width ?? WIDTH.min;
+  const drag = useRef<{
+    x: number;
+    start: number;
+    direction: number;
+    moved: boolean;
+    last: number;
+    others: Readonly<Record<string, number>>;
+  } | null>(null);
+  // A header cell's content width: the cell, less its padding.
+  const cellWidth = (th: HTMLElement) => {
     const style = getComputedStyle(th);
     return th.getBoundingClientRect().width - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+  };
+  // The column's content width.
+  const contentWidth = (edge: HTMLElement) => {
+    const th = edge.closest("th");
+    return th ? cellWidth(th) : (width ?? WIDTH.min);
+  };
+  // Every other column's width as drawn, the last one left out, so it takes what is left over.
+  const othersOf = (edge: HTMLElement) => {
+    const heads = [...(edge.closest("tr")?.querySelectorAll<HTMLElement>("[data-column]") ?? [])].slice(0, -1);
+    const others: Record<string, number> = {};
+    for (const head of heads) {
+      const th = head.closest("th");
+      const name = head.dataset.column;
+      if (th && name && name !== column) others[name] = cellWidth(th);
+    }
+    return others;
   };
   // Toward the end of the line widens, which is leftward in a right-to-left page.
   const direction = (edge: HTMLElement) => (getComputedStyle(edge).direction === "rtl" ? -1 : 1);
@@ -460,7 +488,7 @@ function ColumnEdge({
         if (by === 0) return;
         event.preventDefault();
         const edge = event.currentTarget;
-        onResize((width ?? contentWidth(edge)) + by * direction(edge) * WIDTH.step, true);
+        onResize((width ?? contentWidth(edge)) + by * direction(edge) * WIDTH.step, true, othersOf(edge));
       }}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -468,7 +496,14 @@ function ColumnEdge({
         const edge = event.currentTarget;
         edge.setPointerCapture(event.pointerId);
         const start = contentWidth(edge);
-        drag.current = { x: event.clientX, start, direction: direction(edge), moved: false, last: start };
+        drag.current = {
+          x: event.clientX,
+          start,
+          direction: direction(edge),
+          moved: false,
+          last: start,
+          others: othersOf(edge),
+        };
       }}
       onPointerMove={(event) => {
         const at = drag.current;
@@ -484,7 +519,7 @@ function ColumnEdge({
         if (!at.moved && Math.abs(by) < DRAG_SLOP) return;
         at.moved = true;
         at.last = at.start + by * at.direction;
-        onResize(at.last, false);
+        onResize(at.last, false, at.others);
       }}
       onPointerUp={(event) => {
         const at = drag.current;
