@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { createListCollection } from "@ark-ui/react/collection";
-import { Field, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kanzo-tech/ui";
+import { Field, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip, TooltipContent, TooltipTrigger } from "@kanzo-tech/ui";
 import { DASHBOARD_PICKABLE_AGGREGATES, measureLabel, type DashboardAggregate, type DashboardMeasure } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
+import { useOverflowing } from "./use-overflowing.js";
 
 /** The small controls a tile and its editor are built from. Module-local: what a host edits is the spec. */
 
@@ -29,13 +30,21 @@ export function Pick({
   onChange: (value: string) => void;
 }) {
   const collection = useMemo(() => createListCollection({ items: [...options] }), [options]);
+  const valueText = useRef<HTMLSpanElement>(null);
+  const chosen = options.find((option) => option.value === value)?.label ?? value;
+  const cut = useOverflowing(valueText, chosen);
   return (
     <Field className="gap-1">
       <FieldLabel className="text-xs">{label}</FieldLabel>
       <Select collection={collection} onValueChange={(d) => d.value[0] !== undefined && onChange(d.value[0])} value={[value]}>
-        <SelectTrigger className="w-full" size="sm">
-          <SelectValue />
-        </SelectTrigger>
+        <Tooltip disabled={!cut}>
+          <TooltipTrigger asChild>
+            <SelectTrigger className="w-full" size="sm">
+              <SelectValue ref={valueText} />
+            </SelectTrigger>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-sm break-words">{chosen}</TooltipContent>
+        </Tooltip>
         <SelectContent>
           {collection.items.map((item) => (
             <SelectItem item={item} key={item.value}>

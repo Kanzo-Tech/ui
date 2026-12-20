@@ -119,6 +119,13 @@ function Board({
     if (tile) setEditing(tile);
   };
   const pencil = edit && ((tile: Tile) => () => setEditing(tile));
+  // A change made on a tile's view: into the draft while that tile is in the editor, saved otherwise.
+  const change =
+    edit &&
+    ((tile: Tile) => {
+      if (editing?.id === tile.id) setEditing(tile);
+      else edit({ tiles: spec.tiles.map((t) => (t.id === tile.id ? tile : t)) });
+    });
   // A tile being added has a slot of its own at the end of its band or grid, so its preview has
   // somewhere to be; a tile whose kind changes moves to the other one with its draft.
   const slots = editing && !spec.tiles.some((t) => t.id === editing.id) ? [...spec.tiles, editing] : spec.tiles;
@@ -175,6 +182,7 @@ function Board({
                   config={config}
                   fields={fields}
                   key={tile.id}
+                  onChange={change}
                   onEdit={pencil?.(tile)}
                   relation={table}
                   tile={shown}
