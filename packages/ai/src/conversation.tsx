@@ -51,13 +51,39 @@ export const Conversation = (props: React.ComponentProps<typeof ark.div>) => {
   React.useEffect(() => {
     if (!viewport) return;
 
+    // Only the reader releases the pin, by moving *up*. A scroll event cannot say who scrolled: a
+    // smooth scroll — `scrollIntoView`, a reader's trackpad heading down — passes through positions
+    // short of the end, and the content can grow under it as it goes (an answer's chart laying out).
+    // Released on any of those, the pin was lost on the way down and the answer left clipped under
+    // the scroll button (ui#253). So a release needs both: the reader's hand on the log (wheel up,
+    // touch, a key, a pointer on the scrollbar) and a move away from the tail. What would reverse
+    // it: a way to scroll the log by hand that none of those events sees.
+    let last = viewport.scrollTop;
+    let reader = false;
+    const hand = () => {
+      reader = true;
+    };
+    const wheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) reader = true;
+    };
+    const key = (event: KeyboardEvent) => {
+      if (["ArrowUp", "PageUp", "Home"].includes(event.key) || (event.key === " " && event.shiftKey)) reader = true;
+    };
     const sync = () => {
-      const atEnd = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= AT_END;
-      pinnedRef.current = atEnd;
-      setPinned(atEnd);
+      const top = viewport.scrollTop;
+      const atEnd = viewport.scrollHeight - top - viewport.clientHeight <= AT_END;
+      const pin = atEnd || (pinnedRef.current && !(reader && top < last));
+      if (pin) reader = false;
+      last = top;
+      pinnedRef.current = pin;
+      setPinned(pin);
     };
     sync();
     viewport.addEventListener("scroll", sync, { passive: true });
+    viewport.addEventListener("wheel", wheel, { passive: true });
+    viewport.addEventListener("touchstart", hand, { passive: true });
+    viewport.addEventListener("pointerdown", hand);
+    viewport.addEventListener("keydown", key);
 
     // A stream produces *growth*, not scrolling: the content gets taller under a stationary
     // `scrollTop`, and no scroll event is fired for that. Observing the viewport alone never sees
@@ -67,7 +93,7 @@ export const Conversation = (props: React.ComponentProps<typeof ark.div>) => {
     // turned, a turn was removed — fires no scroll event either, and without this the reader is left
     // a scroll button with nothing to scroll to.
     const follow = () => {
-      if (pinnedRef.current) viewport.scrollTop = viewport.scrollHeight;
+      if (pinnedRef.current) last = viewport.scrollTop = viewport.scrollHeight;
       else sync();
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
@@ -88,6 +114,10 @@ export const Conversation = (props: React.ComponentProps<typeof ark.div>) => {
 
     return () => {
       viewport.removeEventListener("scroll", sync);
+      viewport.removeEventListener("wheel", wheel);
+      viewport.removeEventListener("touchstart", hand);
+      viewport.removeEventListener("pointerdown", hand);
+      viewport.removeEventListener("keydown", key);
       observer?.disconnect();
       added.disconnect();
     };

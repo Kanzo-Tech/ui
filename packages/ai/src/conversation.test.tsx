@@ -45,6 +45,15 @@ const box = (el: HTMLElement, values: { scrollHeight: number; clientHeight: numb
   });
 };
 
+/** The reader at the tail, then their wheel up to `scrollTop`: what releasing the pin takes. */
+const scrollUp = (el: HTMLElement, values: { scrollHeight: number; clientHeight: number; scrollTop: number }) => {
+  box(el, { ...values, scrollTop: values.scrollHeight - values.clientHeight });
+  fireEvent.scroll(el);
+  fireEvent.wheel(el, { deltaY: -100 });
+  box(el, values);
+  fireEvent.scroll(el);
+};
+
 const grow = (el: HTMLElement, scrollHeight: number) => {
   Object.defineProperty(el, "scrollHeight", { configurable: true, value: scrollHeight });
   act(() => {
@@ -68,8 +77,7 @@ describe("Conversation", () => {
     render(<Harness />);
     const viewport = screen.getByRole("log");
 
-    box(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 200 });
-    fireEvent.scroll(viewport);
+    scrollUp(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 200 });
     expect(scrollButton()).not.toBeNull();
 
     // The panel grows past its content: no scroll event, only a resize.
@@ -99,8 +107,7 @@ describe("Conversation", () => {
     render(<Harness />);
     const viewport = screen.getByRole("log");
 
-    box(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 100 });
-    fireEvent.scroll(viewport);
+    scrollUp(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 100 });
     expect(scrollButton()).not.toBeNull();
 
     grow(viewport, 1400);
@@ -127,8 +134,7 @@ describe("Conversation", () => {
     const { rerender } = render(<Messages n={1} />);
     const viewport = screen.getByRole("log");
 
-    box(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 100 });
-    fireEvent.scroll(viewport);
+    scrollUp(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 100 });
     expect(scrollButton()).not.toBeNull();
 
     Object.defineProperty(viewport, "scrollHeight", { configurable: true, value: 1400 });
@@ -139,11 +145,32 @@ describe("Conversation", () => {
     expect(scrollButton()).toBeNull();
 
     // Released again, and the answer streams inside the last message: that is growth, not a message.
-    box(viewport, { scrollHeight: 1400, clientHeight: 300, scrollTop: 200 });
-    fireEvent.scroll(viewport);
+    scrollUp(viewport, { scrollHeight: 1400, clientHeight: 300, scrollTop: 200 });
+    expect(scrollButton()).not.toBeNull();
     rerender(<Messages n={2} streamed={3} />);
     await act(async () => {});
     expect(viewport.scrollTop).toBe(200);
+  });
+
+  // ui#253: a smooth scroll towards the tail passes through positions short of it, and the answer
+  // grows under it as it goes. Neither is the reader leaving the tail.
+  it("holds the pin through a scroll towards the tail while the content grows", () => {
+    render(<Harness />);
+    const viewport = screen.getByRole("log");
+    box(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 700 });
+    fireEvent.scroll(viewport);
+
+    grow(viewport, 1600);
+    expect(viewport.scrollTop).toBe(1600);
+    // The animation's next frames land short of the new end, even above where it was: no hand did it.
+    for (const top of [1100, 1200, 1250]) {
+      box(viewport, { scrollHeight: 1600, clientHeight: 300, scrollTop: top });
+      fireEvent.scroll(viewport);
+    }
+    expect(scrollButton()).toBeNull();
+
+    grow(viewport, 1900);
+    expect(viewport.scrollTop).toBe(1900);
   });
 
   it("re-pins on the button, which then goes away and the tail is followed again", async () => {
@@ -151,8 +178,7 @@ describe("Conversation", () => {
     render(<Harness />);
     const viewport = screen.getByRole("log");
 
-    box(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 100 });
-    fireEvent.scroll(viewport);
+    scrollUp(viewport, { scrollHeight: 1000, clientHeight: 300, scrollTop: 100 });
 
     const button = scrollButton();
     expect(button).not.toBeNull();
