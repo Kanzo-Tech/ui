@@ -74,7 +74,79 @@ export type Condition = v.InferOutput<typeof ConditionSchema>;
 /** A value a condition compares a field to. */
 export type ConditionValue = v.InferOutput<typeof ScalarSchema>;
 
+/** The most characters a unit takes: a label beside a figure, never a sentence. */
+export const UNIT_CHARS = 12;
+
+/** The most characters an axis title takes: a name and its unit, *Latitude (degrees)*. */
+export const AXIS_TITLE_CHARS = 40;
+
+/**
+ * What a figure is counted in — `€`, `km`, `ft` — written after it. A label only: nothing is
+ * converted, and a `share` is a percentage already.
+ */
+const UnitSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(UNIT_CHARS));
+
+/** An axis's title, free text — what the axis reads and its unit. Named by position, as Sheets names it. */
+const AxisTitleSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(AXIS_TITLE_CHARS));
+
+/**
+ * The order a bar chart draws its bars in: by the measure, the default, or by the bar's own value.
+ * The bars kept (`top`) are always the measure's first; this only orders them.
+ */
+const SortSchema = v.strictObject({ by: v.picklist(["value", "label"]), dir: v.picklist(["asc", "desc"]) });
+
+export type BarSort = v.InferOutput<typeof SortSchema>;
+
+/** How many bars a bar chart shows when nobody chose: a dozen labels read at a glance. */
+export const BAR_LIMIT = 12;
+
 /** How many a tile keeps: of a bar chart, the bars its measure ranks first; of a table, the first rows. */
+/** How the value axis writes its numbers; unset, as the measure suggests: whole for a count. */
+export const VALUE_FORMATS = ["integer", "decimal", "percent"] as const;
+
+export type ValueFormat = (typeof VALUE_FORMATS)[number];
+
+/** Where a chart with series puts its legend; unset, under the chart. */
+export const LEGEND_PLACES = ["top", "right", "bottom", "none"] as const;
+
+export type LegendPlace = (typeof LEGEND_PLACES)[number];
+
+const BoundSchema = v.pipe(v.number(), v.finite());
+
+/** The marks drawn up from a baseline — a bar, an area, a histogram's column — which reach 0 already. */
+const FROM_BASE: ReadonlySet<DashboardChartType> = new Set(["bar", "area", "histogram"]);
+
+/**
+ * What a chart's value axis can take, for its type and series. A log scale: not a histogram, whose
+ * empty bins count 0, nor a stack, whose parts add up from 0. A minimum: not a stack either. *Start at
+ * zero*: only a chart not drawn from a baseline, and not under a minimum or a log scale, which set
+ * where the axis starts. The spec checks it and the editor greys out what it refuses.
+ */
+export function valueAxis(card: {
+  type: DashboardChartType;
+  color?: string;
+  min?: number;
+  scale?: "log";
+  showAs?: "percentOfTotal";
+}): { log: boolean; min: boolean; zero: boolean } {
+  const fromBase = FROM_BASE.has(card.type);
+  const stacked = fromBase && card.color !== undefined;
+  return {
+    // A share runs from 0 to 1: a log scale of it says nothing a linear one does not.
+    log: card.type !== "histogram" && !stacked && card.showAs === undefined,
+    min: !stacked,
+    zero: !fromBase && card.min === undefined && card.scale !== "log",
+  };
+}
+
+/**
+ * Whether a chart can show each bar as its share of the total: a bar chart, of a measure that adds
+ * up — a count or a sum. An average's or a distinct count's parts do not make its whole.
+ */
+export function canShowShare(card: { type: DashboardChartType; y: { op: string } }): boolean {
+  return card.type === "bar" && (card.y.op === "count" || card.y.op === "sum");
+}
+
 const TopSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(TILE_ROWS));
 
 const tileBase = {
@@ -101,6 +173,11 @@ const StatTileSchema = v.strictObject({
   trend: v.optional(v.string()),
   /** Whether a rise is good news. Default true. */
   goodWhenUp: v.optional(v.boolean()),
+  unit: v.optional(UnitSchema),
+  /** Writes under the figure how many rows it is read from: *3,211 of 3,218 rows*. Default false. */
+  showBase: v.optional(v.boolean()),
+  /** Writes under the figure how many rows it leaves out, having no value to read. Default false. */
+  showExcluded: v.optional(v.boolean()),
 });
 
 /** One chart: a mark type and the fields its channels read. */
@@ -119,9 +196,40 @@ const ChartTileSchema = v.pipe(v.strictObject({
    * *Automatic* badge and its rationale are read from. Set by `autoDashboard`, cleared by an edit.
    */
   origin: v.optional(v.strictObject({ rule: v.string() })),
-  /** Keeps the bars the measure ranks first: a bar chart's alone. */
+  /** Keeps the bars the measure ranks first: a bar chart's alone. Unset, it shows `BAR_LIMIT`. */
   top: v.optional(TopSchema),
-}), v.check((c) => c.top === undefined || c.type === "bar", "only a bar chart keeps a top"));
+  /** Orders the bars it keeps: a bar chart's alone. Unset, by the measure, highest first. */
+  sort: v.optional(SortSchema),
+  /** The horizontal axis's title — the bottom one, whatever the chart draws along it. */
+  xTitle: v.optional(AxisTitleSchema),
+  /** The vertical axis's title — the left one, whatever the chart draws along it. */
+  yTitle: v.optional(AxisTitleSchema),
+  /** How the value axis, and a bar's hover box, write the numbers. Unset, as the measure suggests. */
+  format: v.optional(v.picklist(VALUE_FORMATS)),
+  /** The value axis's scale. Unset, linear. */
+  scale: v.optional(v.literal("log")),
+  /** Where the value axis starts. Unset, where the data does; a bar starts at 0. */
+  min: v.optional(BoundSchema),
+  /** Where the value axis ends. Unset, where the data does. */
+  max: v.optional(BoundSchema),
+  /** Stretches the value axis to 0: a line or a scatter's own choice; a bar starts there already. */
+  zero: v.optional(v.literal(true)),
+  /** Where the legend of a chart with series goes. Unset, under the chart. */
+  legend: v.optional(v.picklist(LEGEND_PLACES)),
+  /**
+   * Draws each bar as its share of the rows under the filter — every bar's, kept or not, so the
+   * share of a dozen kept is still of the whole. Unset, the measure's own value.
+   */
+  showAs: v.optional(v.literal("percentOfTotal")),
+}), v.check((c) => c.top === undefined || c.type === "bar", "only a bar chart keeps a top"),
+  v.check((c) => c.sort === undefined || c.type === "bar", "only a bar chart keeps an order"),
+  v.check((c) => c.min === undefined || c.max === undefined || c.min < c.max, "the axis's minimum is below its maximum"),
+  v.check((c) => c.showAs === undefined || canShowShare(c), "only a bar chart of a count or a sum shows a share of the total"),
+  v.check((c) => c.scale === undefined || valueAxis(c).log, "a histogram, a stack or a share has no log scale"),
+  v.check((c) => c.min === undefined || valueAxis(c).min, "a stack starts at 0"),
+  v.check((c) => c.scale === undefined || c.min === undefined || c.min > 0, "a log scale starts above 0"),
+  v.check((c) => c.zero === undefined || valueAxis(c).zero, "only a line or a scatter chooses to start at zero"),
+  v.check((c) => c.legend === undefined || c.color !== undefined, "only a chart with series has a legend"));
 
 /** The rows under the selection, as these columns. */
 const TableTileSchema = v.strictObject({
@@ -399,9 +507,13 @@ export function tileQuery(table: TableExpr, tile: Tile, context: TileContext): T
   if (missing.length > 0) return { missing: [...new Set(missing)] };
 
   const where = (tile.where ?? []).map((condition) => predicateOf(condition, condition.field));
-  const value = measure && measureExpr(measure, vertices);
+  const own = measure && measureExpr(measure, vertices);
+  // A share is of every bar under the filter: the window sums the measure over all the groups.
+  const shared = tile.kind === "chart" && tile.showAs === "percentOfTotal" && own !== undefined;
+  const value = shared ? div(own, sum(own).window()) : own;
   let narrowed: TableExpr = where.length > 0 ? Query.from(table).select("*").where(where) : table;
-  if (tile.kind === "chart" && tile.top !== undefined && value !== undefined) {
+  // The kept bars are the chart's domain; a share keeps the rest in its query, for its total.
+  if (tile.kind === "chart" && tile.top !== undefined && value !== undefined && !shared) {
     const ranked = Query.from(narrowed).select(tile.x).groupby(tile.x).orderby(desc(value), tile.x).limit(tile.top);
     narrowed = Query.from(narrowed).select("*").where(clauseSemiJoin(tile.x, ranked, { source: {} }).predicate!);
   }
@@ -424,7 +536,16 @@ export function tileQuery(table: TableExpr, tile: Tile, context: TileContext): T
         .select({ [tile.x]: step, ...Object.fromEntries(series.map((c) => [c, c])), [name!]: value! })
         .where(filter)
         .groupby(step, ...series);
-      return { table: narrowed, measure: value, rows: (tile.top === undefined ? rows.orderby(tile.x) : rows.orderby(desc(name!), tile.x)).limit(limit) };
+      // The rows a reader of the tile reads come in the order the bars are drawn in.
+      const ordered =
+        tile.sort?.by === "label"
+          ? rows.orderby(tile.sort.dir === "desc" ? desc(tile.x) : tile.x)
+          : tile.sort?.by === "value"
+            ? rows.orderby(tile.sort.dir === "desc" ? desc(name!) : name!, tile.x)
+            : tile.top === undefined
+              ? rows.orderby(tile.x)
+              : rows.orderby(desc(name!), tile.x);
+      return { table: narrowed, measure: value, rows: ordered.limit(limit) };
     }
   }
 }
@@ -519,10 +640,22 @@ export function normalizeCard(card: ChartTile, fields: readonly FieldStat[]): Ch
   const color = card.color && pick("color", card.color, [x]);
   const facet = card.facet && pick("facet", card.facet, [x, color]);
   const next: ChartTile = { ...card, x, y };
+  // How many bars and in which order are a bar chart's: another type keeps neither.
+  if (card.type !== "bar") {
+    delete next.top;
+    delete next.sort;
+  }
   if (color) next.color = color;
   else delete next.color;
   if (facet) next.facet = facet;
   else delete next.facet;
+  if (!canShowShare(next)) delete next.showAs;
+  // What the value axis keeps is what its type and series allow (`valueAxis`).
+  if (!valueAxis(next).log) delete next.scale;
+  if (!valueAxis(next).min || (next.scale === "log" && next.min !== undefined && next.min <= 0)) delete next.min;
+  if (next.min !== undefined && next.max !== undefined && next.min >= next.max) delete next.max;
+  if (!valueAxis(next).zero) delete next.zero;
+  if (!next.color) delete next.legend;
   return next;
 }
 
