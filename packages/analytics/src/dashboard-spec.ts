@@ -238,6 +238,8 @@ const TableTileSchema = v.strictObject({
   columns: v.array(v.string()),
   /** Keeps the first rows. */
   top: v.optional(TopSchema),
+  /** A column's width in CSS pixels, as the reader dragged it; a column not here sizes to its content. */
+  widths: v.optional(v.record(v.string(), v.pipe(v.number(), v.minValue(1)))),
 });
 
 const TileSchema = v.variant("kind", [StatTileSchema, ChartTileSchema, TableTileSchema]);

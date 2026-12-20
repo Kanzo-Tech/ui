@@ -10,6 +10,7 @@ import { chartTableKey } from "./chart-spec.js";
 import { EditTileButton } from "./edit-tile-button.js";
 import { bucketExpr, type StatTile } from "./dashboard-spec.js";
 import { tileTitle } from "./tile-kinds.js";
+import { TruncatedText } from "./truncated-text.js";
 import type { FieldStat } from "./field-stats.js";
 import { MosaicClients } from "./mosaic-provider.js";
 import { useChartQuery } from "./use-chart-query.js";
@@ -48,7 +49,9 @@ export function DashboardStat(props: DashboardStatProps) {
 
   return (
     <StatRoot {...rest}>
-      <StatLabel className={header ? "col-end-3" : undefined}>{tileTitle(stat)}</StatLabel>
+      <StatLabel className={header ? "col-end-3" : undefined}>
+        <TruncatedText>{tileTitle(stat)}</TruncatedText>
+      </StatLabel>
       {header ? (
         <div className="col-start-3 -my-1 flex items-center justify-end gap-1">
           {actions}
