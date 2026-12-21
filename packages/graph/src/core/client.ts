@@ -1,6 +1,6 @@
 import type { Graph } from "@kanzo-tech/graphar";
 import { MosaicClient, type ClauseSource, Query, cast, clauseAntiJoin, clauseSemiJoin, float64, literal, onRelation, queryFailure, type FilterExpr, type Relation, type RelationClient, type Selection } from "@kanzo-tech/mosaic";
-import { KEY, answers, clausesOf, placed, typeRows, type Answer } from "./source";
+import { KEY, VERTICES, answers, clausesOf, placed, propertyOf, titleColumn, typeRows, verticesOf, type Answer } from "./source";
 
 /**
  * **The graph as a client of the engine's coordinator** — one Mosaic client, like every chart beside
@@ -118,4 +118,40 @@ export function publish(
 ): void {
   const clause = excludes ? clauseAntiJoin(key, ids, { source, label }) : clauseSemiJoin(key, ids, { source, label });
   selection.update(onRelation(clause, relation));
+}
+
+/**
+ * **What the search filters by, as a relation of the page** — every vertex under the global id, with
+ * `text`, what free text is matched against (the type's {@link titleColumn}), `type`, its vertex
+ * type, and every property any type has, as text: the columns the search's clauses name. It is a
+ * relation of its own and not {@link verticesOf}, because `text` is a different column in each type,
+ * which no clause on a type's own rows could name. A clause on it crosses into the canvas and every
+ * other relation by vertex, as any clause does. A property named `text` or `type` cannot be searched
+ * by column; those names are the search's.
+ */
+export function searchedOf(graph: Graph, title: string | undefined): Relation {
+  let byTitle = searched.get(graph);
+  if (!byTitle) searched.set(graph, (byTitle = new Map()));
+  let found = byTitle.get(title);
+  if (!found) byTitle.set(title, (found = searchedRelation(graph, title)));
+  return found;
+}
+
+const searched = new WeakMap<Graph, Map<string | undefined, Relation>>();
+
+function searchedRelation(graph: Graph, title: string | undefined): Relation {
+  const names = [...new Set(graph.vertexTypes.flatMap((type) => type.properties.map((p) => p.name)))].filter((name) => ![KEY, "text", "type"].includes(name));
+  const text = (named: string | undefined) => (named === undefined ? literal(null) : cast(named, "VARCHAR"));
+  const table = Query.unionAll(
+    placed(graph).map((at) =>
+      Query.select({
+        [KEY]: KEY,
+        text: text(titleColumn(at.type, title)),
+        type: literal(at.type.type),
+        ...Object.fromEntries(names.map((name) => [name, text(propertyOf(at.type, name)?.name)])),
+      }).from(typeRows(at)),
+    ),
+  );
+  const { vertices, roots } = verticesOf(graph);
+  return { key: `${VERTICES}/searched/${title ?? ""}`, table, vertices, roots };
 }
