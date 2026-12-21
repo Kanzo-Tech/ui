@@ -525,6 +525,26 @@ describe("GraphSearch", () => {
     await waitFor(() => expect(options()).toEqual(["Place 4"]));
   });
 
+  it("lists what the input says now, when an answer to an older input arrives after it", async () => {
+    const { corpus, input } = await searching();
+    // The first search's statement waits for `late`, and answers even though its search was stopped.
+    let late!: () => void;
+    const held = new Promise<void>((release) => (late = release));
+    const query = corpus.engine.query.bind(corpus.engine);
+    vi.spyOn(corpus.engine, "query").mockImplementation(async (sql, options) => {
+      if (!sql.includes("place 3")) return query(sql, options);
+      await held;
+      return query(sql, { ...options, signal: new AbortController().signal });
+    });
+    await type(input, "place 3");
+    await waitFor(() => expect(corpus.engine.query).toHaveBeenCalledWith(expect.stringContaining("place 3"), expect.anything()));
+    await type(input, "person 2");
+    await waitFor(() => expect(options()).toEqual(["Person 2"]));
+    await act(async () => late());
+    await ready(corpus);
+    expect(options()).toEqual(["Person 2"]);
+  });
+
   it("turns a type: or column: word into a chip on Space, keeps free text as text, and takes the last chip back on Backspace", async () => {
     const { input } = await searching();
     await type(input, "type:Person");
