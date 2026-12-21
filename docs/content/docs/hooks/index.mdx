@@ -1,14 +1,12 @@
 ---
 title: Hooks
-description: The hooks with behaviour of their own, one page each. A compound's context hook is Ark's, renamed, and is described under Styling.
+description: The chart and data hooks, one page each. A hook of ui's is on the page of what it drives, and a compound's context hook is described under Styling.
 ---
 
-Each hook in this section is ours and has its own page: theme (`useKanzoTheme`, `useIsMobile`,
-`useThemeTick`), forms (`useAsyncCollection`, `useDebouncedCommit`, `useKeyed`), layout (`useSidebar`,
-`useTourContext`) and tables (`useDataTable`, `useDataTableContext`) from `@kanzo-tech/ui`;
-`useChartCapacity` from `@kanzo-tech/ui`; and the charts' (`useChartContext` and its variants,
-`useChartQuery`, `useQueryRows`, `useMosaic`) from [`@kanzo-tech/analytics`](/docs/analytics). The
-AI hooks are [`@kanzo-tech/ai`](/docs/ai/chat)'s, beside the `Chat` they drive.
-
-A compound's context hook, such as `useSelect` or `useDialog`, is Ark's own under the component's
-name: see [context hooks](/docs/styling#context-hooks).
+The hooks in this section are `@kanzo-tech/analytics`'s, plus the two theme readers a chart uses
+from `@kanzo-tech/ui`. Every other hook is on the page of what it drives: `useKanzoTheme` on
+[Theming](/docs/theming), `useSidebar` on [Sidebar](/docs/navigation/sidebar), `useTourContext` on
+[Tour](/docs/overlays/tour), `useDataTable` on [Data table](/docs/data-display/data-table),
+`useAsyncCollection` on [Combobox](/docs/forms/combobox), and `useDebouncedCommit` and `useKeyed` on
+[Controls](/docs/forms/controls#an-owner-somewhere-else). A compound's context hook, such as
+`useSelect`, is Ark's own under the component's name: see [context hooks](/docs/styling#context-hooks).

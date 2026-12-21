@@ -138,7 +138,7 @@ being worn, or the default pair's — never leaving the attribute off for "the d
 default binding (`:root:not([data-theme])`) can name only one family, and a tenant whose default is
 its own family must not depend on it.
 
-Read or change the state with [`useKanzoTheme()`](/docs/hooks/use-kanzo-theme):
+Read or change the state with `useKanzoTheme()`, which throws outside the provider:
 
 ```tsx
 const { resolvedTheme, appearance, setTheme, setAppearance } = useKanzoTheme();
@@ -146,6 +146,19 @@ const { resolvedTheme, appearance, setTheme, setAppearance } = useKanzoTheme();
 setTheme("nord-dark", { appearance: "dark" }); // file a dark theme without repainting the light
 setAppearance("dark"); // wear the dark side
 ```
+
+| Field | What it is |
+| --- | --- |
+| `appearance`, `setAppearance` | the side being worn, `light` or `dark`, and how to change it. Its own setter, because a host theme manager may own that axis |
+| `resolvedTheme`, `setTheme(theme, { appearance? })` | the theme on the side being worn, and how to choose one for either side |
+| `themeByAppearance` | the user's choice per side; `{}` defers to the tenant's default |
+| `themes`, `defaultTheme`, `defaultThemeFor(side)` | what the tenant published, and its default |
+| `density` | `default`, `compact` or `comfortable` |
+| `set(patch)` | merges a partial `ThemePrefs` and stores it: `set({ density: "compact" })` |
+| `reset()` | unsets every axis, so the tenant's starting point applies again |
+| `retiredTheme` | a theme the tenant withdrew from under this user, held for the session |
+| `corePrefs`, `sectionPrefs` | every axis **resolved** through the tenant's policy: `value`, `via`, `offered` |
+| `sections`, `setSectionPref(namespace, values)` | what the user **stored** in the sections a host registered. Read `sectionPrefs` to draw anything ([sections](/docs/sections)) |
 
 ### themeScript
 
@@ -205,8 +218,9 @@ So the provider, on finding that the theme worn on the current side is not in `t
 The theme cards then show an *info* alert, translated through the cards' `translations`
 (`retiredTitle`, and `retired(theme)` for the body). A host that wants it said as a toast too —
 where a tenant withholds the theme, there are no cards to say it — reads the same `retiredTheme` and
-toasts it once; the composition is [an example to copy](/docs/hooks/use-kanzo-theme#the-retired-theme-as-a-toast).
-The library ships no notice of its own: it would be the effect in that example under a name.
+toasts it once. The library ships no notice of its own: it would be the effect below under a name.
+
+<ComponentPreview componentName="use-kanzo-theme" fileName="example-theme-notice" />
 
 ### One themer, and it owns the root
 
