@@ -3,6 +3,7 @@
 import { type ComponentType, useState, useSyncExternalStore } from "react";
 import {
   AvatarFallback,
+  Badge,
   Menu,
   MenuContent,
   MenuGroup,
@@ -137,9 +138,11 @@ export function KeasyShowcase() {
   const Screen = SCREENS[path] ?? Dashboard;
   // keasy's own preference, beside the library's in the same drawer: which side the rail is on.
   const [placement, setPlacement] = useState<Placement>("left");
+  // TEMPORARY: where the release shows, to choose one. Removed once chosen.
+  const [versionAt, setVersionAt] = useState<VersionAt>("menu-text");
   const rail = (
     <Show when={path !== ROUTES.discover}>
-      <Rail path={path} placement={placement} />
+      <Rail path={path} placement={placement} versionAt={versionAt} />
     </Show>
   );
 
@@ -187,6 +190,23 @@ export function KeasyShowcase() {
               variant="solid"
             />
           </PreferencesField>
+          {/* TEMPORARY: compare where the release shows. Removed once chosen. */}
+          <PreferencesField label="Version (temporary)">
+            <SegmentGroup
+              aria-label="Version placement"
+              className="w-full"
+              itemClassName="px-2 py-1"
+              onValueChange={(d) => d.value && setVersionAt(d.value as VersionAt)}
+              options={[
+                { value: "menu-text", label: "A" },
+                { value: "menu-badge", label: "B" },
+                { value: "header-badge", label: "C" },
+                { value: "footer", label: "D" },
+              ]}
+              value={versionAt}
+              variant="solid"
+            />
+          </PreferencesField>
           <PreferencesSections namespace="theme" />
         </PreferencesPanel>
       </PreferencesRoot>
@@ -196,7 +216,14 @@ export function KeasyShowcase() {
 
 type Placement = "left" | "right";
 
-function Rail({ path, placement }: { path: string; placement: Placement }) {
+/**
+ * TEMPORARY: the four places the release was tried, to choose one. A: muted line under the email
+ * in the user menu. B: badge at the top end of the user menu's header. C: badge beside the
+ * workspace at the top of the rail. D: muted line at the rail's foot.
+ */
+type VersionAt = "menu-text" | "menu-badge" | "header-badge" | "footer";
+
+function Rail({ path, placement, versionAt }: { path: string; placement: Placement; versionAt: VersionAt }) {
   const [instance, setInstance] = useState("kanzo");
   const { isMobile, setOpenMobile, state } = useSidebar();
 
@@ -232,6 +259,11 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
                       <SidebarIdentityDescription>{active.description}</SidebarIdentityDescription>
                     </SidebarIdentityText>
                   </SidebarIdentity>
+                  <Show when={versionAt === "header-badge"}>
+                    <Badge className="ms-auto shrink-0 tabular-nums group-data-[collapsible=icon]:hidden" size="xs" variant="outline">
+                      {VERSION}
+                    </Badge>
+                  </Show>
                   <ChevronsUpDownIcon className="ms-auto group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </MenuTrigger>
@@ -340,9 +372,16 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
                     <SidebarIdentityText>
                       <SidebarIdentityLabel>{USER.name}</SidebarIdentityLabel>
                       <SidebarIdentityDescription>{USER.email}</SidebarIdentityDescription>
-                      {/* The release, as its tag spells it: read here, not chosen. */}
-                      <SidebarIdentityDescription className="tabular-nums">{VERSION}</SidebarIdentityDescription>
+                      <Show when={versionAt === "menu-text"}>
+                        <SidebarIdentityDescription className="tabular-nums">{VERSION}</SidebarIdentityDescription>
+                      </Show>
                     </SidebarIdentityText>
+                    {/* The release, as its tag spells it, at the header's top end: read here, not chosen. */}
+                    <Show when={versionAt === "menu-badge"}>
+                      <Badge className="ms-auto self-start tabular-nums" size="xs" variant="outline">
+                        {VERSION}
+                      </Badge>
+                    </Show>
                   </SidebarIdentity>
                 </div>
                 <MenuSeparator />
@@ -375,6 +414,11 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
             </Menu>
           </SidebarMenuItem>
         </SidebarMenu>
+        <Show when={versionAt === "footer"}>
+          <p className="truncate px-2 text-sidebar-foreground/70 text-xs tabular-nums group-data-[collapsible=icon]:hidden">
+            {VERSION}
+          </p>
+        </Show>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
