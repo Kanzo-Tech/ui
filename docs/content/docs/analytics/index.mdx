@@ -142,14 +142,67 @@ The database in the tab is [`engine()`](/docs/mosaic#engine), which arrives with
 If one is missing you find out at import time, which is the good failure. The bad one — a chart that
 renders empty and says nothing — is what `onFailure` and the in-frame failure exist to rule out.
 
-## Reaching the data directly
+## Reading the data
 
-`useChartQuery` runs a query beside the charts and hands back rows, re-run under the crossfilter —
-the supported way to read a relation without drawing it. A widget that runs a plain
-`coordinator.query()` in an effect reports unfiltered totals next to filtered charts, which reads as
-a bug in the crossfilter. `useFieldStats` is what the kit is built on: a pattern's fields,
-classified from what the graph says of them, with nothing read. And what a page reads once and draws as it is — a schema, a catalog — is
-[`useQueryRows`](/docs/hooks/use-query-rows), which suspends on the statement.
+Three hooks read the page's data beside the charts. Each needs a
+[`MosaicProvider`](/docs/analytics/charts#the-pages-one-engine) above it, and no `ChartRoot`.
+
+### useMosaic
+
+```tsx
+const { engine, selection, graph, onFailure } = useMosaic();
+```
+
+| Field | What it is |
+| --- | --- |
+| `engine` | the page's engine; its coordinator is vgplot's active one |
+| `selection` | the page's one selection: what every part filters by and publishes into |
+| `graph` | the `Graph` the page's patterns are read over, or `null` |
+| `onFailure` | hands a failed read to the provider's `onFailure` |
+
+It throws outside a provider.
+
+### useChartQuery
+
+<ComponentPreview componentName="use-chart-query" />
+
+A query beside the charts, re-run under the crossfilter: a readout, a KPI or a table that moves with
+the brush. A widget that runs `coordinator.query()` in an effect instead reports unfiltered totals
+next to filtered charts.
+
+```tsx
+import { Query, count } from "@kanzo-tech/mosaic";
+
+const { row } = useChartQuery({
+  query: (filter) => Query.from("sightings").select({ n: count() }).where(filter),
+});
+```
+
+| Option | What it is | Default |
+| --- | --- | --- |
+| `query` | `(filter) => Query \| null` | |
+| `filterBy` | the selection it follows; `null` reads the whole relation | the page's |
+| `relation` | the relation it reads, so a clause published on another reaches it crossed ([across relations](/docs/analytics/charts#across-relations)) | the enclosing `MosaicClients`'s |
+| `deps` | when to build the query again | `[]` |
+
+It returns `rows` (`null` while the first answer is on its way) and `row`, the first. Values come from
+Arrow untyped: coerce at the edge (`Number(row?.n ?? 0)`).
+
+### useQueryRows
+
+What a page reads once and draws as it is, a schema or a catalog, outside the crossfilter. It
+suspends until the rows land and throws a failure to the nearest error boundary. Every component
+asking the same statement shares one answer, so a statement whose answer changes needs different SQL.
+
+```tsx
+function Schema() {
+  const columns = useQueryRows<{ column_name: string }>("DESCRIBE sightings");
+  return columns.map((c) => <Badge key={c.column_name}>{c.column_name}</Badge>);
+}
+```
+
+`useFieldStats` is what the dashboard kit is built on: a pattern's fields, classified from what the
+graph says of them, with nothing read.
 
 <Cards>
   <Card title="Charts" href="/docs/analytics/charts" description="The grammar: roots, marks, interactors, selections, and what fails silently." />

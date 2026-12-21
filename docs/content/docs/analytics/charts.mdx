@@ -395,6 +395,8 @@ slot 1 would claim to be the first one.
 
 ## useChartContext()
 
+<ComponentPreview componentName="use-chart-context" />
+
 The context behind any DOM part you add — a legend, a tooltip, a caption:
 
 ```tsx
@@ -555,6 +557,13 @@ re-colours the marks along with everything else — the vgplot analogue of how `
 re-skins CodeMirror. Axis text inherits `--foreground` through `currentColor`, so it stays legible
 in light and dark. Tokens are resolved against the chart's own host element, so a scoped theme
 override wins.
+
+A surface you paint yourself, a canvas or a literal colour, freezes the theme it mounted with unless
+it repaints. `useThemeTick()` from `@kanzo-tech/ui` is a counter that moves whenever the theme does:
+put it in the effect's dependency list and read colours with `resolveTokenColor(host, "--chart-1")`.
+`useChartCapacity(host)` reads how many `--chart-*` slots the live theme names as categories (its
+`--chart-capacity`, at most `CHART_SLOTS`, 8); `categoricalColor(i, other, capacity)` gives series `i`
+its slot, or `other` past the capacity. Pass the chart's own element, so a scoped theme wins.
 
 
 ## The compile surface, for a mark this layer does not ship
@@ -756,7 +765,7 @@ import — taking them raw is what an escape hatch *is*.
 
 From `@kanzo-tech/mosaic`, and from nowhere else: the aggregates `count` `sum` `avg` `min` `max`
 `median` `quantile` `stddev` `mode`, and `sql`; the boot vocabulary `engine` `Coordinator` `Selection`
-and the `load*` loaders; [`Query`](/docs/hooks/use-chart-query) and `asc` `desc`, the two
+and the `load*` loaders; [`Query`](/docs/analytics#usechartquery) and `asc` `desc`, the two
 directions its `.orderby()` takes; the page's crossfilter over a graph (`crossfilterOver`, `relationOver`, `Relation`, `patternKey`, …); `TableExpr`, `numbers` and `queryFailure`.
 
 ```tsx
