@@ -1,0 +1,64 @@
+---
+title: Locale and direction
+description: The locale Ark's machines format by, the words a component draws, which are props, and right-to-left, which needs nothing but `dir`.
+---
+
+<ComponentPreview componentName="i18n" />
+
+## The locale
+
+`LocaleProvider` sets the `locale` (and `dir`) that every machine below it formats and orders by:
+`FormatNumber`, `FormatByte`, `DatePicker`'s months and weekdays, `useFilter`'s collation, the
+number and date inputs. Put one at the root of a product that is not in `en-US`, or nest one to give
+a region another. `useLocale()` reads it. It renders no element.
+
+```tsx
+import { LocaleProvider } from "@kanzo-tech/ui";
+
+<LocaleProvider locale="es-ES">
+  <App />
+</LocaleProvider>;
+```
+
+It formats and translates nothing: a `DatePicker` that says "junio" comes from here; the word "Add"
+on a `FieldArray` does not.
+
+## The words
+
+Every word a component draws is a prop on it, with an English default and no catalogue behind it.
+One word is a prop (`FieldArray`'s `addLabel` and `removeLabel`, `FieldRequiredIndicator`'s
+`fallback`, `ComboboxEmpty`'s children); several are an object named `translations`, as Ark's
+machines take theirs:
+
+| Component | `translations` holds |
+| --- | --- |
+| [`LanguagePicker`](/docs/forms/language-picker) | its labels |
+| [`Question`](/docs/forms/question), [`Questionnaire`](/docs/forms/questionnaire) | `unanswered`, the error's sentence, the progress line and the four buttons |
+| [`AssistProvider`](/docs/ai/assist) | every word an assisted field draws or announces |
+| [`Chat`](/docs/ai/chat), `PromptInputSubmit`, `Tool` | the composer, the submit button (`send`, `stop`, `retry`), a label per tool state |
+| [`CheckpointTrigger`](/docs/ai/guided#checkpoint) | `restore` |
+
+One gap, a defect: `Chat`'s reasoning fold says *Thinking…* in English, and `ChatTranslations` does
+not reach it yet.
+
+The host owns the words because only it knows the language and the product's vocabulary. *What would
+reverse it:* a third product needing the same phrases translated the same way, which would make a
+shared catalogue cheaper than each host writing them.
+
+## Right to left
+
+<ComponentPreview componentName="rtl" />
+
+Set `dir` and you are done. There is no RTL build, no mirrored stylesheet and no prop:
+
+```tsx
+<html dir="rtl">
+```
+
+`dir` works at any depth, so one region can be right-to-left inside a left-to-right page, as the
+preview does. It works because every component is written in logical properties (`ms-*`, `ps-*`,
+`inset-s-*`, `border-s`, `rounded-s-*`, `text-start`) and takes `side="start" | "end"`, never
+`"left" | "right"`. `logical-properties.test.ts` fails on a physical utility that is not on its
+allowlist, and each allowlist entry says why it does not depend on reading direction. The one a
+reader would see is `SegmentGroup`'s indicator, which does not mirror because Ark measures it in
+physical pixels.
