@@ -244,9 +244,14 @@ answer is an ARIA role, not a look.
 
 `role="menu"` is a list of commands and is nobody's data. `role="listbox"` is a value that lives
 in state, and the popover is only its editor. The rest of the family is two orthogonal questions
-on top of that — *can you type to filter?* and *how many can you pick?* — worked through control
-by control on [Controls](/docs/forms/controls#a-menu-is-a-command-a-listbox-is-a-value), which is
-where that rule is kept.
+on top of that: *can you type to filter?* and *how many can you pick?*
+([Controls](/docs/forms/controls#choice) has the table).
+
+**A filter is a value**, so it is a listbox even where the popover-with-checkboxes idiom looks like
+a menu: a `menuitemcheckbox` list cannot announce "2 of 5 selected", and a menu has nowhere to grow a
+search field. [`Command`](/docs/actions/command) is the exception that confirms the rule: a palette
+runs commands yet is a combobox, because the role follows the interaction, and a menu cannot filter.
+*A value needs a listbox; a command needs a menu, unless it needs to be searched.*
 
 ## Errors: the library displays, products produce
 

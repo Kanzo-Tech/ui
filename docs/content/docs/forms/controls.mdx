@@ -7,54 +7,29 @@ Every control goes inside a [`Field`](/docs/forms) the same way, so there is no 
 to learn. This page is the index: find the control you need by what it captures, then follow the
 link for its own page.
 
-<Callout type="info">
-**The naming rule that explains half of these.** A `kebab-case` file is the **vendored
-primitive** — the compound with all its parts exposed. A `PascalCase` one is **our pre-assembled
-convenience**, built on it: `FacetFilter` imports `listbox` and `popover`, `FieldArray` imports
-`field`. They are not competitors; one is made of the other. Default to the PascalCase one, and
-drop to the primitive when you need to rearrange the parts. The rule in full is on
-[Philosophy](/docs/philosophy#the-naming-rule).
-</Callout>
+A `kebab-case` file is the vendored primitive with its parts exposed; a `PascalCase` one is a
+convenience built on it (`FacetFilter` on `listbox` and `popover`). Default to the PascalCase one
+([the naming rule](/docs/philosophy#the-naming-rule)).
 
 ## One height per size
 
-**A single-line control is exactly as tall as its size token, and every one of them is.** `sm`,
-`md` and `lg` are `7`, `8` and `9` times `--size-field`, so 28, 32 and 36px at the default density
-and 24.5, 28 and 31.5px at compact. `sm` is the theme's `--size-control-min`, the floor its density
-obligation grades against WCAG 2.5.8's 24px. A text input, a number input, a native select, a select, a
-combobox, a tags input, a date picker and its time field, a language picker, a password input, a
-segment group, a toggle and a button all share it. Put any of them beside any other, in a
-row or a column, and their edges line up.
+**A single-line control is exactly as tall as its size token**: `sm`, `md` and `lg` are 7, 8 and 9
+times `--size-field` (28, 32 and 36px at default density), so any two line up in a row or a column.
+The height is written once in `lib/control-size.ts`, and `control-height.test.ts` fails when a recipe
+stops using it.
 
-The height is written **once**, in `packages/ui/src/lib/control-size.ts`: a `controlSizes` fragment
-that assigns `--size` per token and a `controlHeight` that reads it. Every recipe spreads the first
-into its `size` variant and puts the second on its `base`, and `control-height.test.ts` fails when
-one stops, or when a size variant names a fixed height of its own. A new control gets the height by
-importing the fragment; it cannot drift by writing `h-8`.
-
-- **A control that grows takes the height as its minimum.** `TagsInput` and `InputGroup` are
-  `min-h-(--size)`: empty, or holding one tag, they are one input tall, and a second row of tags or a
-  `Textarea` inside a group grows them. A `Textarea` on its own keeps a four-line minimum, which is
-  above the height on purpose.
-- **A control inside a group follows the group.** The `<input>` in an `InputGroup` has no height of
-  its own — it stretches to the group's — and a button in an addon is 24px, which leaves a 32px group
-  4px of inset around it.
-- **A labelled row is one control tall.** A `Switch`, a `Checkbox` or a `RadioGroupItem` with its
-  words is 32px at rest, the indicator centred in it, so it lines up with an input beside it and with
-  the rows above and below. **Alone — no children, a cell in a table — it is the indicator and
-  nothing else**, 16 to 20px, and the height is not asked of it. The row is `md`; there is no
-  `size` on these.
-- **Not a box.** A `Badge` is a status chip whose 20 to 26px is a smaller scale on purpose, and a
-  `Slider` is a track. Neither is asked to be an input.
-- **One measured exception.** A button is 24 CSS pixels, not `1.5rem`, because WCAG 2.5.8 states
-  pixels and a rem is 21px at compact density. An `sm` group holding one — a `Combobox`, a
-  `DatePicker` — is therefore 26px at compact, not 24.5. Every other cell of the table is exact.
+- **A control that grows** (`TagsInput`, `InputGroup`) takes the height as its minimum; a `Textarea`
+  keeps four lines.
+- **A control inside a group** stretches to the group's height.
+- **A labelled `Switch`, `Checkbox` or `RadioGroupItem` row is one control tall**; alone, it is just
+  the indicator.
+- **A `Badge` and a `Slider` are not boxes**, and are not asked to be.
+- **One measured exception**: a button is 24 CSS pixels, as WCAG 2.5.8 states, so an `sm` group
+  holding one is 26px at compact density, not 24.5.
 
 <ComponentPreview componentName="controls" fileName="example-heights" />
 
-Pick a size in it: every control is laid out in a grid with `items-start`, so one that is not the
-height of its neighbours makes its row taller and shows. Measured 2026-09-30 in Chromium, `md`, every row of the example: 32px
-at default density, 28px at compact and 36px at comfortable.
+Pick a size: a control off the height would make its row taller and show.
 
 **What would reverse it:** a control that needs a different height per *part* rather than per size —
 which a custom property on the base cannot say — or a design that wants an `xl` field. `Button` has
@@ -100,31 +75,10 @@ machine, [`Command`](/docs/actions/command), is not a form control at all: what 
 
 ## A menu is a command; a listbox is a value
 
-Half the "which control?" questions here are one question wearing several hats, and the answer is
-an ARIA role, not a look. Two surfaces open a popover over a list, and they are not
-interchangeable. `role="menu"`
-([`Menu`](/docs/overlays/menu), `MenuItem`, `MenuCheckboxItem`) is a list of **commands**: you
-press one, something happens, the surface closes. It is not anybody's data. `role="listbox"`
-(inside [`Select`](/docs/forms/select) and [`Combobox`](/docs/forms/combobox)) is **a value**: it
-lives in state, and the popover is only its editor.
-
-The test, in one line: **if closing the surface leaves state, it is a listbox; if it leaves only
-an effect, it is a menu.**
-
-That is the only axis that matters. The rest of the Choice table is two orthogonal questions on
-top of it — *can you type to filter?* and *how many can you pick?* — which is why these controls
-look alike and are not.
-
-[`Command`](/docs/actions/command) is the honest exception, and reading it clarifies the rule
-rather than breaking it: a palette runs commands yet is built on a combobox, because the role
-follows the **interaction**, not the payload. Type to filter, arrow to highlight, enter to run is
-combobox behaviour, and a menu cannot filter at all. So: *a value needs a listbox; a command needs
-a menu **unless it needs to be searched***.
-
-The rule bites hardest on **filters**, because a filter is a value while the
-popover-with-checkboxes idiom looks like a menu. Getting the role wrong costs more than purity: a
-`menuitemcheckbox` list cannot announce "2 of 5 selected", and a menu has nowhere to grow a search
-field the day the list has 200 values.
+**If closing the surface leaves state, it is a listbox; if it leaves only an effect, it is a menu.**
+A filter is a value, so it is a listbox even when it looks like a checkbox menu, and
+[`Command`](/docs/actions/command) is a combobox because a command that must be searched follows the
+interaction. The rule in full is on [Philosophy](/docs/philosophy#a-menu-is-a-command-a-listbox-is-a-value).
 
 ## Boolean
 
