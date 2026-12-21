@@ -200,7 +200,6 @@ input highlights the last chip, then removes it.
 | Key | Does |
 | --- | --- |
 | <kbd>Enter</kbd> | `reveal`s the highlighted match — the canvas frames it and selects it with its neighbours, and `GraphInspector` reads it — and closes the palette |
-| <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>Enter</kbd> | adds every match in the subset, past the limit, as the search's own clause — **Add N to the subset** in the footer does the same |
 | <kbd>Esc</kbd> | closes the palette |
 
 **Empty, the palette offers where to start**: the last five picks, which the root remembers for its
@@ -208,12 +207,15 @@ life — never in `localStorage` — as **Recent**, then every vertex type with 
 **Narrow to a type**. Picking a type makes it a `type:` chip, as GitHub's palette offers its scopes.
 `limit` caps the list (50), and the footer says how many matched and how many of them it shows.
 
-**It searches the subset.** The matches are those every other clause on the crossfilter keeps —
+**What is typed filters the page as it is typed.** At each pause the free text is a `clauseMatch`,
+the `type:` chips a `clausePoints` and each `column:` chip a `clauseMatch`, all on the crossfilter,
+so the canvas and every chart follow the input and the page shows each as a chip. Emptying the input
+withdraws them.
+
+**The list reads the subset.** The matches are those every clause but the search's own keeps —
 `usePick("search").predicate()` — and the footer says how many more lie outside it: *12 matches ·
-40 more outside the subset*, or *None in the subset · 40 outside it*. **Add N to the subset**
-publishes the search's own clause over the N inside; one outside would be a clause the others
-already exclude, since picks intersect. A reveal selects on the canvas, so the next search stays
-inside that neighbourhood until its chip is removed.
+40 more outside the subset*, or *None in the subset · 40 outside it*. A reveal selects on the
+canvas, so the next search stays inside that neighbourhood until its chip is removed.
 
 **A failed read is kept whole**: it reaches `onFailure` as thrown, and the input turns
 `aria-invalid` with the placeholder "The names could not be read." rather than staying disabled.
