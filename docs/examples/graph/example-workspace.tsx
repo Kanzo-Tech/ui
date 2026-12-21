@@ -33,7 +33,7 @@ const GESTURES: { keys: ReactNode; what: string }[] = [
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);
   const archive = useArchive(setFailure);
-  const { look, sim, placement } = useGraphPrefs();
+  const { look, sim, placement, title } = useGraphPrefs();
   return (
     <div className="flex h-[34rem] w-full flex-col overflow-hidden rounded-lg border">
       <GraphRoot
@@ -45,7 +45,7 @@ export default function Example() {
         r="degree"
         sim={sim}
         stroke="var(--muted-foreground)"
-        title="label"
+        title={title}
         {...placement}
       >
         <div className="flex min-h-0 flex-1">

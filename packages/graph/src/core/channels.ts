@@ -86,3 +86,8 @@ export function placementFrom(values: Readonly<Record<string, string>> = {}): Pl
 export function timelineFrom(values: Readonly<Record<string, string>> = {}): string {
   return values["time-by"] ?? "";
 }
+
+/** The column a vertex is named by: `title-by`, or none — its identity — when it is cleared. */
+export function titleFrom(values: Readonly<Record<string, string>> = {}): string | undefined {
+  return values["title-by"] || undefined;
+}

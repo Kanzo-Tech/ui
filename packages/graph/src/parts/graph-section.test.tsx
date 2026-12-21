@@ -56,12 +56,12 @@ const sliders = () => [...document.querySelectorAll("[data-slot=slider-label]")]
 const picture = (name: string) => screen.getByRole("radio", { name }).closest("[data-slot=radio-group-card]")?.querySelector("svg");
 
 describe("the graph's settings, as its section", () => {
-  it("starts at Force, with its five forces, the timeline's column the only one to choose, and no cluster pull", async () => {
+  it("starts at Force, with its five forces, the label's and the timeline's columns the only ones to choose, and no cluster pull", async () => {
     const corpus = await attach();
     mount(corpus);
     await act(() => settle(corpus));
     expect((screen.getByRole("radio", { name: "Force" }) as HTMLInputElement).checked).toBe(true);
-    expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(2);
     expect(screen.queryByText("Cluster pull")).toBeNull();
     expect(sliders()).toEqual(["Labels", ...FORCES]);
   });
@@ -96,7 +96,7 @@ describe("the graph's settings, as its section", () => {
     await act(() => settle(corpus));
     expect(into.options).toEqual(["born", "lat", "lon", "score", "team"].map((value) => ({ value, label: value })));
     await userEvent.setup().click(screen.getByRole("radio", { name: "Map" }));
-    expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(3);
+    expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(4);
   });
 
   it("offers the timeline the graph's temporal fields, by the type the graph states", async () => {
@@ -116,7 +116,7 @@ describe("the graph's settings, as its section", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("radio", { name: "Clustered" }));
     expect(screen.getByText("Cluster pull")).toBeTruthy();
-    expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(2);
+    expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(3);
     expect(screen.getByText("Additive links")).toBeTruthy();
     await user.click(screen.getByRole("radio", { name: "Hidden" }));
     expect(screen.queryByText("Additive links")).toBeNull();

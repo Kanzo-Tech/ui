@@ -9,6 +9,9 @@ import { GRAPH_SECTION } from "@kanzo-tech/graph/section";
 /** The sections the site's pages contribute — the graph's — hoisted, so they never change identity. */
 const SECTIONS = [GRAPH_SECTION];
 
+/** The archive names its vertices `label`, so the graph's *Label by* starts there rather than at `name`. */
+const POLICY = { graph: { "title-by": { default: "label" } } };
+
 // Every `<Pref name>` and `usePref` on the site is checked against what this provider registers.
 declare module "@kanzo-tech/ui" {
   interface Register {
@@ -59,7 +62,7 @@ export const KanzoProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <QueryClientProvider client={queries}>
-      <KanzoThemeProvider sections={SECTIONS} storage={cookieStorageAdapter()}>
+      <KanzoThemeProvider policy={POLICY} sections={SECTIONS} storage={cookieStorageAdapter()}>
         {children}
       </KanzoThemeProvider>
     </QueryClientProvider>

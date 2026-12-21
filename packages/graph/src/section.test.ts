@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { placementFrom, timelineFrom } from "./core/channels";
+import { placementFrom, timelineFrom, titleFrom } from "./core/channels";
 import type { Look } from "./core/types";
 import { DEFAULT_LOOK, lookFrom } from "./render/graph-looks";
 import { DEFAULT_SIM, simFrom } from "./render/graph-sim";
@@ -100,7 +100,7 @@ describe("the look axes", () => {
 
     const declared = Object.entries(GRAPH_SECTION.prefs) as [string, Decl][];
     expect(declared.length, "the section declares nothing").toBeGreaterThan(0);
-    const readers = { look: lookFrom, sim: simFrom, placement: placementFrom, timeline: timelineFrom };
+    const readers = { look: lookFrom, sim: simFrom, placement: placementFrom, title: titleFrom, timeline: timelineFrom };
     for (const [key, decl] of declared) {
       const when: Record<string, string> = {
         "x-by": "a-column",
@@ -128,6 +128,13 @@ describe("where the points come from", () => {
 
   it("reads a cleared column as unbound", () => {
     expect(placementFrom({ placement: "map", "x-by": "lon", "y-by": "" })).toEqual({ x: "lon" });
+  });
+});
+
+describe("what a vertex is named by", () => {
+  it("is the chosen column, and a cleared one names a vertex by its identity", () => {
+    expect(titleFrom({ "title-by": "name" })).toBe("name");
+    expect(titleFrom({ "title-by": "" })).toBeUndefined();
   });
 });
 

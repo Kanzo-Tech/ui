@@ -204,7 +204,7 @@ function OnPage({ archive, children }: { archive: Archive; children: ReactNode }
 }
 
 function ArchiveRoot({ archive, filterBy, children }: { archive: Archive | null; filterBy?: MosaicSelection; children: ReactNode }) {
-  const { look, sim, placement } = useGraphPrefs();
+  const { look, sim, placement, title } = useGraphPrefs();
   return (
     <GraphRoot
         categories={KINDS}
@@ -217,7 +217,7 @@ function ArchiveRoot({ archive, filterBy, children }: { archive: Archive | null;
         r="degree"
         sim={sim}
         stroke="var(--muted-foreground)"
-        title="label"
+        title={title}
         {...placement}
       >
         {children}

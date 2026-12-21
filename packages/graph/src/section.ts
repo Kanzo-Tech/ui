@@ -187,6 +187,26 @@ export const GRAPH_SECTION = {
     },
 
     /**
+     * **The column a vertex is named by** — Plot's `title`, the root's `title` prop, chosen where
+     * the placement's columns are. It is the text of a label, of the hover card, of the inspector's
+     * heading, and what a search's free text matches. A type without the column is named by its
+     * identity, its IRI, as a graph with none chosen is (`titleColumn`).
+     *
+     * **The default is `name`**, because it is the one name every graph we draw already gives it:
+     * `schema:name` and `foaf:name` both become a `name` column. With the default empty, every graph a host drew under these preferences was labelled
+     * by IRI until somebody looked for the setting. A host whose graphs name things otherwise starts
+     * its users there through the tenant policy, as the docs' archive starts at `label`. **What would
+     * reverse it:** graphs whose `name` is not what a reader calls the node, which empties this.
+     */
+    "title-by": {
+      kind: "choice",
+      label: "Label by",
+      default: "name",
+      doc: "The column a node is named by: its label, its hover card, its heading in the inspector and the text a search matches. A node without it is named by its IRI.",
+      options: { from: "columns" },
+    },
+
+    /**
      * **The column the timeline under the graph reads** — Cosmograph's `CosmographTimeline`
      * `accessor`, chosen where the placement's columns are, from the graph's temporal columns: a
      * GraphAr `date` or `timestamp`. The root answers the list (`GraphSection`), by the type the
