@@ -232,38 +232,13 @@ Click a bar and every chart filters, **including a visible response on the chart
 [categorical bars](#categorical-bars) above. That is the default. It is worth knowing what is
 underneath it, because one misplaced prop takes it away.
 
-A crossfilter is defined by **hiding a clause from the client that published it**:
-
-- `Selection.crossfilter()` is created with `cross: true`.
-- The resolver skips a clause for any client listed in `clause.clients`, and a toggle's clause lists
-  the marks of the plot it came from. That skip is what stops a chart filtering itself into a single
-  bar the moment you click one.
-- `ChartHighlight` resolves its predicate with `selection.predicate(mark)` — without the `noSkip`
-  flag that `filterBy` uses. So against a crossfilter the predicate comes back empty, the test
-  degrades to "everything matches", and nothing is dimmed.
-
-The chart that publishes the click is therefore the only one that cannot read it back from the
-page. So the interactors publish into the page's selection, and `ChartHighlight` reads by default a
-**non-cross** selection of the chart's own. Each toggle is built twice, as vgplot's own latency
-example does: one publishes into the page, the other into the chart's selection.
-
-```tsx
-// inside every ChartRoot, for you
-const highlight = Selection.union();  // what ChartHighlight reads
-// every toggle is built twice, as in vgplot's own examples: one publishes into the page, one into `highlight`
-```
-
-Per chart, not per page, and that part is load-bearing. `ChartHighlight` does not filter: it appends
-its predicate to the mark's **own** query as an extra output column, and on an aggregating mark that
-query has a `GROUP BY`. So a predicate naming a column *this* plot does not group by is
-`Binder Error: column "provider" must appear in the GROUP BY clause` — the query dies, vgplot
-swallows it, and **the plot keeps its previous render**. No error on screen, no empty state, just a
-chart frozen one state behind while its neighbours move.
-
-Reading the page's selection guarantees that the moment a second chart filters by a second column,
-which is the ordinary case. The chart's own cannot: the only clauses in it are the ones this plot's
-own interactors published, over the columns its own marks group by. It follows the page, so a clause
-retracted there stops highlighting here.
+A crossfilter hides a clause from the client that published it, which is what stops a chart
+filtering itself into a single bar, and it also hides the pick from that chart's `ChartHighlight`. So
+each toggle is built twice, as vgplot's own latency example does: one publishes into the page, the
+other into a plain selection of the chart's own, which `ChartHighlight` reads by default. Per chart,
+not per page: the highlight appends its predicate to the mark's own grouped query, and a clause over
+a column this plot does not group by is a Binder Error vgplot swallows, leaving the plot one state
+behind. Why each piece is there is the doc comment on `ChartToggleX`.
 
 `useMosaic()` gives you `selection`, the page's one. A "Clear filters" button is Mosaic's own
 `selection.reset()`, and a chip's × `selection.reset([clause])`: each takes the clause out and calls
@@ -464,30 +439,10 @@ Three, because wrapping vgplot must stay a convenience:
 - **`attributes` on `ChartRoot`** — raw directives applied *last*, so they win over anything the
   layer decided. For the ~225 plot attributes the axes do not cover.
 - **The Mosaic client protocol**, for a view that is not a plot at all — a WebGL canvas, a map, an
-  imperative widget. Subclass `MosaicClient` or wrap `makeClient`, declare a query, and publish one
-  of the six clauses: Mosaic's `clausePoint`, `clausePoints`, `clauseInterval`, `clauseIntervals`,
-  `clauseMatch`, and ours, `clauseSemiJoin` — `key IN (ids | subquery)`, the
-  [semi-join on identity](/docs/analytics#what-publishes-into-the-crossfilter) that crosses
-  relations. `clauseColumns` is the other half: the columns a clause names on the relation it
-  filters, for a client deciding whether its relation answers it. That is the whole of it, and it is
-  what makes such a view a **peer** of the plots rather than a readout drifting beside them. All nine
-  are `@kanzo-tech/mosaic`'s, with `SemiJoinMembers`, `SemiJoinMetadata` and `SemiJoinOptions`, so
-  this costs no direct `@uwdata` import.
-
-  Turning the answer back into values is mosaic-core's `toDataColumns`. `numbers(answer, field)`
-  is the one case worth a name: an id or a position read as a `number`, since Arrow hands back
-  `BigInt` for some integer widths.
-
-  So is the failure. A client's `queryError` is handed mosaic-core's `QueryError` — a fresh `Error`
-  with the SQL appended to the message and the thrown value as its `cause` — so a host keying on a
-  `code` finds none on it. `queryFailure(error)` gives the thrown value back, which is what every
-  client in this library hands `onFailure`.
-
-Neither hatch needs a source builder: `ChartRoot` already owns the `plot(…)` call, and a mark's
-`data` / `filterBy` props already name its relation. A plot attribute still comes from
-`@uwdata/vgplot` directly, which is what a hatch is. An expression builder is `@kanzo-tech/mosaic`'s
-— the aggregates, `sql`, `verbatim`, `and`, `eq`, `isIn` and the rest it holds; one it does not hold
-is mosaic-sql's own, and a host that keeps needing it is the case for adding it to the door.
+  imperative widget. Subclass `MosaicClient`, declare a query, and publish one of the clauses
+  [that cross the page](/docs/analytics#what-publishes-into-the-crossfilter). What makes such a view
+  a peer of the plots rather than a readout beside them is that clause. Reading the answer
+  (`numbers`) and its failure (`queryFailure`) are on [`@kanzo-tech/mosaic`](/docs/mosaic).
 
 Both are keyed by identity: a vgplot directive is a function, so building one inline rebuilds the
 plot on every render. Hoist it to module scope or `useMemo` it, and keep the `attributes` array
@@ -495,11 +450,8 @@ referentially stable.
 
 ## Limitations
 
-- **A descriptor wrapped in your own component is invisible.** `ChartRoot` inspects its children's
-  element types, so `<MyBar />` — even when it returns `<ChartBarY />` — compiles to nothing. This
-  is Recharts' limitation and it has the same cause. Write a function that *returns descriptors*
-  and spread them, or make your component wrap the whole `ChartRoot`, as the examples do.
-- **Descriptors cannot read React context**, for the same reason.
+- **A descriptor must be a direct child** ([anatomy](#anatomy)) and cannot read context
+  ([two kinds of children](#two-kinds-of-children)).
 - **The plot rebuilds when the grammar changes.** Props are fingerprinted (SQL expressions by their
   SQL, so a fresh `count()` is free); functions and selections by identity.
 - **An interval brush needs a continuous scale.** `ChartIntervalX` over a *band* scale — bars
@@ -534,16 +486,9 @@ values it offers are completions. It asks for the `autocompleteLimit` distinct v
 picking one publishes exactly the clause typing it would have. Set `autocompleteLimit={0}` for a
 plain search field with no lookup at all.
 
-Its presentational half, **[`Stat`](/docs/data-display/stat), is in the root barrel** — it
-takes a number, so making it cost DuckDB-WASM would be absurd. That split is
-[the engine rule](/docs/philosophy#the-engine-rule), the same one behind `Table` and
-`DataTableRoot`.
-
-A titled frame is [`Card`](/docs/data-display/card) and a grid is a class list, so neither is a
-component here. What *is* one is the whole arrangement, when it is chosen from the data rather than
-written: [`Dashboard`](/docs/analytics/dashboard) draws a filter row, tiles, chart cards and the
-rows from a relation's stats and a serializable [spec](/docs/analytics/dashboard-spec), and its parts
-are exported for a host that arranges its own.
+[`Stat`](/docs/data-display/stat), the presentational half, is in the root barrel, by
+[the engine rule](/docs/philosophy#the-engine-rule). The arrangement chosen from the data is
+[`Dashboard`](/docs/analytics/dashboard).
 
 Both halves of the pair, side by side, because that is the only way to see why there are two of
 them. Click a region bar and watch which numbers move — and which one does not:
@@ -568,43 +513,15 @@ its slot, or `other` past the capacity. Pass the chart's own element, so a scope
 
 ## The compile surface, for a mark this layer does not ship
 
-Every chart child is **inert**: it renders `null` and carries its compilation on a static. That
-shape is `ChartDescriptor<P>` and the function on it is `ChartCompile<P>` — `(props, ctx)` in,
-directives out — so a host that needs a mark this layer does not wrap writes one child rather than
-a fork.
-
-What comes out is a `ChartDirective`, and it is plain data in all four of its cases: a
-`ChartMarkDirective`, a `ChartInteractorDirective`, a `ChartAttributeDirective`, or a
-`ChartRawDirective`, which is the escape hatch — a `vg.*` value the layer does not wrap, passed
-through untouched. What goes in is `ChartSpecContext`, which carries the relation every table-backed
-mark reads from; `ChartSpecOptions` extends `ChartFacetOptions` with the rest of what a spec needs,
-and `ChartMargin` is the four numbers around it.
-
-The mark's own shapes are `ChartMarkProps` and `ChartMarkSource` — data comes from the table, from a
-literal array, or from a query — and `ChartInteractorProps` is the interactor equivalent. A series
-is configured with `ChartSeriesConfig` and read back as a `ChartSeriesEntry`, a facet with
-`ChartFacetOptions`, and a filter offers [`FacetFilterItem`](/docs/forms/facet-filter#api-reference)s,
-the one facet item `FacetFilter` and `DataTableFacetFilter` take too.
-
-Two of these are not about charts at all and are exported because the inputs are. `MosaicInputOptions<T>`
-and `MosaicInputState<T>` are what a control needs to be a Mosaic client — the shape behind every
-filter input on this page. `ExprValue` is anything Mosaic will accept where an expression is
-expected; it is `@kanzo-tech/mosaic`'s, with the rest of Mosaic.
+Every chart child is inert and carries its compilation on a static: a `ChartDescriptor<P>` whose
+`ChartCompile<P>` takes `(props, ChartSpecContext)` and returns plain-data `ChartDirective`s — a
+mark, an interactor, an attribute, or a raw `vg.*` value. A mark this layer does not wrap is one
+child of yours rather than a fork: see `chartDescriptor` in the [API reference](#api-reference).
 
 ## Testing
 
-`ChartHarness` from [`@kanzo-tech/testing`](/docs/testing) finds a chart as the `figure` its
-`aria-label` names, and brushes and picks in data, through the chart's own Plot scales. It waits for
-the chart to have drawn — `ChartRoot` is `aria-busy` until then and while a query runs. Pass the
-`aria-label` yourself on a `ChartRoot` of your own; a dashboard tile passes its title.
-
-```ts
-import { ChartHarness } from "@kanzo-tech/testing";
-
-const lon = await env.getHarness(ChartHarness.with({ title: "Count by Airport.lon" }));
-await lon.brush({ x: [-125, -100] });
-await (await env.getHarness(ChartHarness.with({ title: "Sightings by beast" }))).pick({ y: "boghound" });
-```
+`ChartHarness` from [`@kanzo-tech/testing`](/docs/testing) finds a chart by its `aria-label`, waits
+for `aria-busy` to clear, and brushes and picks in data units through the chart's own scales.
 
 ## API Reference
 
