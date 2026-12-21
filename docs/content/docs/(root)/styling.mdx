@@ -161,5 +161,14 @@ There is a harder reason than two dialects to avoid the namespace, and `Preferen
 reference, `Preferences.Density` reads back as `undefined` and React throws "Element type is
 invalid". A dot-notation namespace is allowed only beside the flat names, never instead of them.
 
+### Context hooks
+
+Every Ark compound's context hook is exported under the component's name: `useSelect` is Ark's
+`useSelectContext`, unchanged, so its arguments and return value are on Ark's page. Call it from a
+**child** of the root, since a hook called beside the root is above its provider and throws. Three
+take our component's name rather than Ark's: `useResizable` is Ark's Splitter, `useSheet` its Dialog,
+and `useRating` its RatingGroup. `TagsInput` names two: `useTagsInput` is the machine you hand to
+`TagsInputRootProvider`, and `useTagsInputContext` is the context.
+
 The rules for writing a part rather than using one — `ark.*` everywhere, who owns a `data-slot`, why
 a layout tree may not be a prop — are on [Conventions](/docs/conventions).

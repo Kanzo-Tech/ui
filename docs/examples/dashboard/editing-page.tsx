@@ -13,7 +13,7 @@ import { TileEditorAside, useTileEditorOpen } from "@kanzo-tech/analytics";
 export function EditingPage({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-[48rem] w-full overflow-hidden rounded-lg border">
-      <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto p-4">{children}</div>
+      <div className="relative flex min-w-0 flex-1 flex-col gap-4 overflow-auto p-4">{children}</div>
       <ShellAside aria-label="Format" className="bg-card" hidden={!useTileEditorOpen()} side="end" width={352}>
         <TileEditorAside />
       </ShellAside>

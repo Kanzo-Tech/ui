@@ -97,11 +97,32 @@ text, or validate and reject it.
 
 ## Fetched as you type
 
-When the options live behind a request, [`useAsyncCollection`](/docs/hooks/use-async-collection)
-builds the collection: a debounced query, a request that aborts when a newer one starts, and
-`loading` and `empty` for the two states a list has that a static one does not.
+When the options live behind a request, `useAsyncCollection` builds the collection: a debounced
+query, a request that aborts when a newer one starts, and the states of the last one. Filtering is
+the server's; `load` runs with an empty query on mount, and `signal` aborts a request the user typed
+past.
+
+```tsx
+const { collection, setQuery, loading, empty, labelOf } = useAsyncCollection({
+  load: (query, signal) => fetch(`/tags?q=${query}`, { signal }).then((r) => r.json()),
+});
+
+<Combobox collection={collection} onInputValueChange={(d) => setQuery(d.inputValue)}>
+```
 
 <ComponentPreview componentName="combobox" fileName="example-async" />
+
+The previous items stay while a request is in flight (`loading`), `empty` is true only once a
+request lands with nothing, and `error` is the last failure. Options: `load`, `debounce` (250 ms),
+`itemToValue`, `itemToString`, `initialItems`. `reload()` asks again. With `multiple`, draw a
+chip's text with `labelOf(value)`, since the batch that offered it is gone after the next keystroke.
+
+<ComponentPreview componentName="combobox" fileName="example-async-multiple" />
+
+A value nobody offered is `allowCustomValue`, and reaches you through `onInputValueChange`. If writing
+it is expensive, pair it with [`useDebouncedCommit`](/docs/forms/controls#an-owner-somewhere-else).
+
+<ComponentPreview componentName="combobox" fileName="example-async-custom-value" />
 
 ## Clearable
 

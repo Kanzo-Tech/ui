@@ -117,9 +117,6 @@ coordinator (every example below does — see `docs/examples/charts/mosaic-boot.
   the graph's one shortest path (`Graph.reach`), and keeps none where there is no way across.
   `preaggregateOwnRelation(coordinator)` keeps Mosaic's pre-aggregator to a client of the clause's
   own relation.
-- **`relaySelection(from, to, { keep })`** — `from`'s clauses into `to`, as the clause objects
-  themselves, after both exist: what Mosaic's `include` does at construction. It follows `from`'s
-  state, so a reset travels, and its unrelay withdraws what it relayed.
 - **`numbers(answer, field)`** — one numeric column out of an answer, an Arrow table or an array
   of rows. Reading it is mosaic-core's `toDataColumns`; `numbers` adds the coercion, since Arrow
   hands back `BigInt` for some integer widths. A field the query did not select throws.

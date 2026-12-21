@@ -1,6 +1,6 @@
 "use client";
 
-import { onRelation, queryFailure, relaySelection, type Relation, type TableExpr, Selection, type SelectionClause } from "@kanzo-tech/mosaic";
+import { onRelation, queryFailure, type Relation, type TableExpr, Selection, type SelectionClause } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 import { createContext, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import type React from "react";
@@ -67,6 +67,14 @@ interface Publisher {
 export interface Slot {
   readonly place: ClausePlace;
   current: Publisher;
+  /** The toggle beside `current` that publishes the same picks into the chart's own selection. */
+  twin?: Publisher;
+}
+
+/** The twin publishes `value` into the chart's own selection, under its place's source. */
+function echo(slot: Slot, value: unknown): void {
+  const { twin } = slot;
+  twin?.selection!.update(twin.clause!((twin.value = value)));
 }
 
 /**
@@ -90,16 +98,31 @@ export interface Slot {
  *
  * Returns what to run once the new plot has drawn.
  */
-function handOver(slots: Slot[], after: readonly unknown[], same: boolean, relation: Relation | null, title: unknown): () => void {
-  const next = after.map((item, i) => {
-    const heir = item as Publisher;
+function handOver(slots: Slot[], interactors: readonly unknown[], own: Selection, same: boolean, relation: Relation | null, title: unknown): () => void {
+  // What publishes into the chart's own selection is no place of the page: a twin follows the toggle
+  // before it, and the highlight only reads.
+  const all = interactors as Publisher[];
+  const after = all.filter((item) => item.selection !== own);
+  const next = after.map((heir, i) => {
     const old = slots[i];
     const keeps = same && old?.current.constructor === heir.constructor && old.current.selection === heir.selection;
     if (old && !keeps) releasePlace(old.place);
     const slot: Slot = keeps
       ? old
       : { place: claimPlace(heir.selection!, `${title}\0${relation?.key}\0${i}\0${heir.constructor.name}\0${[heir.fields, heir.field, heir.xfield, heir.yfield]}`), current: heir };
-    if (!keeps) slot.place.onReset = () => slot.current.reset?.();
+    if (!keeps) slot.place.onReset = () => {
+      slot.current.reset?.();
+      // A toggle has no reset: both forget the pick, or the next click on the same mark would undo it
+      // in one selection and make it in the other.
+      if (slot.twin) echo(slot, (slot.current.value = null));
+    };
+    const twin = all[all.indexOf(heir) + 1];
+    slot.twin = twin?.selection === own && twin.clause ? twin : undefined;
+    if (twin && slot.twin) {
+      // One source across rebuilds, as the page's: one clause in the chart's own.
+      const built = twin.clause!.bind(twin);
+      twin.clause = (...args) => ({ ...built(...args), source: slot.place.source });
+    }
     heir.value = keeps ? old.current.value : heldClause(slot.place)?.value;
     adopt(slot, heir, relation);
     return slot;
@@ -108,10 +131,11 @@ function handOver(slots: Slot[], after: readonly unknown[], same: boolean, relat
   slots.splice(0, slots.length, ...next);
   return () =>
     next.forEach((slot, i) => {
-      const heir = after[i] as Publisher;
+      const heir = after[i];
       if (slot.current !== heir) return;
       if (heir.value === undefined) withdraw(slot);
       else if (slot.place.last) heir.selection?.update(heir.clause!(heir.value));
+      if (slot.twin) echo(slot, heir.value ?? null);
     });
 }
 
@@ -288,9 +312,9 @@ const EMPTY_CONFIG: ChartConfig = {};
  * `GROUP BY`, so a predicate naming a column this plot does not group by is `Binder Error: column
  * "provider" must appear in the GROUP BY clause`. The query dies, vgplot swallows it, and **the plot
  * keeps its previous render** — no error, no empty state, nothing but a console line. So its default
- * `by` is a plain union the root fills from the page with its own interactors' clauses only — by
- * construction those name the columns its marks group by — following the page, so a clause retracted
- * there stops highlighting here.
+ * `by` is a plain union of the chart's own, which its toggles publish into beside the page
+ * (`ChartToggleX`) — by construction over the columns its marks group by — and which a chip's × on the
+ * page clears with the pick.
  *
  * ARIA: the root is a `figure`, named by the caller's `aria-label` — a tile passes its title — and
  * `aria-busy` until it has drawn and while a query runs. A test reads where a value falls from the
@@ -339,10 +363,6 @@ export function ChartRoot(props: ChartRootProps) {
   // A plain union, so it hides nothing from its own publisher — a crossfilter would, and
   // `ChartHighlight` would read an empty predicate and dim nothing.
   const [highlight] = useState(() => Selection.union());
-  useEffect(
-    () => relaySelection(selection, highlight, { keep: (clause) => slots.current.some((slot) => slot.place.source === clause.source) }),
-    [selection, highlight],
-  );
   // What the chart published is the page's, and stays when it unmounts (a tab, a dashboard switched
   // to another relation): a chip in the `FilterBar` clears it, and the chart takes it back when it
   // mounts again (`ClausePlace`).
@@ -452,7 +472,7 @@ export function ChartRoot(props: ChartRootProps) {
             const element = vg.plot(...spec.map(toVgDirective).filter((d): d is VgDirective => d !== null));
             const plot = (element as PlotElement).value;
             const from = `${tableKey}\u0000${signature}`;
-            let handed: (() => void) | null = handOver(slots.current, plot.interactors, drawnFrom.current === from, reading, title ?? null);
+            let handed: (() => void) | null = handOver(slots.current, plot.interactors, highlight, drawnFrom.current === from, reading, title ?? null);
             for (const mark of marks.current) mark.destroy();
             marks.current = plot.marks;
             drawn.current = plot;

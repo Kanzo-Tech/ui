@@ -15,10 +15,28 @@ export interface ChartInteractorProps {
   [option: string]: unknown;
 }
 
+/**
+ * **A toggle on the root's selection publishes twice: into the page, and into the chart's own, which
+ * `ChartHighlight` reads** — vgplot's own idiom: two `toggleY`s on one mark, one `as: $filter` and one
+ * `as: $highlight`, with `highlight: { by: $highlight }` (`specs/yaml/observable-latency.yaml` in
+ * uwdata/mosaic). The page is a crossfilter, which exempts a chart from its own clause, so it cannot be
+ * what the chart highlights by; the chart's own selection holds only its own picks, over its own
+ * columns, and nothing is copied from one selection to the other. `ChartRoot` keeps the twin in step
+ * across a rebuild and a chip's ×.
+ *
+ * Only a toggle: a brush draws its own window, and a second one would draw a second window. A chart
+ * without a `ChartHighlight` still builds the twin, which publishes into a selection nobody reads: one
+ * more clause per click, and no scan of the other children to decide.
+ *
+ * What would reverse it: a `ChartHighlight` wanted beside a brush, which needs the brush's window in a
+ * selection the highlight can read without a second brush on screen.
+ */
 function interactor(displayName: string, type: string): ChartDescriptor<ChartInteractorProps> {
-  return chartDescriptor<ChartInteractorProps>(displayName, (props, ctx): ChartInteractorDirective => {
+  return chartDescriptor<ChartInteractorProps>(displayName, (props, ctx) => {
     const { as, ...rest } = props;
-    return { kind: "interactor", interactor: type, options: { ...rest, as: as === undefined ? ctx.as : as } };
+    const to = as === undefined ? ctx.as : as;
+    const d: ChartInteractorDirective = { kind: "interactor", interactor: type, options: { ...rest, as: to } };
+    return type.startsWith("toggle") && ctx.highlight && to === ctx.as ? [d, { ...d, options: { ...d.options, as: ctx.highlight } }] : d;
   });
 }
 
