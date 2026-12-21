@@ -374,9 +374,8 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
           </SidebarMenuItem>
         </SidebarMenu>
         {/* The release this is, read once rather than navigated, so it is text, not a menu row.
-            Collapsed, it fades as the group labels do and keeps its line, so the user row above
-            does not move. */}
-        <p className="truncate px-2 text-sidebar-foreground/70 text-xs tabular-nums transition-opacity duration-200 ease-linear group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none">
+            Collapsed, it is hidden. */}
+        <p className="truncate px-2 text-sidebar-foreground/70 text-xs tabular-nums group-data-[collapsible=icon]:hidden">
           keasy {VERSION}
         </p>
       </SidebarFooter>
