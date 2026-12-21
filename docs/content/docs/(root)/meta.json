@@ -11,8 +11,7 @@
     "sections",
     "styling",
     "conventions",
-    "rtl",
-    "i18n",
+    "locale",
     "llms"
   ]
 }

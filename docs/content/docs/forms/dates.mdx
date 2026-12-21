@@ -108,7 +108,7 @@ picker's value, and picking a day keeps it.
 - **`granularity="minute"`** shows `3/14/2026, 6:30 PM` in `en-US` and `14/3/2026, 18:30` in
   `es-ES`; **`"second"`** adds the seconds. It is `"day"` by default, which is the date-only picker
   above and changes nothing. The order, the separators and the 12- or 24-hour clock come from the
-  [`LocaleProvider`](/docs/i18n) around it.
+  [`LocaleProvider`](/docs/locale) around it.
 - **The input is segmented.** Day, month, year, hour, minute and, in a 12-hour locale, AM/PM are
   separate editable parts — Ark's `DateInput`, the machine Shark's `DateInput` is made of — because
   a date and a time cannot be typed as one string into Ark's date input, which admits only digits and
