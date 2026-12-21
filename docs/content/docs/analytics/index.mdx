@@ -24,10 +24,8 @@ them.
 
 ### One engine, one provider
 
-The **engine** owns the connection to DuckDB and, inside it, the Mosaic coordinator: the query cache
-and the clients (anything that asks it for data). You ask for it — `engine()` boots DuckDB-WASM in the
-tab and hands it back — and pass it to **`MosaicProvider`**. The provider never boots one, which is
-what keeps DuckDB out of every Server Component, and no host holds the coordinator.
+The **engine** is DuckDB and, inside it, the Mosaic coordinator. `engine()` boots it in the tab and
+you pass it to **`MosaicProvider`**, which never boots one, so DuckDB stays out of Server Components:
 
 ```tsx
 const e = await engine();
@@ -37,29 +35,18 @@ const e = await engine();
 </MosaicProvider>
 ```
 
-One engine per page. The provider registers its coordinator as vgplot's active one, and that setter
-is process-wide: a second coordinator leaves the first set of charts empty. Several providers may
-share the one engine, each with its own selections — that is how the examples on these pages
-stay independent of each other.
-
-`onFailure` is the single path a failed query takes to the host. Every chart, stat, input and
-dashboard under the provider calls it with the thrown value, whole — DuckDB's error, or `engine()`'s
-`Problem` with its `code` — and also says it failed in its own frame, so a failed part is never a
-blank one.
+One engine per page, because vgplot's active coordinator is process-wide; several providers may
+share it, each with its own selections. `onFailure` is the one path a failed query takes to the host,
+the thrown value whole, and the failed part also says so in its own frame.
 
 ### One selection
 
-A Mosaic **selection** is a set of **clauses**; a clause is one part's filter — a predicate, the
-values behind it, and the `source` that published it. The provider owns the page's one selection, a
-crossfilter that every part filters by and publishes into; nobody passes one. Crossfilter resolution
-means each part sees every clause *except its own*: brush a histogram and the others narrow, while
-the histogram keeps drawing the whole distribution under its brush. A chart dims its own bars after a
-pick with `ChartHighlight`, which reads that chart's own clauses —
-[the long version](/docs/analytics/charts#feedback-on-the-chart-that-filters).
-
-A clause says which relation it was published on, and a part which relation it reads; given the
-provider's `graph`, a clause on one pattern reaches a part on another landed on the vertex both hold
-or carried along the graph's one shortest path, or keeps none of it where there is no way across — [across relations](/docs/analytics/charts#across-relations).
+A Mosaic **selection** is a set of **clauses**, each one part's filter with the `source` that
+published it. The provider owns the page's one crossfilter; each part sees every clause *except its
+own*, so a brushed histogram keeps drawing the whole distribution, and `ChartHighlight` dims a chart's
+own marks after a pick ([feedback](/docs/analytics/charts#feedback-on-the-chart-that-filters)). Given
+the provider's `graph`, a clause on one pattern reaches a part on another by the vertex both hold
+([across relations](/docs/analytics/charts#across-relations)).
 
 The two operations a page-level control wants are Mosaic's own:
 
@@ -78,9 +65,8 @@ A **`ChartRoot`** is one plot. Its children are **descriptors** — inert elemen
   or what a selection dims;
 - **axes and facets** (`ChartAxisX`, `ChartFacetX`) are plot attributes.
 
-The root reads its children's props and compiles one plot. Mosaic turns each mark into SQL —
-`SELECT bin("hour") AS "x", count(*) AS "y" FROM sightings WHERE … GROUP BY "x"` — so the browser
-holds aggregates, never rows.
+The root compiles one plot, and Mosaic turns each mark into SQL, so the browser holds aggregates,
+never rows.
 
 ### What publishes into the crossfilter
 
@@ -89,37 +75,25 @@ Anything can, and a dashboard's chips show all of it, whoever published it:
 - a chart's interactor: a pick (`region IN ('Saltmere')`), a brush (`hour BETWEEN 2 AND 5`);
 - an input: `ChartFilter`, `ChartSearch`, `ChartSlider`, which are Mosaic clients without being
   charts;
-- **a view drawn outside the plot**. [`@kanzo-tech/graph`](/docs/graph) is one more client of the
-  coordinator, drawing a GraphAr graph on the GPU; a lasso or a click publishes one `clauseSemiJoin`
-  on the graph's **identity** (`dense_id`) from that client, so the crossfilter skips it for the
-  graph and applies it to every chart. The same call is open to any panel, with the keys or with a
-  statement that selects them:
-  `selection.update(clauseSemiJoin("dense_id", ids | query, { source, label }))`. Retract it with
-  `null`, never `[]`: an empty list is a clause whose predicate is `FALSE`, which drops every row.
+- **a view drawn outside the plot**, such as [`@kanzo-tech/graph`](/docs/graph), whose lasso
+  publishes a `clauseSemiJoin` on `dense_id` that every chart applies and the graph skips. Any panel
+  can: `selection.update(clauseSemiJoin("dense_id", ids | query, { source, label }))`. Retract with
+  `null`, never `[]`, which keeps no rows.
 
-That is the clause rule. A clause is **column predicates on the same relation**, which only a
-relation with those columns can answer — why
-[a part of your own says which relation it reads](/docs/analytics/pitfalls#a-part-of-your-own-on-more-than-one-relation) — or **a
-semi-join on identity**, `key IN (…)`, which names the key alone: a subquery's columns are another
-relation's. The page's selection writes the second form itself: a column clause published on one
-relation reaches a part on another as a semi-join on the key they share. A dashboard over a vertex
-table follows a lasso on the canvas beside it because the semi-join names `dense_id`, and every
-vertex table has one.
-[The graph view](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
-has the rule and what would reverse it.
+A clause is **column predicates on one relation**, which only that relation can answer (so [a part
+of your own says which relation it reads](/docs/analytics/pitfalls#a-part-of-your-own-on-more-than-one-relation)),
+or **a semi-join on identity**, which any relation sharing the key can; the page's selection turns
+the first into the second across relations
+([the rule](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)).
 
 ## Why it is not in `@kanzo-tech/ui`
 
-`import { Button } from "@kanzo-tech/ui"` has to work for a host that has never heard of DuckDB.
-A single static `import` of Mosaic from `ui` breaks that for **everyone** — not with a warning, with
-`ERR_MODULE_NOT_FOUND` at load. And the charts are not a part of the design system: they are a
-client of the page's coordinator, as the graph is, so they are a package beside the graph, over
-`@kanzo-tech/mosaic`, drawing with `ui` ([the layers](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/architecture.mdx#five-layers-imports-point-down)).
-`@kanzo-tech/ui` names no Mosaic, DuckDB or graph package at all.
-
-The parts that take a number and import no engine stay on the root barrel: `Stat` with `StatTrend`
-and `StatDelta`, `Table`, `Card`. `ChartStat` and `DashboardStat` are their connected halves —
-[the engine rule](/docs/philosophy#the-engine-rule).
+`import { Button } from "@kanzo-tech/ui"` must work without DuckDB, and one static import of Mosaic
+from `ui` would break it with `ERR_MODULE_NOT_FOUND`. The charts are a client of the page's
+coordinator, like the graph, so they are a package beside it
+([the layers](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/architecture.mdx#five-layers-imports-point-down)).
+The engine-free halves stay on `ui`'s barrel: `Stat`, `Table`, `Card`
+([the engine rule](/docs/philosophy#the-engine-rule)).
 
 ## The peers
 
@@ -132,15 +106,10 @@ A dashboard reads a graph: `@kanzo-tech/graphar`'s `attach` answers the `Graph` 
 </MosaicProvider>
 ```
 
-`@kanzo-tech/mosaic` is the one door to Mosaic: the engine, the selections, the clauses,
-`Query` and the aggregates are imported from it, and `@kanzo-tech/analytics` holds the charts and
-re-exports none of it. mosaic-core and mosaic-sql are its peers. `valibot` checks a dashboard spec.
-
-The database in the tab is [`engine()`](/docs/mosaic#engine), which arrives with
-`@kanzo-tech/mosaic`.
-
-If one is missing you find out at import time, which is the good failure. The bad one — a chart that
-renders empty and says nothing — is what `onFailure` and the in-frame failure exist to rule out.
+`@kanzo-tech/mosaic` is the one door to Mosaic (the engine, selections, clauses, `Query`,
+aggregates), and `@kanzo-tech/analytics` re-exports none of it; mosaic-core and mosaic-sql are its
+peers, and [`engine()`](/docs/mosaic#engine) comes with it. A missing peer fails at import, which is
+the good failure.
 
 ## Reading the data
 
@@ -166,9 +135,8 @@ It throws outside a provider.
 
 <ComponentPreview componentName="use-chart-query" />
 
-A query beside the charts, re-run under the crossfilter: a readout, a KPI or a table that moves with
-the brush. A widget that runs `coordinator.query()` in an effect instead reports unfiltered totals
-next to filtered charts.
+A query beside the charts, re-run under the crossfilter, for a readout or KPI that moves with the
+brush (a query in an effect would report unfiltered totals):
 
 ```tsx
 import { Query, count } from "@kanzo-tech/mosaic";
@@ -190,9 +158,8 @@ Arrow untyped: coerce at the edge (`Number(row?.n ?? 0)`).
 
 ### useQueryRows
 
-What a page reads once and draws as it is, a schema or a catalog, outside the crossfilter. It
-suspends until the rows land and throws a failure to the nearest error boundary. Every component
-asking the same statement shares one answer, so a statement whose answer changes needs different SQL.
+What a page reads once, outside the crossfilter, such as a schema. It suspends, throws to the error
+boundary, and shares one answer per statement:
 
 ```tsx
 function Schema() {

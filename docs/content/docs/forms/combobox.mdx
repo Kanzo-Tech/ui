@@ -5,13 +5,8 @@ links:
   doc: https://ark-ui.com/docs/components/combobox
 ---
 
-<Callout type="info">
-**One combobox, two shapes.** The default (`showTrigger` is `true`) is the Select-shaped one: a
-chevron you click to open the whole list, which then narrows as you type. Pass
-[`showTrigger={false}`](#autocomplete) and you have the Autocomplete shape: no button, opens on
-type. Same machine, same props, one page — which is why there is no separate `Autocomplete`
-component to choose between. Everything here applies to both.
-</Callout>
+One machine, two shapes: with the chevron (the default) it opens like a `Select` and narrows as you
+type; with [`showTrigger={false}`](#autocomplete) it is an autocomplete that opens on type.
 
 <ComponentPreview componentName="combobox" />
 
@@ -73,15 +68,10 @@ Combobox
 
 ## Autocomplete
 
-Drop the trigger and the control stops advertising a list: it is an input that opens once the
-user types. That is the whole difference between what other libraries ship as a "Select" and as
-an "Autocomplete", so it is one prop here rather than a second component.
+Without the trigger the control reads as a search box and opens once the user types. Keep the
+trigger when the user cannot be expected to know what is in the list.
 
 <ComponentPreview componentName="combobox" fileName="example-autocomplete" />
-
-Use it when the field reads as a search box and the list would be too long to be worth
-presenting up front. Keep the trigger when the user cannot be expected to know what is in the
-list.
 
 ## Custom values
 
@@ -126,8 +116,7 @@ it is expensive, pair it with [`useDebouncedCommit`](/docs/forms/controls#an-own
 
 ## Clearable
 
-The clear button only appears once there is something to clear, and it replaces the open
-trigger rather than crowding beside it.
+The clear button appears once there is something to clear, in the trigger's place.
 
 <ComponentPreview componentName="combobox" fileName="example-clearable" />
 
@@ -137,20 +126,11 @@ trigger rather than crowding beside it.
 
 ## Multiple selection
 
-Yes — one prop, and no need to reach for a different component.
+`multiple` also sets Ark's `selectionBehavior` to `clear`, so the input empties after each pick. The
+chips showing the selection are the caller's; if the values do not exist beforehand, use
+[`TagsInput`](/docs/forms/tags-input).
 
 <ComponentPreview componentName="combobox" fileName="example-multiple" />
-
-Setting `multiple` also switches Ark's `selectionBehavior` to `clear`, so the input empties
-after each pick and the list is immediately ready for the next one. Picking five things does not
-mean clearing your query five times.
-
-<Callout type="info">
-The chips showing what is selected are the **caller's**. The component owns the value; how you
-display it is a presentation decision, and a row of badges is only one answer — a summary line
-or a removable-token input are others. If the values do not exist beforehand at all, you want
-[`TagsInput`](/docs/forms/tags-input) instead.
-</Callout>
 
 ## Keyboard
 
@@ -206,6 +186,3 @@ Renders `ComboboxControl` and an `InputGroup` around `Combobox.Input`. Use
 | Prop | Type | Default |
 | --- | --- | --- |
 | `heading` | `string \| React.ReactNode` | — |
-
-`ComboboxFieldInput` is the bare `Combobox.Input` with no control or trigger around it, for when
-you assemble the control yourself.
