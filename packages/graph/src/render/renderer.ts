@@ -15,6 +15,18 @@ import { decayFor, highlighted, LINKS_WHILE_RUNNING, placedByData, simulating } 
 import { cornersOf, placed, placementOf } from "./placement";
 import { holdDevice, webglBox } from "./webgl";
 
+/*
+ * cosmos.gl 3.x behaviours that typecheck while being wrong:
+ * - `setConfig` restores defaults and *then* applies its argument; use `setConfigPartial`.
+ * - `getConnectedLinkIndices` returns only links whose other end is also in the argument;
+ *   `getNeighboringPointIndices` is the neighbourhood.
+ * - Every index it hands back is a buffer position, which is a `dense_id` only because the vertices
+ *   are uploaded in id order.
+ * - `highlightedPointIndices` does not grey links: `highlightedLinkIndices` names the ones to keep.
+ * - `graph.ready` has no failure path, hence the deadline in `./webgl`.
+ * What would reverse each: a cosmos.gl release that changes it; delete the line then.
+ */
+
 export interface RendererEvents {
   /** After every frame and every camera move — where the overlays repaint. */
   onFrame?: () => void;
