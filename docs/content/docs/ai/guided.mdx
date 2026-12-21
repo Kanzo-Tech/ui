@@ -5,10 +5,9 @@ description: The parts a conversation whose turns the host decides is built from
 
 <ComponentPreview componentName="guided" />
 
-[`Chat`](/docs/ai/chat) is a conversation whose turns are the model's. A **guided** chat is one whose
-turns are the host's — keasy's assistant asks which files to read, reads them, says what it found,
-puts the decisions it cannot take to the person and offers questions to ask — and it is drawn from
-[Chat's parts](/docs/ai/chat#the-parts) and these, so no turn is hand-rolled:
+A **guided** chat is one whose turns are the host's, not the model's (keasy's assistant reads files,
+says what it found, puts decisions to the person), drawn from [Chat's parts](/docs/ai/chat#the-parts)
+and these:
 
 | Part | For | AI Elements |
 | --- | --- | --- |
@@ -19,21 +18,16 @@ puts the decisions it cannot take to the person and offers questions to ask — 
 | `Sources` and its parts | What the thread rests on, folded above the transcript: the reader's words about the data and the sources picked | `Sources` |
 | `PromptInputHeader` | The row above the composer's field, for the sources a message carries | `PromptInputHeader` |
 
-A question put to the person is `@kanzo-tech/ui`'s [`Question`](/docs/forms/question), which knows
-no model either: a decision's options are data, and drawing them is a form. What a model offers is
-`@kanzo-tech/ui`'s `Suggestions`, which knows no model: each `Suggestion`'s
-`description` is its rationale, in the tooltip, and `pending` (`SuggestionsProps`) holds room for
-the pills still arriving, in skeleton, the strip `aria-busy` until they land. `Chat` and `Assist` draw their offers with it. Everything
-else a turn carries is `@kanzo-tech/ui` too: a figure is a [`Stat`](/docs/data-display/stat), a
-callout an `Alert`, a bar a `Progress` (under `Working`'s words, its `value`), a heading inside a block
-an [`Eyebrow`](/docs/data-display/eyebrow), a file tree a [`TreeView`](/docs/data-display/tree-view)
-with its checkboxes, a failure a [`Problem`](/docs/data-display/problem).
+The rest of a turn is `@kanzo-tech/ui`: a decision is a [`Question`](/docs/forms/question), a
+model's offers are `Suggestions` (each rationale its `description`, `pending` pills in skeleton), and
+a figure, callout, bar, heading, file tree or failure is a [`Stat`](/docs/data-display/stat),
+`Alert`, `Progress`, [`Eyebrow`](/docs/data-display/eyebrow),
+[`TreeView`](/docs/data-display/tree-view) or [`Problem`](/docs/data-display/problem).
 
 ## A decision is the question part
 
-A Task's `Decision` is [`Question`](/docs/forms/question)'s shape — its `question` the prompt, each
-option one of its choices — and the guided chat draws it in a turn with `@kanzo-tech/ui`'s part, the
-same part a [`Questionnaire`](/docs/forms/questionnaire) asks several of in a row.
+A Task's `Decision` is [`Question`](/docs/forms/question)'s shape, the same part a
+[`Questionnaire`](/docs/forms/questionnaire) asks in a row:
 
 ```tsx
 import { Question, QuestionChoice, QuestionChoices, QuestionDescription, QuestionPrompt } from "@kanzo-tech/ui";
@@ -51,11 +45,8 @@ import { Question, QuestionChoice, QuestionChoices, QuestionDescription, Questio
 </Question>
 ```
 
-**A pick is the answer, in one press.** Each choice reports itself through `onValueChange` as it is
-picked, so there is no Submit after it, and the arrow keys move between the choices and choose as
-they move — Ark's radio group, a `<label>` card around each radio. A decision whose answer is typed —
-a threshold — takes `QuestionInput` in place of the choices, and the answer is still a value, never
-parsed out of the composer's text.
+**A pick is the answer, in one press**: no Submit, and the arrow keys choose as they move. A typed
+answer takes `QuestionInput`, still a value, never parsed from the composer.
 
 ## `Working`
 
@@ -65,10 +56,8 @@ parsed out of the composer's text.
 <Working value={null}>Making your graph…</Working>
 ```
 
-A `role="status"` with a spinner and the words for what is under way, so the words are announced as
-they change. `Chat` draws one where the answer will be. Given a `value`, `@kanzo-tech/ui`'s
-`Progress` sits under the words — Ark's progressbar, named by its value — and without one there is no
-bar, which is the common case.
+A `role="status"` with a spinner and words, announced as they change; with a `value`, a `Progress`
+sits under them.
 
 | `WorkingProps` | Type | |
 | --- | --- | --- |
@@ -76,21 +65,17 @@ bar, which is the common case.
 
 ## `ModelBadge`
 
-A model the page fetches before it answers, as a badge: *Preparing the model · 42%* while it
-downloads and loads, *Model ready*, *Model failed*. Pressed, it opens the detail — the bar and the
-engine's own words, or the failure as a `Problem` with a retry. AI Elements' `Context` is the shape:
-a small trigger, the detail behind it. It reads a `ModelLoad` —
-[`localModelLoad`](/docs/ai/llm#localmodel)'s, or the host's own for a model fetched some other way.
+A model the page fetches, as a badge (*Preparing the model · 42%*, *Model ready*, *Model failed*)
+that opens the detail in a popover, after AI Elements' `Context`. It reads a `ModelLoad`, from
+[`localModelLoad`](/docs/ai/llm#localmodel) or the host's own.
 
 ```tsx
 const load = useSyncExternalStore((l) => watchLocalModel(MODEL, l), () => localModelLoad(MODEL));
 <ModelBadge load={load} onRetry={() => void loadLocalModel(MODEL)} />
 ```
 
-A popover rather than `Context`'s hover card, because a failure carries a retry and what a hover card
-holds cannot be reached by the keyboard or on touch. `onRetry` is offered for a failure the device
-can recover from, and not for `llm/unavailable` — no WebGPU, or no model served — which a second try
-ends the same way.
+A popover, not a hover card, because a failure carries a retry the keyboard and touch must reach.
+`onRetry` is not offered for `llm/unavailable`, which a second try ends the same way.
 
 | `ModelBadgeProps` | Type | |
 | --- | --- | --- |
@@ -103,10 +88,8 @@ ends the same way.
 
 <ComponentPreview componentName="guided" fileName="example-checkpoint" />
 
-A point in the conversation the host can go back to — each preview keasy's assistant draws — as a
-thin rule across the transcript: a mark, the label, *Restore*, and the rule to the end of the row.
-AI Elements' `Checkpoint` in its composition and its look, and v0's and Lovable's version restore in
-what it is for.
+A point in the conversation the host can go back to, drawn as a thin rule with a mark, a label and
+*Restore*, after AI Elements' `Checkpoint`.
 
 ```tsx
 import { Checkpoint, CheckpointIcon, CheckpointTrigger } from "@kanzo-tech/ai";
@@ -137,27 +120,17 @@ import { Checkpoint, CheckpointIcon, CheckpointTrigger } from "@kanzo-tech/ai";
 | --- | --- | --- |
 | `translations` | `Partial<CheckpointTranslations>` | `restore`, the trigger's word |
 
-The rest are `Button`'s.
-
-**It restores nothing.** What going back means is the host's, and so is the thread afterwards. Keasy's
-— and AI Elements' own example — **cuts the thread**: the turns after the checkpoint go, the
-preview it marks is current again, and the latest checkpoint carries no trigger because there is
-nowhere to go back to. A host that keeps the cut turns as a branch draws them itself; that is
-`MessageBranch`, which is not admitted
-([The references](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/references.mdx#ai-elements-is-a-source-not-a-reference)).
-
-**No tooltip on the trigger.** AI Elements' takes one, saying what restoring does; a host that wants
-the sentence gives the trigger it as its words, which a reader on touch can also read.
+The rest are `Button`'s. **It restores nothing**: going back is the host's. Keasy cuts the thread,
+so the latest checkpoint has no trigger; keeping cut turns as a branch would be `MessageBranch`, not
+admitted. There is no tooltip on the trigger: put the sentence in its words.
 
 ## `ChainOfThought`
 
 <ComponentPreview componentName="guided" fileName="example-steps" />
 
-The steps of the work, all visible: *Read your files* done, *Match the columns* under way, *Choose what
-identifies a prize* waiting on the reader, *Write the program* and the rest still to come. Each row is
-a line with a mark, an optional detail under it and an optional action at its end. AI Elements'
-`ChainOfThought` and `ChainOfThoughtStep` in their names and props — `label`, `description`,
-`status`, `icon` — for the host's steps rather than the model's reasoning, which is `Reasoning`.
+The steps of the work, all visible, each a line with a mark, an optional detail and an optional
+action. AI Elements' `ChainOfThought` in names and props, for the host's steps rather than the
+model's reasoning (`Reasoning`).
 
 ```tsx
 import { ChainOfThought, ChainOfThoughtStep } from "@kanzo-tech/ai";
@@ -185,17 +158,15 @@ import { Button, Eyebrow } from "@kanzo-tech/ui";
 | `action` | `ReactNode` | Trailing the row: the step's one verb |
 | `translations` | `Partial<ChainOfThoughtTranslations>` | The four statuses, said to assistive tech |
 
-`children` are drawn under the detail, for a body of the host's own. A row's mark is paint, so the
-status is also said in words, ahead of the label, and the step that is the work's present — `active`
-or `waiting` — is `aria-current="step"`. It is an `<ol>`: the order is the meaning.
+`children` go under the detail. The status is said in words too, the present step is
+`aria-current="step"`, and it is an `<ol>`.
 
 ## `Sources`
 
 <ComponentPreview componentName="guided" fileName="example-details" />
 
-What the thread rests on, folded above the transcript: *Sources*, a pill with how many, and — open —
-the reader's own words about the data and a pill per source. AI Elements' `Sources`,
-`SourcesTrigger` and `SourcesContent`, which sit under an answer, drawn once above the whole thread.
+What the thread rests on, folded above the transcript: the reader's words about the data and a pill
+per source. AI Elements' `Sources`, drawn once above the thread rather than under each answer.
 
 ```tsx
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@kanzo-tech/ai";
@@ -218,19 +189,15 @@ import { Source, Sources, SourcesContent, SourcesTrigger } from "@kanzo-tech/ai"
 | `SourcesContent` | What is inside, wrapping: a child that should have a line of its own takes `basis-full` |
 | `Source` | One pill; its words are its children. A source that opens somewhere is `asChild` over the host's link |
 
-**Two places for sources, two jobs.** The pills in `PromptInputHeader` are what the *next* message is
-asked over, and they change; `Sources` is what the thread has been about, read-only, with the reader's
-words beside it.
+`Sources` is what the thread has been about, read-only; the pills in `PromptInputHeader` are what
+the *next* message is asked over.
 
 ## `PromptInputHeader`
 
 <ComponentPreview componentName="guided" fileName="example-sources" />
 
-The row above the composer's field, for what the message will carry. Keasy puts a pill there per
-connection the question is asked over; pressed, a pill opens `@kanzo-tech/ui`'s `Menu` with a
-`MenuCheckboxItem` per file, so the reader picks what the question reads without leaving the
-composer. The pills and the menu are the host's: the header is the place, and it wraps, so a row of
-sources in a narrow panel takes a second line.
+The row above the composer's field, for what the message carries. Keasy puts a pill per connection
+there, each a `Menu` of `MenuCheckboxItem` files; the pills are the host's, and the row wraps.
 
 ```tsx
 import { PromptInput, PromptInputHeader, PromptInputSubmit, PromptInputTextarea, PromptInputToolbar } from "@kanzo-tech/ai";
@@ -260,12 +227,8 @@ import { InputGroupButton, Menu, MenuCheckboxItem, MenuContent, MenuTrigger } fr
 </PromptInput>
 ```
 
-A press on the row outside a pill puts the caret in the field, as the toolbar's does. **No
-attachment cards**: AI Elements fills this row with `Attachments`, a card per file sent, and a
-source here is a connection the question reads rather than a file uploaded with it. `Chat`'s
-`context` stays beside *Send*, in the toolbar: it is one read-only pill, and a row of its own would
-cost the side panel a line ([The references](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/references.mdx#ai-elements-is-a-source-not-a-reference)
-has what would move it).
+A press outside a pill focuses the field. There are no attachment cards: a source is a connection
+the question reads, not an uploaded file. `Chat`'s `context` stays in the toolbar beside *Send*.
 
 *Held by* `packages/ui/src/composites/question.test.tsx`, "is a radio group named by its prompt, a
 choice per radio, outside any questionnaire", "answers with the choice picked, in one press, and draws
