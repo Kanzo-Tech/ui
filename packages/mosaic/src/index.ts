@@ -117,9 +117,6 @@ export {
   type RelationVertex,
 } from "./crossfilter.js";
 
-/** Ours: what a page has yet to draw for the first time, counted on its selection — `drawing.ts`. */
-export { firstDrawsPending, holdFirstDraw, onFirstDraws } from "./drawing.js";
-
 /** Ours: turning an Arrow answer into values, which the client protocol does not do for you. */
 export { numbers, rowsOf } from "./arrow.js";
 

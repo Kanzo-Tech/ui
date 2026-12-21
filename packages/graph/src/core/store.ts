@@ -1,4 +1,4 @@
-import { MosaicClient, Selection, crossfilterOver, firstDrawsPending, onFirstDraws, type Coordinator } from "@kanzo-tech/mosaic";
+import { MosaicClient, Selection, crossfilterOver, type Coordinator } from "@kanzo-tech/mosaic";
 import { internalCoordinatorOf } from "@kanzo-tech/mosaic/engine";
 import { domainOf } from "./categories";
 import { bindingOf } from "./channels";
@@ -31,8 +31,6 @@ export function createGraph(initial: GraphOptions): GraphStore {
   let failed = false, unrenderable = false;
   /** Whether `destroy` stopped the reads, so the next subscriber starts them again (StrictMode mounts twice). */
   let stopped = false;
-  // Until shown once, the load also waits for every chart on the page yet to draw (`holdFirstDraw`).
-  let shownOnce = false, unwatch: (() => void) | null = null;
   let binding = bindingOf(initial);
   let structure: Graph | null = null;
   /** Every vertex as one relation of the page: what the canvas reads and publishes on. */
@@ -91,8 +89,6 @@ export function createGraph(initial: GraphOptions): GraphStore {
     const current = [geometry, encoding, mask];
     const shown = geometry !== null && current.every((part, i) => part === uploaded[i]);
     if (reads.busy() || !shown) return "loading";
-    if (!shownOnce && firstDrawsPending(scope()) > 0) return "loading";
-    shownOnce = true;
     return "idle";
   }
 
@@ -201,7 +197,6 @@ export function createGraph(initial: GraphOptions): GraphStore {
   function reset(): void {
     reads.stop();
     failed = false;
-    shownOnce = false;
     // A new graph: the old one's pick goes from the page with its vertices.
     if (client && published && union) publish(published, union, client, KEY, null, "");
     published = null;
@@ -248,7 +243,6 @@ export function createGraph(initial: GraphOptions): GraphStore {
     );
     coordinator.connect(client);
     connected = coordinator;
-    unwatch = onFirstDraws(scope(), () => notify());
     const { selection } = snapshot;
     if (selection && union) {
       published = scope();
@@ -257,8 +251,6 @@ export function createGraph(initial: GraphOptions): GraphStore {
   }
 
   function disconnect(): void {
-    unwatch?.();
-    unwatch = null;
     if (client && published && union) publish(published, union, client, KEY, null, "");
     published = null;
     if (client && connected) connected.disconnect(client);

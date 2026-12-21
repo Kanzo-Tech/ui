@@ -1,6 +1,6 @@
 "use client";
 
-import { holdFirstDraw, onRelation, queryFailure, type Relation, type TableExpr, Selection, type SelectionClause } from "@kanzo-tech/mosaic";
+import { onRelation, queryFailure, type Relation, type TableExpr, Selection, type SelectionClause } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 import { createContext, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import type React from "react";
@@ -316,9 +316,6 @@ const EMPTY_CONFIG: ChartConfig = {};
  * (`ChartToggleX`) — by construction over the columns its marks group by — and which a chip's × on the
  * page clears with the pick.
  *
- * Until the plot has drawn its first answer it holds the page's first draw (`holdFirstDraw`), so a part
- * whose load should appear with the charts — the graph's canvas — waits for it.
- *
  * ARIA: the root is a `figure`, named by the caller's `aria-label` — a tile passes its title — and
  * `aria-busy` until it has drawn and while a query runs. A test reads where a value falls from the
  * `scale` Plot puts on its own output, so the chart registers nothing with anyone.
@@ -380,9 +377,6 @@ export function ChartRoot(props: ChartRootProps) {
   useEffect(() => {
     for (const mark of marks.current) mark.enabled = enabled;
   }, [enabled]);
-  // The page's first draw waits for this chart while it asks, until its first answer is drawn.
-  const [answered, setAnswered] = useState(false);
-  useEffect(() => (enabled && !answered ? holdFirstDraw(selection) : undefined), [enabled, answered, selection]);
 
   const number = useKeyed(() => numberFormat, JSON.stringify(numberFormat ?? null));
   // The relation as the page knows it is part of what was drawn: its clauses are on it.
@@ -499,7 +493,6 @@ export function ChartRoot(props: ChartRootProps) {
               handed = null;
               setAnswer(readAlternatives(plot.marks as unknown as AlternativeMark[], config));
               setBusy(false);
-              setAnswered(true);
             };
             for (const mark of marks.current) {
               mark.enabled = enabled;
@@ -510,7 +503,6 @@ export function ChartRoot(props: ChartRootProps) {
                 const thrown = queryFailure(error);
                 setFailure(() => thrown);
                 setBusy(false);
-                setAnswered(true);
                 onFailure(thrown);
                 return own(error);
               };
