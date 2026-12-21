@@ -15,19 +15,13 @@ provider, no key and no gateway stand between a person and the answer ([why](htt
 
 ## One copy of the SDK
 
-`ai` is a **required** peer, not an optional one and not a dependency. There is nothing here without
-it — that is what this package is — and installing it once is the point: `@kanzo-tech/ai`'s
-components and the host's own agent must see the same `UIMessage`, the same agent and the same
-transport. Two copies of the SDK are two type universes whose messages do not assign to each other,
-and the error that reports it names neither copy.
-
-**Nothing of the SDK passes through this package.** `ToolLoopAgent`, `tool`, `jsonSchema`, `Output`,
-`DirectChatTransport`, `LanguageModel`, `UIMessage` and the rest are imported from `ai` by name, as
-every package here imports them: a host has `ai` installed anyway, so passing them through was a
-second way to write one import ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx#where-each-dependency-lives)). What is here is what the
-SDK lacks — the two doors every model call the library makes goes through, [`stream`](#stream) and
-[`generate`](#generate), each asking once; [its failures](#failures); `ModelLoad`; and, on subpaths
-whose peers are optional, the model and its double.
+`ai` is a **required** peer: two copies of the SDK are two type universes whose messages do not
+assign to each other. **Nothing of the SDK passes through this package**; `ToolLoopAgent`, `Output`,
+`UIMessage` and the rest are imported from `ai`
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx#where-each-dependency-lives)).
+What is here is what the SDK lacks: the two doors every model call goes through, [`stream`](#stream)
+and [`generate`](#generate), [its failures](#failures), `ModelLoad`, and on subpaths the model and
+its double.
 
 ## `localModel`
 
@@ -61,28 +55,18 @@ import { serveLocalModel } from "@kanzo-tech/llm/local";
 serveLocalModel();
 ```
 
-**A model is resolved by id through one provider registry.** `localModel(id?)` asks it: the model a
-test registered for that id, else the provider the host set with `setLocalProvider`, else WebLLM's
-own prebuilt list — the AI SDK's `customProvider` with its `fallbackProvider`, kept on the page as
-OpenTelemetry keeps its global provider ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)).
-`localProvider({ baseURL, worker })` is WebLLM's provider, configured with where its models are
-served from and the worker its engine runs in — a `LocalProviderSettings`, both optional. Without an id, `localModel()` asks the
-first model served. It is a `LanguageModel`, so `stream`, `ToolLoopAgent` and `Chat` run over it
-unchanged. It makes one engine per model per page — two would be two copies of the weights in the GPU's memory — and
-lifts `<think>` into reasoning — Qwen3 and DeepSeek write theirs inline, and [`Chat`](/docs/ai/chat) folds it away. Without WebGPU a call fails as a `Problem`
-coded `llm/unavailable` with `data.reason` `"webgpu"`, before anything is downloaded or fetched. The weights are
-downloaded on the first call and cached by the browser, which is asked once to persist what it stores
-for the page (`navigator.storage.persist()`), so a model is not evicted under pressure. A structured answer (`Output.object`) is
-decoded against its schema; a tool is described in the prompt and parsed out of the model's text, so a
-small model can write a call that does not parse. Why the platform is moving to models in the page,
-and why its Tasks use no tools, is [Tasks](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx).
+**A model is resolved by id through one registry**: a test's model for that id, else the host's
+`setLocalProvider`, else WebLLM's prebuilt list
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)).
+`localModel()` without an id asks the first model served. It makes one engine per model per page,
+lifts inline `<think>` into reasoning, and without WebGPU fails as `llm/unavailable` (`reason`
+`"webgpu"`) before downloading anything. Weights are cached, and the page asks once for persistent
+storage. `Output.object` is decoded against its schema; a tool is parsed out of the model's text, so
+a small model can write one that does not parse.
 
-**Serve the models yourself, and load one before it is asked.** Without `baseURL` the provider is
-WebLLM's prebuilt list and the weights come from Hugging Face. With it, the page serves exactly what
-`<baseURL>/app-config.json` lists, from your own origin, so it reaches no third party. That file is
-**WebLLM's own `AppConfig`**, as `@mlc-ai/web-llm` declares it, handed to WebLLM untranslated — a
-`model` or `model_lib` written relative is resolved against `baseURL`, because WebLLM reads both from
-its worker, where a relative URL means another place:
+**Serve the models yourself, and load one before it is asked.** With `baseURL`, the page serves
+exactly what `<baseURL>/app-config.json` lists, from your origin: **WebLLM's own `AppConfig`**,
+untranslated, with relative `model` and `model_lib` resolved against `baseURL`:
 
 ```json
 {
@@ -97,12 +81,9 @@ its worker, where a relative URL means another place:
 }
 ```
 
-It is a static file beside the shards, written by whatever downloads them, so a plain file server
-serves it. WebLLM reads the weights under `model` as Hugging Face lays a revision out: a `model` that
-names no `resolve/<revision>/` is read under `resolve/main/`. The host's code names no model and no library version: a new model is a line here.
-Everything WebLLM's prebuilt record says of a model — its `overrides`, its VRAM, the GPU features it
-needs — is the listing's to say. A listing that is missing or lists nothing, and an id it does not
-list, are `llm/unavailable` with `data.reason` `"unserved"`.
+A static file beside the shards; a new model is a line here, and the host's code names none. A
+`model` without `resolve/<revision>/` reads `resolve/main/`. A missing or empty listing, or an id it
+does not list, is `llm/unavailable` with `reason` `"unserved"`.
 
 ```ts
 // When the screen that will ask opens: the download starts now, not on the first question.
@@ -118,22 +99,17 @@ listing is missing, lists nothing, or does not list the id asked", "loads ahead 
 the one engine, and asks once for the storage to persist".
 
 **Where the load stands is read, not handed to a callback.** `localModelLoad(id)` answers a
-`ModelLoad` — `{ state: "idle" }` until something loads or asks the model, `{ state: "loading",
-progress, text }` with WebLLM's progress from 0 to 1 and its words, then `{ state: "ready" }` or
-`{ state: "failed", error }` — whichever screen started it, and `watchLocalModel(id, listener)` says
-when it changes. The value is the same object until it changes, so it is a snapshot React can hold,
-and [`ModelBadge`](/docs/ai/guided#modelbadge) draws it:
+`ModelLoad` (`idle`, `loading` with `progress` and `text`, `ready`, or `failed` with `error`), a
+stable snapshot, and `watchLocalModel(id, listener)` says when it changes;
+[`ModelBadge`](/docs/ai/guided#modelbadge) draws it:
 
 ```tsx
 const load = useSyncExternalStore((l) => watchLocalModel(undefined, l), () => localModelLoad());
 <ModelBadge load={load} onRetry={() => void loadLocalModel()} />
 ```
 
-`ModelLoad` is on `@kanzo-tech/llm` rather than this subpath because it is not WebLLM's shape: a
-host whose model is fetched some other way reports the same four states, and `ModelBadge` imports
-no optional peer to read them. An `onProgress` setting was the way in before, and every host that
-used it kept a store of its own beside it so that a second screen could read what the first had
-started; the store is here now, once.
+`ModelLoad` is on the root, not this subpath, because a model fetched another way reports the same
+four states.
 
 *What would reverse it:* a host that needs every progress tick as an event — a log, a measurement —
 which a snapshot coalesces. Then a listener is handed the value it changed to.
@@ -142,12 +118,9 @@ which a snapshot coalesces. Then a listener is handed the value it changed to.
 WebLLM's words to whoever watches it"; "reports a load that cannot happen as failed, with what
 stopped it".
 
-**A call can hold the model to a grammar.** `providerOptions: { kanzo: { grammar } }`, an EBNF
-string (`LocalCallOptions`), reaches WebLLM's engine as `response_format: { type: "grammar" }`, and
-every token the model writes is one the grammar allows: what is not in it cannot be decoded. The AI
-SDK's WebLLM provider passes a JSON Schema and nothing else, so `localModel` hands a grammar to the
-engine itself. A Task whose artefact is text in a language declares it ([Tasks](/docs/ai/tasks)); a
-model that is not local ignores the option, and the Task's oracles judge what it wrote the same.
+**A call can hold the model to a grammar**: `providerOptions: { kanzo: { grammar } }`, an EBNF
+string, reaches WebLLM's engine directly, so only tokens the grammar allows can be decoded. A model
+that is not local ignores it, and a [Task](/docs/ai/tasks)'s oracles judge the result the same.
 
 *Held by* `packages/llm/src/local.test.ts`, "holds the model to a grammar a call passes, on the engine
 itself".
@@ -172,9 +145,7 @@ interface Stream {
 }
 ```
 
-**The one door to a model's answer outside a conversation** — a field's continuation, a strip of
-candidates, anything that asks once and reads what comes back. Read one of the three, once: they
-are views of the same request.
+**The one door to an answer outside a conversation.** Read one of the three views, once:
 
 ```ts
 for await (const { text } of stream({ model, prompt, output: Output.array({ element }) }).elements) {
@@ -182,17 +153,9 @@ for await (const { text } of stream({ model, prompt, output: Output.array({ elem
 }
 ```
 
-- **A failure throws, once the stream ends.** The SDK reports a failed stream to `onError` and then
-  ends it as if it had finished, so a refused call reads as a model with nothing to say. Each
-  reading rethrows what was reported, whole: a page that cannot run the model as a `Problem`
-  coded `llm/unavailable`, anything else as the model threw it.
-- **Never retried.** A model that failed on this device fails the same way asked again, and each
-  attempt is a whole generation the person waits through.
-
-A caller of the library never reaches for `streamText` instead: the raw call is the one that passes a
-refusal off as a short answer, and two ways to one request are one too many. A
-conversation is the other door — `ToolLoopAgent` behind `useAgentChat` — and it hands over what was
-thrown itself.
+- **A failure throws, once the stream ends**, whole, where the SDK would end the stream as if it had
+  finished and pass a refusal off as a short answer. So nothing calls `streamText` directly.
+- **Never retried**: each attempt is a whole generation the person waits through.
 
 *What would reverse it:* a caller that needs something of `streamText` that `stream` cannot pass —
 tools in a single request, or a reading other than these three. Then the option goes on
@@ -208,13 +171,10 @@ interface GenerateOptions extends StreamOptions {
 }
 ```
 
-**The same door, for an answer read whole** — what a [Task](/docs/ai/tasks) asks for, since its
-oracles judge the artefact entire. It is `generateText` asked once, as `stream` is: a refusal rejects
-with what the model threw, whole, and is never retried. A Task's own repair loop is the only second
-attempt, and it carries what the oracles found; a retry of the same prompt on the same device carries
-nothing.
-
-Every model call the library makes goes through one of the two doors.
+**The same door, for an answer read whole**, as a [Task](/docs/ai/tasks) asks: `generateText` asked
+once, a refusal rejected whole and never retried. A Task's repair loop, which carries what the
+oracles found, is the only second attempt. Every model call the library makes goes through one of
+the two doors.
 
 *What would reverse it:* a model the page reaches over the network again — then a silence has a
 bound and a limit a name, and both go on this one door, never on `Assist`, `Chat` or a Task above
@@ -232,13 +192,9 @@ isProblem(error, "llm/unavailable"); // data.reason: "webgpu" (the browser has n
 isProblem(error, "llm/truncated");   // data.reason: "context" (the answer did not fit)
 ```
 
-The failures this package names, as `@kanzo-tech/shared`' `Problem`: the model cannot answer here (`llm/unavailable`), and a structured
-answer — a schema or a grammar — that the model's context cut off (`llm/truncated`, `reason`
-`"context"`), since half a document is not one. A generation stopped from outside, by the caller's
-signal or by `Chat`'s stop, rejects as an `AbortError`, never as text; one asked for as text and cut
-off by the context is returned with the finish `length`. A host branches on `error.code`,
-and [`Chat`](/docs/ai/chat) draws the code with the message. Anything else a model throws reaches the
-caller as it was thrown.
+A structured answer cut off by the context is `llm/truncated`, since half a document is not one; a
+text answer cut off returns with finish `length`. A stop rejects as an `AbortError`. Anything else
+reaches the caller as thrown, and [`Chat`](/docs/ai/chat) draws the code.
 
 ## A model double
 
@@ -255,23 +211,12 @@ const model = scriptedModel({
 ```
 
 **`@kanzo-tech/llm/testing` is the one model double**: `scriptedModel(script)` is the AI SDK's
-`MockLanguageModelV4`, from `ai/test`, answering from a script of turns, so `Assist`, a
-`ToolLoopAgent`, `Chat` and a Task run unchanged over it, and every call is recorded on it as the SDK
-records one (`doStreamCalls`, `doGenerateCalls`; `promptOf(call)`, from `@kanzo-tech/testing`, flattens what a call was told). The
-script is a `ModelScript`, [`@kanzo-tech/testing`'s](/docs/testing#a-model-double) — each call answered
-by the first turn whose `when` its prompt contains, a reply as text, an object, a tool call, a failure
-or a call that hangs, a `pace` for a recording — because an end-to-end test registers the same script
-with `playwright(page, { models })`, which registers **a provider for that id** in `/local`'s registry,
-answering from the script with the same answering `scriptedModel` wraps (`scripted`, from
-`@kanzo-tech/testing`). `localModel` resolves it as it resolves any provider; `/local` names no test
-and imports nothing of the double.
-
-In a unit test, `turns` may be a function of the call instead — an `AnsweredScript`, whose `turns` are `(call, index) => reply`, `call` a `ModelCall`, the AI SDK's call options — where the
-answer is computed — as a recording does that recognises a question it was not given word for word.
-Every example and showcase on this site runs with no network over this double, with a `pace`, so a
-reader sees an answer arrive.
-
-`@kanzo-tech/testing` is an optional peer, for the script and its answering; `ai/test` is part of `ai`.
+`MockLanguageModelV4` answering from a [`ModelScript`](/docs/testing#a-model-double), each call
+answered by the first turn whose `when` its prompt contains. Calls are recorded as the SDK records
+them, and `promptOf(call)` flattens one. An end-to-end test registers the same script with
+`playwright(page, { models })`, a provider for that id in `/local`'s registry, so `/local` imports
+nothing of the double. In a unit test `turns` may be a function of the call. Every example on this
+site runs over it, with a `pace`. `@kanzo-tech/testing` is an optional peer.
 
 *Held by* `packages/llm/src/testing.test.ts`, "answers each call with the first turn whose words its
 prompt holds, and a once turn only once"; `packages/llm/src/local.test.ts`, "answers from the script
