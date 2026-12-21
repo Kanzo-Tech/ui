@@ -176,6 +176,9 @@ export { useHotkey } from "./lib/use-hotkey.js";
 export { useKeyed } from "./lib/use-keyed.js";
 export type { Hotkey, HotkeyOptions } from "./lib/use-hotkey.js";
 
+// Whether a box cuts its own text off, so a part shows the rest on hover only when there is a rest.
+export { useOverflowing } from "./lib/use-overflowing.js";
+
 // Ark collection helpers — required by consumers to build the `collection` that
 // Select / Combobox demand (Ark's own list-collection utilities, surfaced here so
 // downstreams don't need a direct @ark-ui/react dependency).

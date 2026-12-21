@@ -2,8 +2,9 @@
 
 import { Editable as ArkEditable, useEditableContext } from "@ark-ui/react/editable";
 import type React from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { cn } from "../lib/cn";
+import { useOverflowing } from "../lib/use-overflowing";
 import { type ButtonProps, buttonVariants } from "./button";
 
 export const useEditable = useEditableContext;
@@ -64,23 +65,6 @@ export interface EditablePreviewProps extends React.ComponentProps<typeof ArkEdi
   size?: "sm" | "md" | "lg" | "xl";
   /** @default "outline" */
   variant?: ButtonProps["variant"];
-}
-
-/** True while `node`'s text is cut off by its own box. */
-function useOverflowing(node: React.RefObject<HTMLElement | null>, text: string) {
-  const [overflowing, setOverflowing] = useState(false);
-
-  useLayoutEffect(() => {
-    const el = node.current;
-    if (!el) return;
-    const measure = () => setOverflowing(el.scrollWidth > el.clientWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [node, text]);
-
-  return overflowing;
 }
 
 /**

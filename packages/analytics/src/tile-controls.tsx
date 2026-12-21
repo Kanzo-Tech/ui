@@ -2,10 +2,9 @@
 
 import { useMemo, useRef } from "react";
 import { createListCollection } from "@ark-ui/react/collection";
-import { Field, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip, TooltipContent, TooltipTrigger } from "@kanzo-tech/ui";
+import { Field, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip, TooltipContent, TooltipTrigger, useOverflowing } from "@kanzo-tech/ui";
 import { DASHBOARD_PICKABLE_AGGREGATES, measureLabel, type DashboardAggregate, type DashboardMeasure } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
-import { useOverflowing } from "./use-overflowing.js";
 
 /** The small controls a tile and its editor are built from. Module-local: what a host edits is the spec. */
 

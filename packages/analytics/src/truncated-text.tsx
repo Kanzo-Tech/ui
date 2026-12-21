@@ -2,8 +2,7 @@
 
 import { useRef } from "react";
 import type React from "react";
-import { cn, Tooltip, TooltipContent, TooltipTrigger } from "@kanzo-tech/ui";
-import { useOverflowing } from "./use-overflowing.js";
+import { cn, Tooltip, TooltipContent, TooltipTrigger, useOverflowing } from "@kanzo-tech/ui";
 
 /**
  * One line of a tile, ellipsised where its box ends and shown whole in a tooltip once it is cut,
