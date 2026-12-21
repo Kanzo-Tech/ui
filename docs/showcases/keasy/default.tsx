@@ -375,7 +375,7 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
         </SidebarMenu>
         {/* The release this is, read once rather than navigated, so it is text, not a menu row.
             Collapsed, it is hidden. */}
-        <p className="truncate text-center text-sidebar-foreground/70 text-xs tabular-nums group-data-[collapsible=icon]:hidden">
+        <p className="truncate px-2 text-sidebar-foreground/70 text-xs tabular-nums group-data-[collapsible=icon]:hidden">
           {VERSION}
         </p>
       </SidebarFooter>
