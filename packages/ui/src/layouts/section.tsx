@@ -172,9 +172,10 @@ export function SectionActions({ className, slot, ...rest }: ComponentProps<type
 }
 SectionActions.displayName = "SectionActions";
 
+// `relative` because it scrolls: an absolutely positioned descendant stays inside it (`ShellMain` says why).
 const sectionBodyVariants = tv({
   base: [
-    "flex min-h-0 flex-1 flex-col gap-4 overflow-auto",
+    "relative flex min-h-0 flex-1 flex-col gap-4 overflow-auto",
     "group-data-[fill=false]/section:flex-none group-data-[fill=false]/section:overflow-visible",
   ],
   variants: {
