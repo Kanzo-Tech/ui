@@ -12,12 +12,9 @@ the editor.
 
 <ComponentPreview componentName="dashboard" fileName="example-default" hasMaxHeight={false} />
 
-The references are Grafana's panel model — tiles of a kind in an ordered layout, each with a width —
-edited in place the way Notion and Linear edit a block, Metabase's filter bar drawn as Linear's chips,
-Metabase's X-ray for the dashboard a relation gets before anybody has edited one, and Looker's
-explores and Malloy's sources for a relation that joins, written as GQL writes a `MATCH`. What it
-leaves out is their query layer: every tile reads the one pattern the `Dashboard` is given, under
-one crossfilter.
+The references are Grafana's panel model, edited in place as Notion and Linear edit a block,
+Metabase's filter bar and X-ray, and GQL's `MATCH` for a relation that joins. What it leaves out is
+their query layer: every tile reads the one pattern, under one crossfilter.
 
 ## Usage
 
@@ -52,19 +49,12 @@ function Format() {
 }
 ```
 
-- **`value` is `undefined`** until somebody edits: the automatic dashboard is drawn, and a host
-  persists nothing for a relation nobody has touched.
-- **`onChange` makes it editable.** It is called with the *whole* next spec — the automatic parts
-  included, the first time — so the host stores what it is handed and never merges. *Reset to
-  automatic* calls it with `undefined`: the host deletes what it stored, and the dashboard follows
-  the stats again — `undefined` meaning automatic in both directions, as Metabase's X-ray stays
-  unsaved until it is saved.
-- **Its filters are drawn in the page's [`FilterBar`](#filterbar)**, wherever the host puts it. A
-  page without one shows no filters.
-- **Its editor is drawn in the page's [`TileEditorAside`](#tileeditoraside)**, in an aside of the
-  host's. A page without one offers no editing: the dashboard is read-only, `onChange` or not.
-- **Without `onChange` it is read-only**: no pencils, no *Add tile*, no remove buttons. Filters,
-  picks and brushes still work; reading is not editing.
+- **`value` is `undefined`** until somebody edits, and the automatic dashboard is drawn.
+- **`onChange` makes it editable.** It receives the *whole* next spec, so the host stores what it is
+  handed and never merges; *Reset to automatic* calls it with `undefined`. Without it the dashboard
+  is read-only, though filters, picks and brushes still work.
+- **Its filters and its editor are drawn in the page's** [`FilterBar`](#filterbar) and
+  [`TileEditorAside`](#tileeditoraside). A page without the aside offers no editing.
 
 Wiring that to a backend — a debounced save, a read-only role, your own labels and colours — is the
 [host recipe](/docs/analytics/dashboard-host).
@@ -80,13 +70,9 @@ Dashboard                 — reads the fields, draws the spec or the automatic 
 └── TileEditor            — the panel a tile is added and edited in, drawn in the page's TileEditorAside
 ```
 
-The figures come first, as one band whose row they share equally, wrapping when they run out of
-room: a figure is one number and its trend, and beside a chart it would stand as tall as the chart.
-Charts and tables flow left to right through a three-column grid beneath it, each as wide as its
-`span`. Every part is
-exported and works on its own inside a `MosaicProvider`; `Dashboard` is what they make when the spec
-decides the arrangement. [Arranging the parts yourself](#arranging-the-parts-yourself) is the other
-way.
+The figures come first, one band sharing a row; charts and tables flow through a three-column grid
+beneath it, each as wide as its `span`. Every part works on its own inside a `MosaicProvider`
+([arranging the parts yourself](#arranging-the-parts-yourself)).
 
 ## How a pattern is read
 
@@ -111,9 +97,8 @@ by **kind**, from its data type's family, and by **role**, from what the graph d
 | `measure` | every other number | aggregated, binned, either side of a scatter |
 | `dimension` | every time; all other text | grouped, filtered, a series, a panel |
 
-A property that is not its type's primary key is never an identifier, whatever it is called: a column
-named `id` is a number or a text like any other. Declare the key where the graph is written, or
-exclude it.
+A column named `id` that is not its type's primary key is a number or a text like any other: declare
+the key where the graph is written, or exclude it.
 
 The filter control and the charts a field can be follow from those two words alone:
 
@@ -152,23 +137,15 @@ stats alone and nothing else:
 - **Charts** (at most six): the first six [the rules](#how-the-charts-are-chosen) propose for an overview.
 - **A table**, full width: the first eight fields — categories, then times, measures and keys.
 
-The last tile of a row is widened so no row ends in a hole.
-
-It is exported for a host that wants the automatic spec without the component — to seed a saved
-dashboard, or to diff against one.
+The last tile of a row is widened so no row ends in a hole. It is exported to seed a saved
+dashboard or diff against one.
 
 ### How the charts are chosen
 
-`autoDashboard`'s charts, and *Add tile*'s first chart, are what a table of rules proposes for the
-fields, heaviest first. It is CompassQL's and Draco's pipeline — **enumerate** what every rule matches, **rank** it,
-**explain** each — with the weights set by hand and no solver, since a rule reads at most two
-fields. Each answer is `{ spec, rationale, rule }`: a card valid for the fields, one sentence saying
-why, and the rule that proposed it. Its ids are derived from the rule and the fields, so the same
-fields always give the same answer.
-
-The rules are not the library's own: each is a case of **Show Me** (Mackinlay, Hanrahan and Stolte,
-2007), the automatic presentation behind Tableau's chart picker, and a rule no Show Me case covers
-does not belong in the table. The weights are the one part with no published value.
+`autoDashboard`'s charts, and *Add tile*'s first chart, are what a table of rules proposes, heaviest
+first: CompassQL's and Draco's enumerate, rank and explain, with hand-set weights and no solver. Each
+answer is `{ spec, rationale, rule }`, deterministic for the same fields. Every rule is a case of
+**Show Me** (Mackinlay, Hanrahan and Stolte, 2007); the weights are the one part with no published value.
 
 | `rule` | Show Me | Reads | Draws | `overview` | `answer` | At most | Rationale |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -179,65 +156,33 @@ does not belong in the table. The weights are the one part with no published val
 | `measure` | Histogram | a measure | `histogram` | 60 | 30 | 2 | *bounty is a measure, so a histogram of how its values spread* |
 | `measure-pair` | Scatter plot, with a trend line | two measures | `regression` of one on the other, two thirds wide | 40 | 70 | 1 | *bounty and leagues are both measures, so a fit of one against the other* |
 
-- **The intent** is `overview` for a dashboard over raw rows — what each field does on
-  its own — or `"answer"` for one chart of a result set, whose rows are usually aggregated already,
-  so a measure beside what it was grouped by comes first. A rule with no weight under an intent is
-  not proposed for it.
-- **Ties** keep the table's order, and a rule takes fields in the relation's order, up to its
-  *at most*. A key is never drawn, and neither is a category with one value.
-- *Add tile* opens the editor on the best chart of the first field a rule draws on its own,
-  preferring a field the dashboard does not chart yet.
-
-**A card says why it is there.** `autoDashboard` records the rule behind each card it proposes as
-the card's `origin` (`{ rule }`), and while a card has one, `ChartCard` puts that rule's rationale
-before the interaction hint and an *Automatic* badge beside the title. Edit the type, a field, the
-measure, a series, a panel or the title and the origin goes, and both with it; the width is layout
-and does not count. A card added by hand has no origin, whatever the rules would say of it. The
-origin is part of the saved spec, and the sentence is read from the rule over the card's own fields
-on every render.
+The intent is `overview` for raw rows or `"answer"` for one chart of a result set, which ranks a
+measure beside its grouping first. Ties keep the table's order; a key is never drawn, nor a category
+with one value. **A card says why it is there**: `autoDashboard` records the rule as the card's
+`origin`, and `ChartCard` shows its rationale under an *Automatic* badge until the reader edits
+anything but the width.
 
 ## The parts
 
 ### FilterBar
 
-**The page's one row of filters**, under its header — Metabase's filter bar, drawn as Linear's chips.
-Every clause on the page's selection is a removable chip, read from `Selection.clauses`, so the row
-reports filters it did not publish: a brush, a bar someone clicked, a lasso on a graph canvas. A
-chip's label is read from the clause: *hour 2 – 5* for a range, *region Saltmere* for one value,
-*beast · 3 selected* for more; a semi-join wears its publisher's label — *Lasso*, a rule's name —
-and does not count what it keeps, which is the readout's to say, once. Removing one is Mosaic's `selection.reset([clause])`, which calls the clause's source
-back, so the pick that made it un-highlights too.
+**The page's one row of filters**, Metabase's filter bar drawn as Linear's chips. Every clause on
+the page's selection is a removable chip read from `Selection.clauses`, so the row reports filters
+it did not publish (a brush, a clicked bar, a lasso): *hour 2 – 5*, *region Saltmere*, *beast · 3
+selected*, or a semi-join's own label. Removing one is Mosaic's `selection.reset([clause])`, which
+calls the source back, so the pick un-highlights too.
 
-A dashboard's filters are drawn in it too. Each `filters` entry names a field and is a chip reading
-*region: Saltmere ▾*, or *region: Any ▾* while it filters nothing. The chip opens its control,
-chosen from that field's stats and never written in the spec: a category is a facet list, a key a
-search, a measure a range slider, a time a brushable timeline. A field that has no control (a
-numeric key) or no longer exists is skipped. With `onChange`, each chip gets a remove button and
-**Add a filter** — an icon among the bar's verbs, not among the chips — lists the fields that have
-a control and no filter yet. The bar leaves those clauses to the dashboard's chips rather than
-drawing them twice.
+A dashboard's `filters` are chips here too, *region: Any ▾*, each opening the control its field's
+stats choose (facet list, search, range slider or timeline). With `onChange` they get a remove
+button and **Add a filter**. The dashboard draws them through a portal that keeps its relation, and
+a control stays mounted while its popover is shut, because unmounting retracts its clause. A view
+hidden with [`MosaicClients enabled={false}`](/docs/analytics/charts#mosaicclients) still draws its
+chips here, and keeps its clauses; unmounted, it would retract them.
 
-**The dashboard draws there through a slot**, a portal that keeps the dashboard's relation, so its
-filters stay where the reader put them. A control stays mounted while its popover is shut,
-because a control that unmounts retracts its clause, and a control in the bar queries as the bar
-does. **The bar is the same in every view**: a dashboard hidden by
-[`MosaicClients enabled={false}`](/docs/analytics/charts#mosaicclients) draws its chips, their
-controls and **Add a filter** there as when it is shown, so the reader sets its filters from whichever
-view they are in, and they reach the page on its relation as before. Pass `relation` in every view
-too, and the readout says what they keep.
-
-**The bar is one line at any count.** The chips scroll sideways, the native scrollbar hidden and a
-fade at whichever edge hides more, and a chip added on its own is scrolled to. After a hairline the
-verbs are pinned as icons, each named in a tooltip: a dashboard's **Add a filter**, then **Clear
-every filter**, which is `useMosaic().selection.reset()` — disabled rather than gone while nothing
-filters, so nothing beside it moves — then, with `relation`, the **readout** — *12 of 40
-sightings*, `rowNoun` being the plural — and the children. With no filter at all the row reads *No
-filters*, at the same height. `useClauses(selection)` is a selection's live clause list, for a host
-that draws its own.
-
-**A view swapped out keeps its clauses when it is hidden, not unmounted.** Wrap it in
-`MosaicClients enabled={false}`: its clients stop asking, its clauses stay in the bar and its
-filters stay in the bar to set; unmounted, it would retract them.
+**The bar is one line at any count**: the chips scroll sideways, then come the pinned verbs (**Add a
+filter**, **Clear every filter**, disabled while nothing filters), the **readout** *12 of 40
+sightings* when given `relation` and `rowNoun`, and the children. `useClauses(selection)` is the live
+clause list for a host that draws its own.
 
 ### DashboardStat
 
@@ -251,8 +196,7 @@ comparing the last step with the one before.
   without dates has no "last quarter" to compare with. A `share` measure's delta is in `pp`.
 - `goodWhenUp: false` paints a rise as bad news: a hoax rate, an error count.
 
-Figures format by measure: a `share` as `12.5%`, everything else to at most one decimal, compact
-past 10,000.
+Figures format by measure: a `share` as `12.5%`, everything else to one decimal, compact past 10,000.
 
 ### ChartCard
 
@@ -276,15 +220,10 @@ which is how Vega-Lite models it too. The domains are chosen over the **whole** 
 bars by the measure, the top series and panels by count — so a filter never reorders a bar or
 repaints a survivor.
 
-Without a series, the whole relation stays drawn behind the selection in grey: the context a
-filtered chart otherwise loses. A card with an `origin` shows
-[why](#how-the-charts-are-chosen), under an *Automatic* badge. A card that names a field the relation no longer has draws *The
-relation has no `hall` any more.* in place of the chart.
-
-With `onEdit`, the header carries a pencil, and so do a figure's and a table's: what it opens is the
-host's, and in `Dashboard` it is the [`TileEditor`](#tileeditor).
-`actions`, on a chart's and a figure's, puts the host's own controls in the same place, before the
-pencil — icon buttons, as the pencil is: an [answer's](/docs/ai/data#the-answer-card) verbs are there.
+Without a series the whole relation stays drawn in grey behind the selection. A card naming a field
+the relation no longer has says so in place of the chart. `onEdit` puts a pencil in the header (in
+`Dashboard` it opens the [`TileEditor`](#tileeditor)), and `actions` puts the host's own icon
+buttons before it, as an [answer's](/docs/ai/data#the-answer-card) verbs are.
 
 ### DetailTable
 
@@ -292,64 +231,37 @@ The rows behind the charts: one page at a time, sorted and counted by DuckDB, so
 size costs one page of DOM. A header click sorts ascending, then toggles the direction; a new
 selection returns to page one. Its columns are a `table` tile's, chosen in the editor.
 
-It is a [`DataTable`](/docs/data-display/data-table) in TanStack's server-side mode: `manualSorting`
-and `manualPagination` hand the sort and the page to DuckDB (`ORDER BY`, `LIMIT`/`OFFSET`, `count(*)`
-under the selection), TanStack's row models step aside, and the parts, the sort header and the pager
-are the ones every other table draws with. So the browser never holds more than the page, and there
-is one table.
+It is a [`DataTable`](/docs/data-display/data-table) in TanStack's server-side mode, with DuckDB doing
+`ORDER BY`, `LIMIT`/`OFFSET` and `count(*)` under the selection, so the browser never holds more than
+the page.
 
 ### TileEditor
 
-**The one editor** — the page's aside, the way draw.io's Format panel, Grafana's panel options and
-Power BI's visualizations pane edit what is selected. *Add tile* and every tile's pencil open the
-same panel, and it is not modal: the board keeps scrolling and stays live while it is open.
-It lists, in this order, the **kind** as cards with an icon, like a chart's mark (Figure, Chart,
-Table — a kind the relation cannot draw is disabled), the **fields** that kind reads, then the
-title and — for a chart or a table — the **width** (a third, two thirds, full), with the position
-among the figures or among the grid's tiles. **The tile is the preview**: it draws the draft in its
-own slot under the page's crossfilter, outlined, and grows or shrinks with the width; a tile being
-added gets a slot at the end of its band or grid, brought into view as the panel opens. The panel
-fills the aside's height: a header with the title, the kind's hint and *Close*, one scrolling list,
-and the actions in a footer.
-Nothing reaches the dashboard until *Add* or *Save*; *Cancel*, the close button and Escape drop the
-draft. A new position applies on save, so the tile never moves while it is edited.
+**The one editor**, in the page's aside, as draw.io's Format panel or Grafana's panel options. *Add
+tile* and every pencil open it, and it is not modal. It lists the **kind** (Figure, Chart, Table; one
+the relation cannot draw is disabled), the **fields** that kind reads, the title, and for a chart or
+a table the **width** and position. **The tile is the preview**: it draws the draft in its own slot
+under the page's crossfilter. Nothing reaches the dashboard until *Add* or *Save*; *Cancel* and
+Escape drop the draft.
 
-`TileEditor` draws no tile and does not place itself. Hand it the draft as `tile` with `onChange`,
-draw that draft in the tile's own view, pass the view's element as `anchor`, and put the editor in
-an aside of your own, which it fills. Mount it while it is open.
-The view stays mounted from the pencil to *Save*, so opening the editor does not rebuild its plot.
-`Dashboard` loads it the first time somebody edits, so a read-only dashboard never fetches the
-editor's code.
+- A **chart** asks for its mark, `x`, the measure, series and panels. A change keeps the encodings
+  the new mark can keep and replaces the rest with the first field that fits; a written title is
+  retired when its encodings change.
+- A **figure** asks for the measure and the field it trends along; a **table** for its columns.
+- Changing the kind carries the aggregate and the id over; a figure that becomes a chart moves from
+  the band to the grid.
 
-- A **chart** asks for its mark — a mark the relation cannot draw is disabled — `x`, the measure,
-  series and panels. Every change goes through the same normalisation: an encoding the new mark can
-  keep is kept, one it cannot is replaced by the first field that fits, and an optional one that fits
-  nothing is dropped. A written title describes the encodings it was written for, so changing them
-  retires it.
-- A **figure** asks for the measure and the field it trends along.
-- A **table** asks for its columns; a newly ticked column goes last.
-- Changing the kind carries what carries over — a chart's aggregate becomes the figure, a figure's
-  measure the chart's — and keeps the id, and the width between a chart and a table. A figure that
-  becomes a chart moves from the band to the grid, and back.
-
-Each kind is a row in three tables — how one is made, titled and converted (plain TypeScript, no
-React), how it is drawn, and what its editor asks for — each mapped over the kinds, so a kind missing
-from any of them does not compile and neither the board nor the editor switches on a kind.
+Standalone, `TileEditor` draws no tile and does not place itself: hand it the draft as `tile` with
+`onChange`, draw the draft yourself, pass that view's element as `anchor`, and mount it in your own
+aside while open. `Dashboard` loads it lazily, so a read-only dashboard never fetches it.
 
 ### TileEditorAside
 
-**Where a `Dashboard` draws its editor** — a part the host places in its own `ShellAside`, the way
-it places a `FilterBar` under its header. The dashboard portals its `TileEditor` there, so the
-editor keeps the dashboard's tree — the page's selection, the dashboard's relation, its draft — while
-it sits at the page's edge. Like the bar's, the slot is the outermost `MosaicProvider`'s, so a dashboard
-under a provider of its own, nested in the page's, still finds it; the aside has to be under that
-provider.
-
-`useTileEditorOpen()` is whether a dashboard is editing a tile, so the host shows its aside then —
-draw.io swaps the Format panel in when something is selected. Keep the part mounted and hide the
-aside instead: a dashboard offers editing only while a `TileEditorAside` is on the page, so a page
-without one has read-only dashboards. The editor is drawn once the aside is shown, so it opens in
-view and takes focus.
+**Where a `Dashboard` draws its editor**: a part the host places in its own `ShellAside`, as it
+places a `FilterBar`. The dashboard portals its `TileEditor` there, keeping its tree. The slot is the
+outermost `MosaicProvider`'s, so the aside must be under it. `useTileEditorOpen()` says when to show
+the aside; keep the part mounted and hide the aside, because a dashboard offers editing only while a
+`TileEditorAside` is on the page.
 
 ### useFieldStats and fieldStats
 
@@ -358,31 +270,24 @@ classified `FieldStat`s, `columns` every column of the pattern's relation in its
 per named vertex for its index, then every property of every named element — fields or not. It reads
 the provider's `graph`, queries nothing, and throws where the provider has none.
 
-A field carries what the graph says beside its kind and role: `distinct`, the exact count the chunks
-state or the least they allow where they only bound it, `0` where they say nothing; and its extent,
-where they state one.
-
-`fieldStats(columns, options)` is the classification on its own: column descriptions in — a
-`FieldColumn` is a `name`, a DuckDB `type`, whether it is `primary`, and its `stats` — the fields out,
-nothing queried. `patternColumns(graph, pattern)` describes a pattern's columns under the names it
-reads them by, for a host with a graph and no page:
+A field also carries `distinct` (exact, or the least the chunks allow, `0` when they say nothing)
+and its extent where stated. `fieldStats(columns, options)` is the classification alone, and
+`patternColumns(graph, pattern)` describes a pattern's columns for a host with a graph and no page:
 
 ```ts
 const { described } = patternColumns(graph, [{ as: "person", type: "Person" }]);
 const fields = fieldStats(described, { exclude: ["person.id"] });
 ```
 
+`exclude` names bookkeeping columns as fields are named; an excluded column stays in the relation,
+so a clause on it still applies.
+
 ### plotRelation
 
-`plotRelation(table, { fields, columns })` returns `{ table, fields }` as the plots can read them:
-the relation itself, or a projection without the columns named like a plot channel, and the fields
-without those. `Dashboard` calls it on its own fields; a host placing the parts over a table of its
-own with a layout's `x`/`y` calls it with that table's fields and hands the parts both halves —
+`plotRelation(table, { fields, columns })` returns the relation, or a projection without the columns
+named like a plot channel, and the fields without those. `Dashboard` calls it itself; a host placing
+the parts over its own table with `x`/`y` calls it too —
 [why](/docs/analytics/pitfalls#columns-named-like-a-channel).
-
-`exclude` is for the host's bookkeeping — a key, an internal identity, a layout's coordinates —
-named as fields are, `variable.property`. An excluded column is still in the relation (a clause on it still
-applies); it is just never offered as a field.
 
 ## Arranging the parts yourself
 
@@ -391,21 +296,14 @@ what that opens is the host's — here, the same `TileEditor` `Dashboard` uses, 
 
 <ComponentPreview componentName="dashboard" fileName="example-parts" hasMaxHeight={false} />
 
-`Dashboard` does two things the parts do not: it drops the channel-named columns from the relation
-and from the fields, and it owns the spec. A host composing parts over a table with an `x` column
-does the first itself — [how](/docs/analytics/pitfalls#columns-named-like-a-channel).
+`Dashboard` does two things the parts do not: it calls [`plotRelation`](#plotrelation), and it owns
+the spec.
 
 ## Interaction
 
-Every part is on the page's one selection. A pick on a bar chart filters every other tile, and dims
-the rest of its own bars instead of filtering itself away. A brush on a line, a histogram or the
-timeline filters by a range. The readout counts what survives. A clause published by something else
-on the page — a `ChartFilter` you placed above the dashboard, a lasso on a graph — is applied the
-same way, and *Clear every filter* retracts it too.
-
-The tiles publish on the dashboard's pattern, and a part on another relation — a graph, another
-dashboard — reads them crossed by the vertices both hold; a clause from there reaches every tile the
-same way — see
+Every part is on the page's one selection. A pick on a bar chart filters every other tile and dims
+the rest of its own bars; a brush filters by a range; a clause from elsewhere on the page applies the
+same way, and *Clear every filter* retracts it too. Across relations, see
 [what the page sees](#what-the-page-sees).
 
 ## Patterns
@@ -436,15 +334,9 @@ const [pattern, setPattern] = useState<Pattern>([{ as: "person", type: "Person" 
   has no variable is refused: it is what the relation counts and crosses by.
 - **`patternKey(pattern)`** is the identity a saved dashboard is keyed by: the elements as written.
 - **`RelationPicker`** walks a pattern: the root as a select, then **+ Add related…**, a menu of
-  sentences in two groups — *Follow from each Place* (*isPartOf → Place*) and *Bring in what points at
-  it* (*Comment isLocatedIn → this Place*) — each sorted by fan-out and saying it, *~103 per Place*, in
-  warning colour above ten. The fan-out is the edge type's `count` over the vertex type's, both on the
-  `Graph`. Every vertex it adds is named by `variableFor` — the type's name, its first letter lower,
-  and a number where the pattern already names one: `person`, `person2` — so its properties are
-  fields. The path is chips, any of which can be removed, cutting the pattern there. A pattern's rows
-  are its matches, so a root with no edge along a hop is left out. No noun is inflected, and the words
-  are the graph's names. `phrase(edge, direction)` rewords a hop, and every word — the two sentence
-  patterns among them — is an entry of `translations`:
+  hops in both directions sorted by fan-out (*~103 per Place*, in warning colour above ten). Each
+  vertex it adds is named by `variableFor` (`person`, `person2`), so its properties are fields. The
+  path is removable chips. `phrase(edge, direction)` rewords a hop, and every word is in `translations`:
 
 ```tsx
 <RelationPicker
@@ -474,15 +366,8 @@ crosses it for every reader that is on another one
   holds none, carried along the graph's one shortest path to its first vertex (`graph.reach`); where
   there is no path, or more than one of the same length, it keeps none of its rows.
 
-The clauses on one pattern cross together, not one by one — on a pattern with a hop, *a person with a
-row where a and b* is not *a person with a row where a, and one where b*. `FilterBar` shows each as
-its own chip — *friend.country Spain* — and removing one retracts that clause alone, on the one
-selection, calling back the tile that published it. A lasso on the graph reaches every tile crossed
-the other way, and the graph stays exempt from its own pick.
-
-A pattern's tiles are not pre-aggregated: Mosaic's pre-aggregator needs a base table it can trace,
-and a pattern is the SQL text the graph's `match` answers. A chart of a host table under the same
-provider still is.
+The clauses on one pattern cross together, not one by one, and each is still its own chip. A
+pattern's tiles are not pre-aggregated: Mosaic's pre-aggregator needs a base table it can trace.
 
 ## Series vocabulary
 
@@ -501,9 +386,8 @@ a status column wearing the status colours and their icons:
 />
 ```
 
-A configured field is drawn in the config's order and colours, with its labels in the legend. A
-field without one takes the categorical scheme in order of frequency over the whole relation, so a
-filter never repaints a survivor.
+A field without a config takes the categorical scheme in order of frequency over the whole relation,
+so a filter never repaints a survivor.
 
 ## When the pattern cannot be read
 
