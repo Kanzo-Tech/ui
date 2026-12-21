@@ -1,3 +1,5 @@
+import { contrast, NON_TEXT_CONTRAST } from "@kanzo-tech/theme";
+
 /**
  * **How faint a greyed-out point is: derived per theme, never chosen** (`design/crossfilter#the-greyout`).
  *
@@ -14,7 +16,8 @@
  *   (`index.js:141`) — is below 0.65, else `mix(c, max(background, 0.8), 0.65)`.
  * - **At opacity `α` it is composited over the background**, `α·g + (1 − α)·b` per channel, and the
  *   screen shows it in 8-bit sRGB, so each channel is rounded to a byte before it is measured.
- * - **Contrast is WCAG's**: relative luminance from linearised sRGB, `(L₁ + 0.05) / (L₂ + 0.05)`.
+ * - **Contrast is `@kanzo-tech/theme`'s `contrast`**, the WCAG ratio the theme gate audits with,
+ *   over the 8-bit hex the screen shows.
  *
  * `α` is searched on a grid of thousandths from 0 upward, and the answer is the last opacity before
  * the first that breaks the criterion, so every smaller opacity holds it too — no monotonicity of
@@ -27,26 +30,14 @@
 /** A colour as three 0..1 sRGB channels. */
 export type Rgb = readonly [number, number, number];
 
-/** WCAG 2.2 SC 1.4.11: a graphical object against what it must be told from. */
-export const NON_TEXT_CONTRAST = 3;
-
 /** The grid `α` is searched on. */
 const STEPS = 1000;
 
-const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const byte = (c: number) => Math.round(Math.min(1, Math.max(0, c)) * 255) / 255;
-
-/** WCAG relative luminance of an sRGB colour, rounded to the bytes a screen shows. */
-export function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map((c) => linear(byte(c))) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+/** The 8-bit hex a screen shows for `rgb`. */
+const hexOf = (rgb: Rgb) => `#${rgb.map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255).toString(16).padStart(2, "0")).join("")}`;
 
 /** The WCAG contrast ratio of two colours, 1–21. */
-export function contrastOf(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
+const contrastOf = (a: Rgb, b: Rgb) => contrast(hexOf(a), hexOf(b));
 
 /** cosmos.gl's greyed colour for `colour` on `background`, before its opacity. */
 export function greyedOf(colour: Rgb, background: Rgb): Rgb {
