@@ -14,20 +14,11 @@ a page can point at the sentence rather than restate it.
 
 > **This is our library, generic, for anything we want to build.**
 
-That is stronger than being domain-free. Domain-freedom stops RDF, auth and graphs from leaking
-in; it does not stop a component's *shape* from being dictated by whichever consumer shouted
-loudest — which is how a general application shell ended up reading as one product's metadata
-view.
-
-Two consequences, and the second is what makes the first affordable:
-
-1. The library ships a **generic vocabulary** — regions, sections, controls.
-2. **A specific arrangement is a [showcase](/docs/showcases), not a component.**
-
-An arrangement someone actually builds does not have to become a component. It has to become an
-example. Before adding a way to express something, look for the ways it is already expressed:
-**the minimal set of pieces to grow from beats a catalogue of conveniences**, and most of the work
-in this repository has been collapsing two or three spellings of one idea back into one.
+That is stronger than being domain-free: it also stops a component's *shape* from being dictated by
+whichever consumer shouted loudest. So the library ships a **generic vocabulary** (regions,
+sections, controls), and **a specific arrangement is a [showcase](/docs/showcases), not a
+component**. Before adding a way to express something, look for the ways it is already expressed:
+**the minimal set of pieces to grow from beats a catalogue of conveniences**.
 
 ## The three concerns
 
@@ -171,13 +162,9 @@ Parts themselves are exported **flat, never as a namespace** — `DialogContent`
 
 > **A header wired to a machine stays with its machine. Only pure-layout headers merge.**
 
-Three vocabularies once described one row — a heading with an optional icon, supporting text and
-end-aligned controls — and they merged into [`SectionHeader`](/docs/layout/section) and the parts
-it composes. `CardHeader` and `DialogHeader` did **not** merge in with them, because they are not
-layout: `DialogHeader` wires Ark's `aria-labelledby`, and `CardHeader` is part of Card's
-compound. The precedent that the line is drawn in the right place is that `TourHeader` *is*
-`DialogHeader` — sharing across machines is fine when the wiring is shared; merging layout with
-wiring is not.
+A heading with an icon, supporting text and end controls is [`SectionHeader`](/docs/layout/section).
+`CardHeader` and `DialogHeader` stay apart because they are wiring, not layout: `DialogHeader` wires
+Ark's `aria-labelledby`. `TourHeader` *is* `DialogHeader`, because there the wiring is shared.
 
 ## Admission
 
@@ -274,17 +261,11 @@ factory, `data-slot`, flat compound parts) as everything else.
 
 ## Domain-free
 
-The library knows nothing about RDF, SHACL, fossil, graphs or auth. Product-specific screens
-live in the products. This is enforced by review, not by tooling — a sidebar composite once
-shipped a hard-coded log-out flow, confirmation dialog and untranslatable English copy included,
-which is an auth flow in a library whose first admission rule excludes auth.
-
-The instructive part is the first fix, because it was not the one that held: the flow became one
-entry in an array of menu items the caller passed in. That trades a domain leak for a layout tree
-written as an attribute — a shape no caller can reorder, wrap, spread a handler onto or `asChild`
-— so the composite went too, along with four others that took the same kind of prop. A log-out
-item is now markup the product writes out of the exported menu and sidebar parts, and the product
-owns its wording and its confirmation.
+The library knows nothing about RDF, SHACL, fossil, graphs or auth; product screens live in the
+products. This is enforced by review. A sidebar once shipped a log-out flow, and turning it into an
+array-of-items prop only traded a domain leak for a layout tree written as an attribute, which no
+caller can reorder, wrap or `asChild`. A log-out item is now markup the product writes from the
+exported parts.
 
 ## The client boundary
 
@@ -319,20 +300,14 @@ Not everything belongs in the library, and that is not a loss:
   nothing.
 - **The products** — anything that knows a domain, any router integration, any validation engine,
   any persistence.
-- **Sibling packages** — what several products need and `ui` must not know, released beside it.
-  `ui` imports the packages below it and no package above or beside it: `@kanzo-tech/theme`, a
-  dependency. It imports none of `mosaic`, `analytics`, `graph`, `ai`, `auth`, `navigation` or
-  `llm`, and none of them is imported by what lies below `ui`
-  ([the layers](/docs/design#five-layers-imports-point-down)). `@kanzo-tech/auth` is the first admission rule's *auth*, by name.
-  `@kanzo-tech/graph` is its *graphs*: it draws a [fossil](/docs/graph) graph with `ui`'s parts,
-  so it depends on `ui` and not the other way round; fossil attaches the graph and the graph reads
-  it as one more client of the page's engine. `@kanzo-tech/analytics` is the charts and dashboards,
-  the other front-end of `@kanzo-tech/mosaic`, drawn with `ui`'s parts the same way.
-  `@kanzo-tech/navigation` is a router integration that earned a package: a host wrote its
-  unsaved-changes guard as a `history` patch, and doing it without one takes the Navigation API, a
-  door into Next's public router and an end-to-end fixture in three engines — none of which a
-  product has. Its root knows no router; the one it adapts is behind `/next`, and [the navigation
-  layer](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/navigation.mdx) says why.
+- **Sibling packages**: what several products need and `ui` must not know, released beside it.
+  `ui` imports only `@kanzo-tech/theme`, below it, and none of `mosaic`, `analytics`, `graph`, `ai`,
+  `auth`, `navigation` or `llm` ([the layers](/docs/design#five-layers-imports-point-down)).
+  `@kanzo-tech/auth` is the first admission rule's *auth* by name, and `@kanzo-tech/graph` its
+  *graphs*; `@kanzo-tech/analytics` is the charts and dashboards over `@kanzo-tech/mosaic`.
+  `@kanzo-tech/navigation` earned a package because an unsaved-changes guard needs the Navigation
+  API, a door into Next's router and a three-engine fixture
+  ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/navigation.mdx)).
 - **Services** — the server half of a capability whose client half is a sibling package: under
   `services/` beside `packages/`, released under the same tag. `services/auth` is the Keycloak realm
   `@kanzo-tech/auth` reads. It is domain-free the same way the library is: a service names no application — an application registers itself
