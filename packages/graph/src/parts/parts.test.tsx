@@ -469,10 +469,10 @@ describe("GraphSearch", () => {
     await type(input, "person");
     await waitFor(() => expect(options()).toEqual(["Person 0", "Person 1", "Person 2"]));
     expect(groups()).toEqual(["People10"]);
-    expect(corpus.sent.filter((sql) => sql.includes("contains(lower("))).toHaveLength(1);
+    // The list's statement is the one that counts what is inside; the canvas follows the clause with its own.
+    expect(corpus.sent.filter((sql) => sql.includes('"inside"'))).toHaveLength(1);
     expect(details()).toEqual(["0", "1", "2"]);
     expect(screen.getByText("First 3 of 10 — keep typing to narrow it")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /to the subset/ })).toBeTruthy();
   });
 
   it("offers, empty, every vertex type with its count, and picking one makes it a chip", async () => {
@@ -525,6 +525,26 @@ describe("GraphSearch", () => {
     await waitFor(() => expect(options()).toEqual(["Place 4"]));
   });
 
+  it("lists what the input says now, when an answer to an older input arrives after it", async () => {
+    const { corpus, input } = await searching();
+    // The first search's statement waits for `late`, and answers even though its search was stopped.
+    let late!: () => void;
+    const held = new Promise<void>((release) => (late = release));
+    const query = corpus.engine.query.bind(corpus.engine);
+    vi.spyOn(corpus.engine, "query").mockImplementation(async (sql, options) => {
+      if (!sql.includes("place 3")) return query(sql, options);
+      await held;
+      return query(sql, { ...options, signal: new AbortController().signal });
+    });
+    await type(input, "place 3");
+    await waitFor(() => expect(corpus.engine.query).toHaveBeenCalledWith(expect.stringContaining("place 3"), expect.anything()));
+    await type(input, "person 2");
+    await waitFor(() => expect(options()).toEqual(["Person 2"]));
+    await act(async () => late());
+    await ready(corpus);
+    expect(options()).toEqual(["Person 2"]);
+  });
+
   it("turns a type: or column: word into a chip on Space, keeps free text as text, and takes the last chip back on Backspace", async () => {
     const { input } = await searching();
     await type(input, "type:Person");
@@ -541,22 +561,29 @@ describe("GraphSearch", () => {
     expect(chips()).toEqual([]);
   });
 
-  it("adds every match, past the limit, as the search's own clause, from its button or ⌘Enter, and a new search replaces it", async () => {
-    const { held, input } = await searching();
-    const searched = () => internalsOf(held.api!).store.scope().clauses.filter((c) => c.source === internalsOf(held.api!).store.source("search"));
+  it("filters the page as it is typed: Mosaic's clauses, one per part, that a new search replaces and an empty one withdraws", async () => {
+    const { corpus, held, input } = await searching();
+    const { store } = internalsOf(held.api!);
+    const searched = () => store.scope().clauses.map((c) => c.meta?.type);
+    const kept = () => [...(store.getSnapshot().kept ?? [])].flatMap((on, id) => (on ? [id] : []));
     await type(input, "type:Person");
-    fireEvent.click(await screen.findByRole("button", { name: /to the subset/ }));
-    await waitFor(() => expect(searched().map((c) => (c.value as number[]).length)).toEqual([10]));
-    expect(searched()[0]?.meta).toMatchObject({ label: "“type:Person”" });
-    expect(held.api?.getState().selection).toBeNull();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Find a node/ })));
-    const again = screen.getByRole("combobox") as HTMLInputElement;
-    await act(async () => again.focus());
-    await type(again, "type:Place");
-    await screen.findByText("First 3 of 6 — keep typing to narrow it");
-    await act(async () => fireEvent.keyDown(again, { key: "Enter", metaKey: true }));
-    await waitFor(() => expect(searched().map((c) => (c.value as number[]).length)).toEqual([6]));
-    expect(held.api?.getState().focus).not.toBe(10);
+    await waitFor(() => expect(searched()).toEqual(["point"]));
+    await ready(corpus);
+    expect(kept()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    await type(input, "place team:2");
+    await waitFor(() => expect(searched()).toEqual(["match", "match"]));
+    await ready(corpus);
+    // Only people have a team, and none is named "place": nothing is kept.
+    expect(kept()).toEqual([]);
+    await type(input, "place 3");
+    await waitFor(() => expect(searched()).toEqual(["match"]));
+    await ready(corpus);
+    expect(kept()).toEqual([13]);
+    expect(options()).toEqual(["Place 3"]);
+    await type(input, "");
+    await waitFor(() => expect(searched()).toEqual([]));
+    await ready(corpus);
+    expect(store.getSnapshot().kept).toBeNull();
   });
 
   it("hands onFailure the thrown value, and says the names could not be read", async () => {

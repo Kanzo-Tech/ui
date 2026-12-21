@@ -31,7 +31,7 @@ describe("the clause rule", () => {
     expect(clauseColumns(left.predicate!)).toEqual(["dense_id"]);
     // Clears with null; an empty list leaves nothing out, so it keeps every row.
     expect(clauseAntiJoin("dense_id", null, { source }).predicate).toBeNull();
-    expect(String(clauseAntiJoin("dense_id", [], { source }).predicate)).toBe("TRUE");
+    expect(String(clauseAntiJoin("dense_id", [], { source }).predicate)).toBe("(NOT FALSE)");
   });
 
   it("names the key alone: a subquery's columns are another relation's", () => {

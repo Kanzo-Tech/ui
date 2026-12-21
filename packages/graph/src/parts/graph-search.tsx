@@ -29,11 +29,13 @@ import {
   useTagsInput,
 } from "@kanzo-tech/ui";
 import { SearchIcon } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { clauseMatch, clausePoints, onRelation, type ClauseSource, type MosaicClient, type SelectionClause } from "@kanzo-tech/mosaic";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { tv } from "tailwind-variants";
 import { nameOf } from "../core/categories";
 import { bindingOf } from "../core/channels";
-import { localName, matchingIds, parseQuery, searchVertices, tableOf, type Found, type VertexQuery } from "../core/source";
+import { searchedOf } from "../core/client";
+import { localName, parseQuery, searchVertices, spelled, tableOf, type Found, type VertexQuery } from "../core/source";
 import { internalsOf } from "../react/use-graph";
 import { useGraphContext } from "../react/use-graph-context";
 import { usePick } from "../react/use-pick";
@@ -63,9 +65,8 @@ export interface GraphSearchTranslations {
   matches: (count: string, n: number) => string;
   outside: (count: string) => string;
   noneInside: (count: string) => string;
-  /** Beside the Enter key, and the button that picks every match. */
+  /** Beside the Enter key. */
   goTo: string;
-  addAll: (count: string) => string;
   /** The footer of an empty palette, given the two prefixes as keys. */
   prefixes: (type: ReactNode, column: ReactNode) => ReactNode;
   separator: string;
@@ -84,7 +85,6 @@ const ENGLISH: GraphSearchTranslations = {
   outside: (count) => `${count} more outside the subset`,
   noneInside: (count) => `None in the subset · ${count} outside it`,
   goTo: "Go to",
-  addAll: (count) => `Add ${count} to the subset`,
   prefixes: (type, column) => <>Narrow with {type} or {column}, then Space.</>,
   separator: " · ",
 };
@@ -108,7 +108,6 @@ const graphSearch = tv({
     label: "min-w-0 truncate",
     detail: "ms-auto shrink-0 ps-2 text-muted-foreground text-xs tabular-nums",
     footer: "min-w-0 truncate tabular-nums",
-    actions: "flex shrink-0 items-center gap-1",
     go: "flex items-center gap-1 px-2",
   },
 });
@@ -153,9 +152,15 @@ const TYPES = "\0types";
  * limit, each with the glyph the canvas draws it in and, on the right, its identity's local name, as
  * Linear prints an issue's key — a title is not unique, and the key is what tells two apart. **Enter**
  * reveals the highlighted one — the canvas frames it and selects it with its neighbours — closes the
- * palette and puts it at the head of the recents. **⌘Enter** adds every match to the subset: the
- * search's own clause (`usePick("search")`), which a new search replaces and every other pick
- * intersects. **It searches the subset** — every clause on the page but its own — and the footer
+ * palette and puts it at the head of the recents.
+ *
+ * **What is typed filters the page as it is typed**, Mosaic's way: at each pause the free text is a
+ * `clauseMatch`, the `type:` chips a `clausePoints` and each `<column>:` chip a `clauseMatch`, every
+ * one on {@link searchedOf} from a source of its own, so the canvas and every chart follow the input,
+ * the page shows each as a chip, and an emptied input withdraws them. What would reverse it: a page
+ * that must search without filtering, which would want a palette that publishes nothing.
+ *
+ * **The list reads the subset** — every clause on the page but the free text's own — and the footer
  * says how many matched, how many of them the list shows, and how many more the subset leaves out.
  *
  * A read that fails is handed to `onFailure` whole and the input says so.
@@ -170,8 +175,7 @@ export function GraphSearch({ className, limit = 50, size = "sm", translations, 
   const figure = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const n = (value: number) => figure.format(value);
   const api = useGraphContext();
-  const search = usePick("search");
-  const { predicate } = search;
+  const { predicate } = usePick("search");
   const structure = useGraphState((s) => s.structure);
   const options = useGraphState((s) => s.options);
   const encoding = useGraphSnapshot((s) => s.encoding);
@@ -202,12 +206,31 @@ export function GraphSearch({ className, limit = 50, size = "sm", translations, 
   });
   const input = [...chips.value, text].join(" ").trim();
 
+  // How many `<column>:` clauses the last pause published, so the next withdraws the ones it drops;
+  // −1 while the search holds no clause, so an empty input publishes nothing for the page to requery.
+  const fields = useRef(-1);
   useEffect(() => {
-    if (!structure || !engine || input === "") return;
+    if (!structure || !engine) return;
     // A pause in typing that moved on stops the search it asked, so it does not hold the connection.
     const stop = new AbortController();
     const query = parseQuery(input, structure);
     const timer = setTimeout(() => {
+      if (input === "" && fields.current < 0) return;
+      const { store } = internalsOf(api);
+      const relation = searchedOf(structure, title);
+      const words = spelled(structure, query);
+      // Every clause names the search's own source among its clients, so the list reads the subset without them.
+      const clients = new Set([store.source("search")]);
+      const put = (id: string, clause: (options: { source: ClauseSource; clients: Set<MosaicClient> }) => SelectionClause) =>
+        store.scope().update(onRelation(clause({ source: store.source(id), clients }), relation));
+      put("search", (options) => clauseMatch("text", words.text || null, options));
+      put("search:type", (options) => clausePoints(["type"], words.types.length > 0 ? words.types.map((type) => [type]) : null, options));
+      for (let i = 0; i < Math.max(words.fields.length, fields.current); i++) {
+        const field = words.fields[i];
+        put(`search:${i}`, (options) => clauseMatch(field?.column ?? "text", field?.value ?? null, options));
+      }
+      fields.current = input === "" ? -1 : words.fields.length;
+      if (input === "") return;
       searchVertices(engine, structure, { query, title, limit, subset: predicate() }, stop.signal).then(
         (found) => stop.signal.aborted || setAnswered({ input, query, found }),
         (error: unknown) => {
@@ -268,16 +291,6 @@ export function GraphSearch({ className, limit = 50, size = "sm", translations, 
       </span>
     );
   };
-  const addAll = async () => {
-    if (!structure || !engine || !result) return;
-    try {
-      search.pick(await matchingIds(engine, structure, result.query, { title, subset: predicate() }), `“${result.input}”`);
-      setOpen(false);
-    } catch (error) {
-      api.getState().options.onFailure(error);
-    }
-  };
-
   // Typed as every attribute an `<input>` takes, `size` among them, which names the field's size
   // variant here; the machine sets no `size`, so the omission is the type catching up.
   const tagKeys: Omit<ReturnType<typeof chips.getInputProps>, "size"> = chips.getInputProps();
@@ -323,14 +336,6 @@ export function GraphSearch({ className, limit = 50, size = "sm", translations, 
             <CommandInput
               {...tagKeys}
               aria-invalid={found === false || undefined}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                  event.preventDefault();
-                  void addAll();
-                  return;
-                }
-                tagKeys.onKeyDown?.(event);
-              }}
               placeholder={found === false ? t.unread : t.placeholder}
             >
               {chips.value.map((value, index) => (
@@ -371,17 +376,8 @@ export function GraphSearch({ className, limit = 50, size = "sm", translations, 
                     {found.total > limit ? t.first(n(limit), n(found.total)) : t.matches(n(found.total), found.total)}
                     {found.outside > 0 ? `${t.separator}${t.outside(n(found.outside))}` : ""}
                   </span>
-                  <span className={styles.actions()}>
-                    <span className={styles.go()}>
-                      {t.goTo} <Kbd>↵</Kbd>
-                    </span>
-                    <Button onClick={() => void addAll()} size="sm" variant="ghost">
-                      {t.addAll(n(found.total))}
-                      <KbdGroup>
-                        <Kbd>⌘</Kbd>
-                        <Kbd>↵</Kbd>
-                      </KbdGroup>
-                    </Button>
+                  <span className={styles.go()}>
+                    {t.goTo} <Kbd>↵</Kbd>
                   </span>
                 </>
               ) : found && found.outside > 0 ? (
