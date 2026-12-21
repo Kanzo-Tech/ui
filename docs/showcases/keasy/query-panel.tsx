@@ -82,7 +82,7 @@ function QueryBody({ archive }: { archive: Archive }) {
   const table = archive.graph.vertexTypes[0]?.table ?? "";
   // One publisher for the panel's life: each answer replaces the last clause rather than adding one.
   const [source] = useState<ClauseSource>(() => ({ reset() {} }));
-  const [text, setText] = useState(`SELECT subject, label, kind, hall\nFROM ${table}\nWHERE kind = 'quest'\nLIMIT 50`);
+  const [text, setText] = useState(`SELECT subject, label, kind, hall\nFROM ${table}\nWHERE kind = 'beast'\nLIMIT 50`);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
