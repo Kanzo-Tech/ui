@@ -369,15 +369,13 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
                   <LogOutIcon />
                   Log out
                 </MenuItem>
+                <MenuSeparator />
+                {/* The release, as its tag spells it: the menu's last line, read and not chosen. */}
+                <div className="px-2 py-1.5 text-muted-foreground text-xs tabular-nums">{VERSION}</div>
               </MenuContent>
             </Menu>
           </SidebarMenuItem>
         </SidebarMenu>
-        {/* The release this is, read once rather than navigated, so it is text, not a menu row.
-            Collapsed, it is hidden. */}
-        <p className="truncate px-2 text-sidebar-foreground/70 text-xs tabular-nums group-data-[collapsible=icon]:hidden">
-          {VERSION}
-        </p>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
