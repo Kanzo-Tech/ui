@@ -3,11 +3,10 @@ title: Discovery workspace
 description: A recipe — the engine, a graph attached to it, and the graph parts and charts on one crossfilter.
 ---
 
-A discovery workspace is the graph and the panels that interrogate it: a canvas with its tools,
-a legend over it, a footer that says where the graph is and how much of it there is, an **Info** panel to find and read a
-vertex, a **Settings** panel for the picture, and charts that filter with the graph. It is how a host
-composes a discovery page and how [Discover](/docs/showcases/keasy#discover), in the keasy showcase, is built.
-Every piece is a library part; what the host writes is the arrangement and its own policy.
+A discovery workspace is the graph and the panels that interrogate it: the canvas with its tools and
+legend, a footer, an **Info** panel, a **Settings** panel, and charts that filter with the graph. It
+is how [Discover](/docs/showcases/keasy#discover) is built; every piece is a library part, and the
+host writes the arrangement and its policy.
 
 <ComponentPreview componentName="graph" fileName="example-workspace" hasMaxHeight />
 
@@ -94,14 +93,10 @@ const { engine, selection, graph } = useMosaic();
 <ChartRoot relation={[{ as: "sighting", type: "Sighting" }]}>…</ChartRoot>
 ```
 
-A chart's brush greys out on the canvas the vertices it drops, and the reader's click or lasso is
-published as a `dense_id` clause that every chart filters by and the graph does not. A table that
-lacks a clause's columns keeps none of its vertices under it, so a clause naming columns no vertex
-table has greys the whole graph ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/crossfilter.mdx#formal-semantics)). A chart reads a type by a
-`Pattern` over the graph. A clause on one relation reaches a part on another by the vertices both
-hold, or keeps none of it where there is no way across, so a `Dashboard` over a pattern of the graph
-shares this selection with the graph in both directions — [what the page
-sees](/docs/analytics/dashboard#what-the-page-sees).
+A chart's brush greys out the vertices it drops; the reader's click or lasso is a `dense_id` clause
+every chart filters by and the graph does not. A clause crosses to another relation by the vertices
+both hold, so a `Dashboard` over a pattern shares the selection with the graph both ways
+([what the page sees](/docs/analytics/dashboard#what-the-page-sees)).
 
 </Step>
 <Step>
@@ -177,10 +172,8 @@ function GraphInfo() {
 }
 ```
 
-The search is a cue here and a palette over the canvas: the field opens it, and so does ⌘K. It asks
-the graph as the reader types, turns `type:` and `<column>:<value>` into chips, groups what it finds
-by type and remembers what the reader went to. Enter reveals the vertex, and the inspector below
-reads it: its type and name, Locate beside them, and its IRI with a copy button. The render prop is where a product adds fields the graph does not carry.
+The search opens as a palette over the canvas (⌘K too), and Enter reveals the vertex for the
+inspector ([Search](/docs/graph#search)). The render prop adds the product's own fields.
 
 </Step>
 <Step>
@@ -210,12 +203,8 @@ function GraphSettings() {
 }
 ```
 
-The graph's section, whole: the picture, where the points come from — the archive's halls make
-Clustered worth trying — and the forces. **One line, because the root is the section's owner**: it
-answers the graph's columns to the panel, so the panel holds no state and the page passes no list.
-Pausing, re-running and framing the layout are the toolbar's, so the panel needs no camera
-button. The gestures are the canvas's own; they are written down here because a reader scanning for
-"how do I select two clusters" wants a table.
+The graph's section in one line, because the root answers its columns. The gestures are the canvas's
+own, written down for a reader looking for how to select two clusters.
 
 </Step>
 <Step>
@@ -231,10 +220,8 @@ import { GraphCounts, GraphStatus } from "@kanzo-tech/graph";
 </ShellFooter>;
 ```
 
-One word for where the graph is — Loading, Laying out 42%, Ready, Failed — then the graph:
-"5K nodes · 8K edges"; what the filters keep is the `FilterBar` readout's. The word reads the
-data's `status` and the layout's `motion` together, so the footer never says "idle" over a running
-layout — two axes, see [Layout and camera](/docs/graph/layout#status-and-motion-are-two-axes).
+Where the graph is, then how much is drawn; what the filters keep is the `FilterBar` readout's
+([status and motion](/docs/graph/layout#status-and-motion-are-two-axes)).
 
 </Step>
 </Steps>
