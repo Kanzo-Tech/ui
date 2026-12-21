@@ -120,9 +120,6 @@ coordinator (every example below does — see `docs/examples/charts/mosaic-boot.
 - **`holdFirstDraw(page)` / `firstDrawsPending` / `onFirstDraws`** — what a page has yet to draw for
   the first time, counted on its selection: a chart holds it until its first answer is drawn, and the
   graph's first load waits for it.
-- **`relaySelection(from, to, { keep })`** — `from`'s clauses into `to`, as the clause objects
-  themselves, after both exist: what Mosaic's `include` does at construction. It follows `from`'s
-  state, so a reset travels, and its unrelay withdraws what it relayed.
 - **`numbers(answer, field)`** — one numeric column out of an answer, an Arrow table or an array
   of rows. Reading it is mosaic-core's `toDataColumns`; `numbers` adds the coercion, since Arrow
   hands back `BigInt` for some integer widths. A field the query did not select throws.
