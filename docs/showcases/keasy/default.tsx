@@ -340,6 +340,8 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
                     <SidebarIdentityText>
                       <SidebarIdentityLabel>{USER.name}</SidebarIdentityLabel>
                       <SidebarIdentityDescription>{USER.email}</SidebarIdentityDescription>
+                      {/* The release, as its tag spells it: read here, not chosen. */}
+                      <SidebarIdentityDescription className="tabular-nums">{VERSION}</SidebarIdentityDescription>
                     </SidebarIdentityText>
                   </SidebarIdentity>
                 </div>
@@ -369,9 +371,6 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
                   <LogOutIcon />
                   Log out
                 </MenuItem>
-                <MenuSeparator />
-                {/* The release, as its tag spells it: the menu's last line, read and not chosen. */}
-                <div className="px-2 py-1.5 text-muted-foreground text-xs tabular-nums">{VERSION}</div>
               </MenuContent>
             </Menu>
           </SidebarMenuItem>
