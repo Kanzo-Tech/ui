@@ -4,8 +4,8 @@ import {
   InOpNode,
   Query,
   ScalarSubqueryNode,
-  TupleNode,
   column,
+  isInDistinct,
   literal,
   not,
   walk,
@@ -51,16 +51,15 @@ export interface SemiJoinOptions {
  * **`key IN (members)`, as a clause** — the semi-join on identity. `members` is the keys themselves,
  * or a `Query` selecting them, which runs inside the predicate and is never read into the page: a
  * relation's findings filter another relation without a round trip. `null` clears the source's
- * clause; an empty list keeps nothing, as `clausePoints` does.
+ * clause. A list is mosaic-sql's `isInDistinct`, the predicate `clausePoints` builds, so an empty list
+ * keeps nothing as it does; what is ours is the metadata a chip and the crossfilter read.
  */
 export function clauseSemiJoin(key: string, members: SemiJoinMembers | null, options: SemiJoinOptions): SelectionClause {
   const field = column(key);
   return identity("semijoin", members, options, () =>
     members instanceof Query
       ? new InOpNode(field, new ScalarSubqueryNode(members))
-      : (members as readonly (string | number)[]).length === 0
-        ? literal(false)
-        : new InOpNode(field, new TupleNode((members as readonly (string | number)[]).map((m) => literal(m)))),
+      : isInDistinct(field, (members as readonly (string | number)[]).map((m) => literal(m))),
   field);
 }
 
@@ -99,7 +98,7 @@ export interface AntiJoinMetadata extends ClauseMetadata {
  */
 export function clauseAntiJoin(key: string, members: readonly (string | number)[] | null, options: SemiJoinOptions): SelectionClause {
   const field = column(key);
-  return identity("antijoin", members, options, () => (members!.length === 0 ? literal(true) : not(new InOpNode(field, new TupleNode(members!.map((m) => literal(m)))))), field);
+  return identity("antijoin", members, options, () => not(isInDistinct(field, members!.map((m) => literal(m)))), field);
 }
 
 /**
