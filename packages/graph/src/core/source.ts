@@ -1,5 +1,5 @@
 import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar";
-import { Query, and, cast, clauseColumns, clauseMatch, column, count, float64, isIn, length, literal, not, numbers, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
+import { Query, and, cast, clauseColumns, clauseMatch, column, count, float64, isIn, length, literal, not, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 
 /**
@@ -371,15 +371,16 @@ export async function searchVertices(
   return { matches, total, byType, outside: Number(at("all", 0)) - total };
 }
 
-/** Every vertex `query` keeps inside `subset`, by id — what a search adds to the subset. */
-export async function matchingIds(
-  engine: Engine,
-  graph: Graph,
-  query: VertexQuery,
-  { title, subset }: { title?: string; subset: readonly ExprNode[] },
-  signal?: AbortSignal,
-): Promise<number[]> {
-  const union = matching(graph, query, title, subset);
-  if (union === null) return [];
-  return numbers(await ask(engine, Query.select("id").from(union).where("inside"), signal), "id");
+/**
+ * The names `query` uses, as the graph spells them: a vertex type or a property is written in any
+ * case or accent, and a clause compares exactly. A type or a property the graph does not have is
+ * left out, and keeps nothing on its own: {@link parseQuery} only reads a field some type has.
+ */
+export function spelled(graph: Graph, query: VertexQuery): VertexQuery {
+  const types = query.types.flatMap((name) => graph.vertexTypes.filter((t) => same(t.type, name)).map((t) => t.type));
+  const fields = query.fields.flatMap((field) => {
+    const property = graph.vertexTypes.flatMap((t) => t.properties).find((p) => same(p.name, field.column));
+    return property ? [{ column: property.name, value: field.value }] : [];
+  });
+  return { text: query.text, types: query.types.length > 0 && types.length === 0 ? [""] : types, fields };
 }
