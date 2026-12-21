@@ -21,6 +21,7 @@ import {
 } from "@kanzo-tech/ui";
 import {
 	BarChart3Icon,
+	DatabaseIcon,
 	InfoIcon,
 	MessageCircleIcon,
 	NetworkIcon,
@@ -39,6 +40,7 @@ import {
 	GraphOrders,
 	GraphSettings,
 } from "./graph-view";
+import { GraphQuery } from "./query-panel";
 
 /**
  * Discover: the archive graph read back, at full width and end-to-end in one vocabulary. The whole
@@ -87,6 +89,7 @@ const PANELS = [
 	{ id: "info", label: "Info", icon: InfoIcon },
 	{ id: "ask", label: "Ask", icon: MessageCircleIcon },
 	{ id: "orders", label: "Orders", icon: ShieldCheckIcon },
+	{ id: "query", label: "Query", icon: DatabaseIcon },
 	{ id: "settings", label: "Settings", icon: Settings2Icon },
 ] as const;
 
@@ -96,6 +99,7 @@ const PANEL_BODY: Record<PanelId, React.ComponentType> = {
 	info: GraphInfo,
 	ask: GraphAsk,
 	orders: GraphOrders,
+	query: GraphQuery,
 	settings: GraphSettings,
 };
 
