@@ -46,24 +46,15 @@ const session = await auth.session({ required: true });
 if (!can(session, "reader")) forbidden();
 ```
 
-`kanzoAuth` returns a `KanzoAuth`: `session`, `proxy` and `api`, over one config and one session
-reader. `can` comes from the root barrel, exactly as `Gate` asks in the browser.
-
-<Callout type="info">
-**There is no `requireRole`.** It would have added no new evaluation of a role — only a *throw* —
-and which throw (`forbidden()`, a redirect, a rendered explanation) is a product's answer rather
-than a library's. `packages/auth/src/next.test.ts` is what keeps it absent, rather than this
-sentence.
-</Callout>
+`kanzoAuth` returns a `KanzoAuth`: `session`, `proxy` and `api`, over one config. `can` is the root
+barrel's, as `Gate` asks in the browser. There is no `requireRole`: which throw follows a refusal is
+the product's; `packages/auth/src/next.test.ts` keeps it absent.
 
 ## Bound on the first request
 
-The config is a function, and it may be async. `next build` imports every module with no
-configuration in the environment, so nothing is read at import: the function runs on the first
-request that needs it, and the instance it builds is kept. **A failure is not kept**: a deployment
-that started before its configuration was ready recovers on the next request rather than remembering
-the fault for the life of the process. `api` is a plain handler object that exists at import time,
-which is what `export const { GET, … } = auth.api` needs.
+The config is a function, possibly async, run on the first request that needs it (so `next build`
+reads nothing) and kept. **A failure is not kept**, so a deployment started before its configuration
+recovers on the next request. `api` exists at import time.
 
 ## `session()` in a server component
 
@@ -72,29 +63,22 @@ const session = await auth.session();                    // Session | null
 const session = await auth.session({ required: true });  // Session, or a redirect
 ```
 
-It reads the forwarded token through `next/headers`, verifies it against the realm's keys
-([Server](/docs/auth/server)), and is memoised per request through React's `cache`, so a layout, a
-breadcrumb and a menu asking in one render verify it once. `null` means the edge forwarded no token.
-
-`{ required: true }` is AuthKit's `ensureSignedIn`. With no token it redirects to the edge's
-`sign_in`, carrying the path and query the proxy forwarded; the edge signs a person in before the page
-renders, so this is a path the edge lets through, or an application reached without its edge. A token
-that does not verify, or keys that could not be fetched, redirect to `problemPage` with the code,
-never to sign-in: the edge holds a session and would forward the same token. Without `required`, a
-failure is thrown as the `Problem`, for a page that renders through one and reads it itself.
+It reads the forwarded token, verifies it against the realm's keys ([Server](/docs/auth/server)),
+and is memoised per request with React's `cache`. `null` means the edge forwarded no token.
+`{ required: true }` (AuthKit's `ensureSignedIn`) redirects a missing token to the edge's `sign_in`,
+back to the forwarded path; a token that does not verify, or unfetchable keys, redirect to
+`problemPage` with the code, never to sign-in. Without `required`, a failure throws the `Problem`.
 
 ## `proxy`
 
-The edge in front of the application decided who may reach it; `proxy` behind it decides nothing
-about the session and lets every request through. It does two things.
+The edge decided who may reach the application; `proxy` lets every request through and does two
+things.
 
 ### The URL, forwarded
 
-Every request leaves the proxy with `x-kanzo-url` set to the URL the browser addressed — AuthKit's
-`x-url`, read from `X-Forwarded-Host` and `X-Forwarded-Proto` before the address Next listens on —
-after every incoming `x-kanzo-*` header is deleted, so a browser cannot choose what a server component
-reads there. `session({ required: true })` signs in back to it, and the tenant resolver reads it. Extra
-request headers a product needs on the page go in the second argument, `auth.proxy(request, { headers })`.
+Every request leaves with `x-kanzo-url`, the URL the browser addressed (AuthKit's `x-url`, from the
+`X-Forwarded-*` headers), after every incoming `x-kanzo-*` header is deleted so a browser cannot set
+it. Extra headers go in `auth.proxy(request, { headers })`.
 
 ### The CSP nonce
 
@@ -112,11 +96,9 @@ kanzoAuth(async () => ({
 }));
 ```
 
-The `script-src` it sends is `'nonce-…' 'strict-dynamic'` followed by your sources, never
-`'unsafe-inline'` (which throws when the config is read). The policy rides on the request the page
-sees, which is the header Next reads to put the nonce on its own scripts, and on the response; a
-server component that needs the nonce reads `x-nonce` from `headers()`. A page that carries a nonce
-renders per request, and a browser without CSP Level 3 does not run its scripts.
+The `script-src` sent is `'nonce-…' 'strict-dynamic'` and your sources, never `'unsafe-inline'`
+(refused). The policy rides on the request, where Next reads it to nonce its own scripts, and on the
+response; read `x-nonce` from `headers()`. A nonced page renders per request.
 
 ## Tenancy
 
@@ -127,12 +109,9 @@ a cookie, or one fixed alias for a deployment per tenant.
 organization: ({ url, headers, cookies }) => url.hostname.split(".")[0]
 ```
 
-It is handed a `TenantRequest` — `{ url, headers, cookies }`, exported from `@kanzo-tech/auth/next`
-for a resolver written as a function of its own — built the same way wherever it runs: the forwarder
-from its request, a server component from `host` and the `x-kanzo-url` the proxy forwarded. Its answer
-is `Session.organization`, and it is the organization [`can`](/docs/auth/roles) asks inside by default.
-The tenant is resolved per request and never stored, which is what lets two tabs sit in two
-organizations at once.
+It is handed a `TenantRequest` (`{ url, headers, cookies }`), built the same way in the forwarder and
+in a server component. Its answer is `Session.organization`, what [`can`](/docs/auth/roles) asks inside
+by default, resolved per request and never stored, so two tabs can sit in two organizations.
 
 ## `api`
 
@@ -141,32 +120,20 @@ under a mount is forwarded to its `target` with **the token the edge forwarded a
 request is forwarded by the longest mount it is under, so `/api/search` is the search API and
 `/api/anything-else` is the board's.
 
-There is no exchange. The edge asks for the API's scope at sign-in, so the token already names the
-API in `aud` ([Keycloak](/docs/auth/keycloak#the-apis-an-application-calls)). The token is verified
-before it is forwarded — a header that did not come through the edge is refused here and never
-reaches an API — and the API verifies it again itself.
+There is no exchange: the token already names the API in `aud`
+([Keycloak](/docs/auth/keycloak#the-apis-an-application-calls)). It is verified before forwarding, and
+the API verifies it again.
 
-Ninety lines every product writes the same way, and one of them is load-bearing in a way that does
-not look it: **the `cookie` header is not forwarded**. Leave it on and the resource server receives
-the edge's session beside the bearer token, a second credential. The edge's `X-Forwarded-*` headers
-are not forwarded either: the token travels once, as the bearer.
+**The `cookie` header is not forwarded**, or the API would receive the edge's session as a second
+credential; nor are the edge's `X-Forwarded-*`. It also strips hop-by-hop headers, `Origin` and
+`Sec-Fetch-*`; streams the body (`duplex: "half"`), so uploads and SSE are never buffered; sets
+`redirect: "manual"`, so a `Location` cannot carry the bearer elsewhere; and drops `set-cookie`,
+`content-encoding` and `content-length` from the answer.
 
-What else it does, none of which is a product's idea of its own domain: strips the hop-by-hop
-headers, strips `Origin` and the `Sec-Fetch-*` headers — what the browser says about the page behind
-*its* request, which the same-site check has read — forwards the body as a stream with
-`duplex: "half"` so an upload is never read into memory and an SSE stream is never buffered until it
-ends, sets `redirect: "manual"` so a `Location` from the upstream cannot send the bearer token to
-whatever host it names, drops `set-cookie` from the answer, and drops `content-encoding` and
-`content-length` with it.
-
-`target` may be a function of the organization the request addresses — the same answer
-`organization` gives — for one application in front of a resource server per tenant. That is
-Keycloak's Organizations model: **one client shared by every organization**, with the tenant in the
-token. The token names every organization the person belongs to, so the forwarder refuses a request
-for one it does not name before the API is asked, and each API authorises inside its own
-organization's entry ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#one-token-naming-the-applications-api)). A request
-that addresses no organization — a bare host — gets `undefined` from the function, and `api`
-answers it 404.
+`target` may be a function of the organization, for a resource server per tenant under one shared
+client. A request for an organization the token does not name is refused before the API is asked,
+and one that addresses none gets 404
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#one-token-naming-the-applications-api)).
 
 It answers a problem — RFC 9457, with the registry's code — for a credential: **401** when the edge
 forwarded no token (`session/absent`) or one that does not verify (`token/refused`), **403** when the
@@ -186,8 +153,6 @@ page whose session ended is answered 401 by the edge rather than redirected to K
 </Callout>
 
 ## Where each mechanism comes from
-
-Nothing here is invented; each piece is a reference system's answer or a standard's.
 
 | Mechanism | Reference |
 | --- | --- |

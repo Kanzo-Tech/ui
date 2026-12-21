@@ -30,23 +30,10 @@ import {
 
 ## The regions carry no aesthetic
 
-This is the design decision that matters most here, and it is deliberate.
-
-A region **places** its children and **separates** itself from its neighbour. It has no height,
-no surface, no typography, no font size. Everything you can see inside one is yours.
-
-<Callout type="info">
-There is no `Toolbar` and no `StatusBar`, and there will not be one. A thin strip with
-start/center/end clusters is only a component if it also carries a height, a surface and a font
-size — an IDE aesthetic, which is a product decision rather than a system one. A dense strip is
-**something you put in a region**. [Discover](/docs/showcases/keasy#discover), in the keasy showcase, shows one;
-copy it if you want that look.
-</Callout>
-
-This was decided the expensive way. `Toolbar`, `StatusBar` and `TopBarUtility` were three copies of
-one strip; merging them into a generic `ShellBar` kept the fixed height, the card surface, the muted
-ink and the eleven-pixel font — the IDE aesthetic of the component the owner had explicitly rejected.
-**Generalising an implementation while preserving a rejected appearance is not generalising.**
+A region **places** its children and **separates** itself from its neighbour; it has no height,
+surface or typography. There is no `Toolbar` or `StatusBar`: a dense strip with a fixed height and an
+11px font is a product's aesthetic, so it is **something you put in a region**, as
+[Discover](/docs/showcases/keasy#discover) does.
 
 **What would reverse it:** a caller who cannot express the strip they want by putting content in a
 region. Three attempts produced no such caller; the dense IDE strip now lives in the workspace
@@ -78,63 +65,36 @@ two `<main>` elements are a conformance error and make "skip to main content" am
 that phrase names is [`SkipNavLink`](/docs/layout/skip-nav), and `ShellMain` is what it lands on.
 
 <Callout type="warn">
-**`SidebarInset` is a neutral offset `<div>` and carries no landmark.** It is a styling wrapper — the
-inset margin, radius and shadow — and the `ShellMain` placed inside it is what holds the region.
-shadcn makes `SidebarInset` the `<main>` because it has no separate region layer; we do, which is
-exactly why our answer differs from the one you will find upstream, and **there is nothing that would
-reverse it**. This is the most-copied false claim in the repository: four documents have asserted
-that `SidebarInset` renders the landmark, and a reader who follows them ships a page with no landmark
-and an ambiguous skip link.
+**`SidebarInset` is a neutral offset `<div>` and carries no landmark**; the `ShellMain` inside it
+holds the region. shadcn's inset is the `<main>` because it has no region layer; ours does, and
+**nothing would reverse it**.
 
 *Held by* `packages/ui/src/layouts/shell.test.tsx`, "renders exactly one `<main>`, and it is
 ShellMain"; `packages/ui/src/composites/sidebar.tsx`, the comment above `SidebarInset`.
 </Callout>
 
-**A shell has two legal shapes, and they do not mix.** Either the header and footer go *inside*
-`SidebarInset`, right of the rail — the shadcn model, and the canonical one here — or the sidebar is
-in-flow (`collapsible="none"`, or a `ShellAside`) and a spanning header is legitimate. Never both. A
-`fixed` rail (`collapsible="icon"` or `"offcanvas"`) starts at viewport top and paints *over* any
-header that spans across it, so **nothing reverses this either**: it is a consequence of the rail's
-positioning, not a preference.
+**A shell has two legal shapes, and they do not mix**: header and footer inside `SidebarInset`, right
+of the rail (the canonical one), or an in-flow sidebar (`collapsible="none"`, or a `ShellAside`) under
+a spanning header. A `fixed` rail paints over a spanning header, so **nothing reverses this either**.
 
 *Held by* `packages/ui/src/composites/sidebar.tsx`, the rail variants;
 `packages/ui/src/layouts/shell.tsx`, the regions.
 
-**Asides are landmarks.** `ShellAside` renders `<aside>`, so two of them need `aria-label` to be
-told apart. That is also why asides may repeat where `<main>` may not.
-
-**Logical properties, never physical.** `side="start" | "end"` and `border-e` / `border-s`, never
-left/right — one code path mirrors correctly under RTL.
-
-**No region declares a role.** A top region is often `banner`, a bottom one often `contentinfo`,
-a strip is neither, and a shell may have several — so assuming a landmark would mint duplicates.
-Pass `role` and `aria-label` at the call site.
-
-**`ShellRoot` uses `h-dvh`, not `h-screen`.** On mobile browsers `100vh` includes the retracting
-URL bar, so a shell sized with it is taller than the visible viewport and its bottom region sits
-off screen.
+**Asides are landmarks**, so two need `aria-label`s. **Logical properties, never physical**
+(`side="start" | "end"`). **No region declares a role**: pass `role` and `aria-label` at the call site.
+**`ShellRoot` uses `h-dvh`**, because `100vh` includes a mobile browser's URL bar.
 
 ## Asides
 
-`side` decides which edge carries the divider. `width` is the docked width in px — a computed
-value the caller owns, which is why it is inline style rather than a class.
-
-`overlay` turns the aside into a full-container drawer that floats over the content, for narrow
-viewports. It has no divider, and `width` is ignored: it fills its container via `inset-0`.
-
-<Callout type="warn">
-Resizing is **composed, not a prop**. Wrap Ark's Splitter around the aside and the drag,
-keyboard resizing and ARIA come from the machine. A `resizable` prop would mean re-implementing
-behaviour Ark already ships.
-</Callout>
+`side` decides which edge carries the divider, and `width` is the docked width in px. `overlay` makes
+it a full-container drawer for narrow viewports. Resizing is **composed**: wrap Ark's Splitter around
+the aside.
 
 ## The dock switcher
 
-A page whose side panel holds one of several tools switches them with `ShellDockSwitcher`, VS Code's
-activity bar: an icon per panel, named by its tooltip and its accessible name, checked while its
-panel is open, and pressed again to collapse it — `value` becomes `null`. The panel's own title says
-what it is in words. Put it in whichever region keeps it: a `ShellFooter`, as above, or a vertical
-strip beside the dock with `orientation="vertical"`.
+A side panel holding one of several tools is switched with `ShellDockSwitcher`, VS Code's activity
+bar: an icon per panel, checked while open, pressed again to collapse (`value` becomes `null`). Put it
+in a `ShellFooter` or, `orientation="vertical"`, beside the dock.
 
 ```tsx
 type Panel = "info" | "ask";
@@ -148,25 +108,14 @@ const [panel, setPanel] = useState<Panel | null>("info");
 {panel ? <ShellAside aria-label={labelOf(panel)} side="end">{/* … */}</ShellAside> : null}
 ```
 
-It is a single-select [`ToggleGroup`](/docs/actions/toggle), so its roles, roving focus and checked
-state are Ark's, and each item is a `ToggleGroupItem` whose child is the `Tooltip` trigger — the
-nesting that keeps the group's items collectable; the other one leaves the arrow keys dead with no
-error. Why one part and not a pattern per page is on [the shell's dock](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/shell.mdx).
-
-**It is generic over the page's panel id**, inferred from `value`: `onValueChange` hands back
-`Panel | null`, so `setPanel` takes it as it is, with nothing to narrow.
-
-**It has no name of its own.** A single-select group is a `radiogroup`, and WAI-ARIA requires one to
-be named; no default fits every dock, so the type asks for exactly one of `aria-label` or
-`aria-labelledby`, as `ButtonGroup` does. Name what the panels are — *Side panels*, *Inspectors*,
-or the one panel's own name when there is only one.
+It is a single-select [`ToggleGroup`](/docs/actions/toggle), generic over the page's panel id, so
+`onValueChange` hands back `Panel | null`. A `radiogroup` must be named, so it takes exactly one of
+`aria-label` or `aria-labelledby`.
 
 ## Testing
 
-`DockHarness` from [`@kanzo-tech/testing`](/docs/testing) drives a `ShellDockSwitcher`, a
-`radiogroup` named by the page; `DockHarness.with({ name })` picks one by that name, and the bare
-harness takes the page's only one. `open(panel)` presses an item by its label and waits for it to be
-checked, and `close()` presses the open one again and waits for none to be.
+`DockHarness` from [`@kanzo-tech/testing`](/docs/testing) drives one (`DockHarness.with({ name })`
+to pick by name); `open(panel)` and `close()` wait for the checked state.
 
 ```ts
 import { DockHarness } from "@kanzo-tech/testing";
@@ -211,17 +160,9 @@ Takes the rest of `ToggleGroupItem`'s props, such as `disabled`. Its `data-slot`
 | `overlay` | `boolean` | `false` |
 | `width` | `number` | — |
 
-Extends `ComponentProps<typeof ark.aside>`. `side` is mirrored to `data-side` and decides which
-edge carries the divider; `width` is applied as an inline style — the sanctioned exception,
-because it is a computed value the caller owns — and is ignored when `overlay`, where the aside
-fills its container.
+Extends `ComponentProps<typeof ark.aside>`; `width` is inline style, ignored under `overlay`.
 
 ### The other regions
 
-`ShellRoot`, `ShellHeader`, `ShellBody` and `ShellFooter` have no props of their own and extend
-`ComponentProps<typeof ark.div>`; `ShellMain` extends `ComponentProps<typeof ark.main>`.
-`asChild`, `ref`, `role` and `aria-label` pass through — no region declares a landmark role
-itself, so the call site names them.
-
-`ShellAsideProps`, `ShellDockSwitcherProps` and `ShellDockItemProps` are exported, so a wrapper can
-take the same props without restating them.
+The other regions have no props of their own and extend `ark.div` (`ShellMain`, `ark.main`).
+`ShellAsideProps`, `ShellDockSwitcherProps` and `ShellDockItemProps` are exported.

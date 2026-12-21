@@ -51,35 +51,17 @@ import {
 </Diagnostic>
 ```
 
-A validation violation, a compiler diagnostic and a stack trace are the same three things: **a
-severity, a message, and a list of source positions you can jump to**. So this vocabulary is not
-about any of them in particular — the library displays errors, and where they came from is the
-product's business.
-
-Open, closed, the animation and the trigger's `aria-expanded` are Ark's
-[Collapsible](/docs/layout/collapsible). `defaultOpen`, `open` and `onOpenChange` pass straight
-through to it.
+A validation violation, a compiler diagnostic and a stack trace are one thing: **a severity, a
+message, and source positions you can jump to**. Open and closed are Ark's
+[Collapsible](/docs/layout/collapsible); `defaultOpen`, `open` and `onOpenChange` pass through.
 
 ## Collapsed is the state that matters
 
-Most diagnostics are never opened, so the header is the component. It holds four things — the
-severity, the message, what produced it, and the control that opens the rest — and stays on **one
-line wherever one line fits**. The title truncates rather than wrapping, and un-truncates when the
-row is open: a stack of six findings has to align down its left edge or it cannot be scanned at all.
-
-**Where one line does not fit, it wraps, and that is the correction.** The header was `flex-nowrap`,
-which is not the same rule: the severity, the source and the trigger are all `shrink-0`, so in a
-narrow column they take the width and the title — `flex-1` — shrinks to nothing. Measured on a
-form's findings panel at 24 % of the workspace: a 143 px
-header with **the title 0 px wide, starting 72 px past its own right edge.** Not truncated with an
-ellipsis. Gone, leaving three rows reading *This field is required.* with nothing to tell them apart.
-
-Nothing changes for a header that fits — the title is `basis-0`, so it never forces a break on its
-own, and a collapsed row in a wide list is still 40 px. What it buys is that `basis-full` on
-`DiagnosticTitle` now means what you would expect: *this goes on its own line*, which is the shape
-a narrow column wants and the one every compiler prints.
-
-Everything else belongs in `DiagnosticContent`: the long form of the message, and the positions.
+Most diagnostics are never opened, so **the header is the component**: severity, message, source
+and trigger on one line wherever it fits, the title truncating (and un-truncating when open) so a
+stack of findings aligns. **Where one line does not fit, it wraps**, so in a narrow column the title
+keeps its width instead of shrinking to nothing; `basis-full` on `DiagnosticTitle` puts it on its
+own line. The rest belongs in `DiagnosticContent`.
 
 ## Severity
 
@@ -92,19 +74,10 @@ Everything else belongs in `DiagnosticContent`: the long form of the message, an
     …
 ```
 
-It reaches the icon and the badge through context, because no selector can produce an element and
-`Badge` takes its variant as a prop. `DiagnosticSeverity` draws the glyph; the word beside it is
-yours.
-
-`data-variant` is also written on the root. It is a **styling hook for a consumer**, the same one
-every component here offers, and nothing inside reads it.
-
-The card itself is neutral whatever the variant — `bg-card` and the plain `border`. The severity
-colour lives on the icon and the badge and nowhere else, so a list of six destructive findings reads
-as six findings rather than one red block, and the colour that is there still means something.
-There is no coloured inline-start edge either: that shape appears nowhere in Shark UI or elsewhere
-in this library. The badge on the header is a real `Badge` wearing the root's variant, not its
-recipe respelled.
+It reaches the icon and the badge through context; the word beside the glyph is yours, and
+`data-variant` on the root is a styling hook nothing inside reads. The card stays neutral: the
+severity colour is on the icon and the badge only, so six destructive findings read as six findings,
+not one red block.
 
 ## Frames
 
@@ -117,45 +90,24 @@ ledger/Q-1058/party:12:7            as claimed
 └ muted     └ the file  └ tabular
 ```
 
-Those three pieces are `diagnostic-frame-directory`, `diagnostic-frame-file` and
-`diagnostic-frame-position`, so a consumer can restyle any of them without guessing.
-
-**A frame is a `<button>` only when the call site passes `onSelect`.** Without one it is static
-text, because a control that answers to nothing is still announced as a control:
+The three pieces are the slots `diagnostic-frame-directory`, `diagnostic-frame-file` and
+`diagnostic-frame-position`. **A frame is a `<button>` only with `onSelect`**, and then shows a small
+arrow and an `aria-label` composed from position and label; without it, it is static text.
 
 ```tsx
 <DiagnosticFrame path="standing-orders.rules" line={4} onSelect={jump} />  {/* a button */}
 <DiagnosticFrame path="standing-orders.rules" line={4} />                  {/* static text */}
 ```
 
-The two also **look** different at rest: a pressable frame carries a small arrow, because hover and
-focus are states nobody scanning a list is in yet. It also takes an `aria-label` composed from the
-position and the label, since the rhythm that separates them on screen is visual only.
-
-`secondary` marks a position the author did not write — inferred, generated, or upstream in a
-dependency. It is **dimmed, never hidden**: it is usually the frame that explains the others. It
-recedes on two channels — the row drops to the muted tier and the file loses its weight — so the
-distinction survives a reader who is scanning rather than reading. It dims to `--muted-foreground`
-rather than to `--faint`, which is a measurement and not a preference; the recipe carries it. The
-state is mirrored to `data-secondary`,
-so a consumer can collapse or filter on it in CSS without the component deciding.
-
-`DiagnosticFrames` declares no list role. A `role="listitem"` on a frame that is a `<button>`
-replaces the implicit `button` role — the trap [Item](/docs/data-display/item) documents — and a
-list whose items are only half announced is worse than a stack of controls with no list role.
+`secondary` marks a position the author did not write: **dimmed, never hidden**, on two channels
+(muted row, unweighted file), and mirrored to `data-secondary`. `DiagnosticFrames` declares no list
+role, which would replace a frame's `button` role.
 
 ## Grouped
 
-`DiagnosticList` is a real `<ul>` and each `Diagnostic` a real `<li>` — the same pair as `ItemGroup`
-and `Item`, one level closer to the element. A run of findings from one check is a list; a single
-diagnostic in a panel does not need one.
-
-**The `<ul>` also declares `role="list"`, and that is not belt-and-braces.** WebKit removes list
-semantics from a list whose `list-style` is `none` — the whole list, items included — so a styled
-`<ul>` announces nothing in VoiceOver. This page claimed the roles for months while the DOM carried
-neither, and the tests agreed: jsdom does not model it, so `getByRole("listitem")` resolved off the
-element name and passed. `packages/ui/src/list-semantics.test.ts` is the guard that closed it, over
-this list, `MessageList` and `TaskList` — the three that had the same defect.
+`DiagnosticList` is a `<ul>` of `<li>` `Diagnostic`s, for a run of findings. It also declares
+`role="list"`, because WebKit drops list semantics from a list styled `list-style: none`;
+`packages/ui/src/list-semantics.test.ts` guards it.
 
 ## Anatomy
 
@@ -185,9 +137,8 @@ Wraps `Collapsible`, so it takes that machine's props (`open`, `defaultOpen`, `o
 | --- | --- | --- |
 | `variant` | `"destructive" \| "warning" \| "info"` | `"destructive"` |
 
-Carried in context for the badge's icon and its own variant, and mirrored to `data-variant` as a
-hook for a consumer. Neither is a prop on `DiagnosticSeverity`, which is what stops the two
-drifting apart.
+Carried in context for the badge and mirrored to `data-variant`; it is not a prop on
+`DiagnosticSeverity`, so the two cannot drift.
 
 ### DiagnosticFrame
 
@@ -200,22 +151,13 @@ drifting apart.
 | `secondary` | `boolean` | `false` |
 | `onSelect` | `() => void` | — |
 
-With `onSelect` it renders an `ark.button`; without it, an `ark.span`. Its content comes from these
-props rather than from children — a path and a line are data, not a layout tree.
+With `onSelect` it renders an `ark.button`, else an `ark.span`; its content is these props, not
+children.
 
 ### Other parts
 
-`DiagnosticTrigger` wraps [CollapsibleTrigger](/docs/layout/collapsible) and appends the chevron
-indicator, so its children are the label beside it; `DiagnosticContent` wraps `CollapsibleContent`.
-The rest render a `div`, a `span` or a `p` and take that element's props. Every part accepts `slot`
-to rename what it answers to.
-
-`DiagnosticSource` is the first thing to go when the row runs out of room — it is hidden below the
-`sm` breakpoint, because the message outranks the id of the rule that produced it.
-
-Cluster more than one control in the header with
-[ButtonGroup](/docs/actions/button-group) rather than by hand — a copy button beside the expand
-control is a group, not two loose buttons.
-
-Every part's props are exported as an interface — `DiagnosticFrameProps` and `DiagnosticProps` — so
-a wrapper can take the same props without restating them.
+`DiagnosticTrigger` wraps [CollapsibleTrigger](/docs/layout/collapsible) with a chevron, and
+`DiagnosticContent` wraps `CollapsibleContent`; the rest render a `div`, `span` or `p`. Every part
+takes `slot`. `DiagnosticSource` hides below `sm`, because the message outranks the rule's id. Group
+several header controls with [ButtonGroup](/docs/actions/button-group). `DiagnosticProps` and
+`DiagnosticFrameProps` are exported.
