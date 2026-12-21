@@ -22,8 +22,7 @@ The rule about colour is not "the user touches no colour" — `appearance` is co
 It is: *the user never **authors** a colour value; they choose among themes someone already wrote.*
 
 <Callout type="info" title="Looking for the list of themes?">
-  [Themes](/docs/themes) is the catalogue — four families, each drawn live — with the short version
-  of everything below: how to offer them, set the default, let people choose and write your own.
+  [Themes](/docs/themes) is the catalogue, four families each drawn live, and how to write your own.
 </Callout>
 
 ## The model
@@ -278,17 +277,8 @@ left out stays in the page, inert.
 
 ### A tenant's own family
 
-Write the pair (the [generator](/theme-generator) hands you both blocks), load the CSS after the
-library's stylesheet, and list both sides — first, if it is the default:
-
-```tsx
-const ACME: ThemeOption[] = [
-  { value: "acme", label: "Acme", dark: false, family: "acme" },
-  { value: "acme-dark", label: "Acme Dark", dark: true, family: "acme" },
-];
-
-<KanzoThemeProvider themes={[...ACME, ...themeIndex]}>
-```
+Write the pair and list both sides in `themes`, first if it is the default: see
+[adding a custom theme](/docs/themes#adding-a-custom-theme).
 
 ### Recipe: branding from an instance config
 
@@ -363,8 +353,7 @@ function themeLook(branding: Branding) {
 ```
 
 The same `defaultTheme` and `policy` reach both the script and the provider, which is the one rule
-the recipe cannot get wrong. The per-client checklist — writing the pair, checking contrast, deciding
-what users may change — is [Onboarding a tenant](/docs/onboarding).
+the recipe cannot get wrong.
 
 ## The twenty-one, and the uses
 
