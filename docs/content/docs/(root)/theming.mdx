@@ -7,19 +7,12 @@ description: The model — families, a light theme and a dark theme — the prov
 
 ## Two things called theme
 
-Two different things wear the word "theme", and this page is mostly about keeping them apart.
-
-**What a client is** is a theme: one hand-written block of CSS under `[data-theme="<name>"]`
-carrying its colours, the shape knobs and, if it wants them, its font stacks — and roughly thirty
-*decisions*, because the [theme generator](/theme-generator) fills in the ink that follows from a
-fill. Adding a client is adding a file.
-
-**What a user chooses** is which theme they wear on each side, which side is worn, and how dense
-everything is. How round the corners are and which typefaces are used are the theme's, never the
-user's. All of it reaches `<html>` as an attribute or a class whose values live in static CSS.
-
-The rule about colour is not "the user touches no colour" — `appearance` is colour, and always was.
-It is: *the user never **authors** a colour value; they choose among themes someone already wrote.*
+Two things wear the word. **What a client is** is a theme: one hand-written block of CSS under
+`[data-theme="<name>"]` with its colours, shape knobs and font stacks; adding a client is adding a
+file, and the [theme generator](/theme-generator) fills in the inks that follow from a fill. **What a
+user chooses** is which theme they wear on each side, which side is worn, and the density. The user
+never *authors* a colour; they choose among themes someone already wrote. All of it reaches `<html>`
+as an attribute or a class whose values live in static CSS.
 
 <Callout type="info" title="Looking for the list of themes?">
   [Themes](/docs/themes) is the catalogue, four families each drawn live, and how to write your own.
@@ -46,20 +39,11 @@ A person therefore chooses the way GitHub's *Settings → Appearance* lets them:
 | `themeByAppearance` | `{ light?: string; dark?: string }` — `{}` until they choose | `data-theme`, the theme for the side being worn |
 | `appearance` | `"light"` · `"dark"` — the OS's `prefers-color-scheme` until they choose | **no attribute**: it writes `.dark` |
 
-The two compose rather than compete: appearance picks the side, and the theme axis is keyed by that
-side. While nothing is stored the side is the OS's; once the person picks, the pick is stored and
-wins. A tenant moves the starting side with `policy={{ theme: { appearance: { default: "dark" } } }}`,
-which outranks the OS.
-
-Radius and typography are not preferences: each theme authors its own three radii and may name its
-faces. See [Preference or theme](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/preferences.mdx).
-
-<Callout title="Why one mode per theme">
-  It is what lets a tint be written as a percentage on the role (`bg-destructive/7`) with one meaning
-  per theme, what makes a scoped preview a plain `div`, and why "which theme" is stored per side: a
-  theme *is* a side, so the question without the side does not name a preference. The argument and
-  the numbers are in [the colour document](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/colour.mdx).
-</Callout>
+Appearance picks the side, and the theme is keyed by that side. While nothing is stored the side is
+the OS's; a tenant moves it with `policy={{ theme: { appearance: { default: "dark" } } }}`. Radius
+and typography are the theme's, not preferences. One mode per theme is what lets a tint be written as
+`bg-destructive/7` with one meaning per theme and a scoped preview be a plain `div`
+([the colour argument](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/colour.mdx)).
 
 ### The catalogue as data
 
@@ -71,19 +55,14 @@ themeFamilies(themeIndex); // [{ family: "kanzo", light: {…}, dark: {…} }, {
 defaultThemePair(themeIndex); // { light: "kanzo", dark: "kanzo-dark" }
 ```
 
-- **`themeIndex`** is every shipped theme as a `ThemeOption` — `{ value, label, dark, family }` —
-  read off each file's `color-scheme` and its `@family` / `@label` header by the generator, so
-  nothing lists the themes twice. The default family comes first, light before dark. It is the
-  provider's default `themes`.
-- **`ThemeOption`** is the contract between a catalogue and a control. It carries no colours: a
-  control depicts a theme by setting `data-theme` on an element and letting the cascade paint it.
-  `family` pairs a theme with its other side; a tenant theme with no partner omits it.
-- **`themeFamilies(themes)`** groups any such list into `ThemeFamily` entries
-  (`{ family, light?, dark? }`), in the order the families first appear — what the
-  [catalogue](/docs/themes) draws.
-- **`defaultThemePair(themes)`** is the pair a document wears while nobody has chosen: the first
-  light theme and its family's dark one (or the first dark theme, if that family has none). It is
-  the default of both the provider's and `themeScript`'s `defaultTheme`.
+- **`themeIndex`** is every shipped theme as a `ThemeOption` (`{ value, label, dark, family }`), read
+  by the generator off each file's header, default family first. It is the provider's default `themes`.
+- **`ThemeOption`** carries no colours: a control depicts a theme by setting `data-theme` on an
+  element and letting the cascade paint it.
+- **`themeFamilies(themes)`** groups a list into `{ family, light?, dark? }`, as the
+  [catalogue](/docs/themes) draws it.
+- **`defaultThemePair(themes)`** is the pair worn while nobody has chosen, the default of both the
+  provider's and `themeScript`'s `defaultTheme`.
 
 ## Wiring it up
 
@@ -113,29 +92,14 @@ import { KanzoThemeProvider, cookieStorageAdapter } from "@kanzo-tech/ui";
 | `sections` | `SectionManifest[]` | `[]` |
 | `onThemeRetired` | `(theme: string) => void` | — |
 
-- **`themes`** — the themes on offer. The picker draws these, the retirement check reads them, and
-  the default pair is taken from them. A host still has to *load* the CSS of any theme it adds.
-- **`defaultTheme`** — the pair worn while the user has chosen nothing. **A pair, never one name.**
-  Give `themeScript` the same value.
-- **`policy`** — what the tenant pins, withholds or starts elsewhere, keyed by namespace; the core
-  is `theme`. See [White-label](#white-label). Give `themeScript` the same value.
-- **`storage`** — where an uncontrolled provider keeps what the user chose. `cookieStorageAdapter(key?)`
-  makes it server-readable; `null` keeps nothing. `storageKey` is what the default storage and
-  `themeScript` read.
-- **`value` / `onChange`** — controlled mode: the host owns persistence (a user profile on the
-  server, say).
-- **`defaults`** — the app's starting point for a preference, one rank below the tenant's policy.
-- **`sections`** — the preference sections of the packages this host installed; see
-  [Contributing a section](/docs/sections).
-- **`onThemeRetired`** — called at most once when the stored theme is no longer in `themes`; see
-  [Retired themes](#retired-themes).
-- **`appearance`** — delegate `.dark` to a host theme manager such as next-themes; see
-  [Dark mode](#dark-mode).
-
-The provider always writes the **resolved** theme to `data-theme` — the user's choice for the side
-being worn, or the default pair's — never leaving the attribute off for "the default". The CSS
-default binding (`:root:not([data-theme])`) can name only one family, and a tenant whose default is
-its own family must not depend on it.
+`themes` is what is offered (a host still loads the CSS of a theme it adds). `defaultTheme` is a
+**pair, never one name**. `policy` is what the tenant pins or withholds, keyed by namespace
+([White-label](#white-label)). `themeScript` must get the same `defaultTheme` and `policy`.
+`cookieStorageAdapter(key?)` makes storage server-readable; `null` keeps nothing. `value` /
+`onChange` is controlled mode; `defaults` sits one rank below the tenant's policy; `sections` are the
+[preference sections](/docs/sections) of installed packages. The provider always writes the
+**resolved** theme to `data-theme`, never leaving it off for "the default", because the CSS default
+can name only one family.
 
 Read or change the state with `useKanzoTheme()`, which throws outside the provider:
 
@@ -179,19 +143,9 @@ import { themeScript } from "@kanzo-tech/ui";
 | `defaultTheme` | `defaultThemePair(themeIndex)` | the provider's `defaultTheme` |
 | `policy` | `{}` | the provider's `policy` (only the `theme` namespace is read) |
 
-**Why the same values, and why it is mandatory under SSR.** If the script falls back to `kanzo`
-while the provider falls back to the tenant's family, the page flashes one family and then repaints
-into the other; a pinned axis the script does not know about flashes the user's own value first.
-`theme-script.test.ts` runs the script and the provider under one set of stubs and diffs `<html>`,
-so the two cannot drift.
-
-The script owns `<html>` and nothing else. What the provider renders — the `Preferences` sections —
-starts from the defaults on the server and on the hydrating client alike, and
-the stored choice arrives in a layout effect before the first paint, so hydration never meets a
-stored dark side over markup the server drew light.
-
-Pair it with `cookieStorageAdapter()` on the provider so the user's writes land where the script
-(and a server rendering the request) can read them.
+**The values must match**: a script that falls back to another family than the provider paints one
+family and repaints into the other. `theme-script.test.ts` runs both under one set of stubs and diffs
+`<html>`. Pair it with `cookieStorageAdapter()` so a server rendering the request can read the choice.
 
 ### The theme cards and ThemePreview
 
@@ -203,46 +157,27 @@ preferences page has the full behaviour table.
 
 ### Retired themes
 
-A theme the user chose can disappear: the host narrows `themes`, a tenant drops a family, or the
-library retires one. The cascade already copes — an attribute with no
-matching rule is inert — but a person who chose gold and is looking at blue reads silence as a bug.
-So the provider, on finding that the theme worn on the current side is not in `themes`:
-
-1. clears that side's choice, so the default pair applies;
-2. calls `onThemeRetired(name)` — once per session, never during SSR, and never while `themes` is
-   empty (a host still fetching its list must not wipe a valid choice);
-3. holds the name in `retiredTheme` for the rest of the session, because the place that says so may
-   mount later.
-
-The theme cards then show an *info* alert, translated through the cards' `translations`
-(`retiredTitle`, and `retired(theme)` for the body). A host that wants it said as a toast too —
-where a tenant withholds the theme, there are no cards to say it — reads the same `retiredTheme` and
-toasts it once. The library ships no notice of its own: it would be the effect below under a name.
+A theme the user chose can disappear when the host narrows `themes` or a tenant drops a family. On
+finding the worn theme missing, the provider clears that side's choice, calls `onThemeRetired(name)`
+once per session (never during SSR or while `themes` is empty), and holds the name in `retiredTheme`.
+The theme cards show an info alert; a host that wants a toast reads the same `retiredTheme`:
 
 <ComponentPreview componentName="use-kanzo-theme" fileName="example-theme-notice" />
 
 ### One themer, and it owns the root
 
-`KanzoThemeProvider` writes the axes to `document.documentElement` and is **the themer**. There is
-no scoped one on the barrel: a region that wears another theme — a preview, a branded panel — is the
-attribute and the side's class on an element, [as the themes page shows](/docs/themes#theming-a-region),
-and `ThemePreview` is the drawn preview the theme cards use.
+`KanzoThemeProvider` writes to `document.documentElement` and is **the themer**. A region that wears
+another theme is the attribute and the side's class on an element, [as the themes page
+shows](/docs/themes#theming-a-region); `ThemePreview` is the drawn preview.
 
 <Callout type="warn">
-**A region is never an app's chrome.** Ark's overlays — Dialog, Popover, Menu, Select, Tooltip,
-Toast, HoverCard, Command — portal into `document.body`, outside any wrapper, so a wrapper cannot
-theme them; and density sets the root font-size that the whole `rem` scale resolves against, so a
-region does not take it at all.
+**A region is never an app's chrome.** Ark's overlays portal into `document.body`, outside any
+wrapper, and density sets the root font-size the whole `rem` scale resolves against.
 </Callout>
 
-The scoped themer, `KanzoTheme`, was on the barrel for previews and no product called it, so it
-left: a name is admitted by a product's call site ([Admission](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/admission.mdx)), and its one
-caller is `ThemePreview`, inside the package.
-
-**What would reverse it:** a product that themes regions of its own pages — two of them, each wanting
-the context re-pointed as well as the attribute — which is the call site that would admit a scoped
-themer again. A region that could theme Ark's portalled overlays would not: it cannot, and that is a
-fact about the portal target rather than a preference.
+**What would reverse it:** two products that theme regions of their own pages and want the context
+re-pointed as well as the attribute, which would admit a scoped themer (`KanzoTheme` left the barrel
+for want of a caller). Portalled overlays would not: a region cannot reach them.
 
 *Held by* `packages/ui/src/index.test.ts`, "exposes one themer, the root's, and no scoped one", and
 `!KanzoTheme`.
@@ -265,9 +200,8 @@ const policy = { theme: { themeByAppearance: { hidden: true } } };
 // …and themeScript({ defaultTheme: pair, policy }) in <head>
 ```
 
-`hidden` means *do not offer this, and ignore what was stored*: the provider applies the pair, and
-the theme cards draw without swatches, so a member still chooses the side — inside
-the brand. Withhold `appearance` too and the picker draws nothing.
+`hidden` means *do not offer this, and ignore what was stored*: the cards draw without swatches, so
+a member still chooses the side, inside the brand.
 
 | `policy.theme` | Effect |
 | --- | --- |
@@ -324,22 +258,8 @@ branding:
 | `default` | which family is worn until a member chooses | `defaultTheme`, that family's `{ light, dark }` |
 | `lock` | whether members may choose | `true` → `policy: { theme: { themeByAppearance: { hidden: true } } }` |
 
-`families` *replaces* the catalogue rather than adding to it. To offer a shipped family beside the
-brand, list it too — its CSS is already in the page, so it needs no `theme_css`:
-
-```yaml
-  families:
-    - family: acme
-      light: { value: acme, label: Acme }
-      dark: { value: acme-dark, label: Acme Dark }
-    - family: nord
-      light: { value: nord, label: Nord }
-      dark: { value: nord-dark, label: Nord Dark }
-```
-
-The mapping is a dozen lines on the host. This one reads the file named by an env var of the
-host's choosing, validates it at boot (every family names a light and a dark theme, `default`
-is one of them, unknown keys are refused) and serves it to the web app:
+`families` replaces the catalogue; list a shipped family too to offer it beside the brand. The host
+validates the file at boot and maps it:
 
 ```tsx
 function themeLook(branding: Branding) {
@@ -365,9 +285,6 @@ function themeLook(branding: Branding) {
 // around the app
 <KanzoThemeProvider defaultTheme={defaultTheme} policy={policy} themes={themes}>
 ```
-
-The same `defaultTheme` and `policy` reach both the script and the provider, which is the one rule
-the recipe cannot get wrong.
 
 ## The twenty-one, and the uses
 
@@ -406,10 +323,6 @@ different claims. Measured over the eight shipped themes (2026-10-01):
 | the four status `-foreground`s | **every theme**, each `pageInk(fill, --foreground, --background)`; left to the bridge they would resolve to the fill at full strength. |
 | the eight `--syntax-*` | **every theme**, each at AA on `--background` and on `--muted`. |
 
-The second row is the shape of the rule working: the same name is a repetition in one theme and a
-real value in another, so what earns a declaration is measured per file rather than decided once for
-the vocabulary.
-
 <Callout type="warn" title="Why a use is bridged and never declared in :root">
   `:root { --sidebar-primary: var(--primary) }` looks equivalent to bridging it and is not. A custom
   property inherits its **computed** value, so it resolves once on `<html>` — and a scoped
@@ -443,16 +356,10 @@ CodeMirror language is coloured by whichever theme is on the page; `kanzoHighlig
 | `--syntax-type` | `typeName`, `definition(typeName)`, `className`, `tagName`, `labelName` | types (semantic `type`) |
 | `--syntax-annotation` | `special(variableName)`, `annotation`, `namespace` | `@subject`, `@rename` (`special(variableName)`); an `@connection` reference (semantic `namespace`) |
 
-The rest reuse tokens that already carried the right decision: comments and `meta` are `--faint`
-(italic for comments), punctuation is `--muted-foreground`, operators are `--foreground`, a diff's
-inserted / deleted / changed lines are `--success` / `--destructive` / `--warning`, and `invalid` is
-`--destructive-foreground`. `--syntax-annotation` is deliberately **not** `--faint`: an annotation
-in a mapping is a load-bearing word, not a comment.
-
-The fossil column comes from `@fossil-lang/codemirror-fossil`: its lexer tags literals, operators and
-`@`-markers, and the semantic tokens of fossil's compiler paint identifiers over them — `typeName`,
-`definition(…)` for a declaration, `namespace`, `attributeName` — which is why a theme needs no
-fossil-specific token.
+The rest reuse tokens: comments and `meta` are `--faint`, punctuation `--muted-foreground`,
+operators `--foreground`, a diff's lines `--success` / `--destructive` / `--warning`, and `invalid`
+`--destructive-foreground`. The fossil column comes from `@fossil-lang/codemirror-fossil`, whose
+semantic tokens map onto these tags, so a theme needs no fossil-specific token.
 
 ### Fonts
 
@@ -461,11 +368,8 @@ fossil-specific token.
 | `--font-sans`, `--font-heading` | Geist (`--font-geist-sans`), falling back to the system face | the theme |
 | `--font-mono` | Geist Mono (`--font-geist-mono`), falling back to the system mono | the theme |
 
-The stacks are declared as plain values in a static `@theme`, so they are emitted even where no
-utility asks for them — `CodeEditor` reads `--font-mono` from a style object. They used to be
-spelled as `var()`s of their own names inside the bridge, a cycle that made `--font-mono` compute to
-nothing for a host that set it without a fallback; that is fixed. Load Geist — the `geist` package's `next/font` exports define `--font-geist-sans` and
-`--font-geist-mono` — or the system faces apply.
+The stacks are plain values in a static `@theme`, so `CodeEditor` can read `--font-mono` from a
+style object. Load Geist (the `geist` package's `next/font` exports) or the system faces apply.
 
 ### The shape knobs
 
@@ -480,18 +384,9 @@ They are what let a client look different without looking like a fork.
 | `--relief` | relief, `0`–`1`, multiplied into the shadow and the fill's edge. Not `--depth`: that name is Zag's, set per node on a tree item |
 | `--noise` | grain, `0`–`1`; undeclared means off |
 
-`--relief` is a **number, not a branch**: the recipes already contain
-`calc(var(--relief) * 30%)`, so `0` collapses the shadow to nothing and `1` gives it relief, from one
-stylesheet with no conditional in it. `--noise` shows the same pattern: it multiplies the *size* of a
-grain layer the recipes already paint —
-
-```css
-background-image: var(--fx-noise);
-background-size: calc(var(--noise, 0) * 100%);
-```
-
-— so at `0` the layer is sized to nothing and never drawn. No shipped theme declares it, so
-`var(--noise, 0)` is where "off" lives.
+`--relief` and `--noise` are **numbers, not branches**: the recipes multiply them into the shadow
+and into a grain layer's size (`calc(var(--noise, 0) * 100%)`), so `0` draws nothing from one
+stylesheet with no conditional. No shipped theme declares `--noise`.
 
 <Callout title="A knob nothing reads is worse than a missing one">
   A tenant sets it, nothing moves, and the theme looks *broken* rather than ignored.
@@ -527,21 +422,10 @@ that authors a theme cannot pass what the build rejects.
 | `--sidebar` | `--sidebar-foreground` | 4.5:1 |
 | `--background` | `--primary`, `--ring`, `--input`, `--chart-1` … `--chart-8` | 3:1 |
 
-4.5:1 is WCAG 1.4.3 for body text. 3:1 is WCAG 1.4.11 for a component's boundary or a graphical
-object — a focus ring, a field's border, a chart mark, and a brand fill that has to stand out from the
-page.
-
-`--accent` is measured against both inks because here it is a *surface* — the ground a hovered or
-selected row wears — not a third brand fill as in daisyUI.
-
-**How CI enforces it.** `themes.test.ts`, "keeps every pair at its WCAG floor once resolved", resolves
-every shipped theme through the bridge and runs `auditContrast` over it; `pnpm verify` — the one CI
-gate — fails on any finding. A pair whose side is not an opaque hex is skipped rather than failed:
-a missing token is a different defect, reported by the guards that resolve the bridge.
-
-**How the generator warns.** It runs the same `auditContrast` on both sides on every edit: the
-contrast panel lists each failing pair by token with its ratio and floor, and a warning mark sits on
-the side switch. It never refuses — a warning is a fact about the draft.
+4.5:1 is WCAG 1.4.3 for text; 3:1 is WCAG 1.4.11 for a boundary or a graphical object. `--accent`
+is measured against both inks because here it is a surface, the ground of a hovered row.
+`themes.test.ts`, "keeps every pair at its WCAG floor once resolved", runs `auditContrast` over every
+shipped theme in `pnpm verify`; the generator runs it on every edit and warns, never refuses.
 
 **Checking a theme of your own** is the same call:
 
@@ -560,32 +444,20 @@ auditContrast((token) => acme[token]); // [] when every pair clears its floor
 | `themeByAppearance` | `data-theme` | the theme worn on that side |
 | `density` | `data-font-size` | the root font-size as a percentage of the browser's (`87.5%` · `100%` · `112.5%`), which every `rem` scales from |
 
-That is the whole list. Every one is **declared**, not hand-wired: `CORE_PREFS` is generated beside
-the CSS by `packages/theme/scripts/gen-theme.mjs`, so the options a control offers are the table the
-selectors were emitted from. `AXES` is a projection of it.
+Every one is **declared**: `CORE_PREFS` is generated beside the CSS by `gen-theme.mjs`, so a
+control offers the table the selectors were emitted from.
 
 ```ts
 import { CORE_PREFS, prefOptions } from "@kanzo-tech/theme";
 
 CORE_PREFS.density.attr; // "data-font-size"
 prefOptions(CORE_PREFS.density); // [{ value: "default", label: "Default" }, …]
-CORE_PREFS.themeByAppearance.options; // { from: "themes" } — the list is the TENANT's
 ```
 
-A tenant may pin, withhold or restart them through one `policy` prop, under the namespace `theme`;
-see [contributing a section](/docs/sections#tenant-policy-selection-never-authorship), which is the
-same mechanism. Density is declared `personal`: a tenant may start it elsewhere and may not pin or
-withhold it.
-
-<Callout type="warn" title="They must be on <html>, not a wrapper">
-  Ark's overlays — Dialog, Popover, Menu, Select, Tooltip, Toast, HoverCard, Command — portal
-  into `document.body`, outside any element you render. Tokens set on a
-  wrapper never reach them. Density is stricter still: it sets the root font-size, and every
-  size in the system is `rem`.
-
-  This is why there is exactly one provider, and why it writes to the document rather than
-  rendering an element.
-</Callout>
+A tenant pins, withholds or restarts them through `policy` under the namespace `theme`, the
+[same mechanism as a section](/docs/sections#tenant-policy-selection-never-authorship). Density is
+`personal`: a tenant may start it elsewhere and never pin it. They go on `<html>`, for the reason
+[above](#one-themer-and-it-owns-the-root).
 
 ### Setting them
 
@@ -609,10 +481,8 @@ import { PreferencesPanel, PreferencesRoot, PreferencesTrigger } from "@kanzo-te
 </PreferencesRoot>
 ```
 
-<Callout type="info">
-  `PreferencesRoot` takes an optional `hotkey`. It has no default on purpose — a design system
-  should not claim an unmodified key in its host's global keymap without being asked.
-</Callout>
+`PreferencesRoot` takes an optional `hotkey`, with no default: a design system does not claim a key
+in its host's keymap unasked.
 
 ## Dark mode
 
@@ -631,55 +501,30 @@ that writes the class (next-themes with `attribute: "class"`) turns that writer 
 
 ## Fills and their inks
 
-Two families, two different rules — this trips people up, so it is worth stating plainly.
-
-**Neutral and brand**: the base name is the FILL, and `-foreground` is the text that sits ON
-that fill. `bg-primary text-primary-foreground` is a readable pair.
-
-**Status** (`destructive` / `info` / `success` / `warning`): three tokens, not two, and the extra
-one is the point. `-foreground` is a readable-on-**background** variant of the same hue — for
-error text, invalid rings and destructive menu items. That it is not readable *on the fill*
-is not a contrast bug; it is Shark's convention, adopted verbatim.
-
-So on-fill text gets its own token, `-content` — daisyUI's word for exactly this role. It is
-**authored**: nothing derives it at runtime. What proposes one is the generator, at authoring time —
-pick a fill and both of its inks are filled in, `-content` by daisyUI's own rule and `-foreground`
-by `pageInk`. Both are proposals you overwrite, and what ships is the literal in the file.
-`bg-destructive text-destructive-content` is the readable pair. A literal `text-white` is not:
-measured, that white sits at 2.13:1 on the warning fill and 3.81 on destructive.
+**Neutral and brand**: the base name is the fill and `-foreground` the text on it:
+`bg-primary text-primary-foreground`. **Status** (`destructive` / `info` / `success` / `warning`) has
+three: `-foreground` is the hue read on the **page** (error text, an invalid ring), Shark's
+convention, and `-content` is the ink on the fill, daisyUI's word. Both are authored; the generator
+proposes them. `bg-destructive text-destructive-content` is the readable pair; a literal `text-white`
+measures 2.13:1 on the warning fill.
 
 ## What `@kanzo-tech/theme` exports besides CSS
 
-The stylesheet is the product; these are the shapes a host needs when it builds its own control,
-its own storage, or its own section. None of them is required to use a theme.
+None of these is required to use a theme; they are what a host needs to build its own control,
+storage or section.
 
-**The catalogue.** `themeIndex`, `ThemeOption`, `themeFamilies`, `ThemeFamily` and
-`defaultThemePair` — see [the catalogue as data](#the-catalogue-as-data). `themeData` is the generated
-tables as a JS module — read it rather than importing `theme-data.json`, which Node rejects as a bare
-JSON import — and `ThemeData` is its type. The preference types are `Appearance`
-and `KanzoDensity`; a theme name is a `string`, host-extensible, and `""` means *defer to the tenant's default*
-rather than *no theme*.
-
-**Storage.** `STORAGE_KEY` is where a preference document is kept, and `CORE_NAMESPACE` is the
-namespace the core's own preferences answer to inside a tenant's policy.
-
-**Preferences.** `CorePrefDecl` and `CorePrefKey` are the core's axes declared in the shape any
-package contributes. A `choice` offers `PrefOption`s — `value` is stored, `label` is read — as a
-`PrefOptions` list or, when an author cannot list them, a `PrefSource` naming who owns the list.
-`resolvePref` walks one chain, most specific first, and the `PrefOrigin` it returns is what lets a
-panel say where a value came from and a test assert on it.
-
-**Sections.** A stored appearance's `sections` are opaque: the core never parses a section's
-payload. A section declares `SectionPrefDecl`s for the person on the screen and `SectionTokenDecl`s
-for the document; a tenant answers with a `SectionPolicy` of `SectionPrefPolicy`, which is
-**selection, never authorship**. `validateSection` checks a payload against its manifest, and a
-`Problem` is a token the manifest does not declare.
-
-**Authoring colour.** `inkFor` returns the ink that belongs on a fill and `pageInk` the same family
-read on the page, each as a hex ready to be written into a theme. `contrast` is the WCAG ratio, `AA`
-its 4.5 floor for text, `NON_TEXT_CONTRAST` its 3 floor for a boundary or a mark, and `oklch`/`hex` convert between a hex and an `Oklch` (`l` from 0 to 1, `h` in
-degrees). `CONTRAST_PAIRS` and `auditContrast` are [the floors](#contrast). These run in a form while
-somebody picks a colour, never in a page painting one.
+- **Catalogue**: `themeIndex`, `ThemeOption`, `themeFamilies`, `ThemeFamily`, `defaultThemePair`
+  ([above](#the-catalogue-as-data)); `themeData` is the generated tables as a module (Node rejects a
+  bare JSON import); `Appearance`, `KanzoDensity`. A theme name is a `string`, and `""` defers to the
+  tenant's default.
+- **Storage**: `STORAGE_KEY`, `CORE_NAMESPACE`.
+- **Preferences**: `CorePrefDecl`, `CorePrefKey`, `PrefOption`, `PrefOptions`, `PrefSource`;
+  `resolvePref` walks one chain and returns the `PrefOrigin` a panel shows.
+- **Sections**: `SectionPrefDecl`, `SectionTokenDecl`, `SectionPolicy`, `SectionPrefPolicy`,
+  `validateSection`.
+- **Authoring colour**: `inkFor`, `pageInk`, `contrast`, `AA`, `NON_TEXT_CONTRAST`, `oklch` / `hex`
+  (`Oklch`), `CONTRAST_PAIRS`, `auditContrast`. They run while somebody picks a colour, never while a
+  page paints one.
 
 ## Generated output
 
