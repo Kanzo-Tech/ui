@@ -97,11 +97,17 @@ ShellBody.displayName = "ShellBody";
  *
  * That skip link is `SkipNavLink`, and this is what it lands on: wrap this element in
  * `<SkipNavContent asChild>` rather than nesting a target inside it.
+ *
+ * **It is `relative` because it scrolls.** An absolutely positioned descendant — every `sr-only`
+ * label, a pagination's "More pages" among them — takes its place from the nearest positioned
+ * ancestor, and a scroll box that is not one lets it out: it lands below the fold of an element
+ * further up, which grows a scrollbar of empty space (a dashboard page measured 590px). What would
+ * reverse it: CSS making a scroll container a containing block on its own, which it does not.
  */
 export function ShellMain({ className, slot, ...rest }: ComponentProps<typeof ark.main>) {
   return (
     <ark.main
-      className={cn("flex min-w-0 flex-1 flex-col overflow-auto", className)}
+      className={cn("relative flex min-w-0 flex-1 flex-col overflow-auto", className)}
       {...rest}
       data-slot={slot ?? "shell-main"}
     />
