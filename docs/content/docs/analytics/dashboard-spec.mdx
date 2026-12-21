@@ -7,11 +7,9 @@ A dashboard is data. `Dashboard` draws a `DashboardSpec`, its editor produces th
 host keeps whatever it was last handed. Nothing in it is a function, a component or a query, so it
 survives `JSON.stringify`, a database column and a version-control diff.
 
-It is shaped after Grafana's panel model and Metabase's dashboard JSON — tiles of a kind in an
-ordered layout, each with a width, and a filter row scoping every tile — without their query layer.
-Every field name in a spec is a column of the **one pattern** the `Dashboard` is given,
-`variable.property`; the spec does not say which pattern that is, and the host keeps that association
-([below](#persisting-it)).
+It is shaped after Grafana's panel model and Metabase's dashboard JSON, without their query layer.
+Every field name is a column of the **one pattern** the `Dashboard` is given, `variable.property`;
+the host keeps which pattern that is ([below](#persisting-it)).
 
 ## A whole spec
 
@@ -60,10 +58,6 @@ A filter on a field that has no control, or that the relation no longer has, is 
 | `kind` | `"stat" \| "chart" \| "table"` | What the tile is. |
 | `title` | `string?` | Overrides the title derived from what the tile reads — *Mean bounty*, *Count by hall and verdict*, *leagues × bounty*, *Rows*. |
 | `where` | `Condition[]?` | The tile's own conditions, under the page's filter: `{ field, in: [values] }`, `{ field, between: [low, high] }` (inclusive; a time as an ISO date) or `{ field, contains: text }`. A field is the pattern's; to narrow by what lies beyond the pattern, the pattern takes the hop. |
-
-Every field a tile names — `x`, a measure's `field`, `color`, `facet`, `trend`, a table's `columns`,
-a condition's `field` — is the pattern's column, named by its variable and a property of the vertex's
-type: `person.gender`, `friend.gender` one hop away.
 
 A chart and a table also have:
 
@@ -127,44 +121,29 @@ A number per group, or the raw column for the two charts that plot rows.
 A spec is stored for months while the relation under it changes, so nothing in it is trusted to be
 valid when it draws:
 
-- **A chart that names a field the relation no longer has** draws *The relation has no `hall` any
-  more.* in place of its chart. The rest of the dashboard draws.
+- **A chart naming a missing field** says so in place of its chart; the rest draws.
 - **A filter or a table column** on a missing field is skipped.
-- **The editor never writes an invalid chart.** Every edit is normalised for the chart's mark: an
-  encoding the mark can keep is kept, one it cannot is replaced by the first field that fits, an
-  optional one (`color`, `facet`) that fits nothing is dropped, and a measure the mark cannot use
-  becomes `count`. A mark or a kind the relation has nothing to draw with is disabled.
+- **The editor never writes an invalid chart**: every edit is normalised for the mark.
 
-A host that writes specs by hand — a template, an import — gets no such normalisation on the way in:
-the fields it names are drawn as named. Check it with [`parseDashboards`](#reading-it-back) — one pattern's spec is
-`{ byPattern: { [patternKey(pattern)]: spec } }` — and the
-pattern's `useFieldStats` before saving one, or let a reader open it and save one edit.
+A spec written by hand gets no normalisation, so check it with [`parseDashboards`](#reading-it-back)
+and the pattern's `useFieldStats` before saving.
 
 ## The automatic spec
 
-`autoDashboard(fields)` returns the spec drawn while `value` is `undefined` — the rules are on
-[Dashboard](/docs/analytics/dashboard#the-automatic-dashboard). Its ids are positional (`card-0`,
-`stat-bounty`, `rows`); ids the editor mints for a new tile are
-`crypto.randomUUID()`s. Neither is meaningful beyond the spec it is in.
-
-The first `onChange` hands the host the automatic tiles as a real spec, so from that edit on the
-dashboard is what was saved, not what the stats would choose today. *Reset to automatic*, in the
-dashboard's options menu, calls `onChange(undefined)`: the host deletes what it stored for the
-pattern, and the dashboard draws `autoDashboard` again — and follows the stats from then on.
+`autoDashboard(fields)` is the spec drawn while `value` is `undefined`
+([the rules](/docs/analytics/dashboard#the-automatic-dashboard)); its ids are positional, and the
+editor mints `crypto.randomUUID()`s. The first `onChange` hands the automatic tiles over as a real
+spec; *Reset to automatic* calls `onChange(undefined)`, and the host deletes what it stored.
 
 ## Persisting it
 
 A spec names columns, so it belongs to a pattern. The host stores **one spec per pattern**, keyed
 by `patternKey(pattern)`, and hands it back as `value` with the same pattern.
 
-- **Store what `onChange` hands you, whole.** Never merge a patch into a stored spec: the editor
-  already produced the complete next state, and a merge resurrects what the reader removed.
-- **Store nothing until the first edit.** `value={undefined}` draws the automatic dashboard; storing
-  it eagerly freezes today's stats into a spec nobody chose.
-- **Debounce the write.** Moving a tile or adjusting a title is many edits and one decision — the
-  [host recipe](/docs/analytics/dashboard-host) has the pattern.
-- **Treat it as opaque on the server.** The server needs no knowledge of the shape: a JSON column and
-  a size cap are enough. A layout and its encodings are a few kilobytes; data never is.
+- **Store what `onChange` hands you, whole**; a merge resurrects what the reader removed.
+- **Store nothing until the first edit**, or today's stats freeze into a spec nobody chose.
+- **Debounce the write** ([host recipe](/docs/analytics/dashboard-host)).
+- **Treat it as opaque on the server**: a JSON column and a size cap.
 
 ### Dashboards
 
@@ -177,8 +156,7 @@ interface Dashboards {
 }
 ```
 
-A pattern nobody has edited has no entry, and draws its automatic dashboard. A product keeps the
-document per whatever owns the graph — a job, a dataset — written whole after a pause.
+A pattern nobody has edited has no entry. Keep the document per whatever owns the graph, written whole.
 
 ### Reading it back
 
@@ -189,95 +167,20 @@ types on this page are inferred from it, so the check and the types cannot disag
 - **`parseTile(tile)`** reads one tile, for a tile made outside the editor — an
   [answer](/docs/ai/data) a model filled — before it is drawn or saved: `not a tile at y: …`.
 
-Anything that is not a current spec **throws**, naming the first field that is wrong and, from
-`parseDashboards`, the pattern: `not a dashboards document at byPattern.<key>.tiles.0.span: …`.
-Nothing is coerced, defaulted or dropped, and a key the spec does not have is refused, so a
-document is current or it is not read: a reader never half-understands one and then overwrites it
-with its first edit. Show the failure where the dashboard would be, not the automatic dashboard.
-
-There is no version. **A dashboard saved by an earlier release is refused, not migrated**: the
-host deletes what it stored when it upgrades. The shape check is the compatibility check; a version
-and a migration chain come back together the day a release has to carry stored dashboards across a
-change of shape, never one without the other.
-
-Four checks hold whatever the relation: every measure but `count` names a `field`, a `share` names
-the value it measures (`equals`), only a `count` names a `variable`, and only a bar chart keeps a `top`. Whether the fields exist is the relation's to say, and is
-[treated when it draws](#how-an-invalid-spec-is-treated).
+Anything else **throws**, naming the first wrong field (`not a dashboards document at
+byPattern.<key>.tiles.0.span: …`). Nothing is coerced, defaulted or dropped, so a reader never
+half-understands a document and then overwrites it; show the failure where the dashboard would be.
+**There is no version: a dashboard saved by an earlier release is refused, not migrated.** A version
+and a migration chain come back together the day a release must carry stored dashboards across a
+change of shape. Beyond the shape, a measure other than `count` names a `field`, a `share` its
+`equals`, only a `count` a `variable`, and only a bar chart a `top`.
 
 ## Types
 
-```ts
-interface DashboardSpec {
-  filters: DashboardFilterSpec[];
-  tiles: Tile[];
-}
-
-interface DashboardFilterSpec {
-  field: string;
-}
-
-type Tile = StatTile | ChartTile | TableTile;
-type TileKind = Tile["kind"]; // "stat" | "chart" | "table"
-type TileSpan = 1 | 2 | 3;
-
-interface StatTile {
-  id: string;
-  kind: "stat";
-  title?: string;
-  where?: Condition[];
-  measure: DashboardMeasure;
-  trend?: string;
-  goodWhenUp?: boolean;
-}
-
-interface ChartTile {
-  id: string;
-  kind: "chart";
-  span: TileSpan;
-  title?: string;
-  where?: Condition[];
-  type: DashboardChartType;
-  x: string;
-  y: DashboardMeasure;
-  color?: string;
-  facet?: string;
-  top?: number;
-  origin?: { rule: string };
-}
-
-interface TableTile {
-  id: string;
-  kind: "table";
-  span: TileSpan;
-  title?: string;
-  where?: Condition[];
-  columns: string[];
-  top?: number;
-}
-
-type ConditionValue = string | number | boolean;
-type Condition =
-  | { field: string; in: ConditionValue[] }
-  | { field: string; between: [number | string, number | string] }
-  | { field: string; contains: string };
-
-interface DashboardMeasure {
-  op: DashboardAggregate | "value";
-  field?: string;
-  equals?: string | number | boolean;
-  variable?: string;
-}
-
-type DashboardChartType = "bar" | "line" | "area" | "histogram" | "dot" | "regression";
-type DashboardAggregate = "count" | "distinct" | "sum" | "avg" | "min" | "max" | "median" | "share";
-
-interface Dashboards {
-  byPattern: Record<string, DashboardSpec>;
-}
-
-function parseDashboards(saved: unknown): Dashboards;
-function parseTile(tile: unknown): Tile;
-```
+The types are inferred from the same declaration the parsers check, and match the tables above:
+`DashboardSpec`, `DashboardFilterSpec`, `Tile`, `TileKind`, `TileSpan`, `StatTile`, `ChartTile`,
+`TableTile`, `Condition`, `ConditionValue`, `DashboardMeasure`, `DashboardChartType`,
+`DashboardAggregate` and `Dashboards`.
 
 What a tile compiles with is exported for a reader of a tile that is not a dashboard's — the
 [answers](/docs/ai/data) `@kanzo-tech/ai/data` reads: `DASHBOARD_CHART_TYPES` and
