@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayIcon, SquareIcon } from "lucide-react";
 import { Button, ScrollArea, Skeleton, Textarea } from "@kanzo-tech/ui";
+import { DataTableContent, DataTablePagination, DataTableRoot, useDataTable } from "@kanzo-tech/ui/table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { clauseSemiJoin, column, literal, onRelation, Query, sql, verbatim, type ClauseSource } from "@kanzo-tech/mosaic";
 import { useMosaic } from "@kanzo-tech/analytics";
 import { verticesOf } from "@kanzo-tech/graph";
@@ -172,34 +174,40 @@ function QueryBody({ archive }: { archive: Archive }) {
       <ScrollArea className="min-h-0 flex-1" orientation="both">
         {error && <pre className="whitespace-pre-wrap p-3 text-destructive text-xs">{error}</pre>}
         {answer && !error && (
-          <table className="w-max min-w-full border-collapse font-mono text-xs">
-            <thead className="sticky top-0 bg-card">
-              <tr>
-                {answer.columns.map((c) => (
-                  <th className="border-b border-border px-2 py-1 text-start font-medium" key={c.name}>
-                    ?{c.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {answer.rows.map((row, i) => (
-                <tr className="border-b border-border" key={i}>
-                  {row.map((value, j) => (
-                    <td className="max-w-64 truncate px-2 py-1 align-top" key={j}>
-                      <Binding
-                        onPick={(iri) => publish(Query.select({ subject: literal(iri) }), termOf(iri))}
-                        value={value}
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Bindings answer={answer} onPick={(iri) => publish(Query.select({ subject: literal(iri) }), termOf(iri))} />
         )}
       </ScrollArea>
     </div>
+  );
+}
+
+/**
+ * The answer as the library's table: the same `DataTable` parts `DetailTable` draws with, paged in the
+ * browser, since an answer is at most `MAX_ROWS` rows already read. Not `DetailTable` itself: that one
+ * reads a relation under the page's crossfilter, and an answer filtered by the clause it publishes
+ * would shrink to the pick the moment one is made.
+ */
+function Bindings({ answer, onPick }: { answer: Answer; onPick: (iri: string) => void }) {
+  const columns = useMemo<ColumnDef<unknown[]>[]>(
+    () =>
+      answer.columns.map((c, j) => ({
+        id: c.name,
+        accessorFn: (row) => row[j],
+        header: () => <span className="font-mono">?{c.name}</span>,
+        cell: ({ getValue }) => (
+          <span className="block max-w-64 truncate font-mono text-xs">
+            <Binding onPick={onPick} value={getValue()} />
+          </span>
+        ),
+      })),
+    [answer, onPick],
+  );
+  const table = useDataTable<unknown[]>({ columns, data: answer.rows, pageSize: 25 });
+  return (
+    <DataTableRoot className="p-3" table={table}>
+      <DataTableContent empty="No bindings." stickyHeader />
+      <DataTablePagination />
+    </DataTableRoot>
   );
 }
 
