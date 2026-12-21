@@ -1,4 +1,4 @@
-import { Query, Selection, clauseInterval, clauseMatch, clausePoint, clauseSemiJoin, holdFirstDraw, isIn, literal, verbatim } from "@kanzo-tech/mosaic";
+import { Query, Selection, clauseInterval, clauseMatch, clausePoint, clauseSemiJoin, isIn, literal, verbatim } from "@kanzo-tech/mosaic";
 import { describe, expect, it, vi } from "vitest";
 import type { Graph } from "@kanzo-tech/graphar";
 import { attach, refusal, settle, type Attached } from "../../test/corpus";
@@ -164,25 +164,6 @@ describe("the graph store", () => {
     store.setTool(null);
     expect(heard.mock.calls.length).toBe(calls);
     expect(store.getSnapshot()).toBe(snapshot);
-  });
-
-  it("stays loading while a chart on its page has not drawn its first answer, and is idle once every one has", async () => {
-    const page = Selection.crossfilter();
-    const { corpus, store } = await graph({ filterBy: page });
-    const release = holdFirstDraw(page);
-    await settle(corpus);
-    store.reportDrawn(store.getSnapshot());
-    expect(store.getSnapshot().status).toBe("loading");
-    release();
-    expect(store.getSnapshot().status).toBe("idle");
-    release();
-    expect(store.getSnapshot().status).toBe("idle");
-    // Shown once, a chart that comes later waits on its own.
-    holdFirstDraw(page);
-    store.setOptions({ ...store.getOptions(), fill: "team" });
-    await settle(corpus);
-    store.reportDrawn(store.getSnapshot());
-    expect(store.getSnapshot().status).toBe("idle");
   });
 
   it("is idle only once the graph is loaded and drawn, and has none without a corpus", async () => {

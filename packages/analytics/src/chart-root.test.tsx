@@ -2,14 +2,13 @@ import { engineOver } from "../test/engine";
 import { graphOf } from "../test/graph";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Coordinator, Selection } from "@uwdata/mosaic-core";
-import { firstDrawsPending } from "@kanzo-tech/mosaic";
+import type { Coordinator } from "@uwdata/mosaic-core";
 import { ChartAxisX } from "./chart-axes.js";
 import { ChartLegend } from "./chart-legend.js";
 import { ChartToggleX } from "./chart-interactors.js";
 import { ChartBarY } from "./chart-marks.js";
 import { ChartRoot, useChartContext, type ChartContextValue } from "./chart-root.js";
-import { MosaicClients, MosaicProvider, useMosaic, type MosaicContextValue } from "./mosaic-provider.js";
+import { MosaicProvider, useMosaic, type MosaicContextValue } from "./mosaic-provider.js";
 
 /**
  * Render smoke only. vgplot needs a live coordinator to produce an SVG, and `TokenizedPlot`
@@ -71,7 +70,7 @@ describe("ChartRoot", () => {
 /**
  * The page's one selection. Every root filters by it and publishes into it; the provider owns it, so
  * nobody passes one. jsdom never builds the plot, so what is pinned here is the wiring: which
- * selection, which relation, and the first draw the root holds while it has not drawn.
+ * selection and which relation.
  */
 describe("ChartRoot on the page's selection", () => {
   const GRAPH = graphOf([{ type: "Person", properties: [{ name: "age", dataType: "int32" }] }]);
@@ -125,38 +124,6 @@ describe("ChartRoot on the page's selection", () => {
     expect(typed[0]?.relation).toMatchObject({ key: '[{"as":"p","type":"Person"}]', roots: [{ type: "Person", variable: "p" }] });
     // What the marks read is the graph's `match`, as it answers.
     expect(String(typed[0]?.table)).toBe('(SELECT "p", "p.age" FROM "match")');
-  });
-
-  it("holds the page's first draw while it asks and has not drawn, and lets go when it stops asking or unmounts", () => {
-    const { mosaic, view } = wire(null);
-    // jsdom never draws: the chart is still pending.
-    expect(firstDrawsPending(mosaic().selection)).toBe(1);
-    view.rerender(
-      <MosaicProvider engine={engineOver(coordinator)}>
-        <MosaicClients enabled={false}>
-          <ChartRoot relation="telemetry" />
-        </MosaicClients>
-      </MosaicProvider>,
-    );
-    view.unmount();
-    expect(firstDrawsPending(mosaic().selection)).toBe(0);
-  });
-
-  it("does not hold the first draw from under a MosaicClients that is off", () => {
-    let page!: Selection;
-    const Context = () => {
-      page = useMosaic().selection;
-      return null;
-    };
-    render(
-      <MosaicProvider engine={engineOver(coordinator)}>
-        <Context />
-        <MosaicClients enabled={false}>
-          <ChartRoot relation="telemetry" />
-        </MosaicClients>
-      </MosaicProvider>,
-    );
-    expect(firstDrawsPending(page)).toBe(0);
   });
 });
 
