@@ -7,20 +7,16 @@ description: Every preference a person may change — the theme for each side, t
     framed preview box it escapes to the viewport and lands on top of this page. */}
 <PreviewIframe className="h-[42rem]" hash="#/settings" name="keasy" source="keasy/settings" title="keasy settings" />
 
-[keasy](/docs/showcases/keasy)'s Settings page, reached from its user menu: a page that renders the
-sections, and the trigger in the corner that opens the same sections as the drawer. The drawer is **non-modal**, so
-the page behind it stays usable while the theme changes live, and its first preference,
-**Sidebar side**, is the product's own and moves the rail.
+[keasy](/docs/showcases/keasy)'s Settings page: the sections inline, and the corner trigger that
+opens the same sections as a non-modal drawer.
 
 ## What is a preference, and what is not
 
-A preference answers *how this person reads*: the side they wear, the theme they wear on each side,
-and how big everything is. Corner radius and typography answer *what the product looks like*, so they
-belong to the theme and have no control here. A tenant that wants square corners or its own face
-publishes a theme. The rule and the reasons are on [Preference or theme](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/preferences.mdx).
-
-Motion and contrast are the platform's questions. The library honours `prefers-reduced-motion`, and a
-tenant that wants more contrast than AA publishes a high-contrast theme for people to pick.
+A preference answers *how this person reads*: the side, the theme on each side, and the density.
+Corner radius and typography are *what the product looks like*, so they belong to the theme
+([Preference or theme](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/preferences.mdx)).
+Motion and contrast are the platform's: `prefers-reduced-motion` is honoured, and more contrast than
+AA is a theme to pick.
 
 ## One preference, four places it appears
 
@@ -47,20 +43,10 @@ import { PreferencesPanel, PreferencesRoot, PreferencesTrigger } from "@kanzo-te
 </PreferencesRoot>
 ```
 
-The root holds the drawer's state and the hotkey, the trigger is the floating button in the corner,
-and the panel is the drawer. There is no all-in-one: it was this arrangement under a fourth name, and
-the arrangement is three lines a host writes and rearranges. The panel writes through `useKanzoTheme`,
-which sets attributes on `<html>`. That is why every component re-skins, including Ark's portaled
-overlays, which render into `document.body` and would miss a wrapper element.
-
-The panel is deliberately **non-modal**: you keep using the app while it re-skins live behind the
-drawer, which is the only way to judge a theme. It still closes on an outside click. Every change
-applies on selection, not on close, and the hotkey reopens it where you left off.
-
-There is no default hotkey. `hotkey` is a bare key (`"t"`) or a chord (`"mod+,"` for ⌘, / Ctrl+,) —
-the grammar `CommandDialog`'s `hotkey` takes — registered on `window` and ignored while you are typing
-in a field, and a design system must not claim one in its host's keymap without being asked.
-Controlled or not, the key goes through the dialog's own machine, so `onOpenChange` hears it.
+The root holds the drawer's state and the hotkey, the trigger is the corner button, and the panel is
+the drawer. The panel writes through `useKanzoTheme` to `<html>`, so Ark's portalled overlays re-skin
+too. It is **non-modal**, so the app re-skins live behind it, and every change applies on selection.
+There is no default hotkey; `hotkey` is a bare key or a chord (`"mod+,"`), ignored while typing.
 
 ## The sections
 
@@ -82,11 +68,9 @@ preference, or its own order, writes the parts:
 <Pref name="theme.density" />              // one preference, where the page puts it
 ```
 
-A name is the section's namespace and the preference's key; the core's namespace is `theme`, and
-`theme.appearance` and `theme.themeByAppearance` both name the theme cards, because the cards are one
-control for the two of them. A name nothing declares draws nothing. A part draws nothing for a choice
-the tenant pinned or withheld, for a preference whose `when` does not hold, or for a list nobody
-answered.
+A name is `<namespace>.<key>`; the core's namespace is `theme`, and `theme.appearance` and
+`theme.themeByAppearance` both name the theme cards. A part draws nothing for an undeclared name, a
+pinned or withheld choice, a `when` that does not hold, or an unanswered list.
 
 **A control of your own reads the same state.** `usePref(name)` answers what `<Pref>` draws —
 `value`, `setValue`, `options`, `offered` and `shown` — so a product can draw a preference its own
@@ -117,25 +101,11 @@ From then on `name` completes, a typo fails `tsc`, and `usePref("graph.placement
 
 ## The theme cards
 
-A theme is one mode, so a person does not choose "a theme". They choose one for light and one for
-dark, and which side to wear. The cards draw exactly that, and **the card is the selector**:
-
-- **Light theme** and **Dark theme** are two cards, side by side, and together they form one radio
-  group, *Appearance*. Clicking a card anywhere but on a swatch wears its side: it writes
-  `appearance`, and with it `.dark`.
-- **Active** marks the worn card, which is the checked one: a primary border and the badge in its
-  header.
-- **Swatches.** Each card offers only its own side's themes, as a row of round swatches. Pointing at
-  one (or focusing it) **previews** it in that card's `ThemePreview` and name, and nowhere else. The
-  page does not change, and moving away puts the card's own theme back. **Clicking** a swatch commits
-  it: the theme is filed under the card's side and that side is worn.
-
-While nothing is stored, the side is the OS's `prefers-color-scheme`. Once the person picks a side,
-the pick is stored and wins. A tenant's `policy.theme.appearance.default` outranks the OS.
-
-Each side remembers its own theme (`themeByAppearance`), so wearing the other card brings back what
-was chosen for it. With no choice stored, each card shows the default pair. The swatch row offers
-exactly what the provider's `themes` lists, so narrowing the offer is a prop on the provider.
+A person chooses a theme for light, one for dark, and which side to wear; **the card is the
+selector**. The two cards form one radio group, *Appearance*: clicking a card wears its side. Each
+offers only its side's themes as swatches; pointing at one previews it in that card alone, and
+clicking commits it to that side and wears it. Each side remembers its own theme, the default pair
+until chosen, and the swatches are exactly the provider's `themes`.
 
 ### What the tenant's policy draws
 
@@ -150,41 +120,30 @@ exactly what the provider's `themes` lists, so narrowing the offer is a prop on 
 
 ### The retired-theme notice
 
-When the stored theme is no longer in `themes`, because a tenant dropped a family or the library
-retired the theme, the provider clears the choice and the cards show an *info* alert: "Brand updated —
-“dracula” is no longer offered here. You are seeing the default." Translate it through
-`translations.retiredTitle` and `translations.retired(theme)`. A host that also wants it said as a
-toast reads the same state, `useKanzoTheme().retiredTheme` — [Retired themes](/docs/theming#retired-themes)
-has the composition.
+When the stored theme leaves `themes`, the cards show an info alert, translated through
+`retiredTitle` and `retired(theme)` ([Retired themes](/docs/theming#retired-themes)).
 
 ### Accessibility
 
-- The two cards are an Ark radio group named *Appearance* (`translations.appearance`). Each card's radio is
-  its header, stretched over the card, so the whole card is the click target while no control is
-  nested in another.
-- Each card's swatches are a radio group named by the card's title, with **manual activation**: Tab
-  enters the row on the chosen swatch, arrow keys (and Home / End) move focus and preview, Enter or
-  Space chooses, and Escape puts the preview back. Choosing on every arrow would repaint the page on
-  every key press.
-- A swatch's accessible name is the theme's label, also shown as its tooltip. The swatch circles and
-  the preview are decorative (`aria-hidden`).
-- The cards sit on a container query, not a viewport one: side by side from a 36rem container,
-  stacked in a 384px drawer, with nothing passed down.
+- Each card's radio is its header, stretched over the card, so the card is the target without
+  nesting controls.
+- The swatches are a radio group with **manual activation**: arrows move and preview, Enter or Space
+  chooses, Escape puts the preview back, so the page is not repainted on every key.
+- A swatch is named by the theme's label; circles and preview are `aria-hidden`. The cards stack
+  below a 36rem container (a container query), with nothing passed down.
 
 ### Translating
 
-Every word the panel and the core's sections author is an entry of `translations`, the one prop every
-component here takes its words through. Give it once, to `PreferencesRoot`, and every part inside
-reads it; a part's own `translations` win for that part. A theme's own label was written by the
-tenant and passes through verbatim.
+Every word is an entry of `translations`, given once to `PreferencesRoot`; a part's own win for that
+part. A theme's label is the tenant's and passes through.
 
 <ComponentPreview componentName="preferences" fileName="example-translations" />
 
 ## Choosing your own set
 
-`PreferencesPanel` renders `PreferencesSections` when given no children. Pass children to compose
-your own, and the pinned Reset · Done footer stays. A product can lead with its **own** preferences
-and then place the library's. The drawer above is composed this way:
+`PreferencesPanel` renders `PreferencesSections` when given no children. **Children replace that
+body**, so a composed panel places `PreferencesSections` itself, as the drawer above does under the
+product's own field:
 
 ```tsx
 <PreferencesRoot hotkey="t">
@@ -207,20 +166,13 @@ and then place the library's. The drawer above is composed this way:
 </PreferencesRoot>
 ```
 
-**`children` replaces the default body**, so a composed panel must place `PreferencesSections` or it
-drops every preference.
-
-`PreferencesField` titles a single control; `PreferencesFieldSet` titles a **group** of them. That
-split is about semantics, not styling. `Field` addresses one control by id, and a radio group has one
-hidden input per item, so there is no id for its label to point at. `FieldSet` + `FieldLegend` is the
-answer, and Ark's `useRadioGroup` reads the legend's id straight out of the fieldset context as the
-group's accessible name.
+`PreferencesField` titles one control; `PreferencesFieldSet` titles a group, because a radio group
+has no single id for a label: `FieldLegend` names it.
 
 ## The other surface: a settings page
 
-The same sections live **inline** on a product's own settings page, with no drawer anywhere. There
-is no page component to import, because a settings page is your layout and your navigation with the
-sections dropped in:
+The same sections live inline on a settings page; there is no page component, because the page is
+your layout:
 
 ```tsx
 <ShellMain>
@@ -235,8 +187,7 @@ sections dropped in:
 </ShellMain>
 ```
 
-The showcase at the top of this page is that page finished. A section is never separated
-from the next by a rule, in either surface: the heading is the separation.
+The showcase at the top is that page finished. Sections are separated by their headings, never a rule.
 
 ## ThemePreview
 
@@ -248,11 +199,8 @@ import { ThemePreview } from "@kanzo-tech/ui";
 <ThemePreview theme="nord-dark" />
 ```
 
-A miniature app screen — a header with the brand mark and a primary button, a sidebar with its active
-row, both inks, and two lines of code in the `--syntax-*` colours — rendered inside a region
-wearing the theme, so every part reads the theme's real tokens rather than a copy of its colours. The theme
-cards, the [themes catalogue](/docs/themes) and the [generator](/theme-generator) all draw it. It is
-decorative (`aria-hidden`): whatever offers the theme names it.
+A miniature app screen inside a region wearing the theme, so it reads the real tokens. The cards,
+the [catalogue](/docs/themes) and the [generator](/theme-generator) draw it. It is `aria-hidden`.
 
 ## API Reference
 
@@ -362,8 +310,5 @@ For sections of your own, so a product's controls are indistinguishable from the
 | `appearance` | `"light" \| "dark"` | the theme's own side |
 | `className` | `string` | — |
 
-There is no `Preferences.X` namespace: statics built with `Object.assign` do not survive the RSC
-boundary, so the flat name is the only name. Every part's props are exported as an interface —
-`PreferencesRootProps`, `PreferencesTriggerProps`, `PreferencesPanelProps`, `PreferencesSectionsProps`,
-`PrefProps`, `SectionProviderProps` and `PreferencesTranslations` — with `PrefName`, `PrefValue`, `PrefState`,
-`PrefSpecimen` and the `Register` interface an app augments.
+The names are flat (statics do not survive the RSC boundary), and every part's props, `PrefName`,
+`PrefValue`, `PrefState`, `PrefSpecimen` and `Register` are exported.
