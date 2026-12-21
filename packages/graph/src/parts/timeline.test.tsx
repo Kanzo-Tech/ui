@@ -480,7 +480,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     expect(play.className).toMatch(/focus-visible:\[&_svg\]:outline-2/);
   });
 
-  it("holds the graph's loading until its bars are drawn, as any chart on its page, and mounts its band once", async () => {
+  it("mounts its band once, its height held from the first render, and draws its bars", async () => {
     const corpus = await attach();
     let status: string | undefined;
     function Status() {
@@ -502,16 +502,12 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     const band = container.querySelector<HTMLElement>("[data-slot=graph-timeline]")!;
     expect(band.style.minHeight).toBe("44px");
     const figure = () => band.querySelector<HTMLElement>("[role=figure]");
-    // The canvas has drawn every frame it was given; the chart is the part still waited for: while
-    // it has not drawn its first answer — it is busy — the graph is loading. Seen at every step.
-    const busyAs: (string | undefined)[] = [];
+    // Each part shows when its own answer is drawn: the graph does not wait for the chart.
     await vi.waitFor(async () => {
-      if (figure()?.getAttribute("aria-busy") === "true") busyAs.push(status);
       await act(() => settle(corpus));
       expect(status).toBe("idle");
+      expect(figure()?.getAttribute("aria-busy")).toBeNull();
     }, WAIT);
-    expect(busyAs.filter((seen) => seen !== "loading")).toEqual([]);
-    expect(figure()?.getAttribute("aria-busy")).toBeNull();
     await vi.waitFor(() => expect(band.querySelector("[data-drawn]")).toBeTruthy(), WAIT);
     expect(container.querySelector("[data-slot=graph-timeline]")).toBe(band);
   });
