@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { contrast } from "@kanzo-tech/theme";
+import { contrast, NON_TEXT_CONTRAST } from "@kanzo-tech/theme";
 import { describe, expect, it } from "vitest";
-import { greyoutOpacity, NON_TEXT_CONTRAST, type Rgb } from "./greyout";
+import { greyoutOpacity, type Rgb } from "./greyout";
 
 /**
  * **The greyout, against every shipped theme** (`design/crossfilter#the-greyout`). The oracle is
