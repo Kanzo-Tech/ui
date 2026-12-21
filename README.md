@@ -75,7 +75,7 @@ source — that is what prevents a flash of the wrong theme.
 
 **Colour is a theme.** A client's identity is a theme file somebody writes once at onboarding, and
 everything downstream — the primary colour, the charts, the graph — reads the tokens it declares.
-See `/docs/onboarding`.
+See `/docs/themes#adding-a-custom-theme`.
 
 **Optional peers live on subpaths.** Anything needing CodeMirror or TanStack Table is on
 `@kanzo-tech/ui/editor` or `/table`, so the base bundle never pays for a peer you did not install.
