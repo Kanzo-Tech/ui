@@ -28,7 +28,7 @@ function Board() {
 
   return (
     <div className="flex h-[48rem] w-full overflow-hidden rounded-lg border">
-      <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto p-4">
+      <div className="relative flex min-w-0 flex-1 flex-col gap-4 overflow-auto p-4">
         <FilterBar rowNoun="sightings" relation={SIGHTINGS} />
         <div className="grid gap-4 sm:grid-cols-2">
           <DashboardStat
