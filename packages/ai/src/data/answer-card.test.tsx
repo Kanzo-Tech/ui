@@ -170,7 +170,8 @@ describe("AnswerCard", () => {
     // The same button, its name kept, pressed while the clause holds.
     expect(button.getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(button);
-    expect(crossfilter.clauses.filter((c) => c.predicate != null)).toHaveLength(0);
+    // `clauses` is the value the page last delivered, and this one waits behind the answers to the first.
+    await waitFor(() => expect(crossfilter.clauses.filter((c) => c.predicate != null)).toHaveLength(0));
   });
 
   it("names the chip after what it filters, as the filter bar reads each clause", async () => {

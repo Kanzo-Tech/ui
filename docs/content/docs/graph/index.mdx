@@ -10,16 +10,13 @@ description: The graph view over an Apache GraphAr graph — attached to the pag
 <ComponentPreview componentName="graph" hasMaxHeight />
 
 **Attaching is the host's**, and so is detaching: `attach` answers the `Graph`, whose `detach()`
-gives the attachment back. `graph={null}` is no graph yet. The canvas is mounted either way and waits over an empty
-surface, because a canvas gated on its first answer has no camera to ask with.
-[Discovery workspace](/docs/graph/workspace) is the whole wiring — the engine, one
-crossfilter, the graph and the charts.
+gives the attachment back. `graph={null}` is no graph yet; the canvas is mounted either way, because a
+canvas gated on its first answer has no camera to ask with.
 
 <ComponentPreview componentName="graph" fileName="example-workspace" hasMaxHeight />
 
-That is the [discovery workspace](/docs/graph/workspace) in miniature — one root, the canvas with
-its toolbar and legend, an Info panel, a Settings panel and the counts in the footer. Each piece is
-taken apart below.
+That is the [discovery workspace](/docs/graph/workspace) in miniature: the engine, one crossfilter,
+the graph and its parts. Each part is taken apart below.
 
 ## Why it is not in `@kanzo-tech/ui`
 
@@ -72,15 +69,11 @@ part takes a callback of its own** — the package's barrel test holds that. `on
 
 ### Ark's four: `useGraph` and `GraphRootProvider`
 
-`useGraph` **creates** the api, `GraphRoot` is `useGraph` plus the context, `GraphRootProvider`
-takes an api a host built itself, and `useGraphContext` **reads** it — `useDialog`, `DialogRoot`,
-`DialogRootProvider` and `useDialogContext`, one for one. Reach for the pair when the host needs the
-api above the parts:
+`useGraph` creates the api, `GraphRoot` is `useGraph` plus the context, `GraphRootProvider` takes an
+api the host built, and `useGraphContext` reads it, as Ark's dialog does. Reach for the pair when the
+host needs the api above the parts:
 
 <ComponentPreview componentName="graph" fileName="example-provider" hasMaxHeight />
-
-The badge is a host's own part: it selects `drawn`, `total` and `status`, and nothing else, so a
-hover does not re-render it.
 
 ### `status` is the data's; `motion` is the layout's
 
@@ -95,67 +88,39 @@ is the one page for both.
 <ComponentPreview componentName="graph" fileName="example-toolbar" hasMaxHeight />
 
 The commands, drawn: how much is in full colour, the selection tools, zoom and Frame, and the
-layout's transport. Pick a tool and drag; **Shift** borrows the marquee whichever tool is
-armed, and at release **Alt** removes what was drawn while **⌘/Ctrl** adds — to the canvas's
-selection, or, with none, to what the page's filters keep. **Esc** backs out of the drag, then the
-tool, then the canvas's selection, and never another place's filter: that is let go at its chip.
-The toolbar carries no count: how much is in full colour is `GraphCounts`' sentence, which adds
-*· M hidden by other filters* when the selection holds vertices another filter hides. Frame, beside zoom, frames what is in full colour, and is named for it: *Frame
-everything* with nothing greyed, *Frame what the filters keep* otherwise. Play runs the force layout from where the points are and pause leaves them there. Each cluster is a `ButtonGroup`, because a cluster is
-a claim that its buttons do one job. The toolbar declares no `toolbar` role: that role promises
-roving focus, and each button here is its own tab stop. `orientation="vertical"` stacks the
-clusters.
+layout's transport. Pick a tool and drag; **Shift** borrows the marquee, and at release **Alt**
+removes what was drawn while **⌘/Ctrl** adds. **Esc** backs out of the drag, then the tool, then the
+canvas's selection, and never another place's filter: that is let go at its chip. Frame frames what
+is in full colour. Each cluster is a `ButtonGroup`, and the toolbar declares no `toolbar` role,
+because each button is its own tab stop. `orientation="vertical"` stacks the clusters.
 
 ### Legend
 
 <ComponentPreview componentName="graph" fileName="example-legend" hasMaxHeight />
 
 The categorical scale the canvas draws, **as rows and nothing else**: the glyph, the name, and how
-many vertices of that category are drawn. With nothing bound to `fill` the categories are the vertex
-types; with colour a constant and nothing on `symbol` there is no category to key, and the legend
-renders nothing. **A row never moves.** The domain is fixed before the graph loads — the vertex types
-in the `Graph`'s order, or the keys of the root's `categories` — so a colour never changes hands. A
-category past the palette's capacity is Other, on the legend as on the canvas.
-
-**On a map a row is what the map places**: bound positions hide a vertex with no value, so a row
-reads *Organisation 33,447 of 35,122*, and a category with no position at all moves into a muted
-**No position** group with its whole count and a hollow glyph, rather than reading 0. Under the
-filter a placed row keeps its *n of m* and the group keeps its totals. When no relation has both
-ends placed, a line under the rows says *No edges have both ends on the map.*
-
-The names are the root's, never the legend's, so the hover card, the search and the inspector say
-the same thing. How much of the graph there is, and how much the filter keeps, is not the legend's:
-it is `GraphCounts`.
+many of that category are drawn. Unbound, the categories are the vertex types; with colour a
+constant and nothing on `symbol`, the legend renders nothing. **A row never moves**: the domain is
+fixed before the graph loads, so a colour never changes hands. Past the palette's capacity a
+category is Other. On a map a row reads *33,447 of 35,122* placed, and a category with no position
+moves into a muted **No position** group. The names are the root's `categories`, shared with the
+hover card, the search and the inspector.
 
 ### Counts
 
 <ComponentPreview componentName="graph" fileName="example-counts" hasMaxHeight />
 
 What is drawn, in one sentence: **"5K nodes · 8K edges"**. Not what the page's filters keep: that
-is the page's one count, the `FilterBar` readout at the start of the filter row, and nothing else
-repeats it — not this sentence, the legend or a chip. An edge counts when both its ends are drawn,
-so the edges shrink with the filter, and **"· M hidden by other filters"** joins the sentence while
-the canvas's pick holds vertices another filter hides. A figure not yet known is "—", and the numbers
-are compact in the nearest `LocaleProvider`'s locale.
-
-**On a map the verb is "placed"**, because there a vertex with no value in `x` or `y` is hidden, not
-greyed, and both figures are drawn of total: **"33.4K of 206.6K nodes placed · 0 of 316.8K edges"**. Hovering
-"placed" names the two columns. A vertex is placed when it has both values.
-
-**`aria-busy` follows the load alone**: only a load changes these figures, and a running layout moves
-the points, not the counts, so a screen reader is not told the sentence is stale while it is not.
-Whether a layout runs is `GraphStatus`'s word.
+is the `FilterBar` readout, and nothing else repeats it. An edge counts when both its ends are
+drawn, and **"· M hidden by other filters"** joins while the canvas's pick holds vertices another
+filter hides. On a map the verb is "placed": **"33.4K of 206.6K nodes placed · 0 of 316.8K edges"**.
+`aria-busy` follows the load alone, since a running layout moves points, not counts.
 
 ### Status
 
-**Where the graph is, in one word**: Loading, Laying out 42%, Ready or Failed. It reads both axes
-of the state — the data's `status` and the layout's `motion` with `progress` — so a layout running
-over a drawn graph says "Laying out", never the data's `idle`; a load wins over a layout, and a root
-with no graph yet says Loading. A `Badge` with a `Status` dot: info while busy, success when ready,
-destructive when failed.
-
-The word is a polite live region, announced once per change; the percentage sits outside it, because
-it moves at frame rate. The badge is `aria-busy` while loading or laying out.
+**Where the graph is, in one word**: Loading, Laying out 42%, Ready or Failed, read from both the
+data's `status` and the layout's `motion`. A `Badge` with a `Status` dot; the word is a polite live
+region and the percentage sits outside it, because it moves at frame rate.
 
 ```tsx
 <footer className="flex items-center gap-2">
@@ -166,22 +131,10 @@ it moves at frame rate. The badge is `aria-busy` while loading or laying out.
 
 ### Search
 
-Find a vertex and go to it — a palette in the shape of Raycast's and Linear's ⌘K, over Cosmograph's
-search, built on `Command`. The workspace at the top of this page carries one: press
-<kbd>⌘</kbd>+<kbd>K</kbd>, or the field in its Info panel.
-
-**In the page it is a cue**: a button styled as a field that prints ⌘K and holds nothing, Shark's own
-command trigger. It, ⌘K and Ctrl+K open the palette, centred and full-height over the canvas — a
-`CommandDialog` with `hotkey="mod+k"`. One palette per page, so nothing arbitrates the key; the cue
-declares it as `aria-keyshortcuts`. Each pause in typing (150 ms) asks the graph once, on the
-engine, for the first `limit` matches and how many there are of each type; nothing is read
-before the reader types and no text is held in the page. Matches are grouped by vertex type — named by
-the root's `categories` and counted past the limit — each with the glyph the canvas draws it in, the
-typed text highlighted and, on the right, its identity's local name, as Linear prints an issue's key: a
-title is not unique, and fifty rows reading "scout" are told apart by it. The palette keeps its height
-whatever it holds, as Raycast's and Linear's do.
-
-Three things narrow it, as Neo4j Bloom's search does:
+Find a vertex and go to it: a ⌘K palette built on `Command`. The workspace at the top of this page
+carries one. In the page it is a cue, a button styled as a field; it, ⌘K and Ctrl+K open a
+`CommandDialog`. Each pause in typing (150 ms) asks the engine for the first `limit` (50) matches,
+grouped by vertex type with the canvas's glyph and the identity's local name on the right.
 
 | Typed | Keeps |
 | --- | --- |
@@ -189,41 +142,17 @@ Three things narrow it, as Neo4j Bloom's search does:
 | `<column>:<value>` — `team:2` | vertices whose column contains the value, case-insensitively |
 | anything else | vertices whose `title` — or their table's `identity` — contains it |
 
-A word is a prefix only when what precedes its colon is `type` or a column some vertex table has, so
-an IRI typed whole stays text. Every statement is built with mosaic-sql's nodes: what the reader
-typed is a literal, never part of the SQL.
+A prefix becomes a chip on <kbd>Space</kbd>, and only when what precedes its colon is `type` or a
+real column, so a typed IRI stays text. What the reader typed is always a literal, never SQL.
+<kbd>Enter</kbd> `reveal`s the highlighted match and closes; empty, the palette offers the last
+five picks and every vertex type.
 
-**A prefix becomes a chip on <kbd>Space</kbd>** — a `TagsInput` sharing the palette's input, whose
-`validate` is the same reading, so free text never becomes one. <kbd>Backspace</kbd> in an empty
-input highlights the last chip, then removes it.
-
-| Key | Does |
-| --- | --- |
-| <kbd>Enter</kbd> | `reveal`s the highlighted match — the canvas frames it and selects it with its neighbours, and `GraphInspector` reads it — and closes the palette |
-| <kbd>Esc</kbd> | closes the palette |
-
-**Empty, the palette offers where to start**: the last five picks, which the root remembers for its
-life — never in `localStorage` — as **Recent**, then every vertex type with how many it holds, as
-**Narrow to a type**. Picking a type makes it a `type:` chip, as GitHub's palette offers its scopes.
-`limit` caps the list (50), and the footer says how many matched and how many of them it shows.
-
-**What is typed filters the page as it is typed.** At each pause the free text is a `clauseMatch`,
-the `type:` chips a `clausePoints` and each `column:` chip a `clauseMatch`, all on the crossfilter,
-so the canvas and every chart follow the input and the page shows each as a chip. Emptying the input
-withdraws them.
-
-**The list reads the subset.** The matches are those every clause but the search's own keeps —
-`usePick("search").predicate()` — and the footer says how many more lie outside it: *12 matches ·
-40 more outside the subset*, or *None in the subset · 40 outside it*. A reveal selects on the
-canvas, so the next search stays inside that neighbourhood until its chip is removed.
-
-**A failed read is kept whole**: it reaches `onFailure` as thrown, and the input turns
-`aria-invalid` with the placeholder "The names could not be read." rather than staying disabled.
-
-It is a `Command` and not `ChartSearch` because of what the control means: `ChartSearch` publishes
-a substring filter, which narrows the picture; picking is a value, which goes somewhere. What a word matches is the same in both: the palette builds
-Mosaic's `contains` match over each column, the predicate `ChartSearch` publishes, cast to text so a
-number or a date is searched as it is printed.
+**What is typed filters the page as it is typed**: the text and each chip are clauses on the
+crossfilter, shown as chips, withdrawn when the input empties. **The list reads the subset**, every
+clause but its own (`usePick("search").predicate()`), and the footer says how many more lie outside
+it. A failed read reaches `onFailure` and turns the input `aria-invalid`. It is a `Command` and not
+`ChartSearch` because picking is a value that goes somewhere, not a filter that narrows the picture;
+both match with Mosaic's `contains`.
 
 ### Pick from beside the canvas
 
@@ -250,26 +179,12 @@ under it, so neither narrows by what it picked itself.
 
 <ComponentPreview componentName="graph" fileName="example-inspector" hasMaxHeight />
 
-The focused vertex — a click, a search or `reveal` — read and laid out after the Linkurious
-inspector, in sections and rules rather than a card, which inside a dock would be a second border. The loaded graph carries what the channels bind and nothing else, so the row is
-read when a reader focuses it: one `graph.vertex` read of its type at its index.
-
-- **The header** names the vertex — its type over it, with the canvas's glyph when colour is the
-  type, then its `title`, else its IRI's local name (what follows the last `#` or `/`), else `#id` —
-  with **Locate** beside it: `reveal`, which frames it with its neighbours on the canvas and keeps the
-  camera there through a resize or a settling layout.
-- **The IRI under the name**, a link out with the copy button beside it: the identity is what a
-  reader carries elsewhere, so it is never a row to hunt for.
-- **Nothing selects the neighbours here.** A click on the canvas already selects a vertex with its
-  neighbours, and so does Locate; the connections are the canvas's to show.
-- **The fields** are the type's, two columns, in the order the `Graph` states its properties, grouped as **Values** and
-  **Dates** — a date is a column whose declared type is a date or a time. An IRI is a link out, and a
-  long text is clamped with "more". A `DataListItem` the render prop draws lines up with them without
-  a class of its own.
-
-**`children` is a render prop**: it receives the `VertexDetail` and draws fields of the product's own,
-a `DataListItem` each, after the graph's values — here the hall's name, where the relation stores
-its id.
+The focused vertex (a click, a search or `reveal`), read when it is focused: one `graph.vertex`
+read of its type at its index. The header names it, with **Locate** beside it to `reveal` it; the
+IRI sits under the name with a copy button; the fields follow in two columns, grouped as **Values**
+and **Dates**. The connections are the canvas's to show, so nothing here selects neighbours.
+**`children` is a render prop**: it receives the `VertexDetail` and draws fields of the product's
+own, a `DataListItem` each, after the graph's values.
 
 ### Timeline
 
@@ -280,33 +195,18 @@ const { timeline } = useGraphPrefs();
 {timeline && <ChartTimeline field={timeline} relation={verticesOf(graph)} title={`Timeline: ${timeline}`} />}
 ```
 
-Cosmograph's `CosmographTimeline`, under the canvas — which is `ChartTimeline` from
-`@kanzo-tech/analytics` over `verticesOf(graph)`, every vertex type as one relation, the way Cosmograph's
-is its generic `Timeline` over its own data: the distribution of one temporal column over every type
-that has it, a range brushed across it, and *Play time*, a bare icon at its left edge,
-which plays the range: the graph fills in from the range's start a bar at a time, each step waiting
-for the graph to answer the last, until the whole range is in colour. With no range it is disabled;
-at the end the next press starts over; a pointer down on the bars pauses it. Its chip in the
-`FilterBar` reads the window as it grows, *birthday 1980 – 1983*, and its × stops play. The bars
-are part of the graph's load: the graph reads *Loading* until the canvas and every chart on its page
-that has not drawn yet have drawn, then shows them together — a rule of the graph's, not of the
-timeline's. Give the band its height from the first render (`minHeight`), and it does not jump. It is
-named apart from the toolbar's layout transport, which is a play button too.
+`ChartTimeline` from `@kanzo-tech/analytics` over `verticesOf(graph)`: the distribution of one
+temporal column over every type that has it, a range brushed across it, and *Play time*, which
+grows the range a bar at a time, each step waiting for the graph to answer the last. Its chip reads
+the window as it grows, *birthday 1980 – 1983*, and its × stops play. Give the band its height from
+the first render (`minHeight`) and it does not jump.
 
-- **The column is a setting.** `time-by` — *Timeline* in the graph's settings — offers the graph's
-  temporal columns, the way *X axis* offers its numeric ones, and `useGraphPrefs().timeline` is the
-  one chosen, `""` for none. A column is temporal by its data type as the `Graph` states it — a
-  `date`, a `timestamp`, a `time` or a `year` ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/timeline.mdx)).
-- **Only what is in the window stays in colour.** The window is a clause on `verticesOf(graph)`, the
-  relation the canvas reads too, so the canvas reads it as published; the page crosses it into any
-  other relation by the vertices it keeps, as it crosses a dashboard's. A vertex stays in colour when it has the column and its value is in the window;
-  every other is greyed, a type without the column included, as in Cosmograph, and the edges grey
-  with their ends. A window over 30 birthdays reads *30 of 341,661*. A dashboard beside the graph is
-  filtered through its pattern's vertices, so one with no vertex of a dated type shows no rows, and the
-  chip that says why names the column: *birthday 1981 – 1985*.
-- **A date on a relation is a vertex** — the year of a prize, the day two people met — because a
-  graph has no edge properties yet ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/timeline.mdx)). Playing it greys the relations
-  of other years and the edges into them.
+- **The column is a setting**: *Timeline* in the graph's settings offers the temporal columns (a
+  `date`, `timestamp`, `time` or `year`), and `useGraphPrefs().timeline` is the one chosen, `""` for none.
+- **Only what is in the window stays in colour.** Every other vertex is greyed, a type without the
+  column included, and the edges grey with their ends.
+- **A date on a relation is a vertex**, because a graph has no edge properties yet
+  ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/timeline.mdx)).
 
 ### Settings
 
@@ -353,18 +253,12 @@ defaults, and so does this section. A preference a tenant pinned is not offered.
 | Timeline | the graph's temporal fields | `useGraphPrefs().timeline`, the column a timeline over the graph reads — [Timeline](#timeline). |
 | Gravity · Repulsion · Link spring · Link distance · Friction | sliders | The forces. Offered only under Force. |
 
-**Labels are one ordered scale**, each level adding to the one before. **None** draws no text at all,
-not even the hover card. **Hovered** is the hover card and the focused point's label. **Top** adds the
-150 biggest points by the size channel — Cosmograph's top labels, `showTopLabelsLimit`. **Visible** adds
-the 100 biggest of cosmos.gl's sample of the points in view (one per 100 px cell), taken again each
-time the camera rests — Cosmograph's dynamic labels, `showDynamicLabelsLimit`. The 150 and the 100 are
-this package's numbers; Cosmograph's defaults for both are 30
-([its labels config](https://cosmograph.app/docs-lib/api/internal/interfaces/LabelsCosmographConfig/#showtoplabelslimit)). **All** adds every
-point of that sample, with no count of its own: the bound is the screen's, one point per 100 px
-square, so an 800 × 600 view adds at most 48 whether the graph holds a thousand points or 327,000.
-Cosmograph has no unbounded label set either, and All once was one — a sort, a label element, a
-tracked position and a title read per vertex. At every level a label that would overlap a bigger
-point's is dropped rather than drawn over it, and the titles are read for the labelled points only. The levels are the type `LabelLevel`, the `labels` field of a `Look`.
+**Labels are one ordered scale**, each level adding to the one before. **None** draws no text, not
+even the hover card. **Hovered** is the hover card and the focused point. **Top** adds the 150
+biggest points by size (Cosmograph's `showTopLabelsLimit`). **Visible** adds the 100 biggest of the
+points in view, one per 100 px cell, taken again when the camera rests (`showDynamicLabelsLimit`).
+**All** adds every point of that sample, bounded by the screen rather than the graph. A label that
+would overlap a bigger point's is dropped. The levels are `LabelLevel`, the `labels` field of a `Look`.
 
 **A look is form; the channels are the host's.** The preferences never change which column wears
 colour or shape. A host that wants identity on shape binds `symbol` to the category and paints
@@ -392,12 +286,9 @@ clearing it unbinds it.
 </GraphRoot>
 ```
 
-**A column is the person's, not the graph's.** It is stored with their preferences, so it reaches
-graphs that lack it, and the root reads such a column as unbound — the layout runs — rather than as
-a column of nulls. With one of Map's two columns chosen the layout runs too. **A vertex with no
-value in either column is not drawn**, and neither is an edge to it; `GraphCounts` and
-`GraphLegend` say how much of the graph the map places, so a type with no position reads as one. **Latitude as `y` draws
-north up**: cosmos.gl's space is y-up, and the placement into its square only scales and translates.
+**A column is the person's, not the graph's**: it is stored with their preferences, so a graph that
+lacks it reads it as unbound and the layout runs. **A vertex with no value in either column is not
+drawn**, nor its edges. Latitude as `y` draws north up.
 
 ### Declared axes, without the panel
 
@@ -444,18 +335,10 @@ the data's values and nothing simulates; unbound, a GPU force layout places them
 column a running layout pulls together by. [Layout and camera](/docs/graph/layout#when-the-layout-runs)
 has the rule.
 
-**`filterBy` is the page's selection** — `useMosaic().selection`, under a `MosaicProvider` given the
-same `graph`. The graph is one more client of it, reading `verticesOf(graph)`. A chart's clause greys out on the canvas what it drops —
-never hides it — and the reader's lasso or click is published back as a semi-join on
-the vertex key, for every client and not for the graph. A pick from beside the canvas — `usePick` —
-is a clause of its own, and filters the graph too. Removing that clause where it was published — a
-`FilterBar` chip, the page's reset — clears the pick on the canvas too.
-
-**A clause is column predicates, or a semi-join on identity.** A column clause on the vertex union
-filters every vertex, and keeps none of a type without a column it names: that type holds `NULL`
-there. A clause on another relation — a dashboard's tile — reaches the graph crossed by the vertices
-it keeps. A semi-join — `clauseSemiJoin("dense_id", ids | query)` — names the global id alone, so it
-filters every vertex type whatever its subquery reads: the vertices a rule found, an answer's rows.
+**`filterBy` is the page's selection**, `useMosaic().selection`. The graph is one more client of
+it, reading `verticesOf(graph)`: a chart's clause greys out what it drops, and the reader's lasso or
+click is published back as a semi-join on the vertex key. A clause is column predicates, or a
+semi-join on the global id that filters every vertex type:
 
 ```tsx
 import { clauseSemiJoin } from "@kanzo-tech/mosaic";
@@ -464,37 +347,19 @@ import { clauseSemiJoin } from "@kanzo-tech/mosaic";
 selection.update(clauseSemiJoin("dense_id", [3, 4, 9], { source: panel, label: "Found" }));
 ```
 
-[The clause rule](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
-has why, and [the graph view](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-graph-is-a-client-of-the-pages-coordinator)
-has how the graph answers.
-
 ## Identity
 
-A `VertexId` is the graph's global id, `dense_id`, a `number`: GraphAr numbers vertices within a
-type, and the graph numbers every vertex `0 … V − 1` from those — each type, in the `Graph`'s order,
-one contiguous range starting at the sum of the counts before it — so a vertex's id is also its index
-in cosmos.gl's buffers. Nothing writes it to the files: it is the column `verticesOf(graph)` projects,
-so an id from SQL over it — `SELECT dense_id FROM …` — is a vertex as it stands, for `reveal` or a
-pick.
-
-**Every GraphAr vertex type is a node type.** Its identity is its primary-key property, and the id
-itself where it has none. A multi-valued property is a `list` property of the type that owns it
-(`nickname` is a `VARCHAR[]` column of `person`): the inspector shows its values, a search can name it,
-and it is not offered as a position, a group or a timeline column, nor as a field of a dashboard. A
-graph with no vertex is refused as `graph/nothing-to-draw`. Every clause the graph publishes is a
-semi-join on `dense_id`.
+A `VertexId` is the graph's global id, `dense_id`: each type in the `Graph`'s order takes one
+contiguous range, so a vertex's id is also its index in cosmos.gl's buffers. It is the column
+`verticesOf(graph)` projects, so `SELECT dense_id FROM …` answers vertices for `reveal` or a pick.
+A multi-valued property is a `list` column of its type: shown and searchable, never a position, a
+group or a timeline. Every clause the graph publishes is a semi-join on `dense_id`.
 
 ### The Graph and verticesOf
 
-`GraphRoot` reads the `Graph` and nothing beside it: its `vertexTypes` and `edgeTypes` with their
-counts and properties, `graph.links` for every edge type's ends as per-type indices, and
-`graph.vertex` for a focused row and a label's text; the palette's search is a statement over each
-type's rows. The canvas lays the types out end to end and turns those indices into global ids itself.
-
-`verticesOf(graph)` is every vertex as one relation — each type's table under its global id, a
-`UNION ALL` with `NULL` where a type has no such column — what the canvas and a timeline over the
-graph read. It is one relation per graph, however often it is asked for. A dashboard beside the graph
-reads a `Pattern` over the same `Graph`:
+`verticesOf(graph)` is every vertex as one relation (each type's table under its global id, a
+`UNION ALL` with `NULL` where a type lacks a column), what the canvas and a timeline read. A
+dashboard beside the graph reads a `Pattern` over the same `Graph`:
 
 ```tsx
 import { verticesOf } from "@kanzo-tech/graph";
@@ -506,13 +371,9 @@ import { verticesOf } from "@kanzo-tech/graph";
 </MosaicProvider>
 ```
 
-The page's crossfilter carries a tile's clause on `person.country` to the graph as the people it
-keeps, landed on their global ids — [what the page sees](/docs/analytics/dashboard#what-the-page-sees).
-
-The `Graph` states no IRI, class, datatype or label, so neither does the canvas: a type, an edge and
-a field are called by their names, and what a column holds is its GraphAr data type ([the graph is
-GraphAr's to read](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-graph-is-graphars-to-read)). Its category names are the host's
-(`categories`).
+A tile's clause on `person.country` reaches the graph as the people it keeps —
+[what the page sees](/docs/analytics/dashboard#what-the-page-sees). The `Graph` states no IRI, class
+or label, so a type, an edge and a field are called by their names.
 
 *Held by* `packages/graph/src/core/store.test.ts`, "reads the structure from the Graph, and every
 vertex by its global id"; `packages/graph/src/layers.test.ts`, "builds statements only where it
@@ -549,8 +410,6 @@ back to the message.
   `useMemo`.
 - **`categories`' key order is the colour rank.** Reorder the keys and every category changes
   colour. Write the object once, in the order the colours should go, at module scope.
-- **`onFailure` is not optional.** Without it a browser with no WebGL, a graph that will not read
-  and a filter no table can answer all look like an empty canvas.
 - **A large graph pays for the camera that follows the layout.** While a layout runs the camera
   re-frames every 900 ms — or ten times its last stall, when that is longer — and so does Frame once a
   layout has run; each re-frame reads every position back from the GPU. Past tens of thousands of
@@ -560,20 +419,6 @@ back to the message.
   a `sections` array built in render re-resolves every preference on every render.
 - **A hidden tab is a stopped graph.** The canvas draws on animation frames, and
   `requestAnimationFrame` never fires in a background tab.
-
-### cosmos.gl behaviours that typecheck while being wrong
-
-- **`setConfig` resets everything.** In 3.x it restores defaults and *then* applies the argument.
-  Use `setConfigPartial`.
-- **`getConnectedLinkIndices` is not a neighbourhood.** It returns only links whose *other* endpoint
-  is also in the argument. `getNeighboringPointIndices` is the neighbourhood, in buffer indices.
-- **Every index cosmos.gl hands you is a buffer position.** Here a buffer position is the vertex's
-  `dense_id`, because the graph uploads its vertices in id order; in another host it would name
-  nothing stable.
-- **`highlightedPointIndices` does not grey links.** A link between two greyed points stays lit
-  unless `highlightedLinkIndices` names the ones to keep — the filter sets both.
-- **`graph.ready` has no failure path.** A device that cannot be created leaves the promise
-  unsettled, which is why the root sets its own deadline.
 
 ## How far it goes
 

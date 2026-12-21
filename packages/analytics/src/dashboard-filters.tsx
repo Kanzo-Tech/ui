@@ -1,7 +1,7 @@
 "use client";
 
 import { clauseField, clauseParts, relationOf, sameRelation, type SelectionClause } from "@kanzo-tech/mosaic";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   CalendarRangeIcon,
   ChevronDownIcon,
@@ -39,6 +39,13 @@ export interface DashboardFiltersProps {
  * Its clause is the page's (`ClausePlace`): a dashboard switched to another relation leaves it on the
  * page as a chip, and the control takes it back when the dashboard returns. Taking the filter off
  * the dashboard takes its clause off the page.
+ *
+ * The control goes at once and its clause when the page delivers the reset, behind the clients'
+ * answers to the update before it (`ClausePlace.last`). Until then the bar still holds the field, or
+ * the clause would flash there as a chip of its own.
+ *
+ * What would reverse it: Mosaic's `Selection.clauses` reading the list `reset` has already resolved,
+ * rather than the value it last delivered.
  */
 export function DashboardFilters(props: DashboardFiltersProps) {
   const { relation, fields, filters, onChange } = props;
@@ -53,17 +60,24 @@ export function DashboardFilters(props: DashboardFiltersProps) {
     return field && control ? [{ field, control }] : [];
   });
   const addable = fields.filter((f) => filterControl(f) && !filters.some((s) => s.field === f.name));
+  const [leaving, setLeaving] = useState<readonly string[]>([]);
+  const still = leaving.filter((name) => clauses.some((c) => clauseField(c) === name));
+  useEffect(() => {
+    if (still.length < leaving.length) setLeaving(still);
+  }, [still, leaving]);
   // Taking a filter off the dashboard takes its clause off the page: the reader removed it.
   const remove =
     onChange &&
     ((name: string) => {
-      selection.reset(clauses.filter((c) => clauseField(c) === name));
+      const gone = clauses.filter((c) => clauseField(c) === name);
+      if (gone.length > 0) setLeaving((names) => [...names, name]);
+      selection.reset(gone);
       onChange(filters.filter((s) => s.field !== name));
     });
 
   return (
     <>
-      <InFilterBar held={{ relation: reading?.key ?? null, fields: placed.map(({ field }) => field.name) }}>
+      <InFilterBar held={{ relation: reading?.key ?? null, fields: [...placed.map(({ field }) => field.name), ...still] }}>
         {placed.map(({ field, control }) => (
           <div className="inline-flex items-center" data-slot="dashboard-filter" key={field.name}>
             <FilterChip clauses={clauses} control={control} field={field} relation={relation} />

@@ -3,38 +3,21 @@ title: Keycloak
 description: The realm this package expects — role claims on the access token, each API a client whose scope puts it in aud, the organization scope with the star, an application's roles inside each organization, a sign-out at Keycloak, and passkeys.
 ---
 
-This is the page to hand to whoever runs the realm. Nothing here is invented: every claim the
-package reads is one Keycloak emits, and the configuration below is what makes it emit them on the
-token that needs them.
-
-A realm already configured as this page describes ships beside the package, under the same tag:
-[the identity service](/docs/auth/service), which also has how to run it, register an application
-and check the contract on a live token.
+The page to hand to whoever runs the realm: every claim the package reads is one Keycloak emits.
+A realm configured this way ships beside the package as [the identity service](/docs/auth/service).
 
 ## One realm, one client per application
 
-**One realm for the whole platform**, not one per product. Give each product its own realm and the
-same person becomes two different users with two different subjects, and every product that wants
-to know who they are has to reconcile them. Products are not tenants — they are OIDC clients of one
-realm. **The tenants are the organizations.**
-
-So a client is an *application*: `board`, `ledger`, `viewer`. Not a tenant. A client per tenant is
-how this was done before Organizations existed, and it makes onboarding a customer a deployment
-instead of an operation.
-
-An application registers itself **from its own repository** — its client, the APIs it calls, and
-its roles with their composites — and the realm knows no application by name.
-[Register an application](/docs/auth/service#register-an-application) is the module that does it.
+**One realm for the whole platform**, so a person is one subject everywhere. Products are OIDC
+clients of it (`board`, `ledger`), **the tenants are the organizations**, and onboarding a customer
+is an operation, not a deployment. An application registers its client, APIs and roles **from its own
+repository** ([Register an application](/docs/auth/service#register-an-application)).
 
 ## Role claims on the access token
 
-Roles must be on the **access token**: an API authorizes on it, and the application's server reads
-the person from the same token the edge forwards, to draw. This is the one setting most likely to be
-wrong, and the failure is quiet — a token with no roles reads as a person holding none, and every
-`Gate` shows its fallback. The ID token stays in the edge's store and nothing here reads it; the
-platform's mappers put roles on both, which costs nothing.
-
-The role mappers are Keycloak's own and need no renaming. The package reads:
+Roles must be on the **access token**, which both the API and the application's server read. This
+is the setting most likely to be wrong, and quietly: a token with no roles reads as a person holding
+none. Keycloak's own mappers need no renaming. The package reads:
 
 | Claim | Emitted by | Becomes |
 | --- | --- | --- |
@@ -47,10 +30,8 @@ The role mappers are Keycloak's own and need no renaming. The package reads:
 | `exp` | the token | `session.expiresAt`, in milliseconds |
 
 <Callout type="warn">
-**Do not rename a claim.** A mapper with `claim.name` rewritten to something like `app:role`
-renames what Keycloak already publishes for free, and a colon is not a JWT naming convention in the
-first place. Every deployment that does it has bought itself a translation layer and lost the one
-this package ships.
+**Do not rename a claim.** A mapper renaming what Keycloak already publishes buys a translation layer
+and loses the one this package ships.
 </Callout>
 
 ## The APIs an application calls
@@ -60,22 +41,16 @@ API it is for. **Each API is a client of the realm, and the edge asks for its sc
 the access token it forwards names the application's API, and the application calls it with that
 token as it came:
 
-- **The API** is a client with no flow at all, since it never obtains a token, and a client scope
-  of the same name holding an *audience* mapper that names it, on the access token only.
-  `services/auth/modules/api` is both.
-- **The application** lists that scope as an optional client scope (`services/auth/modules/app`, from
-  `apis = [...]`), and the edge names it in `OAUTH2_PROXY_SCOPE`. A scope the application does not
-  list is refused with `invalid_scope`, so an application reaches exactly the APIs its registration
-  names.
-- The API is named through its **scope**, not through RFC 8693's `audience` parameter, which Keycloak
-  reads as a filter that keeps only the requested audience's client roles. The token also names
-  `account`, as every token of the realm does from its default roles.
+- **The API** is a flowless client plus a client scope of the same name with an *audience* mapper,
+  access token only (`services/auth/modules/api`).
+- **The application** lists that scope as optional (`apis = [...]` in `services/auth/modules/app`)
+  and the edge names it in `OAUTH2_PROXY_SCOPE`; an unlisted scope is `invalid_scope`.
+- The API is named through its scope, not RFC 8693's `audience`, which Keycloak reads as a filter on
+  client roles.
 
-The token names every organization the person belongs to, not only the one a call is in, so an API
-[authorizes inside its own organization's entry](#what-your-api-must-validate) and never another's.
-An application whose token cannot name an API — a second one, by [RFC 9700
-§2.3](https://www.rfc-editor.org/rfc/rfc9700#section-2.3)'s one audience per token — is the case that
-would bring back a token exchange ([the decision](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#one-token-naming-the-applications-api)).
+An API [authorizes inside its own organization's entry](#what-your-api-must-validate). A second API
+on one token, against [RFC 9700 §2.3](https://www.rfc-editor.org/rfc/rfc9700#section-2.3), would bring
+back a token exchange ([the decision](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#one-token-naming-the-applications-api)).
 
 ## The scope with the star
 
@@ -87,14 +62,9 @@ would bring back a token exchange ([the decision](https://github.com/Kanzo-Tech/
 | `organization:amber organization:salt` | the two that were named |
 | `organization` | the only one when there is one — and **a prompt to choose** when there are several |
 
-That last row is the whole reason the star is the default. It is the documented behaviour behind
-more than one report of the `organization` claim "disappearing" for people who belong to several
-organizations: it never disappeared. Keycloak stopped the flow on a *"Select an organization to
-proceed"* page, issued no code at all, and a product that never shows a chooser saw nothing come
-back.
-
-The edge asks for the scope it is configured with, `OAUTH2_PROXY_SCOPE`, for every sign-in, so the
-star goes there, beside the API's scope.
+The last row is why: for a person in several organizations Keycloak stops on a *"Select an
+organization"* page and issues no code, which reads as the claim "disappearing". Put the star in
+`OAUTH2_PROXY_SCOPE`, beside the API's scope.
 
 ## Roles inside an organization
 
@@ -102,37 +72,23 @@ An application's roles in an organization arrive **inside that organization's en
 `organization` claim, and one more mapper is what puts them there:
 
 - **The Organization Group Membership mapper** (`oidc-organization-group-membership-mapper`) on the
-  `organization` client scope, beside the membership mapper rather than replacing it — it adds to
-  the entries the first one writes. A second *membership* mapper does not override the first; it
-  collides with it, and the claim comes out with a serialised JSON string as an object key.
-- **`addGroupRoleMappings` on**, which needs **Keycloak 26.7 or later**. Without it the entry
-  carries the person's group names and no roles, and every organization reads as a membership with
-  nothing in it.
-- **On the access token**, for the same reason as [the role
-  claims](#role-claims-on-the-access-token).
+  `organization` scope, beside the membership mapper. A second *membership* mapper collides with the
+  first instead.
+- **`addGroupRoleMappings` on**, which needs **Keycloak 26.7+**; without it entries carry no roles.
+- **On the access token.**
 
-With that, each entry carries `resource_access.<clientId>.roles`: the client roles an organization's
-administrator mapped onto the groups the person is in, **composites expanded**. The groups
-themselves are the organization's to name — "Admins", "Analysts", whatever that customer calls its
-people — and the package never reads a group's name. What grants a role is a role mapped onto a
-group.
-
-Two things sit on either side of that mapping. The **hierarchy** is the application's, declared as
-composite roles in its registration (`roles` in `services/auth/modules/app`, at most three deep),
-so a product asks whether `editor` is present and never ranks. The **mapping** is the
-organization's: its administrator does it in the console, and [the identity
-service](/docs/auth/service#map-roles-onto-an-organizations-groups) has it as a command and as the
-admin API call — under the organization, because the realm's own `/groups/{id}/role-mappings`
-answers 400 for an organization group, which was measured rather than assumed.
+Each entry then carries `resource_access.<clientId>.roles`, **composites expanded**. Group names are
+the customer's and never read: a role mapped onto a group grants. The **hierarchy** is the
+application's, composite roles in its registration (at most three deep), so a product never ranks.
+The **mapping** is the organization's, in the console or [as a
+command](/docs/auth/service#map-roles-onto-an-organizations-groups), under the organization, since
+the realm's `/groups/{id}/role-mappings` answers 400 for an organization group.
 
 ## Groups, by id
 
-An application that grants to a group — share this with *Research* — reads which groups a person is
-in from the same entry, and reads their **ids**. Keycloak's own mapper writes the groups' paths and
-no ids, so the platform ships a protocol mapper of its own, *Organization Group Ids*
-(`kanzo-organization-group-ids-mapper`), as a provider jar the [identity
-service](/docs/auth/service) builds and loads into Keycloak. An application turns it on in its
-declaration:
+To grant to a group, an application reads group **ids**. Keycloak's mapper writes paths, so the
+platform ships *Organization Group Ids* (`kanzo-organization-group-ids-mapper`), a provider jar the
+[identity service](/docs/auth/service) loads, turned on per application:
 
 ```yaml
 x-application:
@@ -140,26 +96,17 @@ x-application:
   groups: {}                               # or { inherited: false, overage: 50 }
 ```
 
-and its tokens' entries carry `groups: ["<group id>", …]` in place of the paths. Two settings:
-
 - **`inherited`**, default on: a member of *Research/ML* carries Research's id too.
-- **`overage`**, default 100: past it, the entry carries `groups_overage: true` and no ids, and the
-  application reads the membership from the admin API — Microsoft Entra ID's overage rule. That
-  lookup is the application's to write, with a service account of its own:
-  [the auth layer's page](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#a-group-is-granted-to-by-id-with-entras-overage-rule)
-  says what it asks.
+- **`overage`**, default 100: past it the entry carries `groups_overage: true` and no ids, and the
+  application reads membership from the admin API, as Entra ID's overage rule
+  ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#a-group-is-granted-to-by-id-with-entras-overage-rule)).
 
-The reader ignores any value under `groups` that begins with `/`, so a client without the mapper
-reads as no groups rather than as names. [Why it is shaped this
-way](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth.mdx#a-group-is-granted-to-by-id-with-entras-overage-rule).
+A value beginning with `/` is ignored, so a client without the mapper reads as no groups.
 
 ## What the token actually carries
 
-Organization Groups give every organization its own isolated hierarchy — which is exactly what
-shared realm groups could not do — and one claim carries all of it, every organization and the
-roles held in each. This is the `organization` claim on an access token from Keycloak 26.8.0, taken
-off [the identity service](/docs/auth/service) by `scripts/verify.sh` for the seeded `ana` through
-the `kanzo-conformance` client, whose role `high` is a composite containing `low`:
+One claim carries every organization and the roles in each. This one is recorded off Keycloak 26.8.0
+by `scripts/verify.sh`, for `ana` through `kanzo-conformance`, whose `high` is a composite of `low`:
 
 ```json
 "organization": {
@@ -176,22 +123,14 @@ the `kanzo-conformance` client, whose role `high` is a composite containing `low
 }
 ```
 
-acme mapped `high` onto its "Admins" and globex mapped `low` onto its "Readers"; ana is in one of
-each, and in each organization's "Research" too — two groups with one name, and two ids, which
-`kanzo-conformance` asks for. So acme's entry says `high` **and** `low` — the composite arrives expanded, and nobody ranked
-anything — while the top-level `resource_access` of the same token carries no `kanzo-conformance`
-roles at all: Keycloak keeps a role held in an organization inside that organization. No group name
-is on the token at all. This is a recorded token rather than an
-illustration: `packages/auth/src/claims.test.ts` holds it and asserts each of those readings.
-
-The `id` is the uuid and the key is the alias. Store the id: an alias can be renamed, and it is the
-alias that appears in a hostname.
+acme's entry says `high` **and** `low`, expanded, while the top-level `resource_access` carries no
+`kanzo-conformance` roles: a role held in an organization stays inside it. No group name is on the
+token. `packages/auth/src/claims.test.ts` holds this token. Store the `id`, not the alias, which can
+be renamed.
 
 ### Reading it yourself
 
-The reader is public and pure — a decoded claim set and a `ClaimsConfig` in, a `Session` out, with
-no network, no storage and no React anywhere near it. It is on the server door, because the server
-is the only side that holds a claim set: the browser is handed the `Session` it made.
+The reader is pure, a claim set and a `ClaimsConfig` in and a `Session` out, on the server door:
 
 ```ts
 import { claims, type ClaimsConfig } from "@kanzo-tech/auth/server";
@@ -201,37 +140,19 @@ const session = claims(decoded, { clientId: "board" });
 
 <ComponentPreview componentName="auth" fileName="example-claims" />
 
-The claim set on the left is the same shape with the Guild in it — three halls, two applications
-sharing them — and the `Session` on the right is what this package makes of it. The control changes
-**which application is asking**. Read as `board`, Ravenna is a warden of the Amber Hall, an
-archivist in Salt and a scout in the Nine; read as `ledger`, the same token makes her a reader of
-one hall and nothing anywhere else. One token, two applications, and neither one's roles reaching
-the other — which is the reason the reader takes a client id at all: without it, a role granted in
-the ledger would authorise its holder on the board.
-
-The table underneath is each hall's entry: the groups the token carries, drawn and never read, and
-the roles read for the asking client. Membership survives the switch; the roles inside it do not.
-
-The server reader runs this one function over every verified token, and the browser is handed what it
-returns, which is why a claim reaches a browser session and a server session as the same thing. It throws only for a claim set with no `sub` — not a session at all, but
-a misconfiguration worth being loud about. Everything else degrades quietly to empty: holding no
-roles and belonging to no organization are legitimate states, and a token that merely omits a scope
-must not take the application down.
+The control changes **which application is asking**: one token, and neither application's roles
+reach the other, which is why the reader takes a client id. Membership survives the switch; roles do
+not. It throws only for a claim set with no `sub`; everything else degrades to empty.
 
 <Callout type="info">
-**A person who belongs to no organization gets no `organization` claim at all.** Keycloak drops
-`organization:*` from the granted scope when there is nothing to fill it, so a single-tenant
-product asking for the star pays exactly nothing: the claim is absent, `session.organizations` is
-`[]`, and the same code runs. Multi-tenant and single-tenant are not two code paths here — one of
-them just has an empty list.
+**A person in no organization gets no `organization` claim**, so `session.organizations` is `[]`
+and single-tenant runs the same code.
 </Callout>
 
 ## What your API must validate
 
-The edge obtains the credential and the application forwards it to your API as it came, after
-verifying it itself; the package defines the claim model. **Validating it is the resource server's
-job**, and yours are probably not written in TypeScript — so this is the contract in words rather
-than a module, and this page is the only place it is agreed.
+**Validating the token is the resource server's job**, probably not in TypeScript, so this is the
+contract in words.
 
 Validate, and refuse the request if any of it fails:
 
@@ -250,45 +171,23 @@ Then authorize on:
 | `organization.<alias>.resource_access.<clientId>.roles` | what they may do in this application inside that organization — the keys of `organization` are which ones they belong to |
 | `organization.<alias>.groups` | the ids of the groups they are in there, for a grant made to a group — compared with the ids stored beside the grant, inside that organization only. When `groups_overage` is `true` the list is absent and means nothing: read the membership from the admin API |
 
-And one rule that belongs beside them, because it is the line between a multi-tenant product and a
-leak between customers: **the host is a hint and the token is the authority** — the same rule
-`can` follows for the current organization, [stated in full on
-Roles](/docs/auth/roles#which-organization-a-page-is-in). The token names every organization the
-person is in, so an API serving one organization reads that organization's entry and no other.
-Resolve the hint against the `organization` claim, refuse on a miss, and do it **before** anything
-opens a database.
+**The host is a hint and the token is the authority**
+([Roles](/docs/auth/roles#which-organization-a-page-is-in)): resolve the hint against the
+`organization` claim, read only that entry, and refuse on a miss **before** anything opens a database.
 
 ## A sign-out at Keycloak
 
-A session can end at Keycloak without the browser being anywhere near the application: an
-administrator signs the person out, the SSO session expires, they sign out of another application.
-**The edge hears it when the access token next needs renewing, within the realm's
-`access_token_lifespan`**, and the application hears nothing: it holds no session to end. oauth2-proxy
-has no back-channel logout receiver, so an application behind it registers no
-`backchannel_logout_url`. A token already forwarded to an API is a bearer token until it expires.
-[Hardening](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth-hardening.mdx#no-logout-token-reaches-the-application) says what would bring
-a receiver back, and where it would go.
+A session ended at Keycloak reaches the edge when the access token next renews, within
+`access_token_lifespan`; the application holds no session to end. oauth2-proxy has no back-channel
+logout receiver, so register no `backchannel_logout_url`. A forwarded token is a bearer token until
+it expires ([Hardening](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/auth-hardening.mdx#no-logout-token-reaches-the-application)).
 
 ## Passkeys
 
-Passkeys are Keycloak's since 26.4, and turning them on is one switch on the realm: **Enable
-Passkeys**, in the WebAuthn Passwordless Policy. Keycloak then puts them into the forms it already
-draws — no flow of your own, no theme, and nothing in this package, because the sign-in is
-Keycloak's page.
-
-What a person sees, with the realm's default browser flow and organizations on:
-
-- **The username step** tags its input `autocomplete="username webauthn"`, so the browser offers the
-  passkeys it holds for the site as autofill, and adds a *Sign in with Passkey* button for the ones
-  it cannot list — a security key, another device.
-- **A passkey ends the sign-in there.** The password step sees a person already authenticated by a
-  passwordless credential and asks for nothing, and the realm's conditional two-factor is skipped
-  for the same reason.
-- **The password still works,** exactly as before. Passkeys are offered, never required.
-
-A person adds one from the account console, *Signing in → Passkeys* —
-`accountUrl(issuer, "account-security/signing-in")`, [below](#the-account-console-is-keycloaks) —
-through the `webauthn-register-passwordless` required action, which Keycloak enables in every realm.
+Passkeys are Keycloak's since 26.4: **Enable Passkeys** in the WebAuthn Passwordless Policy, and
+Keycloak's own forms offer them as autofill and a *Sign in with Passkey* button. A passkey ends the
+sign-in, skipping the password and conditional two-factor; the password still works. A person adds
+one under *Signing in → Passkeys* in [the account console](#the-account-console-is-keycloaks).
 
 In Terraform the switch is `passwordless_passkeys_enabled` in the realm's
 `web_authn_passwordless_policy`, and the block wants two more lines than it looks like it should:
@@ -302,12 +201,9 @@ web_authn_passwordless_policy {
 }
 ```
 
-The provider sends **every** field of the block, and for one left out it sends `not specified`,
-not Keycloak's own default. A passkey is a discoverable credential with user verification: without
-those two lines the realm may register a key autofill cannot list, or one that signs in without
-proving who holds it. *Passkey Mediation* — whether the page opens a passkey dialog on load — is
-not in the provider, and Keycloak's default, `conditional` (autofill only, no dialog), is the one
-wanted.
+The provider sends **every** field, `not specified` for one left out, so set the last two lines: a
+passkey is a discoverable credential with user verification. Passkey Mediation's default,
+`conditional`, is the one wanted.
 
 ## The account console is Keycloak's
 
@@ -323,10 +219,7 @@ accountUrl(issuer, "account-security/signing-in"); // password and two-factor
 accountUrl(issuer, "account-security/device-activity"); // sessions on each device
 ```
 
-`AccountPage` is the routes the console (account-ui, Keycloak 26) declares that a product has a
-reason to link: `""` (personal info), `"account-security/signing-in"` and
-`"account-security/device-activity"`. It is pure and on the root barrel, so a server component and
-a client menu draw the same link.
+`AccountPage` is the three routes a product has reason to link. It is pure and on the root barrel.
 
 ### The organization's console
 
@@ -342,18 +235,12 @@ const url = organization && organizationConsoleUrl(issuer, organization);
 // https://id.example/admin/kanzo/console/#/kanzo/organizations/<id>/settings
 ```
 
-It is `undefined` for an organization the realm sent without its `id`, because the console finds an
-organization by id and not by alias. Whether the person may open it is the console's to decide — it
-authorises its own users — so show the link to those your `can` says manage the organization.
+It is `undefined` without the organization's `id`. The console authorises its own users; show the
+link to those your `can` says manage the organization.
 
 ## Onboarding a customer
 
-With Organizations, creating a customer is an operation rather than a deployment: create the
-organization, invite the people, done. There is no tenant table anywhere — existing means existing
-in Keycloak — and there is no client, no pair of roles and no set of protocol mappers to provision
-per customer.
-
-What the organization does for itself is arrange its people into groups and map the application's
-roles onto them, [as above](#roles-inside-an-organization). What would end that is needing something
-per organization Keycloak cannot hold. It holds attributes,
-so nothing has yet.
+Create the organization and invite the people: no tenant table, and no client, roles or mappers per
+customer. The organization maps the application's roles onto its groups
+[as above](#roles-inside-an-organization). What would end that is needing something per organization
+Keycloak cannot hold; it holds attributes, so nothing has yet.
