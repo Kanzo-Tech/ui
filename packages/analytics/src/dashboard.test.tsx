@@ -7,7 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 import { Dashboard } from "./dashboard.js";
 import { FilterBar } from "./filter-bar.js";
 import type { DashboardSpec } from "./dashboard-spec.js";
-import { MosaicClients, MosaicProvider, TileEditorAside, useTileEditorOpen } from "./mosaic-provider.js";
+import { MosaicClients, MosaicProvider, TileEditorAside, useMosaic, useRelation, useTileEditorOpen } from "./mosaic-provider.js";
+import { onRelation, type Relation } from "@kanzo-tech/mosaic";
+import { clausePoint, type Selection } from "@uwdata/mosaic-core";
+import { useState } from "react";
 import { ShellAside } from "@kanzo-tech/ui";
 
 /** Counts the times the editor's module is fetched: a read-only dashboard must never fetch it. */
@@ -228,6 +231,46 @@ describe("Dashboard's filters", () => {
     expect(within(bar).getByText("s.region:")).toBeTruthy();
     await user.click(within(bar).getByRole("button", { name: "Add a filter" }));
     expect(await screen.findByRole("menuitem", { name: "s.bounty" })).toBeTruthy();
+  });
+
+  it("hold a removed filter's field on the bar until the page delivers its reset, so its clause never shows as a chip", async () => {
+    const user = userEvent.setup();
+    let page!: Selection;
+    let relation: Relation | null = null;
+    function Spy() {
+      page = useMosaic().selection;
+      relation = useRelation(SIGHTINGS).relation;
+      return null;
+    }
+    function Host() {
+      const [spec, setSpec] = useState<DashboardSpec>({ ...SPEC, filters: [{ field: "s.region" }] });
+      return <Dashboard onChange={(next) => next && setSpec(next)} relation={SIGHTINGS} value={spec} />;
+    }
+    render(
+      <MosaicProvider engine={engineOver(stubCoordinator().coordinator)} graph={SIGHTINGS_GRAPH}>
+        <Spy />
+        <FilterBar />
+        <Host />
+        <Aside />
+      </MosaicProvider>,
+    );
+    const bar = await screen.findByRole("region", { name: "Filters" });
+    await waitFor(() => expect(relation).not.toBeNull());
+    page.update(onRelation(clausePoint("s.region", "North", { source: { reset() {} } }), relation!));
+    await waitFor(() => expect(within(bar).getByText("North")).toBeTruthy());
+
+    // A client still answering the update before holds the reset back, as a chart's query does.
+    let answer!: () => void;
+    page.addEventListener("value", () => new Promise<void>((resolve) => (answer = resolve)));
+    page.update(onRelation(clausePoint("s.bounty", 3, { source: { reset() {} } }), relation!));
+    await user.click(within(bar).getByRole("button", { name: "Remove the s.region filter" }));
+    await waitFor(() => expect(within(bar).queryByText("s.region:")).toBeNull());
+    expect(within(bar).queryByRole("button", { name: /^Remove s\.region/ })).toBeNull();
+
+    answer();
+    await waitFor(() => expect(page.clauses.some((c) => c.value === "North")).toBe(false));
+    expect(within(bar).queryByRole("button", { name: /^Remove s\.region/ })).toBeNull();
+    expect(within(bar).getByRole("button", { name: "Remove s.bounty 3" })).toBeTruthy();
   });
 
   it("are not drawn on a page without a FilterBar", async () => {
