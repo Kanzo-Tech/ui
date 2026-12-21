@@ -312,7 +312,8 @@ export function chartSpecWarnings(spec: ChartDirective[], context?: ChartSpecWar
       );
     }
   }
-  return warnings;
+  // A toggle's twin (`ChartToggleX`) is the same toggle: one warning, not two.
+  return [...new Set(warnings)];
 }
 
 /**
