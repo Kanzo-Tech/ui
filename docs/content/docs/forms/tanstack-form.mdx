@@ -3,18 +3,11 @@ title: TanStack Form
 description: Wiring TanStack Form and zod to Field — the setup, the validation modes, and the exact call for every control in the library.
 ---
 
-The library ships no form state and no validation. [Validation](/docs/forms/validation) explains
-why: the library owns error *presentation*, your product owns error *production*. This page is
-the other half of that decision — what "your product" actually looks like when the engine is
-[TanStack Form](https://tanstack.com/form) and the schema is [zod](https://zod.dev).
-
-Nothing here is a wrapper we ship. It is all code you write once and copy.
-
-<Callout type="info">
-Both are dependencies of **your app**, not of `@kanzo-tech/ui`. The library never imports either,
-which is what lets the same `Field` sit on a plain `useState`, on TanStack Form, or on a SHACL
-engine.
-</Callout>
+The library ships no form state and no validation: it owns error *presentation*, your product owns
+error *production* ([Validation](/docs/forms/validation)). This page is the production side with
+[TanStack Form](https://tanstack.com/form) and [zod](https://zod.dev), code you write once and copy.
+Both are your app's dependencies; the library never imports either, which is what lets the same
+`Field` sit on a `useState`, on TanStack Form or on a SHACL engine.
 
 ## Demo
 
@@ -25,13 +18,10 @@ follow you as you type.
 
 ## Approach
 
-- **TanStack Form owns the values.** `useForm` for the form, `form.Field` for each value.
-- **zod owns the rules.** The schema goes straight into `validators` — TanStack speaks
-  [Standard Schema](https://standardschema.dev), and so does zod 4, so there is no adapter.
-- **`Field` owns the chrome.** Label, description, error text, and every `id` /
-  `aria-describedby` / `aria-invalid` between them.
-- **You own three lines of wiring per field**, and this page is mostly about what those three
-  lines are for each control.
+TanStack Form owns the values, zod owns the rules (both speak [Standard
+Schema](https://standardschema.dev), so the schema goes straight into `validators` with no adapter),
+and `Field` owns the label, description, error and every `id` and `aria-*` between them. You own
+three lines of wiring per field, and this page is mostly what those lines are for each control.
 
 ## Anatomy
 
@@ -139,63 +129,16 @@ only ones on screen.
 
 </Step>
 
-<Step>
-
-### Build the fields
-
-One `form.Field` per value, one `Field` inside it. That is the whole shape — see the demo source
-above.
-
-</Step>
-
 </Steps>
 
 ## Validation
 
-### The schema is the validator
-
-There is no adapter and no `zodValidator` import. Pass the schema, and TanStack calls it through
-Standard Schema:
-
-```tsx
-const form = useForm({
-  defaultValues: { name: "", summary: "" },
-  validators: { onDynamic: schema },
-});
-```
-
 ### When errors appear
 
-This is the decision that makes a form feel considerate or hostile, and it is the one
-[Validation](/docs/forms/validation) says the library refuses to make for you. TanStack has two
-ways to make it.
-
-The plain one is to name the moment on the validator:
-
-| Key | Runs |
-|---|---|
-| `onChange` | on every keystroke |
-| `onBlur` | when the field is left |
-| `onSubmit` | when the form is submitted |
-
-`onChange` alone means the form opens covered in red. `onSubmit` alone means the user fixes one
-error, submits, and discovers the next. Neither is what you want.
-
-The better one is `revalidateLogic`, which changes mode once the user has tried to submit:
-
-```tsx
-import { revalidateLogic } from "@tanstack/react-form";
-
-const form = useForm({
-  validationLogic: revalidateLogic(),   // before submit: nothing. after: on change.
-  validators: { onDynamic: schema },
-});
-```
-
-`revalidateLogic()` defaults to `{ mode: "submit", modeAfterSubmission: "change" }` and reads the
-`onDynamic` validator instead of the named ones. It is the behaviour every example on this page
-uses, and it is what our own guidance — *hold errors back until the user has interacted, then
-drop the gate on submit* — looks like when the form library implements it for you.
+TanStack can run a validator `onChange`, `onBlur` or `onSubmit`. `onChange` alone opens the form
+covered in red; `onSubmit` alone shows one error per submit. `revalidateLogic()` is the one every
+example here uses: `{ mode: "submit", modeAfterSubmission: "change" }`, reading `onDynamic`. Nothing
+is red until the first submit, then errors follow typing.
 
 <Callout type="info">
 If you would rather gate by hand, `field.state.meta` also carries `isTouched`, `isBlurred`,
@@ -206,47 +149,21 @@ default.
 
 ## Displaying errors
 
-The three rules from [Validation](/docs/forms/validation) do not change because a form library
-arrived. They are just easier to break now, because the error is a value with a shape:
+The three rules from [Validation](/docs/forms/validation), easier to break now that the error is a
+value with a shape:
 
-1. **`invalid` goes on the `Field` root**, never on the control. One prop colours the label,
-   tints the control, reveals the error and sets `aria-invalid`.
-2. **Leave `FieldError` in the tree unconditionally.** It renders only while the field is
-   invalid. `{!field.state.meta.isValid && <FieldError>…</FieldError>}` adds nothing and creates
-   the failure mode where a field is invalid with nothing on screen.
-3. **Never write `htmlFor` or `id`.** `Field` generates them and hands them to the control
-   through context. `name={field.name}` is worth passing — for form autofill and for a native
-   submit fallback — but it is not what associates the label.
+1. **`invalid` goes on the `Field` root**, never on the control.
+2. **Leave `FieldError` in the tree unconditionally.** It renders only while the field is invalid.
+3. **Never write `htmlFor` or `id`.** `Field` hands them to the control through context;
+   `name={field.name}` is for autofill, not for the label.
 
-```tsx
-<Field invalid={!field.state.meta.isValid} required>
-  <FieldLabel>
-    Contract title
-    <FieldRequiredIndicator />
-  </FieldLabel>
-  <Input
-    name={field.name}
-    onBlur={field.handleBlur}
-    onChange={(event) => field.handleChange(event.target.value)}
-    value={field.state.value}
-  />
-  <FieldError>
-    {field.state.meta.errors.map((issue) => issue?.message).join(", ")}
-  </FieldError>
-</Field>
-```
-
-For an error that belongs to the whole form — a rejected request, a conflict — use an `Alert`
-above the actions, not a `FieldError`. The complex example below does this.
+An error that belongs to the whole form, a rejected request, is an `Alert` above the actions, as in
+the complex example below.
 
 ## Wiring each control
 
-Here is where the real work is. Most controls in this library are Ark UI machines, and a machine
-does **not** emit a DOM event: it calls `onValueChange` with a **details object**. So
-`event.target.value` is wrong for all but four of them, and the shape of `details` differs per
-control.
-
-The table is the reference; the examples below are the copies.
+Most controls are Ark machines, which call `onValueChange` with a **details object** rather than
+emitting a DOM event, so `event.target.value` is right for only the first three rows:
 
 | Control | Value prop | Handler | The handler receives |
 |---|---|---|---|
@@ -268,171 +185,119 @@ The table is the reference; the examples below are the copies.
 | `ColorPicker` | `value: string` | `onValueChange` | `{ value: Color, valueAsString: string }` |
 
 <Callout type="warn">
-**The exceptions to "everything reads `Field`".** Most Ark machines pull `invalid`, `disabled`,
-`readOnly`, `required` and the label id out of `Field`'s context, which is why `invalid` on the
-root is enough — `Input`, `Textarea`, `NativeSelect`, `Select`, `Combobox`, `Checkbox`, `Switch`,
-`NumberInput`, `Rating`, `TagsInput`, `FileUpload` and `ColorPicker` all do.
-
-`RadioGroup`, `Slider` and `DatePicker` **do not**. For those, pass `invalid` to the control as well as to the `Field`; it is the one place the
-house rule needs a second line, and it is a gap in Ark, not a choice of ours.
+`RadioGroup`, `Slider` and `DatePicker` do not read `invalid` from `Field`'s context: pass it to the
+control as well. Every other control here does. It is a gap in Ark, not a choice of ours.
 </Callout>
 
 ### Input
-
-The straightforward case, and the one you will write most: a real `<input>`, so a real DOM event.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-input" hasMaxHeight={false} />
 
 ### Textarea
 
-Identical to `Input`. Both are Ark `Field` parts, so they inherit their `id`, `aria-describedby`
-and `aria-invalid` from the `Field` root with no props from you.
+Identical to `Input`.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-textarea" hasMaxHeight={false} />
 
 ### NativeSelect
 
-Also a real element — a `<select>` — so also `event.target.value`. Keep `""` as the placeholder
-option's value and let the schema reject it; `z.enum` gives the message.
+A real `<select>`. Keep `""` as the placeholder's value and let `z.enum` reject it.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-native-select" hasMaxHeight={false} />
 
 ### Select
 
-The first machine, and the first surprise: `Select` holds an **array** even when it is
-single-select, because the same machine backs `multiple`. Unwrap on the way in and wrap on the
-way out.
-
-It also has no blur to hook: the listbox is a portal, so focus never leaves the way it does on an
-input. Close is the equivalent moment, which is what `onOpenChange` gives you.
+`Select` holds an **array** even single-select, so unwrap on the way in and wrap on the way out.
+Its listbox is a portal, so close (`onOpenChange`) stands in for blur.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-select" hasMaxHeight={false} />
 
 ### Combobox
 
-Same array-shaped value as `Select`, plus `onInputValueChange` for the filter — which is *not*
-the form value and must not be wired to `handleChange`. The example is multi-select, so the
-form value and the control value are the same `string[]` with no unwrapping at all.
-
-`ComboboxInput` is a real input, so `onBlur={field.handleBlur}` works here.
+An array like `Select`. `onInputValueChange` is the filter text, not the form value, so never wire
+it to `handleChange`. `ComboboxInput` is a real input, so `onBlur` works.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-combobox" hasMaxHeight={false} />
 
 ### Checkbox
 
-`onCheckedChange` gives `{ checked }`, and `checked` is `boolean | "indeterminate"` — hence
-`details.checked === true` rather than a bare cast. For a "must accept" box, `z.literal(true)`
-says exactly that.
-
-`CheckboxGroup` is the odd one out of the whole library: its callback takes the **value itself**,
-not a details object. Every other Ark control on this page takes an object.
-
-The group's items each get their own `Field orientation="horizontal"` so each checkbox is bound to
-its own label; the outer `Field` carries the group's `invalid` and its `FieldError`.
+`checked` is `boolean | "indeterminate"`, hence `details.checked === true`; `z.literal(true)` is a
+"must accept" box. `CheckboxGroup` is the one callback that takes the **value itself**. Each item
+gets its own horizontal `Field`; the outer one carries the group's `invalid` and error.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-checkbox" hasMaxHeight={false} />
 
 ### RadioGroup
 
-`details.value` is `string | null`, so `?? ""` keeps the form value a string.
-
-This is one of the two machines that ignore `Field` context, so `invalid` is passed twice — once
-to the `Field` for the error text, once to the `RadioGroup` for the control's own colour. Use
-`RadioGroupLabel` rather than `FieldLabel` for the group heading: the machine owns the association
-between the group and its name, and `FieldLabel` would point its `htmlFor` at a control that is
-not there.
+`details.value` is `string | null`, so `?? ""` keeps it a string. Pass `invalid` twice, and head the
+group with `RadioGroupLabel`, not `FieldLabel`, which would point at a control that is not there.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-radio-group" hasMaxHeight={false} />
 
 ### Radio cards
 
-The same machine and the same wiring, with `RadioGroupCard` for the items — so `details.value`
-and its `?? ""` are unchanged from above, and `columns` is what lays the cards out. It takes
-`invalid` directly, and `FieldLegend` inside a `FieldSet` gives the group its heading.
+The same wiring with `RadioGroupCard` items; `columns` lays them out, and `FieldLegend` in a
+`FieldSet` heads them.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-radio-cards" hasMaxHeight={false} />
 
 ### Switch
 
-`{ checked }`, always a boolean — no indeterminate state. Note the layout idiom rather than the
-wiring: a horizontal `Field` with the label, description and error inside `FieldContent`, and the
-switch as the last child.
+`{ checked }`, always a boolean. The layout is a horizontal `Field`, the text in `FieldContent` and
+the switch last.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-switch" hasMaxHeight={false} />
 
 ### NumberInput
 
-**The machine's value is a `string`.** `details.valueAsNumber` exists, but it is `NaN` while the
-input is empty, and pushing `NaN` back through `String()` puts the text `"NaN"` in the box. So
-keep the form value a string and let the schema convert.
-
-Start that conversion at `z.string()` and `.pipe()` into the number rules —
-`z.coerce.number()` has an input type of `unknown`, which does not match the form's shape and will
-not typecheck. `schema.parse(value)` in `onSubmit` gives you the typed payload.
-
-`onBlur` goes on `NumberInputInput`, not on the root.
+**The value is a `string`**: `valueAsNumber` is `NaN` while empty. Keep the form value a string and
+convert in the schema with `z.string().pipe(…)` (`z.coerce.number()` takes `unknown` and does not
+typecheck against the form). `onBlur` goes on `NumberInputInput`.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-number-input" hasMaxHeight={false} />
 
 ### Slider
 
-The value is a `number[]` — one entry per thumb — even for a single-value slider. There is no
-blur; `onValueChangeEnd` fires when the drag finishes, which is the equivalent.
-
-The second control that ignores `Field` context, and the one where that matters least: `Slider`
-has no invalid styling of its own, so the only signals are the label colour and the `FieldError`.
-Put anything the user has to read in the error, not in the track.
+A `number[]`, one per thumb, even single. `onValueChangeEnd` stands in for blur. It has no invalid
+styling of its own, so put what the user must read in the `FieldError`.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-slider" hasMaxHeight={false} />
 
 ### DatePicker
 
-The only control whose value is not a string, a number or an array of either: `value` is a
-`DateValue[]`. Your form field stays a plain ISO string, and the seam is one line, because
-`onValueChange` hands you both representations at once.
+`value` is a `DateValue[]`; keep the form value an ISO string from `details.valueAsString[0]`.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-date-field" hasMaxHeight={false} />
 
 <Callout type="warn">
-**Writing back costs more than reading out.** `details.valueAsString[0]` gets you the string for
-free, but putting a *stored* string back into the picker needs `parseDate` from
-`@internationalized/date` — a dependency of the library, not something it re-exports, so an
-application that hydrates a saved date installs it directly. Wrap the parse in a `try`/`catch`:
-one unparseable row must not take down the form. The full shape is on
-[Date Picker](/docs/forms/dates#an-iso-string-in-and-out).
+**Writing a stored string back** needs `parseDate` from `@internationalized/date`, which the app
+installs itself; wrap it in `try`/`catch` so one bad row does not take down the form
+([Date Picker](/docs/forms/dates#an-iso-string-in-and-out)).
 </Callout>
 
 ### Rating
 
-A plain number, and `0` means "not rated" — so `z.number().min(1, …)` is the "you have to pick
-one" rule.
+`0` means not rated, so `z.number().min(1, …)` makes a pick required.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-rating" hasMaxHeight={false} />
 
 ### TagsInput
 
-`{ value: string[] }`. `max` on the control stops the user adding a sixth tag, and `.max(5)` in the
-schema says why — keep both: the control prevents, the schema explains.
+`max` on the control prevents a sixth tag and `.max(5)` in the schema explains it: keep both.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-tags-input" hasMaxHeight={false} />
 
 ### FileUpload
 
-Different names for everything: the value prop is `acceptedFiles`, and the callback is
-`onFileChange` with `{ acceptedFiles, rejectedFiles }` — it fires for rejections too, which is why
-it is the one to sync from rather than `onFileAccept`.
-
-The form value is `File[]`, so validate the count and let the control's own `accept` / `maxFiles`
-do the per-file work.
+The prop is `acceptedFiles` and the callback `onFileChange`, which fires for rejections too. Validate
+the count in the schema; `accept` and `maxFiles` do the per-file work.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-file-upload" hasMaxHeight={false} />
 
 ### ColorPicker
 
-Two traps. First, the value you get back: `details.valueAsString` is rendered in the machine's
-format, which defaults to `rgba` — ask `details.value.toString("hex")` if hex is what you store.
-Second, the value you send in: our wrapper parses it on every render, so it has to stay a valid
-colour. Default it to a real colour, never `""`.
+`valueAsString` is `rgba` by default, so store `details.value.toString("hex")` if you want hex. The
+value going in must always be a valid colour, never `""`.
 
 <ComponentPreview componentName="form/tanstack" fileName="example-color-picker" hasMaxHeight={false} />
 
@@ -446,19 +311,8 @@ form-level `Alert` for a server error, and a submit button that reports its own 
 
 ## Resetting
 
-`form.reset()` puts the values *and* the meta back — `isTouched`, `isDirty`, the error maps and,
-with `revalidateLogic`, the submission counter that decides whether errors show at all.
-
-```tsx
-<Button onClick={() => form.reset()} type="button" variant="outline">
-  Reset
-</Button>
-```
-
-Pass an object to reset to something other than the original defaults —
-`form.reset(serverValues)` after a successful save, so the form is clean against what is now
-stored rather than against what it opened with. Anything outside the form (a submit error, an
-upload preview) is yours to clear alongside it.
+`form.reset()` puts back the values and the meta, including `revalidateLogic`'s submission count;
+`form.reset(serverValues)` after a save makes the form clean against what is stored.
 
 ## Array fields
 
@@ -522,9 +376,8 @@ own id when it is created and key on that — the same rule as
 
 ### Adding and removing
 
-`pushValue` and `removeValue` on the array field. Show the remove control only when there is more
-than one row, and disable the add button at the maximum rather than letting the schema explain a
-limit the user cannot cross anyway.
+`pushValue` and `removeValue` (with `insertValue`, `replaceValue`, `swapValues`, `moveValue` and
+`clearValues` beside them). Disable add at the maximum rather than letting the schema explain a limit:
 
 ```tsx
 <Button
@@ -548,9 +401,6 @@ limit the user cannot cross anyway.
   </InputGroupButton>
 )}
 ```
-
-`insertValue`, `replaceValue`, `swapValues`, `moveValue` and `clearValues` are there too, with the
-signatures you would guess.
 
 ### Validating the array itself
 
@@ -576,9 +426,8 @@ const schema = z.object({
 
 ## What the library still does not know
 
-Every line on this page is in your app. The library saw a boolean and a `ReactNode`, which is the
-whole of its validation contract and the reason this guide can exist without a
-`@kanzo-tech/ui/form` package to go with it.
+Every line on this page is in your app: the library saw a boolean and a `ReactNode`, its whole
+validation contract.
 
 Next: [every control and how it composes](/docs/forms/controls), or the
 [`Field` reference](/docs/forms/field).
