@@ -3,14 +3,13 @@ title: Ask your data
 description: Ask — questions about data answered with a dashboard tile over a pattern of the graph, from a spec the model fills out of enums the page generated, read by the graph's own match — the types it may answer about, the chat it runs in, the questions to start from, and the card each answer is drawn in — @kanzo-tech/ai/data.
 ---
 
-`@kanzo-tech/ai/data` is `Chat` pointed at data. A question gets one answer, and an answer is a
-**dashboard tile over a pattern**. The model fills a **spec**: the pattern it reads, how it is shown —
-a figure, a chart or a table — and the conditions a dashboard's filters publish. It writes no SQL:
-the pattern is vertices and edges out of enums the page generated from the graph, every field is
-`variable.property` — `university.name` — and the graph's own `match` reads it, as a
-[dashboard's pattern](/docs/analytics/dashboard#patterns) is read. That is Ask as a [Task](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx); [Asking data](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx) is why. The live
-version is the **Ask** panel of [Discover](/docs/showcases/keasy#discover), in the keasy showcase: a recorded model,
-but every tile is read for real, under the filter you set on the page.
+`@kanzo-tech/ai/data` is `Chat` pointed at data. A question gets one answer, a **dashboard tile over
+a pattern**. The model fills a **spec** (the pattern, how it is shown, its conditions) out of enums the
+page generated from the graph, and writes no SQL: the graph's own `match` reads it, as a
+[dashboard's pattern](/docs/analytics/dashboard#patterns) is read
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx)). The live
+version is the **Ask** panel of [Discover](/docs/showcases/keasy#discover): a recorded model, every
+tile read for real.
 
 | | For |
 | --- | --- |
@@ -65,27 +64,18 @@ function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Grap
 }
 ```
 
-`graph` is the `Graph` `@kanzo-tech/graphar`'s `attach` answered, the one the page's
-`MosaicProvider` holds, and it is all Ask is given: what each type and field is — its kind, its role —
-is on the graph, and the commonest values of its few-valued properties are read once per graph,
-the SQL `graph.values` answers run on `engine`. Until the
-graph is read, draw `<ChatSkeleton />` in the chat's place: it is the same layout, so nothing jumps
-when the chat replaces it. The cache is the host's: `askOffers` is a promise, so TanStack Query (or
-an effect) holds it, keyed per data space and filter. While it runs the strip shows pills in
-skeleton; if it fails the failure is drawn in the pills' place (`notice`), and the chat works the
-same — see [Before the first question](/docs/ai/chat#before-the-first-question).
+`graph` is the page's `Graph`, and it is all Ask is given: each field's kind and role, and the
+commonest values of few-valued properties, read once per graph. Until the graph is read, draw
+`<ChatSkeleton />`, the same layout. `askOffers` is a promise, so the host caches it (TanStack Query,
+keyed per data space and filter); a failure is drawn in the pills' place through `notice`
+([Before the first question](/docs/ai/chat#before-the-first-question)).
 
 ## What the model is told
 
-Ask is offered each type of the graph alone, with its fields as a [dashboard](/docs/analytics/dashboard)
-over it reads them: `fieldStats` over the graph's descriptions of its properties (`patternColumns`),
-then `plotRelation`. Each carries its kind and role, and a few-valued categorical property its
-commonest values, the first six of which the model is told, asked of the graph. Nothing is read from
-the engine for the fields — no `SUMMARIZE` and no count — so the model, the dashboard and the answer's
-card are told the same figures, the graph's.
-
-So the model and the dashboard read **one list of fields**: a tile the model fills names the fields
-`Dashboard` draws over the same pattern, and *Add to the dashboard* adds a tile the dashboard can draw.
+Ask is offered each type with its fields as a [dashboard](/docs/analytics/dashboard) reads them
+(`patternColumns`, `fieldStats`, `plotRelation`), and the first six commonest values of a
+few-valued property. Nothing is read from the engine for the fields, so the model, the dashboard and
+the card are told the same figures, and *Add to the dashboard* adds a tile the dashboard can draw.
 
 *Held by* `packages/ai/src/data/answer.test.ts`, "describes a pattern's fields from the graph, each
 variable.property, beside a column per vertex for its index"; "reads nothing from the engine: what a
@@ -100,14 +90,10 @@ interface Answer {
 }
 ```
 
-An answer is a pattern and a [dashboard tile](/docs/analytics/dashboard-spec#tile) on it, and the
-tile holds the whole question: what is shown, its conditions (`where`) and its ranking (`top`). So an
-answer added to a dashboard is still the question asked — *Physics prizes by university*, not
-*prizes by university*. A kept transcript is names, not SQL.
-
-The model writes an `AskSpec`: the tile without its `id` and `span` — which the page gives, the
-answer's id and the width a dashboard gives the kind — with `match`, the pattern it reads, and its
-`where` and `top` beside `show`:
+An answer is a pattern and a [dashboard tile](/docs/analytics/dashboard-spec#tile) holding the whole
+question, conditions (`where`) and ranking (`top`) included, so an added answer is still *Physics
+prizes by university*. The model writes an `AskSpec`, the tile without the `id` and `span` the page
+gives, plus `match`:
 
 ```json
 {
@@ -120,25 +106,14 @@ answer's id and the width a dashboard gives the kind — with `match`, the patte
 }
 ```
 
-`match` is a vertex, then an edge and a vertex, any number of times, each vertex named; the first is
-what is counted. Every field is `variable.property`: a vertex the pattern names and a property of its
-type. The schema names the types and edges within three edges of the linked types as enums, and a
-field as a variable and one of their properties' names, so a provider that decodes against it cannot
-write a type, an edge or a property that does not exist; which variable holds which type is the
-graph's `match` to check. Two ways across — a prize's country by its laureate's birth or by its
-university's address — are two patterns, and the one the model writes is the answer's.
+`match` is a vertex, then an edge and a vertex, any number of times, each named; the first is what
+is counted, and every field is `variable.property`. The schema's enums hold only the types and edges
+within three edges of the linked types, so a provider decoding against it cannot invent one.
 
-**An answer compiles with what a dashboard compiles with.** `relationOver` makes the relation and
-`plotRelation` the table the plots read; [`tileQuery`](/docs/analytics/dashboard-spec#reading-it-back),
-the dashboard's one compiler of a tile, makes its rows: each condition the clause a dashboard filter
-of its kind publishes, `top` the bars ranked first, and the measure — a `count` counting the first
-vertex's distinct indices, once per bar however many matches lead there. The page's crossfilter
-applies as it is when the answer runs.
-
-**What the spec cannot say gets no answer.** A ratio of two measures, a window, a pattern the graph
-does not match: there is no way to write it, and what the oracles refuse after the last repair is
-said to the reader rather than answered as a different question. There is no SQL beside it as a
-fallback; [Asking data](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx) says why, and what would reverse it.
+**An answer compiles with what a dashboard compiles with**: `relationOver`, `plotRelation` and
+[`tileQuery`](/docs/analytics/dashboard-spec#reading-it-back), under the page's crossfilter. **What
+the spec cannot say gets no answer**: a ratio, a window or a pattern the graph does not match is
+said to the reader, with no SQL fallback.
 
 *Held by* `packages/ai/src/data/answer.test.ts`, "reads its tile's rows with the one compiler the
 dashboard's tile reads"; "reads across the pattern's edges: whom the women know, by gender, ranked";
@@ -146,39 +121,23 @@ dashboard's tile reads"; "reads across the pattern's edges: whom the women know,
 
 ## Ask
 
-`useAskChat(options)` is `useChat` over a transport that runs the [`ask` Task](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/tasks.mdx#ask-from-agent-to-form)
-once per question, in the page, and writes what it found into the transcript as a `data-answer`
-part — written as asked, then again under the same `id` once read; the part `AnswerCard` draws — followed by a sentence. There is no tool loop and no second call to
-the model: the spec is the model's, everything after it is the page's.
+`useAskChat(options)` is `useChat` over a transport that runs the `ask` Task once per question, in
+the page, and writes a `data-answer` part (as asked, then again once read) followed by a sentence.
+There is no tool loop and no second model call:
 
-1. **The linker** keeps the types the question names — by the type, a field or a value it holds —
-   with their neighbours one hop away, the type the previous answer was about, and the types the
-   page's chips are on. The schema's enums are theirs, so a small model reads a small vocabulary.
-2. **The model fills the spec**, `{ match, show, where?, top? }`, with `@kanzo-tech/llm`'s `generate`,
-   asked once, and `Output.object`: a provider that decodes against the schema cannot write a type,
-   an edge or a property that does not exist. The prompt lists the types' fields and the edges a
-   pattern steps across. A
-   follow-up — *and in Germany?* — is told the previous spec and changes only what it asks.
-3. **The pattern is matched**: the graph's `match` reads it, and every field, condition and count must
-   be the pattern's. A vertex with no variable is `ask/unnamed`, a pattern the graph refuses
-   `ask/no-match`, and a field or a count on what the pattern does not name `ask/unmatched` — each a
-   finding at its pointer, and so is a page's chip the graph has no way across from; the model
-   repairs the spec, three attempts in all. Nothing is asked of the reader.
-4. **The tile compiles**: `parseTile` on the spec's tile, as a dashboard reads one.
-5. **It is read** with the page's engine under the page's chips, and the sentence after the tile is
-   written from the rows, never by the model: the figure, or the leading two groups of bars — ties
-   named together with `Intl.ListFormat`, values with `Intl.NumberFormat`, *Physics: 230; Chemistry:
-   200.* Its two separators are `translations`' `value` and `groups`; a table or a plot of rows gets
-   none.
+1. **The linker** keeps the types the question names, their neighbours, the previous answer's type
+   and the types the page's chips are on, so a small model reads a small vocabulary.
+2. **The model fills the spec**, `{ match, show, where?, top? }`, once, with `generate` and
+   `Output.object`. A follow-up (*and in Germany?*) is told the previous spec.
+3. **The pattern is matched**: `ask/unnamed`, `ask/no-match` and `ask/unmatched` are findings at
+   their pointer, and the model repairs, three attempts in all.
+4. **The tile compiles** with `parseTile`.
+5. **It is read** on the page's engine under the page's chips, and the sentence is written from the
+   rows with `Intl`, never by the model (*Physics: 230; Chemistry: 200.*).
 
-**It reads through `engine.query`, not the coordinator's queue.** The queue batches behind
-`requestAnimationFrame`, which a hidden tab never fires. `query` goes to the same connection directly
-and takes the chat's signal: *Stop* rejects the wait at once with the signal's reason.
-
-**A chip reaches the answer as it reaches a tile.** A clause on the answer's own pattern applies as
-it is; one on another pattern lands on the vertex both hold, or is carried along the graph's one
-shortest path, as the page's tiles are crossed; one with no way across keeps none of the answer's
-rows, which the reply and the card both say.
+It reads through `engine.query`, not the coordinator's queue, which a hidden tab never flushes, and
+*Stop* rejects the wait at once. A chip on another pattern reaches the answer as it reaches a tile;
+one with no way across keeps none of its rows, and the reply says so.
 
 | Option | Type | |
 | --- | --- | --- |
@@ -188,22 +147,15 @@ rows, which the reply and the card both say.
 | `selection` | `Selection` | The page's crossfilter: an answer must reach its chips, and is read under them |
 | `translations` | `Partial<AskChatTranslations>` | Every word the replies write: `value` (*: *) and `groups` (*; *), the sentence's separators; `empty`, `hidden` and `failed` |
 
-The options are read anew on every question — the page's filter changes between two. The messages are
-`AskMessage`: each turn keeps its spec as a `data-ask` part, an `AskTurn`, beside the `data-answer` part.
-An answer is read as a TanStack Query query on the host's `QueryClient`, keyed by the engine and its
-statement — which holds the page's chips — so the same answer under the same chips is read once. It
-never retries, a failed read is not kept, and *Stop* cancels the query and ends the read at once.
-`AnswerOutput` is what a `data-answer` part holds: `{ answer, rows?, truncated?, under?,
-unanswered? }` — the answer, and once read the rows its tile reads, whether the 1,000-row cap cut
-them, the page's clauses it was read under, and those its pattern cannot answer, each an
-`UnansweredClause`, `{ clause, missing }`; a row is a `QueryRow`. `AskOutput` adds the spec it was
-read from.
+The options are read anew on every question. Each turn keeps its spec as a `data-ask` part, an
+`AskTurn`. An answer is a TanStack Query query keyed by its statement, so the same answer under the
+same chips is read once; it never retries and *Stop* cancels it. A `data-answer` part holds an
+`AnswerOutput`, `{ answer, rows?, truncated?, under?, unanswered? }` (1,000-row cap; `under` the
+clauses it was read under; `unanswered` those its pattern cannot answer); `AskOutput` adds the spec.
 
-**A decision is a data part, answered by the option's id.** When a Task's oracle needs the person —
-a `Decision`, options and never free text — the turn ends with a `data-ask` part holding it, and
-no words. Draw it with [`@kanzo-tech/ui`'s question part](/docs/ai/chat), and send the pick as
-`askEdit(turn.spec, { [decision.id]: option })`: the reply's `data-ask` part settles the decision
-as the option picked, and the spec is asked as it is.
+**A decision is a data part, answered by the option's id.** When an oracle needs the person, the
+turn ends with a `data-ask` part holding a `Decision`. Draw it with the [question part](/docs/ai/chat)
+and send `askEdit(turn.spec, { [decision.id]: option })`:
 
 ```tsx
 ask: (part) => {
@@ -231,17 +183,11 @@ its pointer, and takes the repair". `packages/ai/src/data/page-clauses.test.ts`,
 another pattern by the vertex both hold, as the page's tiles are crossed"; "carries a chip along the
 graph's one shortest path to a pattern that holds none of its vertices".
 
-**A chat with Ask is kept as every chat is, and keeps structure only**: `useAskChat(options, { id, load, save })`
-takes the chat hooks' `load` and `save` ([A chat kept](/docs/ai/chat#a-chat-kept)). Its two data
-parts, `answer` and `ask`, are read through Ask's own schemas — as they stream and as a kept chat is
-loaded — each rebuilt from the fields it holds, its tile read by `parseTile` as a dashboard reads a
-stored tile; you do not pass `dataPartSchemas`. `keep` defaults to `askKeep`, which cuts an answer's
-`rows` and `truncated` and leaves its spec, its tile and the clauses it was read under, so a stored
-chat holds what was asked and none of the data. When the chat is loaded each answer is read again on
-the page's engine, under the page's chips as they are then, and the card draws the rows it gets. The
-assistant's reply sentence is a text part and is kept as written: it names figures, so have `keep`
-drop it too where a figure must not be stored. A load whose read fails fails with what the engine threw. An answer with no
-`rows` at all is one still being read, which a stopped message draws as nothing.
+**A chat with Ask is kept as every chat is** ([A chat kept](/docs/ai/chat#a-chat-kept)), and keeps
+structure only: `keep` defaults to `askKeep`, which cuts an answer's `rows` and leaves its spec, tile
+and clauses. On load each answer is read again under the page's chips as they are then. The reply
+sentence is kept as written and names figures, so have `keep` drop it where a figure must not be
+stored. Ask's two data parts are read through its own schemas; you pass no `dataPartSchemas`.
 
 *Held by* `packages/ai/src/data/ask-chat.test.ts`, "keeps the structure of an answer and none of its
 rows, and reads them again when the chat is loaded".
@@ -252,12 +198,9 @@ whose pattern is not one".
 
 ## The chips
 
-**`AskChips` draws what an answer was read as, each part editable**: what is counted, what a chart
-is by, and each condition. A chip opens the values it can hold instead, and they are computed, not
-asked of a model — every vertex the pattern names to count, every field of the pattern but a number
-to chart by, a condition's other values as the graph answers them, and *any* — and each is offered
-only when Ask's own oracles accept it. Taking one sends the edited spec as the next message, and the transport asks it as it is:
-the oracles run, the answer is read, and no model is called.
+**`AskChips` draws what an answer was read as, each part editable**: what is counted, what a chart is
+by, and each condition. Each chip offers values computed from the graph and accepted by Ask's
+oracles; taking one sends the edited spec, asked as it is, with no model call.
 
 ```tsx
 answer: (part, { stopped }) => {
@@ -271,9 +214,7 @@ answer: (part, { stopped }) => {
 },
 ```
 
-A `data-answer` part carries the spec it was read from (`AskOutput`), so the chips need nothing the
-part does not hold. `verify(task, value, input)` from `@kanzo-tech/ai/task` is the check
-without a model, for any Task.
+`verify(task, value, input)` from `@kanzo-tech/ai/task` is the same check without a model, for any Task.
 
 *Held by* `packages/ai/src/data/ask.test.ts`, "offers each slot's other values, as whole specs, a
 condition's as the graph answers them"; "offers a condition only any until its values are read".
@@ -281,62 +222,30 @@ condition's as the graph answers them"; "offers a condition only any until its v
 
 ## The questions
 
-**`askOffers(options)` is the same Task with no question asked**: the model writes as many specs as
-`count` (four by default) in one answer, each is checked by the oracles that check an answer, and only
-those the oracles accept are offered, whole — each the Task's `Proposal` of a spec. `Chat`
-draws it as a reader's question, `questionOf(spec)`, through `askEdit`, and pressing it sends the spec
-itself, which the chat asks as it is: a pill is always one the chat can answer, and taking it asks the
-spec the oracles checked, not its words read again by the model. The page's chips
-are in its input, so the offers reach the rows the page is filtered to.
+**`askOffers(options)` is the same Task with no question asked**: the model writes `count` (4) specs,
+the oracles check each, and only accepted ones are offered. Pressing a pill sends that spec itself,
+so a pill is always one the chat can answer. The page's chips are in its input.
 
 ## The answer card
 
-`AnswerCard` draws one answer, `answer` — what a `data-answer` part holds, which `Chat`'s `data`
-renderers hand over, read or still being read. Once it is read it is **the dashboard's own tile**
-over the answer's pattern, narrowed by its own conditions and ranking — `TileView`: a chart is
-`ChartCard`, a figure `DashboardStat`, a table a `DetailTable` — and like every tile it reads under the page's crossfilter: what the reader filters
-afterwards, the card follows. A kept answer is names, not SQL, so a restored transcript draws it
-again over the host's graph, and one whose pattern that graph no longer matches is a `Problem`.
+`AnswerCard` draws one answer as **the dashboard's own tile** (`TileView`) over its pattern, under
+the page's crossfilter, so it follows later filters. A kept answer whose pattern the graph no longer
+matches is a `Problem`. Its header carries icon verbs, as a tile's pencil
+([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#an-answers-verbs-are-on-its-tile-and-filter-is-there-only-when-it-filters)):
 
-In the tile's header, beside its title, are the two verbs the shape gives — icon buttons, named by
-`aria-label` and by a tooltip, as a dashboard tile's pencil is ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#an-answers-verbs-are-on-its-tile-and-filter-is-there-only-when-it-filters)):
+- **Filter the page to these rows** publishes the rows its tile reads as one semi-join on the
+  pattern's first vertex ([`clauseSemiJoin`](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)),
+  `aria-pressed` while it holds, its chip *Ask: gender female*. It is disabled when it would keep
+  everything in view, and says so.
+- **Add to the dashboard** needs `dashboards` and `onAdd`: `onAdd` gets the whole next document and
+  `{ pattern, key, id }`. Whether the tile is there is read from `dashboards`, not kept, so a
+  remounted card stays right and a removed tile is offered again. A returned promise keeps the button
+  pending, and a rejection is a [`Problem`](/docs/data-display/problem) under the tile.
+- **Open on the dashboard** replaces it once the tile is there, with `onOpen`; without it the button
+  reads *On the dashboard*, disabled.
 
-- **Filter the page to these rows** narrows the page to the answer: the rows its tile reads —
-  `tileQuery`'s, its conditions and ranking in them — and for a bar chart the categories it answered,
-  published as one semi-join on the pattern's first vertex — a
-  [`clauseSemiJoin`](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/graph.mdx#the-clause-rule-column-predicates-or-a-semi-join-on-identity)
-  — so the graph and every panel that shares the key follow.
-  It is `aria-pressed` while the clause holds, and pressed again it takes the clause back. Its chip
-  in the page's `FilterBar` names what it filters, each clause as the bar reads one: *Ask:
-  gender female*, *Ask: browserUsed · 3 selected*. An answer with nothing to narrow to draws
-  no button. **It is disabled when it would keep everything in view** — no conditions and no ranking, a pattern
-  that is a vertex alone, and bars over every category of their column (none missing against the
-  field's `distinct`, none null) — and its tooltip and description say so: *This answer keeps
-  everything in view*.
-- **Add to the dashboard** is drawn when the host passes `dashboards` and `onAdd`, which go together.
-  `dashboards` is the host's [document](/docs/analytics/dashboard-spec#dashboards), a spec per
-  pattern, as it draws it. `onAdd` is called with the whole next document — the tile appended to the
-  answer's pattern's spec, or to its automatic dashboard when it has none, as `Dashboard` would draw
-  it — and where it landed: `{ pattern, key, id }`, the pattern, its `patternKey` and the tile's id.
-- **Open on the dashboard** takes its place once the tile is there, when the host passes `onOpen`: it
-  is called with the same `{ pattern, key, id }`, and the host switches to its dashboard view of the
-  pattern and brings the tile into view. Without `onOpen` the button says *On the dashboard*,
-  disabled.
-
-The tile goes on under the answer's own id, so **whether it is on the dashboard is read from
-`dashboards`**, not kept by the card: a remounted card still offers *Open on the dashboard*, and once
-the reader removes the tile and that is saved, the card offers the add again. When `onAdd` returns a
-promise, the button is pending until it settles — whatever `dashboards` already shows — and a
-rejection is drawn as a [`Problem`](/docs/data-display/problem) under the tile, the thrown value
-whole, with the button back. `describe` is the host's words for a coded one, as `Chat` takes them. *On the dashboard* reads the host's `dashboards` and nothing else, so a host that draws the tile
-before its write settles is saying it is there: it rolls the document back when the write fails, and
-the card follows and offers the add again. The card says it
-where the reader pressed, so a host that also toasts every failed save says it twice.
-
-An add is a decision, not an edit: write it at once, as `useDebouncedCommit`'s `commit` does, with
-any edit pending in the dashboard's editor, which it was made over. When a page has both, **one store
-holds the document for the dashboard's editor and for Ask**: `dashboards` is the editor's draft, so an
-answer added while a tile is being edited lands on the edit rather than on what the server held.
+An add is a decision, not an edit: write it at once, and when the page has a dashboard editor too,
+let **one store hold the document for both**, so an add lands on the edit in progress:
 
 ```tsx
 // `save` is a mutation whose `onError` reports a failed write, for the edits nobody awaits.
@@ -356,24 +265,9 @@ const { draft, change, commit } = useDebouncedCommit(saved, (next: Dashboards) =
 />
 ```
 
-`commit` answers what `onCommit` answered, so the card waits on the save itself. The editor's
-`change` goes through the same `onCommit` after its pause, where nobody awaits it.
-
-Before there is an answer, and when there will be none:
-
-- **While the engine reads the answer** — the part written once, without its rows — the card is
-  `aria-busy`, over a skeleton the chart's height, so nothing jumps when the tile lands. Once the rows
-  land the tile is drawn at once: its fields are the ones the model was told, the graph's, and nothing
-  more is read for them.
-- **A read that stopped** (`stopped`, from `Chat`'s `data` renderer: the message will be written no
-  more) draws nothing that waits; the chat's own error says why.
-- **A kept answer the host's graph can no longer draw is a [`Problem`](/docs/data-display/problem)**
-  under the card's title, *The answer failed*.
-
-Under the tile, one line says what the read was under, as the model was told: *Read under the page's
-filter: person.gender female. Not applied, as this pattern has no way to the fields they filter:
-city.name Madrid (city.name).* It is the read's, when it ran — the tile follows the page afterwards — and there
-is no line when the page had no filter.
+While the answer is read the card is `aria-busy` over a skeleton the chart's height; once `stopped`
+it waits for nothing. Under the tile one line says which of the page's clauses it was read under, and
+which its pattern could not answer.
 
 | Prop | Type | |
 | --- | --- | --- |
@@ -422,18 +316,13 @@ await answers.filterTo();
 
 ## Installing it
 
-A subpath, because it draws with `@kanzo-tech/ui`'s [analytics](/docs/analytics/charts) and table
-layers, whose engines are optional peers: a host that only chats does not install DuckDB to import
-`Chat`. A host of `/data` installs those layers' peers, plus its own:
+A subpath, so a host that only chats does not install DuckDB. A host of `/data` installs:
 
 ```bash
 pnpm add @kanzo-tech/mosaic @tanstack/react-query
 ```
 
-Ask's reads — an answer's rows in `useAskChat`, a condition's values in `AskChips` — are queries on
-your `QueryClient`, so one `QueryClientProvider` sits above the page. Without it those hooks throw TanStack's own *No
-QueryClient set*. `Chat` and `Assist` from `@kanzo-tech/ai`'s root read nothing through it and need
-neither the package nor the provider.
+Its reads are queries on your `QueryClient`, so one `QueryClientProvider` sits above the page.
 
 ```tsx
 <QueryClientProvider client={queries}>
