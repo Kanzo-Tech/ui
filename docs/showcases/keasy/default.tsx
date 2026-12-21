@@ -3,6 +3,7 @@
 import { type ComponentType, useState, useSyncExternalStore } from "react";
 import {
   AvatarFallback,
+  Badge,
   Menu,
   MenuContent,
   MenuGroup,
@@ -57,7 +58,7 @@ import {
 } from "lucide-react";
 import { initialsOf } from "@/example/people";
 import { Dashboard } from "./dashboard";
-import { INSTANCES, NAV, ROUTES, USER } from "./data";
+import { INSTANCES, NAV, ROUTES, USER, VERSIONS } from "./data";
 import { Discover } from "./discover";
 import { Settings } from "./settings";
 
@@ -232,6 +233,11 @@ function Rail({ path, placement }: { path: string; placement: Placement }) {
                       <SidebarIdentityDescription>{active.description}</SidebarIdentityDescription>
                     </SidebarIdentityText>
                   </SidebarIdentity>
+                  {/* The release this workspace runs: each tenant's server is deployed on its own,
+                      so two workspaces can be on two releases. */}
+                  <Badge className="ms-auto shrink-0 tabular-nums group-data-[collapsible=icon]:hidden" size="xs" variant="outline">
+                    {VERSIONS[active.id]}
+                  </Badge>
                   <ChevronsUpDownIcon className="ms-auto group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </MenuTrigger>

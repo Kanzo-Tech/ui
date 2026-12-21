@@ -56,6 +56,18 @@ export const NAV: NavItem[] = [
 /** The tenant switcher's rows are the five halls, already shaped the way `Instance` wants them. */
 export const INSTANCES: Instance[] = HALL_INSTANCES;
 
+/**
+ * The release each workspace runs, as its tag spells it: every tenant has a server of its own, so
+ * two workspaces can be on two releases. Authored: the world has no deployments.
+ */
+export const VERSIONS: Record<Instance["id"], string> = {
+  amber: "v0.1.0",
+  salt: "v0.1.0",
+  nine: "v0.0.6",
+  ash: "v0.1.0",
+  lanternwood: "v0.0.6",
+};
+
 /** The signed-in viewer is on the roster like everyone else — Ravenna, the Amber Hall's quartermaster. */
 export const USER = { name: VIEWER.name, email: VIEWER.email };
 
