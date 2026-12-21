@@ -56,6 +56,9 @@ export const NAV: NavItem[] = [
 /** The tenant switcher's rows are the five halls, already shaped the way `Instance` wants them. */
 export const INSTANCES: Instance[] = HALL_INSTANCES;
 
+/** The release the rail names under the viewer. keasy's comes from its release tag at build time. */
+export const VERSION = "0.1.0";
+
 /** The signed-in viewer is on the roster like everyone else — Ravenna, the Amber Hall's quartermaster. */
 export const USER = { name: VIEWER.name, email: VIEWER.email };
 
