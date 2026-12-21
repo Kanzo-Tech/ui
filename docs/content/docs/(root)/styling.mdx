@@ -118,7 +118,7 @@ would they expect this to change?*
   [`Swatch`](/docs/data-display/swatch) exists rather than a `<span style>` per call site.
 - Only token-backed utilities. No raw hex, no raw palette classes. On a status fill the ink is
   `text-destructive-content` and its siblings, never `text-white` — see
-  [Theming](/docs/theming#tokens) for why that is a third token and not `-foreground`.
+  [Theming](/docs/theming#fills-and-their-inks) for why that is a third token and not `-foreground`.
 - A tint is a percentage on the role: `bg-destructive/7`, `border-warning/30`. Where no utility
   reaches — a `style` object, a CodeMirror theme, a canvas — write what that utility compiles to,
   `color-mix(in oklab, var(--destructive) 7%, transparent)`. There are no step tokens for a
