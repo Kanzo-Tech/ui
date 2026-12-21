@@ -3,9 +3,8 @@ title: Sidebar
 description: The provider and the parts — how a sidebar is assembled, and the full reference.
 ---
 
-The sidebar is a provider plus a vocabulary of parts. There is no `Sidebar` component that takes
-your navigation as data — a nav is a layout tree, and a layout tree is `children`. This page is
-both the guide and the reference.
+The sidebar is a provider plus a vocabulary of parts. There is no `Sidebar` taking your navigation
+as data: a nav is a layout tree, and a layout tree is `children`.
 
 <ComponentPreview componentName="sidebar" fullBleed />
 
@@ -25,21 +24,12 @@ both the guide and the reference.
 </SidebarProvider>
 ```
 
-Each of those three slots is written out below. The [keasy](/docs/showcases/keasy)
-showcase has all three in full, wired together — that is the place to copy from.
+The [keasy](/docs/showcases/keasy) showcase has all three slots wired together. **`SidebarInset` is a
+neutral `<div>`**: put a [`ShellMain`](/docs/layout/shell) inside it, which owns the page's one
+`<main>`.
 
-<Callout type="info">
-**`SidebarInset` carries no landmark.** It is the neutral offset column that holds the content
-beside the rail — a `<div>`, and deliberately so. Put a [`ShellMain`](/docs/layout/shell) inside
-it: the library allows **exactly one `<main>` per page** and `ShellMain` is what owns it, so
-nested containers below use `<section>`. (shadcn makes its inset the `<main>` because it has no
-separate region layer; we do.)
-</Callout>
-
-`SidebarProvider` owns the open state, persists the person's preference to a `sidebar_state`
-cookie, and binds <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>B</kbd> to toggle. Everything below reads that state through
-`useSidebar`, which throws outside the provider. Below the `md` breakpoint the sidebar becomes a
-Sheet drawer instead of a rail, which is why the navigating composites close it on click.
+`SidebarProvider` owns the open state and persists it to a `sidebar_state` cookie; `useSidebar` reads
+it and throws outside the provider. Below `md` the sidebar is a Sheet drawer instead of a rail.
 
 ## The navigation
 
@@ -59,24 +49,12 @@ is a `Collapsible` around a `SidebarMenuSub`:
 </SidebarGroup>
 ```
 
-Wrap the whole thing in a `<nav aria-label="Platform">`: several labelled blocks is several
-groups, one per heading, and the label is what tells them apart.
+Wrap each labelled block in a `<nav aria-label="…">`. **`isActivePath`** is exported because it is
+logic: a prefix match with a boundary, so `/settings` is active on `/settings/cloud` and not on
+`/settings-archive`. Two behaviours are your application's, two lines each:
 
-<Callout type="info">
-**`isActivePath` is the one piece of that arrangement that is logic rather than markup, so it is
-the one piece the library exports.** It is a prefix match with a boundary: `/settings` is active
-on `/settings/cloud` and **not** on `/settings-archive`. Written inline as `startsWith` it was
-wrong at two of the call sites that had it.
-</Callout>
-
-Two behaviours belong to your application rather than to the library, and both are two lines in
-the showcases:
-
-- **A group starts open when one of its children is active** — `defaultOpen={items.some((i) =>
-  isActivePath(pathname, i.href))}` on the `Collapsible`.
-- **Navigating closes the drawer on mobile** — `useSidebar().setOpenMobile(false)` in the row's
-  `onClick`. Below the `md` breakpoint the sidebar is a `Sheet`, and a `Sheet` that stays open
-  over the page you just navigated to is the defect.
+- **A group starts open when a child is active**: `defaultOpen={items.some((i) => isActivePath(pathname, i.href))}`.
+- **Navigating closes the drawer on mobile**: `useSidebar().setOpenMobile(false)` in the row's `onClick`.
 
 ## The identity blocks
 
@@ -97,28 +75,18 @@ switcher and a signed-in-user footer are made of. Put a `Menu` around one and yo
 </SidebarMenuButton>
 ```
 
-A square `SidebarIdentityIcon` reads as a *thing*; a round `SidebarIdentityAvatar` reads as a
-*person*. That is the only difference between the two arrangements, and it is why they are one
-vocabulary rather than two components.
+A square `SidebarIdentityIcon` is a *thing*, a round `SidebarIdentityAvatar` (taking the real
+`Avatar` parts) a *person*; that is the only difference, so they are one vocabulary.
 
 <ComponentPreview componentName="sidebar-identity" />
 
-The avatar takes the real `Avatar` parts as children, so an image, initials, a badge or a
-presence dot are all available — not a URL and a fallback string.
-
-<Callout type="warn">
-**Log out is an ordinary menu item**, with `variant="destructive"`, and your product owns the
-confirmation dialog and its wording. There is no logout affordance in the library: an auth flow
-does not belong in a library whose [admission rules](/docs/philosophy#admission) exclude auth.
-[`@kanzo-tech/auth`](/docs/auth) is the sibling that owns the session behind such a row, and
-[`Gate`](/docs/auth/roles#gate) is where the decision to draw one comes from.
-</Callout>
+**Log out is an ordinary menu item** with `variant="destructive"`; the library has no auth
+([admission](/docs/philosophy#admission)). [`@kanzo-tech/auth`](/docs/auth) owns the session and
+[`Gate`](/docs/auth/roles#gate) decides whether to draw it.
 
 ## Anatomy
 
-`SidebarInput` is exported for the search field a sidebar header usually holds: an `Input` at the
-rail's own height, on `--background` rather than the sidebar's own fill, so it reads as a field
-against the panel instead of dissolving into it.
+`SidebarInput` is the header's search field, on `--background` so it reads against the panel.
 
 ```text
 SidebarProvider
@@ -144,9 +112,6 @@ SidebarProvider
 └── SidebarInset
 ```
 
-`SidebarHeader` and `SidebarFooter` each usually hold a `Menu` over a `SidebarIdentity`;
-`SidebarContent` holds one `<nav>` per labelled block.
-
 ## Sub-menus
 
 `SidebarMenuSub` is hidden outright when the sidebar collapses to icons — a nested list has no
@@ -160,13 +125,10 @@ readable form at 48px, so it is dropped rather than squeezed.
 
 ## Collapsing
 
-`SidebarProvider` owns the state; `SidebarTrigger` toggles it, and so does the key passed as
-`hotkey` — `"mod+b"` for ⌘B / Ctrl+B. No key is bound unless you pass one. On
-narrow viewports the whole sidebar becomes a `Sheet` instead of collapsing in place — that swap
-is automatic and is why the provider must wrap both the sidebar and the content.
-
-Its widths are variables set through the provider's `style`: `--sidebar-width` (16rem),
-`--sidebar-width-icon` (3rem) and the sheet's `--sidebar-width-mobile` (18rem).
+`SidebarTrigger` toggles the state, and so does `hotkey` when you pass one (`"mod+b"`); no key is
+bound by default, and a bound key is ignored while typing in a field. The widths are
+`--sidebar-width` (16rem), `--sidebar-width-icon` (3rem) and `--sidebar-width-mobile` (18rem), set
+through the provider's `style`:
 
 ```tsx
 <SidebarProvider
@@ -174,25 +136,14 @@ Its widths are variables set through the provider's `style`: `--sidebar-width` (
 >
 ```
 
-Read the state anywhere below the provider:
-
-```tsx
-const { open, isMobile, toggleSidebar } = useSidebar();
-```
-
-<Callout type="warn">
-`useSidebar()` is a hook, so any component calling it is a client component. Calling it from a
-server component is the single most common mistake with this API.
-</Callout>
+`useSidebar()` reads the state below the provider (`{ open, isMobile, toggleSidebar, … }`), and makes
+its caller a client component.
 
 ## Preference and route intent
 
-The open state has two inputs, and the provider keeps them apart. **The preference** is the
-person's: what they last chose, written to the `sidebar_state` cookie on every toggle. **An intent**
-is a route's: a full-canvas page wants the sidebar out of the way while it is shown.
-
-Read the preference on the server, in the layout that renders the provider, so a reload starts where
-the person left it. `parseSidebarCookie` takes the raw value and knows no framework — in Next:
+**The preference** is the person's last choice, in the `sidebar_state` cookie; **an intent** is a
+route's, such as a full-canvas page wanting the sidebar out of the way. Read the preference on the
+server with `parseSidebarCookie`, which knows no framework:
 
 ```tsx
 import { cookies } from "next/headers";
@@ -219,31 +170,10 @@ export default function ExplorerPage() {
 
 <ComponentPreview componentName="sidebar" fullBleed fileName="example-intent" />
 
-While an intent is mounted the sidebar shows the intent, and when it unmounts the preference is back.
-Three things follow:
-
-- **An intent never writes the cookie.** Visiting an immersive page does not change what every other
-  page looks like.
-- **The toggle still works under an intent, and wins until it unmounts** — `SidebarTrigger`,
-  <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>B</kbd> and `setOpen` alike. That choice is not persisted and
-  does not call `onOpenChange`: leaving the route lands on the preference untouched, and coming back
-  starts from the intent again.
-- **When mounted intents disagree, collapsed wins**, whichever mounted last.
-
-<Callout type="info">
-The intent applies on the client, before paint. A client navigation into the route never draws the
-sidebar open; a full page load of it renders the preference on the server and collapses as it
-hydrates.
-</Callout>
-
-## Keyboard
-
-| Key | Does |
-| --- | --- |
-| <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>B</kbd> | Toggles the sidebar — the rail on a wide viewport, the Sheet drawer below `md`. Not while you are typing in a field, where it is the field's (bold, in a rich-text editor). |
-
-This one is ours, not Ark's: `SidebarProvider` listens on `window`, so it fires wherever focus
-is, text fields included.
+While an intent is mounted it is shown, and on unmount the preference is back. An intent never
+writes the cookie; the toggle still works under it, unpersisted, until it unmounts; when intents
+disagree, collapsed wins. It applies before paint on a client navigation, and on hydration after a
+full load.
 
 ## API Reference
 
@@ -254,9 +184,10 @@ is, text fields included.
 | `defaultOpen` | `boolean` | `true` |
 | `open` | `boolean` | — |
 | `onOpenChange` | `(open: boolean) => void` | — |
+| `hotkey` | `Hotkey` | — (no key bound) |
 
-Extends `React.ComponentProps<"div">`. `open`, `defaultOpen` and `onOpenChange` are the preference;
-a mounted `SidebarIntent` changes what is shown, never them.
+Extends `React.ComponentProps<"div">`. A mounted `SidebarIntent` changes what is shown, never the
+preference.
 
 ### SidebarIntent
 
