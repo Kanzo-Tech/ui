@@ -174,6 +174,30 @@ value is first saved, React remounts the input and the user loses focus mid-typi
 "simplify" it to the array index.
 </Callout>
 
+## An owner somewhere else
+
+A control whose value an expensive owner holds (a form model that revalidates, a request) shows a
+draft and writes after a pause with `useDebouncedCommit`:
+
+```tsx
+const { draft, change, flush } = useDebouncedCommit(value, onChange);
+
+<Input value={draft} onChange={(e) => change(e.target.value)} onBlur={flush} />
+```
+
+`flush` commits a pending draft now (on blur), `commit(next)` commits a pick at once and answers
+what `onChange` answered, and `cancel()` drops what is pending. The delay is the third argument
+(250 ms). `draft` follows `value` while nothing is pending, and nothing is committed on unmount.
+
+`useKeyed(make, key)` returns the same value until `key` changes (`Object.is`, element by element
+for an array), so an object rebuilt on every render can be a hook's dependency:
+
+```tsx
+const pattern = useKeyed(() => props.pattern, JSON.stringify(props.pattern));
+```
+
+Options fetched as the user types are [`useAsyncCollection`](/docs/forms/combobox#fetched-as-you-type).
+
 ## AI-assisted
 
 Not a control of their own: [`Assist`](/docs/ai/assist), from `@kanzo-tech/ai`, wraps one of the
