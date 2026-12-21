@@ -26,16 +26,11 @@ const bar = await env.getHarness(FilterBarHarness);
 expect(await bar.readout()).toBe("10 sightings");
 ```
 
-**`dom(container?, options?)`**, on its own subpath because it queries with `@testing-library/dom`, an
-optional peer. `container` is where every search starts, `document.body` by default. jsdom lays
-nothing out and has no WebGL, so what a harness reads there is the ARIA: a chart never measures a width
-to draw at and stays busy, and a graph canvas has no renderer. Brushes, picks and lassos are for a
-browser.
-
-**`@kanzo-tech/testing/jsdom`** is the setup file such a suite names in vitest's `setupFiles`. It
-defines what jsdom lacks and the components call — `CSS.escape`, `ResizeObserver`,
-`IntersectionObserver`, a `Range`'s rectangles — only where absent, and after each test unmounts what
-Testing Library rendered. A test that needs an observer to report replaces it with `vi.stubGlobal`.
+**`dom(container?, options?)`** is on its own subpath because it queries with `@testing-library/dom`,
+an optional peer. jsdom lays nothing out and has no WebGL, so there a harness reads the ARIA only:
+brushes, picks and lassos are for a browser. **`@kanzo-tech/testing/jsdom`** is the `setupFiles`
+entry that defines what jsdom lacks (`CSS.escape`, the observers, a `Range`'s rectangles) and unmounts
+after each test.
 
 ## The environment
 
@@ -59,10 +54,7 @@ narrowed with its `with`: `ChartHarness.with({ title })`.
   `env.getHarness` takes.
 
 The names are [Angular CDK's](https://material.angular.dev/cdk/test-harnesses/overview) wherever CDK
-has the operation: `getHarness`, `getAllHarnesses`, `rootElement`, `locatorFor`, `TestElement`,
-`getAttribute`, `getDimensions`, `sendKeys`. `by`, `fill`, `until`, `reveal`, `drag` and `evaluate`
-keep their own, because CDK has none or its namesake does something else
-([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#the-names-are-cdks)).
+has the operation ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#the-names-are-cdks)).
 
 ## The harnesses
 
@@ -80,41 +72,17 @@ keep their own, because CDK has none or its namesake does something else
 | `FindingsItemHarness` | its `data-slot`, a `listitem` | `severity()` — `@kanzo-tech/ui`'s `FindingSeverity` — `count()`, `message()`, `where()`, `act(label)`, `open()`, `sample()` |
 | `DockHarness` | a `radiogroup`, named by the page | `open(panel)`, `close()`, `current()` |
 
-- **`GraphCanvasHarness`** — `ready()` waits for the canvas's first drawn frame and fails on a canvas
-  that finished loading without one. `lasso` and `marquee` press the toolbar's tool, draw, and wait for
-  a frame drawn after the gesture; their `GestureOptions` take `in: "data"`, the values bound to `x` and
-  `y` (a layout that binds neither has only its own space), or `in: "screen"`, the canvas's pixels, and
-  `with`, the keys held on release: `Meta` or `Control` adds, `Alt` takes away. `frame()` presses
-  **Frame** and waits for the camera to have drawn. `screenOf(vertex)` is where a vertex is drawn now,
-  in the canvas's pixels. `counts()` reads `GraphCounts`' sentence wherever the page put it.
-- **`ChartHarness`** — `brush` takes an `Extent` per channel; a channel left out spans the plot, so
-  `{ x }` is a horizontal brush. `pick` clicks the mark drawn at a value — a bar by its category. Both
-  scroll the chart into view first and read its own scales, which Plot puts on the output it drew.
-- **`FilterBarHarness`** — `chips()` lists each clause by its label, *region Saltmere*, and each
-  dashboard filter as *column: value*. `remove(field)` takes everything on `field` off the bar: a
-  clause chip retracts its clause, and a dashboard's filter is removed from its spec, which retracts
-  its clause too. `readout()` is the status, once it has counted.
-- **`AnswerHarness`** — `answer()` waits for the newest `AnswerCard` to stop being `aria-busy`, which
-  it is until its tile or its `Problem` is drawn, and rejects with the `Problem`'s words. `rows()`
-  reads the rows the answer was read from — the engine's result under the page's filter when the
-  answer ran — from the card's data table, by its caption, cell by cell: assert a figure there, not
-  in the chart, which draws it, or in the model's reply, which only quotes it. `filterTo()`
-  waits for **Filter the page to these rows** to be pressed, and rejects when the button is disabled
-  because the answer keeps everything in view. `addToDashboard()` waits out *Adding to the dashboard…*
-  while the host's write is pending, for *Open on the dashboard* (*On the dashboard* without
-  `onOpen`), which the card reads from the `dashboards` the host hands back; a write the host refused
-  rejects with the card's `Problem`. `openOnDashboard()` presses *Open on the dashboard*, the host's
-  `onOpen`. The composer is named by its
-  placeholder; a page with another composer starting *Ask* passes `AnswerHarness.with({ name })`.
-- **`DockHarness`** — `ShellDockSwitcher` is a single-select toggle group, a `radiogroup` of `radio`s,
-  so `open(panel)` waits for the item to be checked and `close()` for none to be. The page names the
-  group, so `DockHarness.with({ name })` picks one, and the bare harness takes the first radiogroup on
-  the page. Any single-select toggle group has that shape: `DockHarness.with({ name: "View" })` drives
-  a view switch.
-- **`TimelineHarness`** drives a `ChartTimeline`, found by its title: `brush([from, to])` is
-  `ChartHarness`'s brush on the time axis, waiting for the window to move; `range()` reads the window
-  as its group says it — *1950 – 1960* — or `null`; `play()` and `pause()` press the one button and
-  wait for its `aria-pressed`.
+- **`GraphCanvasHarness`**: `ready()` fails on a canvas that loaded without drawing; `lasso` and
+  `marquee` take `in: "data"` (the values bound to `x` and `y`) or `in: "screen"`, and `with`, the
+  keys held on release; every gesture waits for a frame drawn after it.
+- **`ChartHarness`**: `brush` takes an `Extent` per channel (one left out spans the plot), and `pick`
+  clicks the mark at a value; both read the chart's own scales.
+- **`FilterBarHarness`**: `remove(field)` takes everything on `field` off the bar, clause or
+  dashboard filter.
+- **`AnswerHarness`**: `answer()` rejects with a failed answer's `Problem`; `rows()` reads the rows
+  the answer was read from, so assert a figure there rather than in the chart or the reply. Pass
+  `.with({ name })` when another composer starts *Ask*.
+- **`DockHarness`** drives any single-select toggle group, `.with({ name: "View" })` included.
 
 [Writing a harness](/docs/testing/writing-harnesses) is how to add one for a part of your own, and
 [Organising an end-to-end suite](/docs/testing/end-to-end) is how to put them together.
@@ -146,12 +114,10 @@ await page.goto("/ask");
 ```
 
 **Each id gets a provider that answers from its script**, registered in `@kanzo-tech/llm/local`'s
-provider registry before the page's own scripts run. `localModel(id)` resolves it as it resolves any
-provider — and `localModel()`, which asks the first model served, resolves the first id scripted — on
-every page this one loads, with no WebGPU and nothing downloaded or listed; the page's own code has no
-branch for it ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)). It answers with
-`scripted(script)`, the same answering [`@kanzo-tech/llm/testing`](/docs/ai/llm#a-model-double)'s
-`scriptedModel` wraps for a unit test. A `ModelScript` is data, because it crosses into the page:
+registry before the page's scripts run, so `localModel(id)` resolves it with no WebGPU and no branch in
+the page's code ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)).
+It answers as [`scriptedModel`](/docs/ai/llm#a-model-double) does in a unit test. A `ModelScript` is
+data, because it crosses into the page:
 
 - **`turns`** — each call is answered by the first `ModelTurn` whose `when` its prompt (every
   message, flattened) contains; one with no `when` answers any call, and one that is `once` answers
@@ -176,14 +142,10 @@ and `localModel` fails as `llm/unavailable`, its own answer.
 
 ## An engine, held to what a reader needs
 
-`queryableConformance(make, options?)` returns the cases an engine, or a double of one, has to pass to
-be handed to anything that reads through DuckDB: a statement answers in columns (`numRows`,
-`schema.fields`, `getChild`), each field `{ name, nullable, type: { typeId } }` as Arrow types it,
-with SQL `NULL` read as `null`; a refusal rejects `engine/failed` and no
-literal of the statement is on it; a signal aborted before the call rejects with its reason and the
-statement is never sent; a signal aborted during a long statement rejects with its reason and the
-connection answers the next statement within 200 ms; and an engine that dies rejects what it held,
-and every later statement, with `engine/lost`. It names no test runner: register each case with yours.
+`queryableConformance(make, options?)` returns the cases an engine, or a double, must pass to be read
+through: Arrow-shaped columns with `NULL` as `null`; a refusal as `engine/failed` with no literal of
+the statement on it; a signal honoured before and during a statement, the connection answering
+again within 200 ms; and a dead engine rejecting everything with `engine/lost`. It names no runner:
 
 ```ts
 import { queryableConformance } from "@kanzo-tech/testing";
@@ -195,9 +157,6 @@ const make = async () => {
 for (const { name, run } of queryableConformance(make)) it(name, run, 60_000);
 ```
 
-`make` is called for each case, so a case that kills the engine does not spoil the next. An engine that
-cannot interrupt a statement passes `{ cancels: false }` and is held to refusing a statement handed a
-signal with `engine/cannot-cancel`, at the call, instead of accepting the signal and ignoring it; one
-that cannot die passes `{ dies: false }`. The statements are DuckDB's, and a DuckDB-WASM engine runs
-them in Node with no `XMLHttpRequest` global: vitest's `jsdom` installs one that breaks the instance,
-so a test file that opens an engine runs under `// @vitest-environment node`.
+`make` is called per case. `{ cancels: false }` holds an engine that cannot interrupt to refusing a
+signal with `engine/cannot-cancel`; `{ dies: false }` skips the death case. A DuckDB-WASM engine runs
+the cases under `// @vitest-environment node`, because jsdom's `XMLHttpRequest` breaks it.
