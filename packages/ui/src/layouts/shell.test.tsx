@@ -122,6 +122,16 @@ describe("ShellDockSwitcher", () => {
     expect(item.getAttribute("data-slot")).toBe("shell-dock-item");
   });
 
+  it("names each item by an id the tooltip is told, so it opens beside its item", () => {
+    render(<Dock />);
+
+    // The toggle's id wins the asChild chain; a tooltip looking for its own trigger id finds
+    // nothing and opens at the viewport's corner. The switcher names the items and tells the tooltip.
+    const ids = screen.getAllByRole("radio").map((item) => item.id);
+    expect(ids.every((id) => id.startsWith("shell-dock:"))).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("moves focus with the arrow keys", async () => {
     const user = userEvent.setup();
     render(<Dock />);
