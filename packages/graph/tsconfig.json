@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
+    "lib": ["ES2022", "ES2023.Intl", "DOM", "DOM.Iterable"],
     "noEmit": true
   },
   "include": ["src"]
