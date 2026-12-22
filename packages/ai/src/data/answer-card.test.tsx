@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { clauseLabel, patternKey, type Selection } from "@kanzo-tech/mosaic";
 import { autoDashboard, MosaicProvider, useMosaic, type Dashboards, type DashboardSpec } from "@kanzo-tech/analytics";
@@ -57,9 +57,9 @@ const description = (element: Element) =>
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
 
-function page(into: (selection: Selection) => void = () => {}) {
+function page(into: (selection: Selection) => void = () => {}, crossfilter = true) {
   return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={queries}><MosaicProvider engine={db.engine} graph={SNB}>
+    <QueryClientProvider client={queries}><MosaicProvider crossfilter={crossfilter} engine={db.engine} graph={SNB}>
       <Page into={into} />
       {children}
     </MosaicProvider></QueryClientProvider>
@@ -185,6 +185,18 @@ describe("AnswerCard", () => {
     render(<AnswerCard graph={SNB} answer={first} />, { wrapper: page((s) => (ranked = s)) });
     await userEvent.click(await screen.findByRole("button", { name: "Filter the page to these rows" }));
     expect(clauseLabel(ranked.clauses[0]!)).toBe(`Ask: person.gender ${String(first.rows![0]!["person.gender"])}`);
+  });
+
+  it("offers no filter, nor a chart's pick or its hint, on a page where nothing follows one", async () => {
+    const dashboards: Dashboards = { byPattern: {} };
+    render(<AnswerCard dashboards={dashboards} graph={SNB} onAdd={vi.fn()} answer={first} />, { wrapper: page(undefined, false) });
+    await screen.findByRole("button", { name: "Add to the dashboard" });
+    expect(screen.queryByRole("button", { name: "Filter the page to these rows" })).toBeNull();
+    const said = await waitFor(() => document.querySelector("[data-slot=card-description]")!.textContent!);
+    expect(said).toMatch(/values$/);
+    cleanup();
+    render(<AnswerCard graph={SNB} answer={first} />, { wrapper: page() });
+    await waitFor(() => expect(document.querySelector("[data-slot=card-description]")!.textContent).toMatch(/Click a bar to filter$/));
   });
 
   it("is disabled, and says why, when its clause would keep everything in view", async () => {

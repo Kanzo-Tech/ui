@@ -40,6 +40,8 @@ export interface MosaicContextValue {
   graph: Graph | null;
   /** Reports a failed query to the provider's `onFailure`. Every chart part in this package calls it. */
   onFailure: (error: unknown) => void;
+  /** Whether a part offers a gesture that filters the page: the provider's `crossfilter`. */
+  crossfilter: boolean;
 }
 
 const MosaicContext = createContext<MosaicContextValue | null>(null);
@@ -60,10 +62,18 @@ export interface MosaicProviderProps {
    * own frame, so a failed chart is never a blank one.
    */
   onFailure?: (error: unknown) => void;
+  /**
+   * Whether a part offers a gesture that filters the page — a chart's pick or brush, and the hint
+   * under its title that names it; an answer's *Filter the page*. Default `true`. `false` for a page
+   * where nothing follows a filter, such as answers shown on their own: a pick there would narrow
+   * only the chart it was made on. The page's filters still reach every part. A part that can tell
+   * by itself whether anything follows its filter would reverse it.
+   */
+  crossfilter?: boolean;
   children: ReactNode;
 }
 
-export function MosaicProvider({ engine, graph = null, onFailure, children }: MosaicProviderProps) {
+export function MosaicProvider({ engine, graph = null, onFailure, crossfilter = true, children }: MosaicProviderProps) {
   // Read through a ref, so a host's inline `onFailure` is never a change of context.
   const latest = useRef(onFailure);
   latest.current = onFailure;
@@ -84,8 +94,8 @@ export function MosaicProvider({ engine, graph = null, onFailure, children }: Mo
     (selection.resolver as GraphResolver).graph = graph;
   }, [selection, graph]);
   const value = useMemo<MosaicContextValue>(
-    () => ({ engine, selection, graph, onFailure: (error) => latest.current?.(error) }),
-    [engine, selection, graph],
+    () => ({ engine, selection, graph, onFailure: (error) => latest.current?.(error), crossfilter }),
+    [engine, selection, graph, crossfilter],
   );
 
   // The page's slots are the outermost provider's: a provider nested for another relation draws in

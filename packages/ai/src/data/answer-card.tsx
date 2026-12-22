@@ -135,7 +135,7 @@ export interface AnswerAdded {
  * rows** narrows the page to the answer — its conditions, and the categories its bars answered — as
  * one semi-join on the pattern's first vertex, published on its relation, so the graph and every
  * relation the page can cross it to follow; it is disabled when that would keep everything the page
- * keeps. **Add to the dashboard** hands the host its dashboards with the tile in the pattern's spec,
+ * keeps, and absent from a page where nothing follows a filter (`MosaicProvider`'s `crossfilter`). **Add to the dashboard** hands the host its dashboards with the tile in the pattern's spec,
  * reads whether it is there off
  * what the host hands back, and once it is, opens it there when the host says how.
  *
@@ -349,7 +349,8 @@ function domainClause(output: Required<AnswerOutput>, fields: readonly FieldStat
  * **Whether the answer's clause keeps every row of its relation** — what makes *Filter the page to
  * these rows* a no-op. True when the answer has no conditions, its pattern is a vertex alone (an edge
  * keeps only the vertices that have one), and its bars answered every category of their column: none
- * missing against the field's `distinct`, and none of them null, which the clause would drop. It
+ * missing against the field's `distinct`, and none of them null, which the clause would drop. A
+ * `distinct` of 0 is a count the statistics do not state, so nothing is known missing and it is false. It
  * reads what the card already holds, so it costs no query. `distinct` is the graph's count from the
  * chunks' statistics, the least they allow where they only bound it; and it counts the whole type, so
  * an answer read under a page that already narrowed the column is not caught, and stays enabled.
@@ -360,7 +361,7 @@ function keepsEverything(output: Required<AnswerOutput>, fields: readonly FieldS
   if (show.kind !== "chart" || !domainClause(output, fields, {})) return false;
   const values = new Set(output.rows.map((row) => row[show.x]));
   const field = fields.find((f) => f.name === show.x)!;
-  return !values.has(null) && !values.has(undefined) && values.size >= field.distinct;
+  return field.distinct > 0 && !values.has(null) && !values.has(undefined) && values.size >= field.distinct;
 }
 
 /**
@@ -379,7 +380,7 @@ function FilterToRows(props: {
 }) {
   const { table, relation, output, fields, t } = props;
   const identity = relation.roots[0]!.variable!;
-  const { selection } = useMosaic();
+  const { selection, crossfilter } = useMosaic();
   // Its own source, so its chip retracts it and nothing else.
   const [source] = React.useState(() => ({ reset() {} }));
   const held = useClauses(selection).some((clause) => clause.source === source);
@@ -387,7 +388,7 @@ function FilterToRows(props: {
   const domain = domainClause(output, fields, source);
   const where = tile.where ?? [];
   const ranked = "top" in tile && tile.top !== undefined;
-  if (where.length === 0 && !domain && !ranked) return null;
+  if (!crossfilter || (where.length === 0 && !domain && !ranked)) return null;
   const said = [...where.map(conditionWords), ...(domain ? [clauseLabel(domain)] : [])];
   const label = `${t.label}: ${said.join("; ")}`;
   const idle = !held && keepsEverything(output, fields);

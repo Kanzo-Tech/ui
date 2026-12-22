@@ -20,6 +20,8 @@ describe("a bar chart's bars", () => {
     expect(barsShown(bars, fields)).toBe(`12 of ${(3198).toLocaleString()} values`);
     expect(barsShown({ ...bars, top: 1000 }, fields)).toBe(`${(1000).toLocaleString()} of ${(3198).toLocaleString()} values`);
     expect(barsShown({ ...bars, type: "line" }, fields)).toBeNull();
+    // A count the statistics do not state is 0: unknown, so nothing is said of it.
+    expect(barsShown({ ...bars, x: "unstated" }, [{ name: "unstated", distinct: 0 }] as unknown as FieldStat[])).toBeNull();
   });
 });
 
