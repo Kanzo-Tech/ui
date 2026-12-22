@@ -361,7 +361,9 @@ describe("GraphInspector", () => {
     act(() => held.api?.setFocus(6));
     await waitFor(() => expect(screen.getByTestId("extra").textContent).toBe("score plus one: 8"));
     const labels = (name: string) => [...section(name).querySelectorAll("dt")].map((dt) => dt.textContent);
-    expect(labels("Values")).toEqual(["name", "team", "score", "lon", "lat", "born", "nickname"]);
+    // The title's column heads the vertex and is no row; a field is its name in words, the name its tooltip.
+    expect(labels("Values")).toEqual(["Team", "Score", "Lon", "Lat", "Born", "Nickname"]);
+    expect(section("Values").querySelector("dt")?.getAttribute("title")).toBe("team");
     // A `list` property reads as its values, not as an object.
     expect([...section("Values").querySelectorAll("dd")].map((dd) => dd.textContent)).toContain("nick 6");
     expect(screen.queryByRole("region", { name: "Dates" })).toBeNull();
@@ -369,6 +371,46 @@ describe("GraphInspector", () => {
     expect(screen.queryByRole("region", { name: "Identity" })).toBeNull();
     expect(document.querySelector('[data-slot="graph-inspector-iri"] a')?.getAttribute("href")).toBe("https://example.org/person/6");
     expect(document.querySelector('[data-slot="graph-inspector-title"]')?.textContent).toBe("Person 6");
+  });
+
+  it("prints a number in the page's locale, to the right in even figures, and a year-sized one ungrouped", async () => {
+    const corpus = await attach();
+    const held: { api: GraphApi | null } = { api: null };
+    render(
+      <LocaleProvider locale="de-DE">
+        <GraphRoot {...over(corpus)} onFailure={() => {}} title="name">
+          <GraphInspector />
+          <Hold into={held} />
+        </GraphRoot>
+      </LocaleProvider>,
+    );
+    await ready(corpus);
+    act(() => held.api?.setFocus(6));
+    const value = async (label: string) =>
+      (await screen.findByText(label, { selector: "dt" })).parentElement?.querySelector("dd") as HTMLElement;
+    expect((await value("Score")).textContent).toBe("7");
+    expect((await value("Score")).className).toContain("tabular-nums");
+    expect((await value("Born")).textContent).toBe("1906");
+    expect((await value("Nickname")).className).not.toContain("tabular-nums");
+  });
+
+  it("lists the relations by the type across them, goes to the one, and selects the many", async () => {
+    const { held } = await inspecting();
+    act(() => held.api?.setFocus(6));
+    const rows = async () => [...(await screen.findByRole("region", { name: "Relations" })).querySelectorAll("div")].map((row) => [row.querySelector("dt")?.textContent, row.querySelector("dd")?.textContent]);
+    await waitFor(async () =>
+      expect(await rows()).toEqual([
+        ["Person → Knows", "Person 7"],
+        ["Person ← Knows", "Person 5"],
+        ["Place", "Place 0"],
+      ]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Place 0" }));
+    expect(held.api?.getState().focus).toBe(10);
+    await waitFor(async () => expect(await rows()).toEqual([["Person", "2"]]));
+    fireEvent.click(screen.getByRole("button", { name: "2" }));
+    await waitFor(() => expect(held.api?.getState().selection).toEqual({ vertices: [0, 6], source: "node", label: "Person · Place 0", excludes: false }));
+    expect(held.api?.getState().focus).toBe(10);
   });
 
   it("heads with the IRI's local name when there is no title, prints the IRI under it with Copy, and lists no neighbours", async () => {

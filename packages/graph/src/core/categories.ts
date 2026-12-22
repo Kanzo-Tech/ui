@@ -21,6 +21,22 @@ export const nameOf = (value: unknown, categories: Readonly<Record<string, strin
   categories?.[String(value)] ?? String(value ?? "—");
 
 /**
+ * What an inspector calls a column: its name in words — `touristDwellings` and `tourist_dwellings`
+ * read "Tourist dwellings", an acronym kept as written. GraphAr's schema carries no label of its own,
+ * so the name is the only source; the name itself stays on the row's tooltip. **What would reverse
+ * it:** a label in the schema (`rdfs:label`, `sh:name`) reaching a `Property`, which comes first.
+ */
+export const labelOf = (column: string): string => {
+  const words = column
+    .replace(/([a-z\d])([A-Z])|([A-Z])([A-Z][a-z])/g, "$1$3 $2$4")
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((word) => (/^[A-Z\d]{2,}$/.test(word) ? word : word.toLowerCase()));
+  const text = words.join(" ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/**
  * Values to codes, in the order first seen. **The seed ranks first, in its own order**, so a colour
  * is decided before a row arrives; a value outside it is ranked after the seed, numbers before
  * strings. Values meet by their text, so a column's `0` is the host's key `"0"`.

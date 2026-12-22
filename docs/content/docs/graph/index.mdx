@@ -35,7 +35,7 @@ GraphRoot                  the state and the commands; renders no element
 ├── GraphStatus            where the graph is, in one word: Loading, Laying out 42%, Ready, Failed
 ├── GraphCounts            "5K nodes · 8K edges", or on a map "3K of 5K nodes placed · 1K of 8K edges"
 ├── GraphSearch            a palette: find a vertex, by text, type or column, and reveal it
-└── GraphInspector         the focused vertex: its row
+└── GraphInspector         the focused vertex: its row and its relations
 ```
 
 **Every part reads the root, not its parent.** `GraphCanvas`'s children are chrome positioned over
@@ -182,7 +182,10 @@ under it, so neither narrows by what it picked itself.
 The focused vertex (a click, a search or `reveal`), read when it is focused: one `graph.vertex`
 read of its type at its index. The header names it, with **Locate** beside it to `reveal` it; the
 IRI sits under the name with a copy button; the fields follow in two columns, grouped as **Values**
-and **Dates**. The connections are the canvas's to show, so nothing here selects neighbours.
+and **Dates**, each called by its name in words (`touristDwellings` reads "Tourist dwellings", the
+name itself on hover), a number in the page's locale and to the right, and the root's `title` column
+left out because it is the heading. **Relations** come last, one row per edge type the vertex sits
+at: the one vertex across it by name, which a click goes to, or how many, which a click selects.
 **`children` is a render prop**: it receives the `VertexDetail` and draws fields of the product's
 own, a `DataListItem` each, after the graph's values.
 
@@ -541,7 +544,7 @@ Takes the cue's props, a `Button`'s (`GraphSearchProps`).
 
 Extends `React.ComponentProps<typeof ark.div>` without its `children`. `translations`
 (`GraphInspectorTranslations`): `empty`, `missing`, `unread`, `locate`, `copy`, `values`, `dates`,
-`more` and `less`.
+`relations`, `more` and `less`.
 
 ### Hooks
 

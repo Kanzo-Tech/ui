@@ -7,7 +7,7 @@
  *
  * - `core/` — the reads, each table read whole into arrays indexed by the global id, and a store in
  *   TanStack Query's observer shape. No React and no cosmos.gl; its statements are built from
- *   mosaic-sql's nodes in `source.ts` and `client.ts`, and none is written in a string.
+ *   mosaic-sql's nodes in `source.ts`, `relations.ts` and `client.ts`, and none is written in a string.
  * - `render/` — those arrays to cosmos.gl: uploaded once per graph, repainted by kind, rendered once
  *   a frame.
  * - `react/` — the adapter, TanStack Query's core/adapter split: `useGraph`; `useGraphContext`;
