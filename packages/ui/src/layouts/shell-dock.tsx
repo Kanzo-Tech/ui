@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ComponentType } from "react";
+import { type ComponentProps, type ComponentType, createContext, useCallback, useContext, useId } from "react";
 import { ToggleGroup, ToggleGroupItem } from "../simples/toggle-group.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../simples/tooltip.js";
 
@@ -24,6 +24,13 @@ export type ShellDockSwitcherProps<V extends string = string> = Omit<
 } & Labelled;
 
 /**
+ * The id the group gives the item of a `value`. The tooltip is told it, as its trigger's: in the
+ * item's `asChild` chain the toggle's own `id` and `data-scope` win, so the tooltip would find no
+ * trigger of its own and open at the viewport's corner.
+ */
+const ItemId = createContext<((value: string) => string) | null>(null);
+
+/**
  * **Which panel the dock holds** — VS Code's activity bar: an icon per panel, one pressed while its
  * panel is open, and pressing it again collapses the dock, a state `Tabs` cannot express. It is a
  * single-select `ToggleGroup`, so its roles, roving focus and checked state are Ark's. Put it in
@@ -33,9 +40,13 @@ export type ShellDockSwitcherProps<V extends string = string> = Omit<
  * a `string` to narrow again. Every item's `value` is one of them.
  */
 export function ShellDockSwitcher<V extends string>(props: ShellDockSwitcherProps<V>) {
-  const { value, onValueChange, size = "sm", spacing = 2, slot, ...rest } = props;
+  const { value, onValueChange, size = "sm", spacing = 2, slot, ids, ...rest } = props;
+  const id = useId();
+  const itemId = useCallback((item: string) => ids?.item?.(item) ?? `shell-dock:${id}:${item}`, [ids, id]);
   return (
+    <ItemId.Provider value={itemId}>
     <ToggleGroup
+      ids={{ ...ids, item: itemId }}
       // The group only ever holds the values of its items, which the page typed `V`.
       onValueChange={(details) => onValueChange((details.value[0] as V | undefined) ?? null)}
       size={size}
@@ -45,6 +56,7 @@ export function ShellDockSwitcher<V extends string>(props: ShellDockSwitcherProp
       multiple={false}
       slot={slot ?? "shell-dock-switcher"}
     />
+    </ItemId.Provider>
   );
 }
 
@@ -63,8 +75,9 @@ export interface ShellDockItemProps extends Omit<ComponentProps<typeof ToggleGro
  */
 export function ShellDockItem(props: ShellDockItemProps) {
   const { label, icon: Icon, slot, ...rest } = props;
+  const itemId = useContext(ItemId);
   return (
-    <Tooltip>
+    <Tooltip ids={itemId ? { trigger: itemId(rest.value) } : undefined}>
       <ToggleGroupItem aria-label={label} asChild {...rest}>
         <TooltipTrigger slot={slot ?? "shell-dock-item"}>
           <Icon />
