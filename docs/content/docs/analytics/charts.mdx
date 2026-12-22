@@ -532,14 +532,20 @@ for `aria-busy` to clear, and brushes and picks in data units through the chart'
 | `engine` | `Engine` — `engine()`'s | — |
 | `graph` | `Graph \| null` — graphar's, what a part's `Pattern` is read over and a clause crosses relations along | `null` |
 | `onFailure` | `(error: unknown) => void` | — |
+| `crossfilter` | `boolean` — whether a part offers a gesture that filters the page | `true` |
 
 `onFailure` receives what a failed query threw, whole — DuckDB's error, or `engine()`'s `Problem`
 with its `code` — from every chart, `ChartStat` and input beneath the provider. The part also says it
 failed in its own frame: a failed chart reads *This chart could not be drawn.*, never a blank plot.
 `useChartQuery` and `useMosaicInput` return the same value as `error`.
 
+`crossfilter={false}` is for a page where nothing follows a filter — answers shown on their own, with
+no other chart, table or graph to narrow. There a `ChartCard` draws no pick or brush and no *Click a
+bar to filter* under its title, and an Ask answer offers no *Filter the page*. The page's selection
+still reaches every part.
+
 The provider owns the page's one selection; nobody passes one. `useMosaic()` returns
-`{ engine, selection, graph, onFailure }` — `selection.reset()` clears every clause on the page,
+`{ engine, selection, graph, onFailure, crossfilter }` — `selection.reset()` clears every clause on the page,
 `selection.reset([clause])` that clause, which is what a chip's remove button does, and `onFailure`
 reports a failure of your own part the way the library's do. It throws outside a `MosaicProvider`.
 

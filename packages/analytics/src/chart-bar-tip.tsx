@@ -22,6 +22,21 @@ export function barAt(y: number, centres: readonly number[]): number | null {
   return distance <= step / 2 ? best : null;
 }
 
+/** Where the box sits from the pointer, in px. */
+const OFFSET = 12;
+
+/**
+ * Where the box goes in the chart's frame: beside the pointer on the side with more room, so it
+ * stays inside a frame the card or its panel clips. Exported for its test.
+ */
+export function tipPlace(at: { x: number; y: number; width: number; height: number }): React.CSSProperties {
+  const { x, y, width, height } = at;
+  return {
+    ...(x <= width / 2 ? { left: x + OFFSET } : { right: width - x + OFFSET }),
+    ...(y <= height / 2 ? { top: y + OFFSET } : { bottom: height - y + OFFSET }),
+  };
+}
+
 const twoDecimals = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 export interface ChartBarTipProps {
@@ -50,7 +65,7 @@ export interface ChartBarTipProps {
  */
 export function ChartBarTip({ table, reading, field, measure, bars, format, maxHeight, children }: ChartBarTipProps) {
   const box = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<{ bar: number; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ bar: number; x: number; y: number; width: number; height: number } | null>(null);
   const { rows } = useChartQuery({
     relation: reading,
     deps: [chartTableKey(table), field, String(measure)],
@@ -68,7 +83,7 @@ export function ChartBarTip({ table, reading, field, measure, bars, format, maxH
     });
     const bar = labels.length === bars.length ? barAt(event.clientY, centres) : null;
     const frame = host.getBoundingClientRect();
-    setHover(bar === null ? null : { bar, x: event.clientX - frame.left, y: event.clientY - frame.top });
+    setHover(bar === null ? null : { bar, x: event.clientX - frame.left, y: event.clientY - frame.top, width: frame.width, height: frame.height });
   };
 
   const label = hover ? bars[hover.bar] : undefined;
@@ -83,7 +98,7 @@ export function ChartBarTip({ table, reading, field, measure, bars, format, maxH
           className="pointer-events-none absolute z-10 max-w-64 rounded-md border bg-popover px-2 py-1 text-popover-foreground text-xs shadow-md"
           data-slot="chart-bar-tip"
           role="tooltip"
-          style={{ left: hover.x + 12, top: hover.y + 12 }}
+          style={tipPlace(hover)}
         >
           <div className="break-words font-medium">{label}</div>
           <div className="text-muted-foreground tabular-nums">

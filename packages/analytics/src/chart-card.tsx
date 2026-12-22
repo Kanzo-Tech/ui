@@ -20,7 +20,7 @@ import { ChartIntervalX, ChartIntervalXY, ChartHighlight, ChartToggleY } from ".
 import { ChartLegend } from "./chart-legend.js";
 import { ChartAreaY, ChartBarX, ChartDot, ChartLineY, ChartRectY, ChartRegressionY } from "./chart-marks.js";
 import { ChartRoot } from "./chart-root.js";
-import { MosaicClients } from "./mosaic-provider.js";
+import { MosaicClients, useMosaic } from "./mosaic-provider.js";
 import { chartTableKey } from "./chart-spec.js";
 import { EditTileButton } from "./edit-tile-button.js";
 import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType, type ValueFormat } from "./dashboard-spec.js";
@@ -60,8 +60,9 @@ export const CHART_TYPE: Record<DashboardChartType, { label: string; icon: typeo
 
 /**
  * One `ChartTile`, drawn. The chart is a `ChartRoot` with the marks the type
- * calls for and the interactor its scale allows — pick on a band, brush on a range — so every card
- * publishes into the page's selection and dims or filters with it. Without a series the whole
+ * calls for and the interactor its scale allows — pick on a band, brush on a range — so the card
+ * publishes into the page's selection and dims or filters with it — unless the page says nothing
+ * follows a filter (`MosaicProvider`'s `crossfilter`), where it draws no interactor and no hint. Without a series the whole
  * relation stays behind the selection in grey: the context a filtered chart otherwise loses. A card
  * with an `origin` says why the rule proposed it in its description, under an *Automatic* badge,
  * until somebody edits it.
@@ -71,6 +72,7 @@ export function ChartCard(props: ChartCardProps) {
   const tile = useTile(relation, card, fields);
   // The card's `origin` says which rule proposed it; an edit clears it (`edited`).
   const rationale = rationaleOf(card, fields);
+  const filters = useMosaic().crossfilter;
 
   return (
     <Card
@@ -83,7 +85,7 @@ export function ChartCard(props: ChartCardProps) {
           <TruncatedText>{tileTitle(card)}</TruncatedText>
         </CardTitle>
         <CardDescription className="text-xs">
-          {[barsShown(card, fields), rationale, CHART_TYPE[card.type].hint].filter(Boolean).join(" · ")}
+          {[barsShown(card, fields), rationale, filters && CHART_TYPE[card.type].hint].filter(Boolean).join(" · ")}
         </CardDescription>
         {onEdit || rationale || actions ? (
           <CardAction className="-my-1 flex items-center gap-1">
@@ -109,6 +111,7 @@ export function ChartCard(props: ChartCardProps) {
               card={card}
               config={config}
               fields={fields}
+              filters={filters}
               measure={tile.query.measure!}
               reading={tile.relation}
               table={tile.query.table}
@@ -129,11 +132,14 @@ const FACET_LIMIT = 6;
 /** A bar's height in px when there are more bars than fit: a label's line, and a gap. */
 const BAR_STEP = 18;
 
-/** *10 of 3,198 values*: how many bars a bar chart shows of its field's values. `null` for other charts. */
+/**
+ * *10 of 3,198 values*: how many bars a bar chart shows of its field's values. `null` for other
+ * charts, and where the statistics state no count — `distinct` is 0 then, which is unknown, not none.
+ */
 export function barsShown(card: ChartTile, fields: readonly FieldStat[]): string | null {
   if (card.type !== "bar") return null;
   const distinct = fields.find((f) => f.name === card.x)?.distinct;
-  if (distinct === undefined) return null;
+  if (!distinct) return null;
   const shown = Math.min(card.top ?? BAR_LIMIT, distinct);
   return `${shown.toLocaleString()} of ${distinct.toLocaleString()} values`;
 }
@@ -199,6 +205,7 @@ function CardChart({
   card,
   config,
   reading,
+  filters,
 }: {
   table: TableExpr;
   /** The relation the page knows the chart by, for the bars' hover box. */
@@ -207,6 +214,8 @@ function CardChart({
   fields: readonly FieldStat[];
   card: ChartTile;
   config?: Readonly<Record<string, ChartConfig>>;
+  /** Whether the chart draws its interactor: the page's `crossfilter`. */
+  filters: boolean;
 }) {
   const relation = table;
   const given = card.color ? config?.[card.color] : undefined;
@@ -258,7 +267,7 @@ function CardChart({
         <ChartRoot {...frame} height={height} margin={{ top, right: 12, bottom, left: labelBand(bars) }}>
           {behind ? <ChartBarX fill={MUTED} filterBy={null} opacity={0.22} {...span("x")} y={card.x} /> : null}
           <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} {...span("x")} y={card.x} />
-          <ChartToggleY />
+          {filters ? <ChartToggleY /> : null}
           <ChartHighlight />
           <ChartAxisX grid label={xTitle} ticks={5} {...scale.axis} />
           <ChartAxisY domain={bars} label={yTitle} tickFormat={barLabel} />
@@ -288,7 +297,7 @@ function CardChart({
           {card.type === "line" || behind ? (
             <ChartLineY clip={scale.clip} fx={fx} stroke={card.color ?? ACCENT} strokeWidth={1.5} tip x={x} y={value} />
           ) : null}
-          <ChartIntervalX />
+          {filters ? <ChartIntervalX /> : null}
           <ChartAxisX label={xTitle} ticks={fx ? 3 : 8} />
           <ChartAxisY grid label={yTitle} {...scale.axis} />
           {facetAxis}
@@ -302,7 +311,7 @@ function CardChart({
           {behind ? <ChartRectY fill={MUTED} filterBy={null} fx={fx} inset={0.5} opacity={0.22} x={bin(card.x)} {...span("y")} /> : null}
           {/* A histogram filters by a brush, which a tip does not catch: Plot's own box is enough here. */}
           <ChartRectY fill={fill} fx={fx} inset={0.5} order={card.color ? order : undefined} tip x={bin(card.x)} {...span("y")} />
-          <ChartIntervalX />
+          {filters ? <ChartIntervalX /> : null}
           <ChartAxisX label={xTitle} ticks={fx ? 3 : 8} />
           <ChartAxisY grid label={yTitle} {...scale.axis} />
           {facetAxis}
@@ -318,7 +327,7 @@ function CardChart({
           {card.type === "regression" ? (
             <ChartRegressionY ci={0.95} clip={scale.clip} fill={ACCENT} fx={fx} stroke={ACCENT} x={card.x} y={card.y.field} />
           ) : null}
-          <ChartIntervalXY />
+          {filters ? <ChartIntervalXY /> : null}
           <ChartAxisX label={xTitle ?? card.x} ticks={fx ? 3 : 8} />
           <ChartAxisY grid label={yTitle ?? card.y.field ?? null} {...scale.axis} />
           {facetAxis}
