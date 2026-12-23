@@ -48,7 +48,15 @@ function draw(props: { value?: DashboardSpec; onChange?: (spec: DashboardSpec | 
 
 const editor = () => screen.findByRole("region", { name: /tile$/ });
 const editorShut = () => expect(screen.queryByRole("region", { name: /tile$/ })).toBeNull();
-const title = async () => within(await editor()).getByRole("textbox", { name: "Title" });
+const figure = () => within(document.querySelector<HTMLElement>("[data-slot=dashboard-figures]")!);
+
+/** Renames the figure where it is read: its title is an `Editable`, committed on Enter. */
+async function rename(user: ReturnType<typeof userEvent.setup>, to: string) {
+  await user.click(figure().getByLabelText("Rename"));
+  const field = figure().getByRole("textbox", { name: "Title" });
+  await user.clear(field);
+  await user.type(field, `${to}{Enter}`);
+}
 
 // jsdom lays nothing out, so it has no `scrollIntoView`; the editor calls it on the tile it opens on.
 const scrolled = vi.fn(function (this: Element) {
@@ -65,6 +73,31 @@ describe("Dashboard, read-only", () => {
   });
 });
 
+describe("a tile's title", () => {
+  it("is renamed in place and saved, and emptied it is the one its kind gives it again", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    draw({ value: SPEC, onChange });
+    await screen.findByText("Sightings");
+    // The title is the field's value, not a placeholder, so it reads as it always has.
+    expect(figure().getByLabelText("Rename").hasAttribute("data-placeholder-shown")).toBe(false);
+
+    await rename(user, "Seen");
+    expect(onChange.mock.lastCall![0].tiles[0]).toMatchObject({ id: "n", title: "Seen" });
+
+    await user.click(figure().getByLabelText("Rename"));
+    await user.clear(figure().getByRole("textbox", { name: "Title" }));
+    await user.keyboard("{Enter}");
+    expect(onChange.mock.lastCall![0].tiles[0].title).toBeUndefined();
+  });
+
+  it("is text on a read-only dashboard", async () => {
+    draw({ value: SPEC });
+    await screen.findByText("Sightings");
+    expect(screen.queryByLabelText("Rename")).toBeNull();
+  });
+});
+
 describe("the tile editor", () => {
   it("opens from the pencil beside the tile it edits, which stays mounted and draws the draft", async () => {
     const user = userEvent.setup();
@@ -76,8 +109,8 @@ describe("the tile editor", () => {
     // The same element, not a new one drawn by the editor: a remounted view rebuilds its plot.
     expect(slot.isConnected).toBe(true);
 
-    await user.clear(await title());
-    await user.type(await title(), "Seen");
+    // A rename made on the tile while it is in the editor goes into the draft.
+    await rename(user, "Seen");
     expect(within(slot as HTMLElement).getByText("Seen")).toBeTruthy();
   });
 
@@ -87,18 +120,21 @@ describe("the tile editor", () => {
     draw({ value: SPEC, onChange });
 
     await user.click(await screen.findByRole("button", { name: "Edit figure" }));
-    await user.type(await title(), " today");
+    await rename(user, "Sightings today");
     await user.click(within(await editor()).getByRole("button", { name: "Cancel" }));
     await waitFor(editorShut);
+    expect(await screen.findByText("Sightings")).toBeTruthy();
 
     await user.click(await screen.findByRole("button", { name: "Edit figure" }));
-    await user.type(await title(), " today");
+    await rename(user, "Sightings today");
+    // Escape is the editor's once the title is committed and focus is back in the panel.
+    within(await editor()).getByRole("button", { name: "Close" }).focus();
     await user.keyboard("{Escape}");
     await waitFor(editorShut);
     expect(onChange).not.toHaveBeenCalled();
 
     await user.click(await screen.findByRole("button", { name: "Edit figure" }));
-    await user.type(await title(), " today");
+    await rename(user, "Sightings today");
     await user.click(within(await editor()).getByRole("button", { name: "Save" }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]![0].tiles[0]).toMatchObject({ id: "n", kind: "stat", title: "Sightings today" });

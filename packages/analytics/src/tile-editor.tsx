@@ -2,12 +2,12 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Trash2Icon, XIcon } from "lucide-react";
-import { Button, Field, FieldLabel, Input, RadioGroup, RadioGroupCard, RadioGroupLabel, SegmentGroup } from "@kanzo-tech/ui";
+import { Button, Field, FieldLabel, RadioGroup, RadioGroupCard, RadioGroupLabel, SegmentGroup } from "@kanzo-tech/ui";
 import type { Tile, TileKind, TileSpan } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { Pick } from "./tile-controls.js";
 import { TILE_EDITORS, TileFields } from "./tile-fields.js";
-import { changeKind, inBand, peersOf, tileTitle } from "./tile-kinds.js";
+import { changeKind, inBand, peersOf } from "./tile-kinds.js";
 
 const WIDTHS = [
   { value: "1", label: "A third" },
@@ -40,7 +40,8 @@ export interface TileEditorProps {
  * options and Power BI's visualizations pane edit what is selected. It is not modal: the board
  * keeps scrolling and stays live, and the tile in the grid *is* the preview — the host draws the
  * draft in the tile's slot under the page's crossfilter, so it grows or shrinks as the width changes.
- * It lists the kind and the fields it reads, then the title, width and position. Adding and
+ * It lists the kind and the fields it reads, then the width and position. The title is renamed on
+ * the tile itself (`TileTitle`), where it is read. Adding and
  * editing are the same panel, and nothing reaches the dashboard until *Add* or *Save*; a new position
  * applies on save, so the tile does not move while it is edited.
  *
@@ -126,16 +127,6 @@ export function TileEditor({ fields, tile: draft, onChange: setDraft, anchor, ti
         </RadioGroup>
 
         <TileFields fields={fields} onChange={setDraft} tile={draft} />
-
-        <Field className="gap-1 border-t pt-4">
-          <FieldLabel className="text-xs">Title</FieldLabel>
-          <Input
-            onChange={(event) => setDraft({ ...draft, title: event.target.value || undefined })}
-            placeholder={tileTitle({ ...draft, title: undefined })}
-            size="sm"
-            value={draft.title ?? ""}
-          />
-        </Field>
 
         {/* A figure has no width: the band shares its row among the figures. Width takes the panel's
             whole row, so "Two thirds" never wraps inside its segment. */}

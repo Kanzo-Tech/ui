@@ -12,7 +12,7 @@ import { DetailTable, type DetailTableView } from "./detail-table.js";
 import { EditTileButton } from "./edit-tile-button.js";
 import type { FieldStat } from "./field-stats.js";
 import { tileTitle } from "./tile-kinds.js";
-import { TruncatedText } from "./truncated-text.js";
+import { TileTitle } from "./tile-title.js";
 import { MosaicClients } from "./mosaic-provider.js";
 import { TableExport } from "./table-export.js";
 import { useTile } from "./use-tile.js";
@@ -33,7 +33,7 @@ export interface TileViewProps<T extends Tile = Tile> {
   config?: Readonly<Record<string, ChartConfig>>;
   /** Puts an edit button in the header; the host opens the editor. */
   onEdit?: () => void;
-  /** Saves a change made on the view itself, with no editor: a table's column widths. */
+  /** Saves a change made on the view itself, with no editor: its title, renamed in place, and a table's column widths. */
   onChange?: (tile: T) => void;
   /** The host's own controls in the header, before the pencil — icon buttons, as the pencil is. */
   actions?: React.ReactNode;
@@ -52,7 +52,7 @@ function TableCard({ relation, fields, tile, onEdit, onChange, actions, classNam
     <Card className={cn("[--space:--spacing(4)] min-w-0 gap-3", className)}>
       <CardHeader>
         <CardTitle className="min-w-0 font-medium text-sm">
-          <TruncatedText>{title}</TruncatedText>
+          <TileTitle onChange={onChange} tile={tile} />
         </CardTitle>
         <CardAction className="-my-1 flex items-center gap-1">
           {actions}
@@ -100,14 +100,13 @@ function withWidths(tile: TableTile, widths: Readonly<Record<string, number>>): 
 export const TILE_VIEWS: Views = {
   // A figure has no series, so `config` is not passed on.
   stat: {
-    View: ({ tile, relation, fields, onEdit, actions, className }) => (
-      <DashboardStat actions={actions} className={className} fields={fields} onEdit={onEdit} relation={relation} stat={tile} />
+    View: ({ tile, relation, fields, onEdit, onChange, actions, className }) => (
+      <DashboardStat actions={actions} className={className} fields={fields} onChange={onChange} onEdit={onEdit} relation={relation} stat={tile} />
     ),
   },
-  // A chart saves nothing from its own view, so `onChange` is not passed on.
   chart: {
-    View: ({ tile, relation, fields, config, onEdit, actions, className }) => (
-      <ChartCard actions={actions} card={tile} className={className} config={config} fields={fields} onEdit={onEdit} relation={relation} />
+    View: ({ tile, relation, fields, config, onEdit, onChange, actions, className }) => (
+      <ChartCard actions={actions} card={tile} className={className} config={config} fields={fields} onChange={onChange} onEdit={onEdit} relation={relation} />
     ),
   },
   table: { View: TableCard },

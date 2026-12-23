@@ -27,7 +27,7 @@ import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType, type 
 import type { FieldStat } from "./field-stats.js";
 import { rationale as rationaleOf } from "./recommend.js";
 import { tileTitle } from "./tile-kinds.js";
-import { TruncatedText } from "./truncated-text.js";
+import { TileTitle } from "./tile-title.js";
 import { useChartQuery } from "./use-chart-query.js";
 import { useTile } from "./use-tile.js";
 
@@ -44,6 +44,8 @@ export interface ChartCardProps extends Omit<React.ComponentProps<typeof Card>, 
   config?: Readonly<Record<string, ChartConfig>>;
   /** Puts an edit button in the header; the host opens the editor. */
   onEdit?: () => void;
+  /** Saves a change made on the card itself: its title, renamed in place. Without it the title is text. */
+  onChange?: (card: ChartTile) => void;
   /** The host's own controls in the header, beside the title and before the pencil — icon buttons, as the pencil is. */
   actions?: React.ReactNode;
 }
@@ -68,7 +70,7 @@ export const CHART_TYPE: Record<DashboardChartType, { label: string; icon: typeo
  * until somebody edits it.
  */
 export function ChartCard(props: ChartCardProps) {
-  const { relation, fields, card, config, onEdit, actions, className, slot, ...rest } = props;
+  const { relation, fields, card, config, onEdit, onChange, actions, className, slot, ...rest } = props;
   const tile = useTile(relation, card, fields);
   // The card's `origin` says which rule proposed it; an edit clears it (`edited`).
   const rationale = rationaleOf(card, fields);
@@ -82,7 +84,7 @@ export function ChartCard(props: ChartCardProps) {
     >
       <CardHeader className="gap-0.5">
         <CardTitle className="min-w-0 font-medium text-sm">
-          <TruncatedText>{tileTitle(card)}</TruncatedText>
+          <TileTitle onChange={onChange} tile={card} />
         </CardTitle>
         <CardDescription className="text-xs">
           {[barsShown(card, fields), rationale, filters && CHART_TYPE[card.type].hint].filter(Boolean).join(" · ")}

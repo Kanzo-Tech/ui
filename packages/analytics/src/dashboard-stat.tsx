@@ -9,8 +9,7 @@ import { ChartStat } from "./chart-stat.js";
 import { chartTableKey } from "./chart-spec.js";
 import { EditTileButton } from "./edit-tile-button.js";
 import { bucketExpr, type StatTile } from "./dashboard-spec.js";
-import { tileTitle } from "./tile-kinds.js";
-import { TruncatedText } from "./truncated-text.js";
+import { TileTitle } from "./tile-title.js";
 import type { FieldStat } from "./field-stats.js";
 import { MosaicClients } from "./mosaic-provider.js";
 import { useChartQuery } from "./use-chart-query.js";
@@ -23,6 +22,8 @@ export interface DashboardStatProps extends Omit<React.ComponentProps<typeof Sta
   stat: StatTile;
   /** Puts an edit button beside the label; the host opens the editor. */
   onEdit?: () => void;
+  /** Saves a change made on the figure itself: its title, renamed in place. Without it the title is text. */
+  onChange?: (stat: StatTile) => void;
   /** The host's own controls beside the label, before the pencil — icon buttons, as the pencil is. */
   actions?: React.ReactNode;
 }
@@ -34,7 +35,7 @@ export interface DashboardStatProps extends Omit<React.ComponentProps<typeof Sta
  * period's own unit rather than inventing one the relation does not have.
  */
 export function DashboardStat(props: DashboardStatProps) {
-  const { relation, fields, stat, onEdit, actions, ...rest } = props;
+  const { relation, fields, stat, onEdit, onChange, actions, ...rest } = props;
   const header = Boolean(onEdit || actions);
   const share = stat.measure.op === "share";
   const { locale } = useLocale();
@@ -50,7 +51,7 @@ export function DashboardStat(props: DashboardStatProps) {
   return (
     <StatRoot {...rest}>
       <StatLabel className={header ? "col-end-3" : undefined}>
-        <TruncatedText>{tileTitle(stat)}</TruncatedText>
+        <TileTitle className="text-muted-foreground" onChange={onChange} tile={stat} />
       </StatLabel>
       {header ? (
         <div className="col-start-3 -my-1 flex items-center justify-end gap-1">
