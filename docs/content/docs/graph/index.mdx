@@ -181,11 +181,13 @@ under it, so neither narrows by what it picked itself.
 
 The focused vertex (a click, a search or `reveal`), read when it is focused: one `graph.vertex`
 read of its type at its index. The header names it, with **Locate** beside it to `reveal` it; the
-IRI sits under the name with a copy button; the fields follow in two columns, grouped as **Values**
-and **Dates**, each called by its name in words (`touristDwellings` reads "Tourist dwellings", the
-name itself on hover), a number in the page's locale and to the right, and the root's `title` column
-left out because it is the heading. **Relations** come last, one row per edge type the vertex sits
-at: the one vertex across it by name, which a click goes to, or how many, which a click selects.
+IRI sits under the name with a copy button. Then what matters about it, as tiles: each number it
+carries, in the page's locale, with its place among its type's (`12th of 52`, one more read), and
+each relation to many vertices with how many, which a click selects on the canvas. The other fields
+follow in two columns, grouped as **Values** and **Dates**, each called by its name in words
+(`touristDwellings` reads "Tourist dwellings", the name itself on hover), the root's `title` column
+left out because it is the heading. **Relations** to one vertex come last, by its name, which a click
+goes to.
 **`children` is a render prop**: it receives the `VertexDetail` and draws fields of the product's
 own, a `DataListItem` each, after the graph's values.
 

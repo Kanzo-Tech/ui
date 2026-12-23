@@ -15,6 +15,9 @@ import {
   Separator,
   Show,
   Skeleton,
+  StatLabel,
+  StatRoot,
+  StatValue,
   useChartCapacity,
   useLocale,
 } from "@kanzo-tech/ui";
@@ -24,6 +27,7 @@ import { tv } from "tailwind-variants";
 import { labelOf, nameOf } from "../core/categories";
 import { bindingOf } from "../core/channels";
 import { readRelated, readRelations, type Related } from "../core/relations";
+import { readRanks, type Rank } from "../core/ranks";
 import { identityOf, localName, propertyOf, readVertex, tableOf, type VertexDetail } from "../core/source";
 import type { VertexId } from "../core/types";
 import { internalsOf } from "../react/use-graph";
@@ -50,7 +54,15 @@ export interface GraphInspectorTranslations {
   /** A long value's toggle. */
   more: string;
   less: string;
+  /** Under a figure: where it stands among its type's, the biggest first — `12th of 52`. */
+  rank: (rank: number, of: string) => string;
+  /** Under a relation's count: what pressing it does. */
+  select: string;
 }
+
+/** English ordinals, by CLDR's ordinal plural categories. */
+const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
+const ordinal = new Intl.PluralRules("en", { type: "ordinal" });
 
 const ENGLISH: GraphInspectorTranslations = {
   empty: "Click a vertex on the canvas to inspect it.",
@@ -63,6 +75,8 @@ const ENGLISH: GraphInspectorTranslations = {
   relations: "Relations",
   more: "more",
   less: "less",
+  rank: (rank, of) => `${rank}${SUFFIX[ordinal.select(rank)] ?? "th"} of ${of}`,
+  select: "Select on graph",
 };
 
 export interface GraphInspectorProps extends Omit<React.ComponentProps<typeof ark.div>, "children"> {
@@ -88,6 +102,10 @@ const graphInspector = tv({
     iri: "flex min-w-0 items-center gap-1 text-xs",
     group: "mb-1 font-medium text-muted-foreground text-xs",
     figure: "text-end tabular-nums",
+    tiles: "grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2",
+    tile: "gap-y-0.5 rounded-md px-3 py-2 shadow-none",
+    tileValue: "pt-0.5 font-semibold text-lg",
+    tileNote: "col-span-full truncate text-muted-foreground text-xs",
   },
 });
 
@@ -186,13 +204,18 @@ function useRead<T>(
  * The header names the vertex: its type over it, with the canvas's glyph when colour is the type;
  * its `title`, else its IRI's local name; and **Locate** beside it, which frames it with its
  * neighbours on the canvas and keeps the camera there. Under the name, the IRI itself — a link out,
- * with the copy button beside it, because the IRI is what a reader carries elsewhere. Then the
- * fields, two columns, in the order the manifest declares them, grouped as values and dates — each
- * called by its name in words, a number in the page's locale and to the right, the title's column
+ * with the copy button beside it, because the IRI is what a reader carries elsewhere.
+ *
+ * Then what matters about it, as tiles — Bloom's and Linkurious's inspector, with Graphext's figure
+ * in context read as one line: each number the vertex carries with its place among its type's
+ * (`12th of 52`, {@link readRanks}), and each relation to many vertices with how many, which selects
+ * them on the canvas — not every neighbour, which a click on the canvas and Locate already select, but
+ * the ones of that relation. Then the rest of the fields, two columns, in the order the manifest
+ * declares them, grouped as values and dates — each called by its name in words, the title's column
  * left out because it is the heading; a row the render prop adds lines up with them. Last, the
- * relations, per edge type: the one vertex across it by name, which goes there, or how many, which
- * selects them — not every neighbour, which a click on the canvas and Locate already select, but
- * the ones of that relation. Sections and rules, no card: inside a dock a card is a second border.
+ * relations to one vertex, by its name, which goes there. **What would reverse the tiles:** a type
+ * with so many numeric columns that they bury its relations, which would rank the figures by the
+ * canvas's size channel and fold the rest into the rows.
  */
 export function GraphInspector({ children, className, slot, translations, ...rest }: GraphInspectorProps) {
   const t = { ...ENGLISH, ...translations };
@@ -216,6 +239,11 @@ export function GraphInspector({ children, className, slot, translations, ...res
     [engine, structure, title],
   );
   const relations = useRead(focus, linked) || [];
+  const ranked = useMemo(
+    () => (structure && engine && answered ? (_: VertexId, signal: AbortSignal) => readRanks(engine, structure, answered, signal) : null),
+    [engine, structure, answered],
+  );
+  const ranks: Map<string, Rank> = useRead(focus, ranked) || new Map();
   const figure = useFigure();
 
   const current = answered || null;
@@ -235,10 +263,15 @@ export function GraphInspector({ children, className, slot, translations, ...res
   };
   // The title column heads the vertex, so it is not a row as well.
   const shown = current?.fields.filter((f) => f.name !== identity && (titled === undefined || f.name !== title)) ?? [];
+  // A figure is a tile with its place among its type's; every other value is a row.
+  const figures = shown.filter((f) => numeric(f.value) && !dated(f.name));
   const groups = [
-    { key: "values", title: t.values, fields: shown.filter((f) => !dated(f.name)) },
+    { key: "values", title: t.values, fields: shown.filter((f) => !dated(f.name) && !figures.includes(f)) },
     { key: "dates", title: t.dates, fields: shown.filter((f) => dated(f.name)) },
   ];
+  // A relation to many is a tile that selects them; a relation to one is a row that goes there.
+  const many = relations.filter((r) => !r.one);
+  const ones = relations.filter((r) => r.one);
   // A type reached twice — a type linked to itself, two edge types to one type — is told apart by its edge.
   const reached = (r: Related) => nameOf(r.type, categories);
   const labelled = (r: Related) =>
@@ -296,6 +329,31 @@ export function GraphInspector({ children, className, slot, translations, ...res
               </div>
             </Show>
           </header>
+          <Show when={figures.length + many.length > 0}>
+            <div className={styles.tiles()} data-slot="graph-inspector-figures">
+              {figures.map((f) => {
+                const place = ranks.get(f.name);
+                return (
+                  <StatRoot className={styles.tile()} key={f.name}>
+                    <StatLabel className="col-start-1 text-xs" title={f.name}>
+                      {labelOf(f.name)}
+                    </StatLabel>
+                    <StatValue className={styles.tileValue()}>{figure.format(f.value as number | bigint)}</StatValue>
+                    <span className={styles.tileNote()}>{place && place.of > 1 ? t.rank(place.rank, figure.format(place.of)) : "\u00a0"}</span>
+                  </StatRoot>
+                );
+              })}
+              {many.map((r) => (
+                <StatRoot asChild className={cn(styles.tile(), "cursor-pointer text-start hover:border-primary/40")} key={`${r.edge.name}:${r.out}`}>
+                  <button onClick={() => void follow(r)} title={r.edge.name} type="button">
+                    <StatLabel className="col-start-1 text-xs">{labelled(r)}</StatLabel>
+                    <StatValue className={styles.tileValue()}>{figure.format(r.count)}</StatValue>
+                    <span className={cn(styles.tileNote(), "text-primary")}>{t.select} ›</span>
+                  </button>
+                </StatRoot>
+              ))}
+            </div>
+          </Show>
           {groups.map((group) => (
             <Show key={group.key} when={group.fields.length > 0 || (group.key === "values" && !!children)}>
               <Separator />
@@ -315,17 +373,17 @@ export function GraphInspector({ children, className, slot, translations, ...res
               </section>
             </Show>
           ))}
-          <Show when={relations.length > 0}>
+          <Show when={ones.length > 0}>
             <Separator />
             <section aria-label={t.relations}>
               <p className={styles.group()}>{t.relations}</p>
               <DataList className={rows} orientation="horizontal">
-                {relations.map((r) => (
+                {ones.map((r) => (
                   <DataListItem key={`${r.edge.name}:${r.out}`}>
                     <DataListItemLabel title={r.edge.name}>{labelled(r)}</DataListItemLabel>
-                    <DataListItemValue className={cn(!r.one && styles.figure())}>
+                    <DataListItemValue>
                       <Button className="h-auto max-w-full p-0 text-xs" onClick={() => void follow(r)} size="sm" variant="link">
-                        <span className="truncate">{r.one ? r.one.text : figure.format(r.count)}</span>
+                        <span className="truncate">{r.one?.text}</span>
                       </Button>
                     </DataListItemValue>
                   </DataListItem>

@@ -68,7 +68,8 @@ export default function Example() {
               </ScrollArea>
             </TabsContent>
             <TabsContent className="min-h-0 flex-1" value="settings">
-              <ScrollArea className="h-full px-3 pb-3">
+              <ScrollArea className="h-full">
+                <div className="px-3 pb-3">
                 <PreferencesSections namespace="graph" />
                 <p className="mt-4 mb-2 font-medium text-muted-foreground text-xs">Gestures</p>
                 <dl className="space-y-1.5">
@@ -79,6 +80,7 @@ export default function Example() {
                     </div>
                   ))}
                 </dl>
+                </div>
               </ScrollArea>
             </TabsContent>
           </Tabs>

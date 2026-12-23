@@ -38,8 +38,11 @@ const GRAPHAR = /_graphAr|graphar_/;
 /** What graphar exports that says what a data type is, and reads nothing: the values the graph may take from it. */
 const TYPING = new Set(["isNumeric", "isTemporal", "isTextual", "NUMERIC", "TEMPORAL", "TEXTUAL", "DATA_TYPES"]);
 
-/** The modules that build a statement: the rows, a vertex's relations, and the crossfilter's client. Every other read is the `Graph`'s. */
-const READERS = new Set(["core/source.ts", "core/relations.ts", "core/client.ts"]);
+/**
+ * The modules that build a statement: the rows, a vertex's relations, where its figures rank among its
+ * type's, and the crossfilter's client. Every other read is the `Graph`'s.
+ */
+const READERS = new Set(["core/source.ts", "core/relations.ts", "core/ranks.ts", "core/client.ts"]);
 
 describe("the graph's layers", () => {
   it("scans a corpus that has not quietly shrunk", () => {

@@ -4,7 +4,7 @@ import { cn, SectionProvider, useKanzoTheme, type PrefSpecimen } from "@kanzo-te
 import { type ReactNode, useId, useMemo } from "react";
 import type { Channels } from "../core/channels";
 import { type Graph, isNumeric, isTemporal } from "@kanzo-tech/graphar";
-import type { Look } from "../core/types";
+import type { LabelLevel, Look } from "../core/types";
 import { lookFrom } from "../render/graph-looks";
 import { scaleOf } from "../render/graph-model";
 import { useGraphState } from "../react/use-graph-state";
@@ -71,6 +71,7 @@ function AxisPreview({ axis, value }: { axis: string; value: string }) {
 
 const SPECIMENS: Readonly<Record<string, PrefSpecimen>> = {
   marks: (option) => <AxisPreview axis="marks" value={option.value} />,
+  labels: (option) => <AxisPreview axis="labels" value={option.value} />,
   edges: (option) => <AxisPreview axis="edges" value={option.value} />,
   placement: (option) => <ModePreview mode={option.value as Mode} />,
 };
@@ -100,6 +101,19 @@ const EDGES = [
   [4, 6],
   [5, 6],
 ] as const;
+
+/**
+ * Which of the preview's vertices carry a title at each label level, biggest first — the canvas's
+ * rule drawn small: Hovered is the one under the pointer, Top the biggest, Visible more of them, All
+ * every one. A title is a bar, not a word, so the card reads the same in every language.
+ */
+const TITLED: Readonly<Record<LabelLevel, readonly number[]>> = {
+  none: [],
+  hovered: [3],
+  top: [0, 6],
+  visible: [0, 6, 3, 4],
+  all: [0, 6, 3, 4, 1, 2, 5],
+};
 
 /** Screen pixels to the card's units, one factor for every look: Ink's larger floor is the look. */
 const SCALE = 0.55;
@@ -132,6 +146,15 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
           />
         );
       })}
+      {TITLED[look.labels].map((i) => {
+        const node = NODES[i];
+        if (!node) return null;
+        const r = radius(node.ramp);
+        return <rect fill="var(--muted-foreground)" height={2.5} key={`title-${i}`} rx={1} width={16} x={node.x - 8} y={node.y - r - 5} />;
+      })}
+      {look.labels === "hovered" ? (
+        <circle cx={NODES[3].x} cy={NODES[3].y} fill="none" r={radius(NODES[3].ramp) + 2} stroke="var(--primary)" strokeWidth={1} />
+      ) : null}
       {NODES.map((node, i) => {
         const r = radius(node.ramp);
         return (
