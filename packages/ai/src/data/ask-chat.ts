@@ -1,6 +1,7 @@
 "use client";
 
 import type { Graph, VertexPattern } from "@kanzo-tech/graphar";
+import { measureLabel } from "@kanzo-tech/analytics";
 import { relationOf, type Selection } from "@kanzo-tech/mosaic";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import { createUIMessageStream, type ChatTransport, type InferUIMessageChunk, type LanguageModel, type UIMessage } from "ai";
@@ -135,17 +136,45 @@ const textOf = (message: AskMessage | undefined) =>
 const turnOf = (message: AskMessage | undefined): AskTurn | undefined =>
   message?.parts.flatMap((p) => (p.type === "data-ask" ? [p.data] : [])).at(-1);
 
-/** The words of a spec, as a question a reader would ask: what the pills show and the reply opens with. */
+/** A name in words: `LaureateAward`, `laureate award`; `birth_date`, `birth date`. */
+const spaced = (name: string) =>
+  name
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .trim();
+
+/** English's regular plural, of the last word: `country`, `countries`; `class`, `classes`. */
+const plural = (words: string) => (/[^aeiou]y$/.test(words) ? `${words.slice(0, -1)}ies` : /(s|x|z|ch|sh)$/.test(words) ? `${words}es` : `${words}s`);
+
+/**
+ * **The words of a spec, as a reader would ask it** — what the pills show and the reply opens with:
+ * *How many countries are there?*, *Laureates by gender*, *Mean age of laureates*. Types and
+ * properties are the graph's own names in words, a property of the counted vertex without its
+ * variable and any other's after its type's (*laureate gender*); a measure is worded as the tile's
+ * title words it (`measureLabel`). English, as the graph's names are.
+ */
 export function questionOf(spec: AskSpec): string {
+  const types = new Map(spec.match.flatMap((e) => ("type" in e && e.as !== undefined ? [[e.as, e.type] as const] : [])));
+  const first = spec.match[0] as VertexPattern | undefined;
+  const things = (variable?: string) => plural(spaced((variable && types.get(variable)) ?? first?.type ?? ""));
+  const field = (path: string) => {
+    const [variable = "", ...rest] = path.split(".");
+    const property = spaced(rest.join(" "));
+    return variable === first?.as || !types.has(variable) ? property : `${spaced(types.get(variable)!)} ${property}`;
+  };
+  const conditions = (spec.where ?? []).map((c) =>
+    "in" in c ? `${field(c.field)} is ${c.in.join(" or ")}` : "between" in c ? `${field(c.field)} is ${c.between.join("–")}` : `${field(c.field)} contains ${c.contains}`,
+  );
+  const where = conditions.length ? `, where ${conditions.join(" and ")}` : "";
   const show = spec.show;
   const measure = show.kind === "stat" ? show.measure : show.kind === "chart" ? show.y : undefined;
-  const of = (spec.match[0] as VertexPattern | undefined)?.type ?? "";
-  const what = measure
-    ? `${measure.op === "count" ? `How many ${measure.variable ?? of}` : `${measure.op} ${measure.field} of ${of}`}`
-    : of;
-  const by = show.kind === "chart" ? ` by ${show.x}` : show.kind === "table" ? ` with ${show.columns.join(", ")}` : "";
-  const where = (spec.where ?? []).map((c) => ("in" in c ? `${c.field} ${c.in.join(" or ")}` : "between" in c ? `${c.field} ${c.between.join("–")}` : `${c.field} ~ ${c.contains}`));
-  return `${what}${by}${where.length ? `, where ${where.join(" and ")}` : ""}?`;
+  const counted = measure?.op === "count" ? things(measure.variable) : undefined;
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  if (show.kind === "stat") return counted ? `How many ${counted} are there${where}?` : capital(`${measureLabel(show.measure, field)} of ${things()}${where}`);
+  if (show.kind === "chart") return capital(`${counted ?? measureLabel(show.y, field)} by ${field(show.x)}${where}`);
+  if (show.kind === "table") return capital(`${things()} with ${show.columns.map(field).join(", ")}${where}`);
+  return capital(`${things()}${where}`);
 }
 
 /** The page's language: `<html lang>`, as every word the library writes reads it. */

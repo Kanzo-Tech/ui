@@ -66,14 +66,23 @@ describe("the ask Task", () => {
     expect(answer.tile).toMatchObject({ id: "a1", kind: "chart", x: "university.name" });
   });
 
+  it("words a spec as a reader would ask it, in the graph's names", () => {
+    const laureate = { as: "laureate", type: "Laureate" };
+    expect(questionOf({ match: [laureate], where: [{ field: "laureate.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } })).toBe(
+      "How many laureates are there, where gender is female?",
+    );
+    expect(questionOf({ match: [laureate], show: { kind: "stat", measure: { op: "avg", field: "laureate.birthYear" } } })).toBe("Mean birth year of laureates");
+    expect(questionOf(byUniversity)).toBe("Laureate awards by university name");
+  });
+
   it("offers questions read off the schema, no model asked, each one the oracles hold", async () => {
     const offers = await askOffers({ graph: NOBEL, engine: NOBEL_ENGINE });
     // A type by a category, across an edge by one, a count, in turn; a country's name is no category.
     expect(offers.map((o) => questionOf(o.value))).toEqual([
-      "How many Laureate by laureate.gender?",
-      "How many LaureateAward by laureate.gender?",
-      "How many Country?",
-      "How many Category?",
+      "Laureates by gender",
+      "Laureate awards by laureate gender",
+      "How many countries are there?",
+      "How many categories are there?",
     ]);
     expect(offers.every((o) => o.verdict.ok && o.attempts === 0)).toBe(true);
   });
