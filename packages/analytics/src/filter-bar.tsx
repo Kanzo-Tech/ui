@@ -131,7 +131,7 @@ export function FilterBar(props: FilterBarProps) {
           <Separator className="h-4" orientation="vertical" />
         </>
       ) : null}
-      <ScrollArea className="min-w-0 flex-1" scrollFade>
+      <ScrollArea className="min-w-0 flex-1" orientation="horizontal" scrollFade>
         {/* `p-1` is room for a focus ring: the scrolling viewport clips on both axes. */}
         <ark.div className="flex w-max items-center gap-2 p-1" data-slot="filter-bar-row" ref={row}>
           {keyed.map(({ key, label, remove }) => (

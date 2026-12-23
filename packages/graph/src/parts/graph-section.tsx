@@ -1,12 +1,13 @@
 "use client";
 
-import { cn, SectionProvider, useKanzoTheme, type PrefSpecimen } from "@kanzo-tech/ui";
-import { type ReactNode, useId, useMemo } from "react";
+import { cn, SectionProvider, type PrefSpecimen } from "@kanzo-tech/ui";
+import { type ReactNode, useMemo } from "react";
 import type { Channels } from "../core/channels";
 import { type Graph, isNumeric, isTemporal } from "@kanzo-tech/graphar";
 import type { LabelLevel, Look } from "../core/types";
 import { lookFrom } from "../render/graph-looks";
 import { scaleOf } from "../render/graph-model";
+import { isYear } from "../core/years";
 import { useGraphState } from "../react/use-graph-state";
 import { ShapeGlyph } from "./shape-glyph";
 
@@ -44,7 +45,8 @@ function fieldsOf(structure: Graph | null): Record<"columns" | "numeric-columns"
       if (property.primary || property.list) continue;
       any.add(name);
       if (isNumeric(property)) numeric.add(name);
-      if (isTemporal(property)) times.add(name);
+      // A year is a time, when the graph was read as RDF (`isYear`).
+      if (isTemporal(property) || isYear(property)) times.add(name);
     }
   }
   const options = (names: Set<string>) => [...names].sort().map((name) => ({ value: name, label: name }));
@@ -52,21 +54,27 @@ function fieldsOf(structure: Graph | null): Record<"columns" | "numeric-columns"
 }
 
 /**
- * What the previews draw with: the categorical scale over the preview's ranks, and one ink for the
- * links. Neutral on purpose — the channels a canvas binds are its host's, and a preview that guessed
- * them would promise a picture the canvas might not paint.
+ * What the previews draw with: the categorical scale's shapes over the preview's ranks, every mark in
+ * the card's ink. Neutral on purpose — the colours a canvas binds are its host's, and a preview that
+ * guessed them would promise a picture the canvas might not paint; and one ink is Placement's too.
  */
-const PREVIEW: Channels = { stroke: "var(--muted-foreground)" };
+const PREVIEW: Channels = {};
 
 /**
- * The small graph with ONE axis changed — the current picture, every other axis as the reader set
- * it, so a card shows what picking it would do rather than a picture nobody is looking at.
+ * The other axes each picture holds still, so a card shows its own option and nothing else. It
+ * used to copy the reader's other choices, and with Labels at All every Marks card was a field of
+ * titles: Dense and Legible read the same. *What would reverse it:* an axis whose options only
+ * differ in combination with another's.
  */
-function AxisPreview({ axis, value }: { axis: string; value: string }) {
-  // A specimen is drawn by a `<Pref>`, which is only ever under the theme provider.
-  const prefs = useKanzoTheme().sectionPrefs.graph ?? {};
-  const values = Object.fromEntries(Object.entries(prefs).map(([key, pref]) => [key, pref.value]));
-  return <LookPreview channels={PREVIEW} className="h-10" look={lookFrom({ ...values, [axis]: value })} />;
+const STILL: Readonly<Record<"marks" | "labels" | "edges", Readonly<Record<string, string>>>> = {
+  marks: { labels: "none", edges: "straight" },
+  labels: { marks: "legible", edges: "straight" },
+  edges: { marks: "legible", labels: "none" },
+};
+
+/** The small graph with ONE axis set, the others held still (`STILL`). */
+function AxisPreview({ axis, value }: { axis: keyof typeof STILL; value: string }) {
+  return <LookPreview channels={PREVIEW} look={lookFrom({ ...STILL[axis], [axis]: value })} />;
 }
 
 const SPECIMENS: Readonly<Record<string, PrefSpecimen>> = {
@@ -82,20 +90,20 @@ const SPECIMENS: Readonly<Record<string, PrefSpecimen>> = {
  * cannot promise a picture the canvas does not paint.
  */
 const NODES = [
-  { x: 22, y: 20, rank: 0, ramp: 1 },
-  { x: 58, y: 8, rank: 1, ramp: 0.3 },
-  { x: 58, y: 32, rank: 1, ramp: 0.3 },
-  { x: 98, y: 20, rank: 2, ramp: 0.7 },
-  { x: 140, y: 10, rank: 3, ramp: 0.45 },
-  { x: 140, y: 31, rank: 2, ramp: 0.2 },
-  { x: 184, y: 21, rank: 0, ramp: 0.85 },
+  { x: 18, y: 36, rank: 0, ramp: 1 },
+  { x: 40, y: 16, rank: 1, ramp: 0.3 },
+  { x: 44, y: 52, rank: 1, ramp: 0.3 },
+  { x: 70, y: 32, rank: 2, ramp: 0.7 },
+  { x: 94, y: 14, rank: 3, ramp: 0.45 },
+  { x: 96, y: 50, rank: 2, ramp: 0.2 },
+  { x: 120, y: 32, rank: 0, ramp: 0.85 },
 ] as const;
 
 const EDGES = [
   [0, 1],
   [0, 2],
-  [1, 2],
-  [0, 3],
+  [1, 3],
+  [2, 3],
   [3, 4],
   [3, 5],
   [4, 6],
@@ -115,19 +123,23 @@ const TITLED: Readonly<Record<LabelLevel, readonly number[]>> = {
   all: [0, 6, 3, 4, 1, 2, 5],
 };
 
-/** Screen pixels to the card's units, one factor for every look: Ink's larger floor is the look. */
-const SCALE = 0.55;
+/**
+ * Screen pixels to the card's units, one factor for every look: Ink's larger floor is the look. The
+ * card is drawn as tall as Placement's pictures are wide, so a mark, a title and a curve each read at
+ * a glance on a fifth of the panel: a strip of the canvas, shrunk to fit a card, was too small to
+ * tell one option from the next. *What would reverse it:* a card row too wide for the panel.
+ */
+const SCALE = 0.8;
 
 function LookPreview({ channels, className, look }: { channels: Channels; className?: string; look: Look }) {
-  const id = useId();
   const scale = scaleOf(channels);
   const radius = (ramp: number) => (look.size[0] + ramp * (look.size[1] - look.size[0])) * SCALE;
   return (
     <svg
       aria-hidden
-      className={cn("h-16 w-full rounded-[4px] border bg-background", className)}
+      className={cn("h-14 w-full", className)}
       preserveAspectRatio="xMidYMid meet"
-      viewBox="0 0 208 40"
+      viewBox="0 0 138 68"
     >
       {(look.link.render ? EDGES : []).map(([from, to]) => {
         const a = NODES[from];
@@ -140,9 +152,10 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
             d={`M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}`}
             fill="none"
             key={`${from}-${to}`}
-            stroke={channels.stroke ?? scale.color(a.rank)}
-            strokeOpacity={look.link.opacity}
-            strokeWidth={look.link.width}
+            stroke="currentColor"
+            // A link the canvas draws faint, among thousands, is drawn so a card's seven read as links.
+            strokeOpacity={Math.max(look.link.opacity, 0.6)}
+            strokeWidth={look.link.width * 1.5}
           />
         );
       })}
@@ -150,16 +163,16 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
         const node = NODES[i];
         if (!node) return null;
         const r = radius(node.ramp);
-        return <rect fill="var(--muted-foreground)" height={2.5} key={`title-${i}`} rx={1} width={16} x={node.x - 8} y={node.y - r - 5} />;
+        return <rect fill="currentColor" fillOpacity={0.7} height={5} key={`title-${i}`} rx={1.5} width={24} x={node.x - 12} y={node.y - r - 8} />;
       })}
       {look.labels === "hovered" ? (
-        <circle cx={NODES[3].x} cy={NODES[3].y} fill="none" r={radius(NODES[3].ramp) + 2} stroke="var(--primary)" strokeWidth={1} />
+        <circle cx={NODES[3].x} cy={NODES[3].y} fill="none" r={radius(NODES[3].ramp) + 3.5} stroke="var(--primary)" strokeWidth={1.5} />
       ) : null}
       {NODES.map((node, i) => {
         const r = radius(node.ramp);
         return (
           <ShapeGlyph
-            color={scale.color(node.rank)}
+            color="currentColor"
             height={r * 2}
             key={i}
             shape={scale.shape(node.rank)}
@@ -169,17 +182,6 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
           />
         );
       })}
-      {look.vignette ? (
-        <>
-          <defs>
-            <radialGradient id={id}>
-              <stop offset="55%" stopColor="var(--background)" stopOpacity="0" />
-              <stop offset="100%" stopColor="var(--background)" stopOpacity="0.85" />
-            </radialGradient>
-          </defs>
-          <rect fill={`url(#${id})`} height="40" width="208" />
-        </>
-      ) : null}
     </svg>
   );
 }
@@ -187,36 +189,33 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
 type Mode = "force" | "map" | "clustered";
 
 /**
- * What each mode does to a handful of points, drawn small — the same register as the look's previews.
+ * What each mode does to the same seven points, on the look's card and in its ink — one picture
+ * language for every card in the panel, where Placement had been a smaller drawing of its own.
  * Points in `currentColor`, so the card's own text colour is the ink and a checked card needs nothing.
  */
-const DOTS: Record<Mode, readonly (readonly [number, number])[]> = {
-  force: [[10, 12], [22, 6], [24, 18], [36, 11], [48, 5], [50, 19]],
-  map: [[12, 18], [20, 10], [28, 14], [36, 6], [44, 16], [52, 9]],
-  clustered: [[10, 8], [15, 15], [19, 9], [44, 9], [49, 16], [53, 8]],
+const PLACED: Record<Mode, readonly (readonly [number, number])[]> = {
+  force: NODES.map((node) => [node.x, node.y]),
+  map: [[26, 50], [42, 36], [58, 44], [74, 24], [90, 40], [106, 16], [120, 30]],
+  clustered: [[30, 26], [46, 22], [38, 42], [96, 24], [112, 30], [92, 42], [108, 46]],
 };
-const LINKS: readonly (readonly [number, number])[] = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5]];
 
 function ModePreview({ mode }: { mode: Mode }) {
-  const dots = DOTS[mode] ?? DOTS.force;
+  const at = PLACED[mode] ?? PLACED.force;
   let under: ReactNode = null;
   if (mode === "force") {
-    under = LINKS.map(([a, b]) => (
-      <line key={`${a}-${b}`} strokeOpacity={0.4} x1={dots[a]?.[0]} x2={dots[b]?.[0]} y1={dots[a]?.[1]} y2={dots[b]?.[1]} />
-    ));
+    under = EDGES.map(([a, b]) => <line key={`${a}-${b}`} x1={at[a]?.[0]} x2={at[b]?.[0]} y1={at[a]?.[1]} y2={at[b]?.[1]} />);
   } else if (mode === "map") {
-    under = <path d="M4 22H60M4 22V2" strokeOpacity={0.4} />;
+    under = <path d="M12 60H130M12 60V6" />;
   } else {
-    under = [
-      <circle cx={15} cy={11} fill="none" key="a" r={9} strokeDasharray="2 2" strokeOpacity={0.4} />,
-      <circle cx={49} cy={11} fill="none" key="b" r={9} strokeDasharray="2 2" strokeOpacity={0.4} />,
-    ];
+    under = [38, 102].map((cx) => <circle cx={cx} cy={34} fill="none" key={cx} r={22} strokeDasharray="3 3" />);
   }
   return (
-    <svg aria-hidden className="h-6 w-full" preserveAspectRatio="xMidYMid meet" stroke="currentColor" viewBox="0 0 64 24">
-      {under}
-      {dots.map(([x, y]) => (
-        <circle cx={x} cy={y} fill="currentColor" key={`${x}-${y}`} r={2} stroke="none" />
+    <svg aria-hidden className="h-14 w-full" preserveAspectRatio="xMidYMid meet" viewBox="0 0 138 68">
+      <g stroke="currentColor" strokeOpacity={0.6} strokeWidth={1.5}>
+        {under}
+      </g>
+      {at.map(([x, y]) => (
+        <circle cx={x} cy={y} fill="currentColor" key={`${x}-${y}`} r={4.5} />
       ))}
     </svg>
   );

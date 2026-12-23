@@ -1,8 +1,11 @@
+"use client";
+
 import {
   ScrollArea as ArkScrollArea,
   useScrollAreaContext,
 } from "@ark-ui/react/scroll-area";
 import type React from "react";
+import { useCallback } from "react";
 import { tv, type VariantProps } from "tailwind-variants";
 import { cn } from "../lib/cn";
 
@@ -52,9 +55,13 @@ interface ScrollAreaProps
    * its own rule. It is not the default because a code block or a wide table in a dialog relies on
    * the sideways scroll; what would reverse that is every call site passing `vertical`.
    *
+   * `horizontal` is the mirror, a row of chips or tabs, and a mouse wheel turns it sideways: a
+   * wheel only moves the page up and down, and a row that scrolls only sideways is otherwise out
+   * of reach for anyone without a trackpad. A sideways gesture still moves it as it is.
+   *
    * @default "both"
    */
-  orientation?: "both" | "vertical";
+  orientation?: "both" | "vertical" | "horizontal";
 }
 
 export const ScrollArea = (props: ScrollAreaProps) => {
@@ -67,6 +74,19 @@ export const ScrollArea = (props: ScrollAreaProps) => {
     ...rest
   } = props;
   const vertical = orientation === "vertical";
+  const horizontal = orientation === "horizontal";
+  // Not React's `onWheel`: React listens passively, so it could not keep the page from scrolling too.
+  const sideways = useCallback((viewport: HTMLDivElement | null) => {
+    if (!viewport) return;
+    const turn = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (viewport.scrollWidth <= viewport.clientWidth) return;
+      event.preventDefault();
+      viewport.scrollLeft += event.deltaY;
+    };
+    viewport.addEventListener("wheel", turn, { passive: false });
+    return () => viewport.removeEventListener("wheel", turn);
+  }, []);
 
   return (
     <ArkScrollArea.Root
@@ -78,8 +98,15 @@ export const ScrollArea = (props: ScrollAreaProps) => {
       <ArkScrollArea.Viewport
         className={cn(scrollAreaVariants({ scrollFade }))}
         data-slot="scroll-area-viewport"
+        ref={horizontal ? sideways : undefined}
         // Ark's own `overflow: auto` is inline, so only an inline style outranks it.
-        style={vertical ? { overflowX: "hidden", overflowY: "auto" } : undefined}
+        style={
+          vertical
+            ? { overflowX: "hidden", overflowY: "auto" }
+            : horizontal
+              ? { overflowX: "auto", overflowY: "hidden" }
+              : undefined
+        }
       >
         <ArkScrollArea.Content
           data-slot="scroll-area-content"
@@ -89,7 +116,7 @@ export const ScrollArea = (props: ScrollAreaProps) => {
         </ArkScrollArea.Content>
       </ArkScrollArea.Viewport>
 
-      <ScrollAreaScrollbar orientation="vertical" />
+      {horizontal ? null : <ScrollAreaScrollbar orientation="vertical" />}
       {vertical ? null : <ScrollAreaScrollbar orientation="horizontal" />}
 
       <ArkScrollArea.Corner data-slot="scroll-area-corner" />
