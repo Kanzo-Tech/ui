@@ -77,12 +77,14 @@ describe("the ask Task", () => {
 
   it("offers questions read off the schema, no model asked, each one the oracles hold", async () => {
     const offers = await askOffers({ graph: NOBEL, engine: NOBEL_ENGINE });
-    // A type by a category, across an edge by one, a count, in turn; a country's name is no category.
+    // One type each: a chart where the type has a category, then the count of each type not asked
+    // about; a country's name is no category, and the awards by their laureate's gender wait behind
+    // the laureates by theirs.
     expect(offers.map((o) => questionOf(o.value))).toEqual([
       "Laureates by gender",
-      "Laureate awards by laureate gender",
       "How many countries are there?",
       "How many categories are there?",
+      "How many universities are there?",
     ]);
     expect(offers.every((o) => o.verdict.ok && o.attempts === 0)).toBe(true);
   });

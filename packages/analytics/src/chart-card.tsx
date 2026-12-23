@@ -63,7 +63,10 @@ export const CHART_TYPE: Record<DashboardChartType, { label: string; icon: typeo
  * calls for and the interactor its scale allows — pick on a band, brush on a range — so the card
  * publishes into the page's selection and dims or filters with it — unless the page says nothing
  * follows a filter (`MosaicProvider`'s `crossfilter`), where it draws no interactor and no hint. Without a series the whole
- * relation stays behind the selection in grey: the context a filtered chart otherwise loses. A card
+ * relation stays behind the selection in grey: the context a filtered chart otherwise loses — on a
+ * page that filters. Where nothing does, the chart's rows are its question, and a grey whole behind
+ * them is a second, larger answer that sets the axis: an Ask answer read under a filter drew its 22
+ * comments as a sliver under 40,000. A page that wants the whole beside an answer would reverse it. A card
  * with an `origin` says why the rule proposed it in its description, under an *Automatic* badge,
  * until somebody edits it.
  */
@@ -232,7 +235,7 @@ function CardChart({
   const binned = field?.kind === "temporal" || (field?.distinct ?? 0) > 60;
   const x = binned ? bin(card.x) : card.x;
   const fx = card.facet;
-  const behind = !card.color;
+  const behind = filters && !card.color;
   const fill = card.color ?? ACCENT;
   // A horizontal axis title sits under the ticks, so the bottom margin makes room for it.
   const bottom = card.xTitle ? 40 : 24;
@@ -378,6 +381,14 @@ export function valueFormat(card: Pick<ChartTile, "format" | "y" | "showAs">): (
   }
 }
 
+/**
+ * A whole tick, short from a thousand up — *10K*, not *10,000* — through `Intl`'s compact notation:
+ * a card in a narrow panel ran seven *10,000*s into each other. The bar's hover box keeps the whole
+ * number. A tick that fit at full length in every width would reverse it. Exported for its test.
+ */
+export const compact = (n: number) =>
+  Math.abs(n) < 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n.toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 1 });
+
 /** What a chart's value axis is drawn with, from its card. */
 export interface ValueScale {
   /** The value axis's own props: scale, domain, ticks, format. */
@@ -409,7 +420,7 @@ export function valueScale(card: ChartTile, field?: FieldStat): ValueScale {
   // A count is whole: its axis has no 0.5. A log scale ticks its own powers.
   const whole = !log && shown === "integer";
   const axis: Record<string, unknown> = {
-    ...(whole ? { ticks: WHOLE, tickFormat: ",d" } : {}),
+    ...(whole ? { ticks: WHOLE, tickFormat: compact } : {}),
     ...(format && !whole ? { tickFormat: format } : {}),
     ...(log ? { scale: "log" } : {}),
     ...(card.zero ? { zero: true } : {}),

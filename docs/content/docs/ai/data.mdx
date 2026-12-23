@@ -245,20 +245,28 @@ condition's as the graph answers them"; "offers a condition only any until its v
 
 ## The questions
 
-**`askOffers(options)` reads them off the graph's schema, with no model**: a type by one of its
-categories, a type across an edge by a category of what it reaches, and a type's count, taken in turn
-until there are `count` (4), each checked by Ask's oracles. A category is a few-valued categorical
+**`askOffers(options)` reads them off the graph's schema, with no model**, one type at a time: each
+type's chart — by one of its categories, else across an edge by a category of what it reaches and
+does not hold itself — then the count of each type not asked about, then the rest, until there are
+`count` (4), each checked by Ask's oracles. A category already offered waits at the back, so four
+pills are four types while there are four with something to ask. A category is a few-valued categorical
 property its vertices share — a name that tells each apart is not one. The model's own offers took
 25–42 s for four on an Apple M4 Pro, and named values the data may not hold. Pressing a pill sends that spec itself,
-so a pill is always one the chat can answer. The page's chips are in its input.
+so a pill is always one the chat can answer. The page's chips are in its input: under a filter on
+one type, a type is offered only if one shortest path reaches the filtered one, since an answer over
+several (a person who wrote a comment, or liked it) would not say which it read.
 
 *Held by* `packages/ai/src/data/ask.test.ts`, "offers questions read off the schema, no model asked,
 each one the oracles hold".
 
 ## The answer card
 
-`AnswerCard` draws one answer as **the dashboard's own tile** (`TileView`) over its pattern, under
-the page's crossfilter, so it follows later filters. A kept answer whose pattern the graph no longer
+`AnswerCard` draws one answer as **the dashboard's own tile** (`TileView`) over its pattern, **under
+the page's filter as it was when the answer was read**: the clauses held when its rows landed, in a
+selection of the card's own. It does not follow later filters, because the sentence above it was said
+of those rows; so it draws no pick on its bars and no whole in grey behind them, and an answer with
+no rows draws no tile, only the line that says what filter it was read under. A kept answer is read
+again under the page as it is then. A kept answer whose pattern the graph no longer
 matches is a `Problem`. Its header carries icon verbs, as a tile's pencil
 ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#an-answers-verbs-are-on-its-tile-and-filter-is-there-only-when-it-filters)):
 

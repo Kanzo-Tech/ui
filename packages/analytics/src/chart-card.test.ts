@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barLabel, barsShown, labelBand, orderBars, valueFormat, valueScale, WHOLE } from "./chart-card.js";
+import { barLabel, barsShown, compact, labelBand, orderBars, valueFormat, valueScale, WHOLE } from "./chart-card.js";
 import type { ChartTile } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 
@@ -108,8 +108,15 @@ describe("a chart's value axis", () => {
   });
 
   it("ticks a count whole, and any other number as its format says", () => {
-    expect(valueScale(bars).axis).toMatchObject({ ticks: WHOLE, tickFormat: ",d" });
+    expect(valueScale(bars).axis).toMatchObject({ ticks: WHOLE, tickFormat: compact });
     expect(valueScale({ ...bars, format: "percent" }).axis).toMatchObject({ tickFormat: "~%" });
     expect(valueScale(line).axis).not.toHaveProperty("tickFormat");
+  });
+
+  it("writes a whole tick short from a thousand up, so a narrow axis does not run them together", () => {
+    expect(compact(500)).toBe((500).toLocaleString());
+    expect(compact(20_000)).toBe((20_000).toLocaleString(undefined, { notation: "compact" }));
+    expect(compact(1_500)).toBe((1_500).toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 1 }));
+    expect(compact(20_000).length).toBeLessThan("20,000".length);
   });
 });

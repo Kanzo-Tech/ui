@@ -38,9 +38,9 @@ export interface AskChatTranslations {
    * already joined them) and its value — *Physics leads with 230, then Chemistry with 200.*
    */
   leading: (groups: readonly { readonly names: string; readonly many: boolean; readonly value: string }[]) => string;
-  /** The reply when no row answers. */
+  /** The reply when no row answers, and the page has no filter to blame. */
   empty: string;
-  /** The reply when the page's filter keeps none of the answer's rows. */
+  /** The reply when no row answers under the page's filter — one of its chips, or one the answer's relation cannot answer. */
   hidden: string;
   /** The reply when a question could not be answered. What the oracles found is the model's to read, not the person's. */
   failed: string;
@@ -56,7 +56,7 @@ const ENGLISH: AskChatTranslations = {
       ? `${first.names.charAt(0).toUpperCase()}${first.names.slice(1)} ${first.many ? "lead" : "leads"} with ${first.value}${rest.map((g) => `, then ${g.names} with ${g.value}`).join("")}.`
       : "",
   empty: "No rows answer this.",
-  hidden: "None of these rows are in view under the page's filter.",
+  hidden: "Nothing matches the page's filter.",
   failed: "I couldn't answer that over this data. Try asking it another way, or start from one of the suggestions.",
   rows: (count) => `${new Intl.NumberFormat(lang()).format(count)} row${count === 1 ? "" : "s"}`,
   again: "Took a second try",
@@ -153,7 +153,7 @@ export function answerSentence(output: AnswerOutput, translations: AskChatTransl
   const t = translations;
   const rows = output.rows ?? [];
   if ((output.unanswered ?? []).length > 0) return t.hidden;
-  if (rows.length === 0) return t.empty;
+  if (rows.length === 0) return (output.under ?? []).length > 0 ? t.hidden : t.empty;
   const numbers = new Intl.NumberFormat(lang());
   const word = (value: unknown) => (typeof value === "number" ? numbers.format(value) : String(value));
   const tile = output.answer.tile;
@@ -412,24 +412,43 @@ const categoryOf = (graph: Graph, type: string) => {
 /** At most this many bars: past it, a category is a list to read, not a chart to see. */
 const CATEGORIES = 30;
 
-/** Every question the schema starts, by kind, the kinds taken in turn: by a category, across an edge, a count. */
+/**
+ * **Every question the schema starts, one per type in turn** — each type's chart first: by one of its
+ * categories, else across an edge by a category of what it reaches; then the count of each type not
+ * asked about yet; then what is left — so four pills are four types while there are four with
+ * something to ask, not four ways into the largest. Across an edge only by a category the type does not hold itself: *comments
+ * by person browser used* beside *comments by browser used* reads as the same question twice. A
+ * category already offered goes to the back: *posts by browser used* after *comments by browser used*
+ * is no new question. Ángel, on LDBC, read four questions about comments as Ask answering only those.
+ */
 function startsOf(graph: Graph): AskSpec[] {
   const types = graph.vertexTypes.filter((t) => t.count > 0);
   const bar = (x: string) => ({ kind: "chart", type: "bar", x, y: { op: "count" } }) as AskShown;
-  const by = types.flatMap(({ type }) => {
-    const category = categoryOf(graph, type);
+  const queues = types.map(({ type }): AskSpec[] => {
     const v = variableOf(type);
-    return category ? [{ match: [{ as: v, type }], show: bar(`${v}.${category}`) } satisfies AskSpec] : [];
+    const own = categoryOf(graph, type);
+    const held = new Set(fieldsOf(graph, type).map((f) => f.name));
+    const by: AskSpec[] = own ? [{ match: [{ as: v, type }], show: bar(`${v}.${own}`) }] : [];
+    const across = graph.edgeTypes.flatMap((e): AskSpec[] => {
+      const category = e.srcType === type && e.count > 0 ? categoryOf(graph, e.dstType) : undefined;
+      if (!category || held.has(category)) return [];
+      const to = e.dstType === type ? `${v}2` : variableOf(e.dstType);
+      return [{ match: [{ as: v, type }, { edge: e.edgeType, direction: "out" }, { as: to, type: e.dstType }], show: bar(`${to}.${category}`) }];
+    });
+    return [...by, ...across].slice(0, 1);
   });
-  const across = graph.edgeTypes.flatMap((e) => {
-    const category = e.count > 0 ? categoryOf(graph, e.dstType) : undefined;
-    const from = variableOf(e.srcType);
-    const to = e.dstType === e.srcType ? `${from}2` : variableOf(e.dstType);
-    return category
-      ? [{ match: [{ as: from, type: e.srcType }, { edge: e.edgeType, direction: "out" }, { as: to, type: e.dstType }], show: bar(`${to}.${category}`) } satisfies AskSpec]
-      : [];
-  });
-  const counts = types.map(({ type }) => ({ match: [{ as: variableOf(type), type }], show: { kind: "stat", measure: { op: "count" } } as AskShown }) satisfies AskSpec);
-  const kinds = [by, across, counts];
-  return Array.from({ length: Math.max(...kinds.map((k) => k.length)) }, (_, i) => kinds.flatMap((k) => (i < k.length ? [k[i]!] : []))).flat();
+  const charts = queues.flat();
+  const named = (spec: AskSpec) => (spec.show.kind === "chart" ? spec.show.x.slice(spec.show.x.indexOf(".") + 1) : undefined);
+  const seen = new Set<string>();
+  const fresh: AskSpec[] = [];
+  const again: AskSpec[] = [];
+  for (const spec of charts) {
+    const category = named(spec)!;
+    (seen.has(category) ? again : fresh).push(spec);
+    seen.add(category);
+  }
+  const asked = new Set(fresh.map((spec) => (spec.match[0] as { type: string }).type));
+  const counts = types.map(({ type }): AskSpec => ({ match: [{ as: variableOf(type), type }], show: { kind: "stat", measure: { op: "count" } } }));
+  const first = (spec: AskSpec) => asked.has((spec.match[0] as { type: string }).type);
+  return [...fresh, ...counts.filter((c) => !first(c)), ...again, ...counts.filter(first)];
 }
