@@ -80,4 +80,21 @@ describe("ChartTimeline's window", () => {
     expect(window!.left).toBeGreaterThan(0);
     expect(window!.right).toBeLessThan(window!.width);
   });
+  it("draws its bars once, at their width, so a first drag is not dropped with them", async () => {
+    // Every svg the figure ever holds is tagged; Plot replaces its svg on each draw. Play mounted
+    // after the first draw once narrowed the plot, and the bars were drawn three times.
+    await page.addInitScript((title) => {
+      const drawn = new Set<Element>();
+      (window as unknown as { drawn: Set<Element> }).drawn = drawn;
+      setInterval(() => {
+        const figure = [...document.querySelectorAll("[role=figure]")].find((f) => f.getAttribute("aria-label") === title);
+        const svg = figure?.querySelector("[data-slot=chart] svg");
+        if (svg) drawn.add(svg);
+      }, 5);
+    }, TITLE);
+    await page.reload();
+    const { timeline } = await parts();
+    await timeline.brush([6, 12]);
+    expect(await page.evaluate(() => (window as unknown as { drawn: Set<Element> }).drawn.size)).toBe(1);
+  });
 });
