@@ -305,10 +305,10 @@ describe("AnswerCard", () => {
     );
   });
 
-  it("says nothing of the page's filter when the page had none", async () => {
+  it("says it was read over everything when the page had no filter", async () => {
     render(<AnswerCard graph={SNB} answer={output} />, { wrapper: page() });
     await waitFor(() => expect(document.querySelector("[data-slot=stat-value]")).not.toBeNull());
-    expect(document.querySelector("[data-slot=answer-card-filter]")).toBeNull();
+    expect(document.querySelector("[data-slot=answer-card-filter]")!.textContent).toBe("Read with no filter on the page.");
   });
 
   it("draws the figure the answer is, read under its conditions", async () => {

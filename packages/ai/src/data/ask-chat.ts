@@ -375,6 +375,9 @@ export function useAskChat(options: AskChatOptions, chat?: AgentChatOptions<AskM
  * few differ, each checked by Ask's oracles as a typed question's is. `Chat` takes them as they are and
  * sends each one's spec with `askEdit`, so a pill is asked as the spec that was checked.
  *
+ * Under the page's filter, only questions whose pattern holds a filtered type — another type's count
+ * would be of what the filtered rows reach, which its words do not say.
+ *
  * Not the model's own offers: measured on an Apple M4 Pro with Qwen3-4B, four specs in one answer took
  * 25–42 s — a panel's first sight is no time to wait — and named values the data may not hold. What
  * would reverse it: a model that writes four in the time a person reads the panel, and whose offers
@@ -386,8 +389,13 @@ export async function askOffers(
   const { engine, graph, selection, count = 4 } = options;
   const input: AskInput = { question: "", graph, engine, under: underOf(selection) };
   const offered: Proposal<AskSpec>[] = [];
+  // Under a filter, only a question about a filtered type: *How many posts are there?* under a chip
+  // on comments counts the posts those comments reach, which its words do not say.
+  const filtered = (spec: AskSpec) =>
+    (input.under ?? []).every((types) => spec.match.some((m) => "type" in m && types.includes(m.type)));
   for (const [n, value] of startsOf(graph).entries()) {
     if (offered.length === count) break;
+    if (!filtered(value)) continue;
     const verdict = await verify(ask, value, input);
     if (verdict.ok) offered.push({ id: `ask-${n}`, task: ask.name, value, target: { add: "" }, verdict, attempts: 0 });
   }

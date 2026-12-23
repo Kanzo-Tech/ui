@@ -27,7 +27,6 @@ import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType, type 
 import type { FieldStat } from "./field-stats.js";
 import { rationale as rationaleOf } from "./recommend.js";
 import { tileTitle } from "./tile-kinds.js";
-import { TruncatedText } from "./truncated-text.js";
 import { useChartQuery } from "./use-chart-query.js";
 import { useTile } from "./use-tile.js";
 
@@ -85,7 +84,8 @@ export function ChartCard(props: ChartCardProps) {
     >
       <CardHeader className="gap-0.5">
         <CardTitle className="min-w-0 font-medium text-sm">
-          <TruncatedText>{tileTitle(card)}</TruncatedText>
+          {/* Read whole, wrapped: an answer's title is its question, and *Comments by browser …* is none. A tile row too short for two lines would reverse it. */}
+          <span className="block min-w-0 text-pretty break-words">{tileTitle(card)}</span>
         </CardTitle>
         <CardDescription className="text-xs">
           {[barsShown(card, fields), rationale, filters && CHART_TYPE[card.type].hint].filter(Boolean).join(" · ")}
@@ -185,21 +185,29 @@ export const barLabel = (text: unknown) => {
 export const labelBand = (labels: readonly unknown[]) => Math.max(40, 12 + 6.5 * Math.max(0, ...labels.map((v) => barLabel(v).length)));
 
 /**
- * Ticks at whole numbers only, at most seven: the axis of a count, which has no half a row. An
+ * Ticks at whole numbers only, at most `most` (seven up a chart's side): the axis of a count, which has no half a row. An
  * interval as Plot takes one for `ticks` — `range(lo, hi)` is half-open — stepping 1, 2, 5, 10, 20…
  * Exported for its test, not on the barrel.
  */
-export const WHOLE = {
+export const whole = (most: number) => ({
   floor: Math.floor,
   offset: (x: number, k = 1) => x + k,
   range(lo: number, hi: number) {
     let step = 1;
-    while ((hi - lo) / step > 7) step *= String(step)[0] === "2" ? 2.5 : 2;
+    while ((hi - lo) / step > most) step *= String(step)[0] === "2" ? 2.5 : 2;
     const out: number[] = [];
     for (let v = Math.ceil(lo / step) * step; v < hi; v += step) out.push(v);
     return out;
   },
-};
+});
+export const WHOLE = whole(7);
+
+/**
+ * A bar chart's value axis runs across, where its labels sit side by side: a few, so *0 20K 40K 60K*
+ * fits a panel 300 px wide where seven ran into each other. Ticks counted from the drawn width would
+ * reverse it.
+ */
+const ACROSS = whole(3);
 
 function CardChart({
   table,
@@ -272,7 +280,7 @@ function CardChart({
           <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} {...span("x")} y={card.x} />
           {filters ? <ChartToggleY /> : null}
           <ChartHighlight />
-          <ChartAxisX grid label={xTitle} ticks={5} {...scale.axis} />
+          <ChartAxisX grid label={xTitle} {...{ ticks: 3, ...scale.axis, ...(scale.axis.ticks === WHOLE ? { ticks: ACROSS } : {}) }} />
           <ChartAxisY domain={bars} label={yTitle} tickFormat={barLabel} />
           {legend}
         </ChartRoot>

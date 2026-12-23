@@ -1,3 +1,4 @@
+import { clausePoints, crossfilterOver, onRelation, relationOver } from "@kanzo-tech/mosaic";
 import { describe, expect, it } from "vitest";
 import { runTask } from "../task/index.js";
 import { askOffers } from "./ask-chat.js";
@@ -87,6 +88,15 @@ describe("the ask Task", () => {
       "How many universities are there?",
     ]);
     expect(offers.every((o) => o.verdict.ok && o.attempts === 0)).toBe(true);
+  });
+
+  it("offers only questions about a filtered type under the page's filter", async () => {
+    const selection = crossfilterOver(NOBEL);
+    const laureates = relationOver(NOBEL, [{ as: "laureate", type: "Laureate" }]);
+    selection.update(onRelation(clausePoints(["laureate.gender"], [["female"]], { source: {} }), laureates));
+    const offers = await askOffers({ graph: NOBEL, engine: NOBEL_ENGINE, selection });
+    expect(offers.length).toBeGreaterThan(0);
+    expect(offers.every((o) => o.value.match.some((m) => "type" in m && m.type === "Laureate"))).toBe(true);
   });
 
   it("sends a field the pattern does not have back, at its pointer, and takes the repair", async () => {

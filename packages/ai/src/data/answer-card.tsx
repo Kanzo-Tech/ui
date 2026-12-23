@@ -53,6 +53,8 @@ export interface AnswerCardTranslations {
   failed: string;
   /** Before the page's clauses the answer was read under. */
   under: string;
+  /** In their place when the page had none: a filter put on afterwards does not reach the card, so it says what it was read over. */
+  unfiltered: string;
   /** Before the page's clauses its relation cannot answer, which keep none of its rows, each with the fields it lacks. */
   unanswered: string;
   /** The caption of the rows the answer was read from: its tile's data, as a table assistive technology reads. */
@@ -71,6 +73,7 @@ const ENGLISH: AnswerCardTranslations = {
   open: "Open on the dashboard",
   failed: "The answer failed",
   under: "Read under the page's filter:",
+  unfiltered: "Read with no filter on the page.",
   unanswered: "Keeps none of this relation's rows, which lack the fields they filter:",
   data: "The rows the answer was read from",
   truncated: "the first, cut short by the cap",
@@ -315,8 +318,7 @@ function TileAction(props: React.ComponentProps<typeof Button> & { label: string
  * chart, after the W3C WAI Images Tutorial's *Complex Images*: a chart's long description is its data,
  * best structured as a table on the same page. It is visually hidden, as Highcharts' accessibility
  * module keeps its screen-reader data table, and holds the read's rows as it returned them — what the
- * engine answered under the page's filter when the call ran, which the tile above, following the page
- * afterwards, may no longer show. Nothing when the read returned no rows.
+ * engine answered under the page's filter when the call ran, as the tile above draws them. Nothing when the read returned no rows.
  */
 function AnswerData({ output, t }: { output: Required<AnswerOutput>; t: AnswerCardTranslations }) {
   const columns = Object.keys(output.rows[0] ?? {});
@@ -348,13 +350,13 @@ function AnswerData({ output, t }: { output: Required<AnswerOutput>; t: AnswerCa
 
 /**
  * What of the page's filter the answer was read under, and what its relation could not answer — as
- * the model was told. It is the read's, when it ran: the tile above follows the page afterwards.
- * Nothing when the page had no filter.
+ * the model was told. It is the read's, when it ran, as the tile above is — and so it says so when the
+ * page had no filter too: a filter put on afterwards does not reach the card, which would otherwise
+ * not say what data it is.
  */
 function PageFilter({ output, t }: { output: Required<AnswerOutput>; t: AnswerCardTranslations }) {
   const { under, unanswered } = output;
-  if (under.length === 0 && unanswered.length === 0) return null;
-  const said = [under.length > 0 && `${t.under} ${under.join("; ")}.`, unanswered.length > 0 && `${t.unanswered} ${unansweredText(unanswered)}.`];
+  const said = [under.length > 0 ? `${t.under} ${under.join("; ")}.` : unanswered.length === 0 && t.unfiltered, unanswered.length > 0 && `${t.unanswered} ${unansweredText(unanswered)}.`];
   return (
     <p className="text-muted-foreground text-xs" data-slot="answer-card-filter">
       {said.filter(Boolean).join(" ")}
