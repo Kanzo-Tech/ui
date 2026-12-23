@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "../simples/table.js";
+import { Skeleton } from "../simples/skeleton.js";
 import { useDataTableContext } from "./data-table-root.js";
 
 export interface DataTableContentProps<TData = unknown>
@@ -20,6 +21,16 @@ export interface DataTableContentProps<TData = unknown>
   empty?: React.ReactNode;
   /** Row activation. Cells that stop propagation still win. */
   onRowClick?: (row: TData) => void;
+  /**
+   * The rows are on their way: the header stands and the body is {@link LOADING_ROWS} rows of
+   * skeleton cells, one per visible column, so the box does not jump when the rows land.
+   */
+  loading?: boolean;
+  /**
+   * Rows just added, which the reader should find: such a row carries `data-fresh` and a wash that
+   * fades when the predicate stops answering `true` for it. The host decides how long that is.
+   */
+  isRowFresh?: (row: TData) => boolean;
   /** Applied to the bordered box; the remaining props reach the `<table>`. */
   className?: string;
 }
@@ -35,6 +46,13 @@ const boxOverflow = (regionScrolled: boolean) =>
   regionScrolled ? "overflow-clip" : "overflow-hidden";
 
 /** The header's `aria-sort`: only a sorted column says it, as the APG's sortable table does. */
+/**
+ * How many skeleton rows a loading table shows: enough to read as a table, few enough not to promise
+ * a page the data may not fill. What would reverse it: a host whose page size is smaller and whose
+ * table visibly shrinks when its rows land.
+ */
+export const LOADING_ROWS = 5;
+
 const sortOf = (sorted: false | "asc" | "desc") =>
   sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined;
 
@@ -48,6 +66,8 @@ export function DataTableContent<TData = unknown>(props: DataTableContentProps<T
   const {
     empty = "No results.",
     onRowClick,
+    loading = false,
+    isRowFresh,
     className,
     stickyHeader = false,
     maxHeight,
@@ -68,7 +88,12 @@ export function DataTableContent<TData = unknown>(props: DataTableContentProps<T
       className={cn(boxOverflow(regionScrolled), "rounded-lg border border-border", className)}
       data-slot="data-table-content"
     >
-      <Table maxHeight={maxHeight} stickyHeader={stickyHeader} {...rest}>
+      <Table
+        aria-busy={loading || undefined}
+        maxHeight={maxHeight}
+        stickyHeader={stickyHeader}
+        {...rest}
+      >
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
@@ -94,10 +119,21 @@ export function DataTableContent<TData = unknown>(props: DataTableContentProps<T
         </TableHeader>
 
         <TableBody>
-          {rows.length ? (
+          {loading ? (
+            Array.from({ length: LOADING_ROWS }, (_, index) => (
+              <TableRow key={index}>
+                {table.getVisibleLeafColumns().map((column) => (
+                  <TableCell key={column.id}>
+                    <Skeleton className="h-4 w-3/4" />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : rows.length ? (
             rows.map((row) => (
               <TableRow
                 className={onRowClick ? "cursor-pointer" : undefined}
+                data-fresh={isRowFresh?.(row.original) || undefined}
                 data-state={row.getIsSelected() ? "selected" : undefined}
                 key={row.id}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}

@@ -60,36 +60,47 @@ const External = Annotation.define<boolean>();
  * bring-your-own editor can wire the same palette. Inert until the caller injects a language
  * (there is no tree to tag).
  *
- * **Eight of these are `--syntax-*` and the rest are tokens that already existed**: `comment` is
- * `--faint` (the quietest legible ink — a gutter number, a field's placeholder and a code comment
- * are one decision), `punctuation` is `--muted-foreground`, `operator` is `--foreground`, and
- * `invalid` is the destructive family.
+ * **Colour says what a program is made of, and there are three of those**: types
+ * (`--syntax-type`), the words of the language (`--syntax-keyword`) and text (`--syntax-string`).
+ * Two more mark what has to be seen inside them: a value written literally, and a hole in a string
+ * (`--syntax-number`); and a reference to something outside the program — a URL, a decorator,
+ * fossil's `@connection` — in `--syntax-link`, which a connection also gets a tinted ground in,
+ * because it is the one thing in a program that says where its data comes from.
  *
- * The eight are authored by every theme and `themes.test.ts` holds each at AA on the paper
- * (`--background`) and on the active line (`--muted`). `--syntax-variable` is a binding — a name a
- * program defines and uses; `--syntax-annotation` is a reference to something outside the program —
- * a decorator, a namespace, fossil's `@connection` — and is NOT `--faint`: it carries meaning.
+ * **Everything else is ink, by weight and by step.** A name is `--foreground`, and bold where it is
+ * made (`definition(…)`), so a reader finds every binding by scanning for weight. What a program
+ * reads but does not make — a column (`propertyName`), a library call (`function(…)`), the
+ * standard library itself (`standard(…)`) — steps back to `--muted-foreground`; the syntax around
+ * it, operators and punctuation, to `--faint`, with comments (italic). A program reads as its own
+ * names, not as a field of colours.
+ *
+ * The five `--syntax-*` are authored by every theme, and `themes.test.ts` holds each at AA on the
+ * paper (`--background`) and on the active line (`--muted`); the inks are AA everywhere already.
+ *
+ * *What would reverse it:* a language whose names are not readable from weight and position alone
+ * — one where a variable and a field cannot be told apart without hue — would bring a binding ink
+ * back. Fossil, SQL and JSON are not that.
  */
 export const kanzoHighlightStyle = HighlightStyle.define([
   { tag: [t.keyword, t.logicOperator, t.operatorKeyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.self], color: "var(--syntax-keyword)" },
   { tag: [t.atom, t.bool, t.null, t.constant(t.name), t.standard(t.name)], color: "var(--syntax-number)" },
   { tag: [t.string, t.special(t.string), t.docString, t.character, t.regexp], color: "var(--syntax-string)" },
-  // An escape sequence inside a string used to fall through to --foreground, so `\n` rendered
-  // as plain text mid-string. `t.escape`'s parent is `literal`, which was unmapped.
-  { tag: [t.escape, t.special(t.brace)], color: "var(--syntax-number)" },
+  // An escape and a hole (`special(brace)`: a template's `${` and `}`, fossil's `{` and `}`) are
+  // where a string stops being text, so they are the one thing inside it in another hue, and bold.
+  { tag: [t.escape, t.special(t.brace)], color: "var(--syntax-number)", fontWeight: "600" },
   { tag: [t.number, t.integer, t.float, t.unit], color: "var(--syntax-number)" },
   { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: "var(--faint)", fontStyle: "italic" },
-  { tag: [t.propertyName, t.attributeName, t.definition(t.propertyName)], color: "var(--syntax-property)" },
-  { tag: [t.function(t.variableName), t.function(t.propertyName), t.macroName], color: "var(--syntax-function)" },
-  { tag: t.variableName, color: "var(--syntax-variable)" },
-  // A binding's declaration, a step heavier than its uses.
-  { tag: t.definition(t.variableName), color: "var(--syntax-variable)", fontWeight: "500" },
-  { tag: [t.special(t.variableName), t.annotation, t.namespace], color: "var(--syntax-annotation)" },
-  { tag: [t.operator, t.derefOperator, t.arithmeticOperator, t.bitwiseOperator, t.compareOperator, t.updateOperator], color: "var(--foreground)" },
-  { tag: [t.punctuation, t.separator, t.bracket, t.angleBracket, t.squareBracket, t.paren, t.brace], color: "var(--muted-foreground)" },
-  { tag: [t.typeName, t.definition(t.typeName), t.className, t.tagName, t.labelName], color: "var(--syntax-type)" },
+  { tag: [t.typeName, t.className, t.tagName, t.labelName], color: "var(--syntax-type)" },
+  { tag: t.definition(t.typeName), color: "var(--syntax-type)", fontWeight: "600" },
+  { tag: [t.variableName, t.attributeName, t.definition(t.propertyName)], color: "var(--foreground)" },
+  { tag: t.definition(t.variableName), color: "var(--foreground)", fontWeight: "600" },
+  // Read, not made: a column, a call into a library, the library itself.
+  { tag: [t.propertyName, t.function(t.variableName), t.function(t.propertyName), t.macroName, t.standard(t.namespace), t.standard(t.typeName)], color: "var(--muted-foreground)" },
+  { tag: [t.special(t.variableName), t.annotation, t.namespace], color: "var(--syntax-link)", fontWeight: "600", backgroundColor: "color-mix(in srgb, var(--syntax-link) 13%, transparent)", borderRadius: "3px" },
+  { tag: [t.url, t.link], color: "var(--syntax-link)", textDecoration: "underline" },
+  { tag: [t.operator, t.derefOperator, t.arithmeticOperator, t.bitwiseOperator, t.compareOperator, t.updateOperator, t.definitionOperator], color: "var(--faint)" },
+  { tag: [t.punctuation, t.separator, t.bracket, t.angleBracket, t.squareBracket, t.paren, t.brace], color: "var(--faint)" },
   { tag: [t.meta, t.processingInstruction, t.documentMeta], color: "var(--faint)" },
-  { tag: [t.url, t.link], color: "var(--syntax-function)", textDecoration: "underline" },
   // Markdown: only `heading` was mapped, so prose rendered flat.
   { tag: t.heading, color: "var(--syntax-keyword)", fontWeight: "bold" },
   { tag: t.emphasis, fontStyle: "italic" },

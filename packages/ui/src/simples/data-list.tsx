@@ -25,15 +25,30 @@ export interface DataListProps extends React.ComponentProps<typeof ark.dl> {
    * @default "horizontal"
    */
   orientation?: "horizontal" | "vertical";
+  /**
+   * `plain` sits on whatever it is dropped onto; `muted` is a record set apart from the form or
+   * page around it — a summary of what is about to be created — on the same wash as `Item`'s
+   * `muted`, so the two read as one surface.
+   *
+   * @default "plain"
+   */
+  variant?: "plain" | "muted";
 }
 
 export const DataList = (props: DataListProps) => {
-  const { orientation = "horizontal", className, slot, ...rest } = props;
+  const { orientation = "horizontal", variant = "plain", className, slot, ...rest } = props;
 
   return (
     <ark.dl
-      className={cn("group/data-list", "flex flex-col gap-1", "text-sm", className)}
+      className={cn(
+        "group/data-list",
+        "flex flex-col gap-1",
+        "text-sm",
+        "data-[variant=muted]:rounded-xl data-[variant=muted]:bg-muted/48 data-[variant=muted]:px-3 data-[variant=muted]:py-1",
+        className,
+      )}
       data-orientation={orientation}
+      data-variant={variant}
       {...rest}
       data-slot={slot ?? "data-list"}
     />
