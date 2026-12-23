@@ -1,9 +1,6 @@
 import { ComponentHarness, type By, type HarnessEnvironment, type TestElement, type HarnessQuery } from "../environment";
 import { ChartHarness } from "./chart";
 
-/** How long a drag is given to move the range before it is made again. */
-const AGAIN = 3_000;
-
 /**
  * **A `ChartTimeline`**: a chart, found by its title and brushed in data as `ChartHarness` brushes
  * one, plus what `design/timeline` names for a test to read — play and pause are one button,
@@ -24,25 +21,11 @@ export class TimelineHarness extends ComponentHarness {
     this.chart = new ChartHarness(env, host);
   }
 
-  /**
-   * Brushes `[from, to]` on the time axis and waits for the range to read something else. A drag
-   * that has not moved it in `AGAIN` ms is made again: a plot redrawn under the pointer (a query
-   * answering after the chart first settled, which CI's slower runner shows and a laptop does not)
-   * drops the gesture, as it would a reader's, who would simply brush again. Brushing the same
-   * range twice is the same window, so the repeat cannot pass a window that one drag would not.
-   * What would reverse it: a timeline that holds a gesture across a redraw; then one drag suffices.
-   */
+  /** Brushes `[from, to]` on the time axis and waits for the range to read something else. */
   async brush([from, to]: readonly [unknown, unknown]): Promise<void> {
     const before = await this.range();
-    let dragged = 0;
-    await this.env.until(async () => {
-      if ((await this.range()) !== before) return true;
-      if (Date.now() - dragged > AGAIN) {
-        dragged = Date.now();
-        await this.chart.brush({ x: [from, to] });
-      }
-      return false;
-    }, "the timeline's range did not move");
+    await this.chart.brush({ x: [from, to] });
+    await this.env.until(async () => (await this.range()) !== before, "the timeline's range did not move");
   }
 
   /**
