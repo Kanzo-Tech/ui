@@ -96,8 +96,9 @@ const candidate = defineTask<CandidateInput, { text: string; rationale: string }
  * `propose` — one answer, each value checked on its own.
  *
  * **A failure throws** — `propose`'s contract — so a field that shows "nothing to offer" and one that
- * shows "it failed" are never the same field by accident. `propose` asks for one to `count`, and a
- * value repeating an earlier one among them (ignoring case and spacing) is dropped.
+ * shows "it failed" are never the same field by accident. `propose` keeps at most `count`, since
+ * nothing in `Output.array` holds the model to a length, and a value repeating an earlier one among
+ * them (ignoring case and spacing) is dropped.
  */
 export async function* candidates(
   model: LanguageModel,

@@ -206,8 +206,10 @@ something else.
 
 *Held by* `packages/llm/src/json-grammar.test.ts`, "holds a value to the layout
 JSON.stringify(value, null, 2) writes, and to nothing else"; `packages/llm/src/local.test.ts`,
-"interrupts a call still writing when its deadline passes, and rejects as llm/silent". A stop rejects as an `AbortError`. Anything else
-reaches the caller as thrown, and [`Chat`](/docs/ai/chat) draws the code.
+"interrupts a call still writing when its deadline passes, and rejects as llm/silent".
+
+A stop rejects as an `AbortError`. Anything else reaches the caller as thrown, and
+[`Chat`](/docs/ai/chat) draws the code.
 
 ## A model double
 

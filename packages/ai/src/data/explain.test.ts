@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { cites, explain, type ExplainInput } from "./explain.js";
+
+const input: ExplainInput = {
+  question: "Which provinces have the most empty homes in 2021?",
+  read: "share of Province by name?",
+  rows: [
+    { name: "Ourense", share: 0.3104, homes: 231000 },
+    { name: "Lugo", share: 0.26, homes: 98500 },
+  ],
+};
+const said = (answer: string) => cites({ answer }, input).map((f) => f.message);
+
+describe("cites, the explain Task's oracle", () => {
+  it("holds a figure the rows hold, as written: rounded to its decimals, separated, or a share as a percentage", () => {
+    expect(said("**Ourense** leads with **31%**, then **Lugo** with 26%.")).toEqual([]);
+    expect(said("Ourense has 231,000 empty homes; its share is 0.31.")).toEqual([]);
+    // A figure of the question is not the model's to have made up.
+    expect(said("In 2021, Ourense led.")).toEqual([]);
+  });
+
+  it("refuses a figure the rows do not hold — a sum done in its head among them — and an empty answer", () => {
+    expect(said("Together they have 329,500 empty homes.")).toEqual(["329,500 is not a figure the rows hold. Write only the figures they hold, as they hold them."]);
+    expect(said("Ourense leads with 40%.")).toHaveLength(1);
+    expect(said("  ")).toEqual(["Write the answer: one to three sentences."]);
+  });
+
+  it("shows the model the question, what the query read, and its rows", () => {
+    expect(explain.prompt(input, "")).toBe(
+      ["Question: Which provinces have the most empty homes in 2021?", "The query read: share of Province by name?", "Its rows:", '- name: "Ourense"; share: 0.3104; homes: 231000', '- name: "Lugo"; share: 0.26; homes: 98500'].join("\n"),
+    );
+  });
+});

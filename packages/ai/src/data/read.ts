@@ -45,7 +45,7 @@ interface AnswerPage {
  * The statement `answer` reads: its tile's rows (`tileQuery`, the dashboard's one compiler), under
  * the page's chips as its tiles read them.
  */
-function statementOf(answer: Answer, about: AnswerRelation, page: AnswerPage) {
+function statementOf(answer: Answer, about: AnswerRelation, page: Pick<AnswerPage, "graph" | "selection">) {
   const { graph, selection } = page;
   const resolver = selection?.resolver instanceof GraphResolver ? selection.resolver : new GraphResolver(graph);
   const relation = relationOver(graph, answer.pattern);
@@ -76,6 +76,11 @@ function outputOf(answer: Answer, rows: readonly QueryRow[], clauses: ReturnType
     under: clauses.answered.map(wordsOf),
     unanswered: clauses.unanswered.map(({ clause, missing }) => ({ clause: wordsOf(clause), missing })),
   };
+}
+
+/** The SQL `answer` is read with on the page's engine, under the page's chips: what Ask's steps show. */
+export function answerSql(answer: Answer, about: AnswerRelation, page: Pick<AnswerPage, "graph" | "selection">): string {
+  return statementOf(answer, about, page).sql;
 }
 
 /**

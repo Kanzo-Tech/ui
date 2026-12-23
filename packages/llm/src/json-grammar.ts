@@ -134,7 +134,7 @@ export function jsonGrammar(schema: Schema): string {
     if (Array.isArray(s.enum)) return `(${s.enum.map(value).join(" | ")})`;
     const options = (s.anyOf ?? s.oneOf) as Schema[] | undefined;
     if (options) {
-      const { anyOf: _a, oneOf: _o, ...rest } = s;
+      const rest = Object.fromEntries(Object.entries(s).filter(([key]) => key !== "anyOf" && key !== "oneOf"));
       // A case is read with the keywords beside `anyOf` — its `type`, say — as JSON Schema reads them together.
       return `(${options.map((o, k) => node(typeof o === "object" ? { ...rest, ...o } : o, `${at}/${s.anyOf ? "anyOf" : "oneOf"}/${k}`, depth)).join(" | ")})`;
     }

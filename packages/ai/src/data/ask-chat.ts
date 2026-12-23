@@ -10,7 +10,8 @@ import { useTransportChat, type AgentChat, type AgentChatOptions } from "../agen
 import type { KeepPart } from "../kept-chat.js";
 import { propose, runTask, verify, type Decision, type Proposal, type Verdict } from "../task/index.js";
 import { ask, askAnswer, answerRelation, type AskInput, type AskSpec } from "./ask.js";
-import { readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
+import { answerSql, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
+import { explain } from "./explain.js";
 import { ASK_PARTS } from "./ask-parts.js";
 import type { Answer } from "./answer.js";
 
@@ -20,8 +21,14 @@ import type { Answer } from "./answer.js";
  * transcript as a `data-answer` part — once as it was asked, again once it is read on the page's
  * engine under its chips — which `Chat`'s `data` renderers hand to `AnswerCard`. A decision the Task
  * needs from the person is a `data-ask` part, drawn as a question; the pick comes back as the option's
- * id in the reply's own `data-ask` part, never parsed out of its words. The reply's sentence is
- * written from the rows, never by the model.
+ * id in the reply's own `data-ask` part, never parsed out of its words.
+ *
+ * **The reply says the answer in words, above its card**: the `explain` Task, asked of the rows the
+ * query read, every figure it writes checked against them. A spec the person edited is read again with
+ * no model, and its words are the template's (`answerSentence`), as they are when the model's words do
+ * not hold. **The work is shown as it goes**, as a `data-steps` part: reading the question, writing the
+ * query, running it — its SQL, the one the card reads — and writing the answer, each Task's state as
+ * it enters it.
  */
 
 /** Every word Ask's replies write. English by default. */
@@ -36,6 +43,12 @@ export interface AskChatTranslations {
   hidden: string;
   /** Before why a question could not be answered. */
   failed: string;
+  /** A step's detail: how many rows the query read. */
+  rows: (count: number) => string;
+  /** A step's detail: the model was asked again, with what its first answer got wrong. */
+  again: string;
+  /** A step's detail: the words are the template's, because the model's did not hold. */
+  unheld: string;
 }
 
 const ENGLISH: AskChatTranslations = {
@@ -44,6 +57,9 @@ const ENGLISH: AskChatTranslations = {
   empty: "No rows answer this.",
   hidden: "None of these rows are in view under the page's filter.",
   failed: "I could not answer that over this data:",
+  rows: (count) => `${new Intl.NumberFormat(lang()).format(count)} row${count === 1 ? "" : "s"}`,
+  again: "Asked again: the first did not hold",
+  unheld: "Written from the rows: the model's words did not hold",
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -68,6 +84,22 @@ export interface AskTurn {
   readonly decided?: Readonly<Record<string, string>>;
 }
 
+/** One step of a turn's work, as `AskWork` draws it. */
+export interface AskStep {
+  readonly id: "read" | "write" | "run" | "answer";
+  readonly status: "active" | "complete";
+  /** How it went, in a few words: how many rows the query read, a second attempt, why the words are the template's. */
+  readonly detail?: string;
+  /** The SQL, for `run`: the statement the answer's card reads. */
+  readonly sql?: string;
+}
+
+/** A turn's steps, in order, and once it is done how long it took, in milliseconds. */
+export interface AskWork {
+  readonly steps: readonly AskStep[];
+  readonly ms?: number;
+}
+
 /** What a `data-answer` part holds: the answer and its read, and the spec it was read from — what its chips edit. */
 export type AskOutput = AnswerOutput & { readonly spec: AskSpec };
 
@@ -76,7 +108,7 @@ export type AskOutput = AnswerOutput & { readonly spec: AskSpec };
  * person's message may carry an `ask` part too — a spec they edited with `AskChips`, or a decision
  * they answered — which is asked as it is, with no model in between.
  */
-export type AskMessage = UIMessage<never, { ask: AskTurn; answer: AskOutput }>;
+export type AskMessage = UIMessage<never, { ask: AskTurn; answer: AskOutput; steps: AskWork }>;
 
 /**
  * The message a spec is asked as: its words, and the spec itself — `chat.sendMessage(askEdit(spec))`.
@@ -181,6 +213,16 @@ export function askTransport(
           const input: AskInput = { question, graph, engine, under: underOf(selection), previous: before?.spec };
           writer.write({ type: "start" });
 
+          // The steps, rewritten in place (one part, by id) as each one starts and ends.
+          const started = Date.now();
+          const stepsId = `steps-${Math.random().toString(36).slice(2, 10)}`;
+          let steps: AskStep[] = [];
+          const step = (next: AskStep, done = false) => {
+            steps = [...steps.filter((s) => s.id !== next.id), next];
+            writer.write({ type: "data-steps", id: stepsId, data: done ? { steps, ms: Date.now() - started } : { steps } });
+          };
+          const finish = () => writer.write({ type: "data-steps", id: stepsId, data: { steps, ms: Date.now() - started } });
+
           // A spec the person edited, or a decision they answered, is checked as the model's would be
           // and never sent to it; an answered decision is settled as the option they picked.
           const sent = turnOf(messages.at(-1));
@@ -191,29 +233,67 @@ export function askTransport(
             const decide = Object.fromEntries(Object.entries(sent.decided ?? {}).map(([id, option]) => [id, { assume: option }]));
             verdict = await verify({ ...ask, decide: { ...ask.decide, ...decide } }, spec, input);
           } else {
-            const proposal = await runTask(ask, input, { model, signal: abortSignal });
+            const proposal = await runTask(ask, input, {
+              model,
+              signal: abortSignal,
+              onState: (state) => {
+                if (state === "linking") step({ id: "read", status: "active" });
+                if (state === "drafting") {
+                  step({ id: "read", status: "complete" });
+                  step({ id: "write", status: "active" });
+                }
+                if (state === "repairing") step({ id: "write", status: "active", detail: t.again });
+              },
+            });
             spec = proposal.value;
             verdict = proposal.verdict;
+            step({ id: "write", status: "complete", ...(proposal.attempts > 1 ? { detail: t.again } : {}) });
           }
           if (!verdict.ok && "decision" in verdict) {
             writer.write({ type: "data-ask", data: { spec, decision: verdict.decision } });
+            if (steps.length) finish();
             writer.write({ type: "finish" });
             return;
           }
           if (!verdict.ok) {
             writer.write({ type: "data-ask", data: { spec } });
             write(writer, `${t.failed} ${verdict.findings.map((f) => f.message).join(" ")}`);
+            if (steps.length) finish();
             writer.write({ type: "finish" });
             return;
           }
 
           const id = `ask-${Math.random().toString(36).slice(2, 10)}`;
           const answer = askAnswer(spec, input, id)!;
+          const about = answerRelation(answer.pattern, graph);
+          const sql = answerSql(answer, about, { graph, selection });
+          step({ id: "run", status: "active", sql });
+          // The words go above the card: their part is opened now, and written once the rows are read.
+          const words = `w${Math.random().toString(36).slice(2, 8)}`;
+          writer.write({ type: "text-start", id: words });
           writer.write({ type: "data-answer", id, data: { answer, spec } });
-          const output = await readAnswerQuery(client, answer, answerRelation(answer.pattern, graph), { engine, graph, selection, signal: abortSignal });
+          const output = await readAnswerQuery(client, answer, about, { engine, graph, selection, signal: abortSignal });
           writer.write({ type: "data-answer", id, data: { ...output, spec } });
           writer.write({ type: "data-ask", data: { spec } });
-          write(writer, answerSentence(output, t));
+          step({ id: "run", status: "complete", sql, detail: t.rows(output.rows?.length ?? 0) });
+
+          let text = answerSentence(output, t);
+          const rows = output.rows ?? [];
+          // In words when a person asked and there is something to tell: a chip's re-read asks no model.
+          if (!sent && rows.length > 0 && (output.unanswered ?? []).length === 0) {
+            step({ id: "answer", status: "active" });
+            const said = await runTask(explain, { question, read: questionOf(spec), rows, truncated: output.truncated }, { model, signal: abortSignal });
+            if (said.verdict.ok) {
+              text = said.value.answer.trim();
+              step({ id: "answer", status: "complete" }, true);
+            } else {
+              step({ id: "answer", status: "complete", detail: t.unheld }, true);
+            }
+          } else {
+            finish();
+          }
+          if (text) writer.write({ type: "text-delta", id: words, delta: text });
+          writer.write({ type: "text-end", id: words });
           writer.write({ type: "finish" });
         },
       }),
