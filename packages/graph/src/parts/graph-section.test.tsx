@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanzoThemeProvider, PreferencesSections, usePref } from "@kanzo-tech/ui";
 import { describe, expect, it } from "vitest";
@@ -53,7 +53,6 @@ const mount = (...args: Parameters<typeof page>) => render(page(...args));
 const FORCES = ["Gravity", "Repulsion", "Link spring", "Link distance", "Friction"];
 const sliders = () => [...document.querySelectorAll("[data-slot=slider-label]")].map((label) => label.textContent);
 
-const picture = (name: string) => screen.getByRole("radio", { name }).closest("[data-slot=radio-group-card]")?.querySelector("svg");
 
 describe("the graph's settings, as its section", () => {
   it("starts at Force, with its five forces, the label's and the timeline's columns the only ones to choose, and no cluster pull", async () => {
@@ -80,13 +79,16 @@ describe("the graph's settings, as its section", () => {
     expect(ends).toEqual(["Links decide", "Tight groups"]);
   });
 
-  it("draws a picture on every card a reader picks by looking: Marks, Labels, Edges and Placement", async () => {
+  it("draws each listed choice as words, with no picture, and says what the chosen option does", async () => {
     const corpus = await attach();
     mount(corpus);
     await act(() => settle(corpus));
-    for (const name of ["Dense", "Legible", "None", "Hovered", "Top", "Visible", "All", "Hidden", "Straight", "Curved", "Force", "Map", "Clustered"]) {
-      expect(picture(name), name).toBeTruthy();
+    for (const group of ["Point size", "Labels", "Edges", "Placement"]) {
+      const set = screen.getByRole("radiogroup", { name: group });
+      expect(set.querySelector("svg"), group).toBeNull();
     }
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Map" }));
+    expect(screen.getByText("Placed by two numeric columns.")).toBeTruthy();
   });
 
   it("offers the corpus's numeric fields to the map, from the root that attached it", async () => {
@@ -118,7 +120,7 @@ describe("the graph's settings, as its section", () => {
     expect(screen.getByText("Cluster pull")).toBeTruthy();
     expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(3);
     expect(screen.getByText("Additive links")).toBeTruthy();
-    await user.click(screen.getByRole("radio", { name: "Hidden" }));
+    await user.click(within(screen.getByRole("radiogroup", { name: "Edges" })).getByRole("radio", { name: "None" }));
     expect(screen.queryByText("Additive links")).toBeNull();
   });
 
