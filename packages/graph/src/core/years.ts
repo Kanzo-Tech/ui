@@ -17,5 +17,10 @@ export const XSD_GYEAR = "http://www.w3.org/2001/XMLSchema#gYear";
 /** Whether a property holds years: its RDF datatype, when the graph it came from was read as RDF. */
 export const isYear = (property: Property): boolean => (property as Property & { readonly datatype?: string }).datatype === XSD_GYEAR;
 
-/** A year column as its integer: the lexical form's sign and digits (`-2100`, `0999Z`), else null. */
-export const yearOf = (name: string): ExprNode => sql`TRY_CAST(regexp_extract(${column(name)}, ${literal("^-?[0-9]+")}) AS INTEGER)`;
+/**
+ * A year column as its integer: the leading sign and digits of its text (`-2100`, `0999Z`), else
+ * null. Read through `VARCHAR`, so a graph written before graphar kept a year as text, which stored
+ * it as a date (`1901-01-01`) or a number, gives the same year and does not fail to bind.
+ */
+export const yearOf = (name: string): ExprNode =>
+  sql`TRY_CAST(regexp_extract(CAST(${column(name)} AS VARCHAR), ${literal("^-?[0-9]+")}) AS INTEGER)`;
