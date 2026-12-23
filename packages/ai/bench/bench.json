@@ -1,0 +1,527 @@
+[
+ {
+  "corpus": "nobel",
+  "id": "nobel-which-female",
+  "question": "Which are female?",
+  "kind": "list",
+  "sql": "select name from Laureate where gender='female'",
+  "expected": [
+   "Elfriede Jelinek",
+   "Linda B. Buck",
+   "Shirin Ebadi",
+   "Wangari Maathai"
+  ],
+  "tests": "a list with a condition, no type named"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-physics-winners",
+  "question": "Who won the Physics prize?",
+  "kind": "list",
+  "sql": "select l.name from Laureate l join LaureateAward_laureate_Laureate al on al.dst=l._graphArVertexIndex join LaureateAward_category_Category ac on ac.src=al.src join Category c on c._graphArVertexIndex=ac.dst where c.name='Physics'",
+  "expected": [
+   "Alexei Abrikosov",
+   "Anthony J. Leggett",
+   "Carl Wieman",
+   "David J. Gross",
+   "Eric Cornell",
+   "Frank Wilczek",
+   "H. David Politzer",
+   "Herbert Kroemer",
+   "Jack Kilby",
+   "Masatoshi Koshiba",
+   "Raymond Davis Jr.",
+   "Riccardo Giacconi",
+   "Vitaly L. Ginzburg",
+   "Wolfgang Ketterle",
+   "Zhores Alferov"
+  ],
+  "tests": "a list across two hops"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-count-laureates",
+  "question": "How many laureates are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Laureate",
+  "expected": 64,
+  "tests": "a count of a type"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-top3-birth-countries",
+  "question": "Top 3 countries where laureates were born",
+  "kind": "groups",
+  "sql": "select c.name, count(*) from Laureate_birthPlace_Country e join Country c on c._graphArVertexIndex=e.dst group by 1 order by 2 desc, 1 limit 3",
+  "expected": [
+   [
+    "USA",
+    29
+   ],
+   [
+    "United Kingdom",
+    6
+   ],
+   [
+    "Japan",
+    4
+   ]
+  ],
+  "tests": "top N across a hop"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-prizes-per-year",
+  "question": "Prizes per year",
+  "kind": "groups",
+  "sql": "select date, count(*) from LaureateAward group by 1",
+  "expected": [
+   [
+    "2000",
+    13
+   ],
+   [
+    "2001",
+    15
+   ],
+   [
+    "2002",
+    13
+   ],
+   [
+    "2003",
+    11
+   ],
+   [
+    "2004",
+    12
+   ]
+  ],
+  "tests": "a breakdown by a year"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-shared-three",
+  "question": "How many prizes were shared three ways?",
+  "kind": "figure",
+  "sql": "select count(*) from LaureateAward where share=3",
+  "expected": 27,
+  "tests": "a condition on a number, worded"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-us-universities",
+  "question": "Which universities are in the USA?",
+  "kind": "list",
+  "sql": "select u.name from University u join University_addressCountry_Country e on e.src=u._graphArVertexIndex join Country c on c._graphArVertexIndex=e.dst where c.name='USA'",
+  "expected": [
+   "Argonne National Laboratory",
+   "Arizona State University",
+   "Associated Universities Inc.",
+   "California Institute of Technology (Caltech)",
+   "Carnegie Mellon University",
+   "Columbia University",
+   "Federal Reserve Bank of Minneapolis",
+   "Fred Hutchinson Cancer Research Center",
+   "George Mason University",
+   "Howard Hughes Medical Institute",
+   "Johns Hopkins University School of Medicine",
+   "Massachusetts Institute of Technology (MIT)",
+   "New York University",
+   "Princeton University",
+   "Rockefeller University",
+   "Stanford University",
+   "Texas Instruments",
+   "The Molecular Sciences Institute",
+   "The Scripps Research Institute",
+   "University of California",
+   "University of California",
+   "University of California",
+   "University of California",
+   "University of California, Kavli Institute for Theoretical Physics",
+   "University of Chicago",
+   "University of Colorado, JILA",
+   "University of Illinois",
+   "University of Pennsylvania",
+   "Virginia Commonwealth University"
+  ],
+  "tests": "a list across a hop by a value"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-prizes-2003",
+  "question": "How many prizes were given in 2003?",
+  "kind": "figure",
+  "sql": "select count(*) from LaureateAward where date=2003",
+  "expected": 11,
+  "tests": "a count in one year"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-born-before-1930",
+  "question": "How many laureates were born before 1930?",
+  "kind": "figure",
+  "sql": "select count(*) from Laureate where birthday < date '1930-01-01'",
+  "expected": 19,
+  "tests": "a date comparison"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-peace-laureates",
+  "question": "Which laureates won Peace?",
+  "kind": "list",
+  "sql": "select l.name from Laureate l join LaureateAward_laureate_Laureate al on al.dst=l._graphArVertexIndex join LaureateAward_category_Category ac on ac.src=al.src join Category c on c._graphArVertexIndex=ac.dst where c.name='Peace'",
+  "expected": [
+   "Jimmy Carter",
+   "Kim Dae-jung",
+   "Kofi Annan",
+   "Shirin Ebadi",
+   "United Nations",
+   "Wangari Maathai"
+  ],
+  "tests": "a list by a category value"
+ },
+ {
+  "corpus": "nobel",
+  "id": "nobel-top-category",
+  "question": "Which category has the most prizes?",
+  "kind": "groups",
+  "sql": "select c.name, count(*) from LaureateAward_category_Category e join Category c on c._graphArVertexIndex=e.dst group by 1 order by 2 desc, 1 limit 1",
+  "expected": [
+   [
+    "Physics",
+    15
+   ]
+  ],
+  "tests": "top 1 across a hop"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-portugal",
+  "question": "Airports in Portugal",
+  "kind": "list",
+  "sql": "select name from Airport where country='Portugal'",
+  "expected": [
+   "Corvo Airport",
+   "Faro Airport",
+   "Flores Airport",
+   "Francisco de S\u00e1 Carneiro Airport",
+   "Graciosa Airport",
+   "Horta Airport",
+   "Humberto Delgado Airport (Lisbon Portela Airport)",
+   "Jo\u00e3o Paulo II Airport",
+   "Lajes Airport",
+   "Madeira Airport",
+   "Pico Airport",
+   "Porto Santo Airport",
+   "Santa Maria Airport",
+   "S\u00e3o Jorge Airport"
+  ],
+  "tests": "a list with a condition, as a phrase"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-count",
+  "question": "How many airports are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Airport",
+  "expected": 54,
+  "tests": "a count of a type"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-high",
+  "question": "Which airports are above 2000 feet?",
+  "kind": "list",
+  "sql": "select name from Airport where altitude > 2000",
+  "expected": [
+   "Burgos Airport",
+   "Leon Airport",
+   "Salamanca Airport",
+   "Tenerife Norte Airport",
+   "Valladolid Airport"
+  ],
+  "tests": "a numeric comparison, the field unnamed"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-top5-routes",
+  "question": "Top 5 airports by routes out",
+  "kind": "groups",
+  "sql": "select a.name, count(*) from Airport_routeTo_Airport r join Airport a on a._graphArVertexIndex=r.src group by 1 order by 2 desc, 1 limit 5",
+  "expected": [
+   [
+    "Adolfo Su\u00e1rez Madrid\u2013Barajas Airport",
+    31
+   ],
+   [
+    "Barcelona International Airport",
+    29
+   ],
+   [
+    "Palma De Mallorca Airport",
+    21
+   ],
+   [
+    "Gran Canaria Airport",
+    18
+   ],
+   [
+    "Humberto Delgado Airport (Lisbon Portela Airport)",
+    17
+   ]
+  ],
+  "tests": "top N of an edge count"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-from-madrid",
+  "question": "Where can you fly from Madrid?",
+  "kind": "list",
+  "sql": "select distinct b.city from Airport_routeTo_Airport r join Airport a on a._graphArVertexIndex=r.src join Airport b on b._graphArVertexIndex=r.dst where a.city='Madrid'",
+  "expected": [
+   "Alicante",
+   "Almeria",
+   "Arrecife",
+   "Aviles",
+   "Badajoz",
+   "Barcelona",
+   "Bilbao",
+   "Fuerteventura",
+   "Gran Canaria",
+   "Granada",
+   "Ibiza",
+   "Jerez",
+   "La Coruna",
+   "Lisbon",
+   "Logro\u00f1o-Agoncillo",
+   "Malaga",
+   "Melilla",
+   "Menorca",
+   "Murcia",
+   "Palma de Mallorca",
+   "Pamplona",
+   "Porto",
+   "San Sebastian",
+   "Santa Cruz De La Palma",
+   "Santander",
+   "Santiago",
+   "Sevilla",
+   "Tenerife",
+   "Valencia",
+   "Vigo"
+  ],
+  "tests": "a one-hop list from a named place"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-routes",
+  "question": "How many routes are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Airport_routeTo_Airport",
+  "expected": 376,
+  "tests": "a count of an edge"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-by-country",
+  "question": "Airports by country",
+  "kind": "groups",
+  "sql": "select country, count(*) from Airport group by 1",
+  "expected": [
+   [
+    "Portugal",
+    14
+   ],
+   [
+    "Spain",
+    40
+   ]
+  ],
+  "tests": "a breakdown by a category"
+ },
+ {
+  "corpus": "openflights",
+  "id": "flights-highest",
+  "question": "What is the highest airport?",
+  "kind": "groups",
+  "sql": "select name, altitude from Airport order by altitude desc limit 1",
+  "expected": [
+   [
+    "Leon Airport",
+    3006
+   ]
+  ],
+  "tests": "a maximum, named"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-which-female",
+  "question": "Which are female?",
+  "kind": "list",
+  "sql": "select firstName from Person where gender='female'",
+  "expected": [
+   "Emperor of Brazil",
+   "Jharana Bajracharya Rashid",
+   "K.",
+   "Philibert",
+   "Rahul"
+  ],
+  "tests": "a list with a condition, no type named"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-chrome-comments",
+  "question": "How many comments were written with Chrome?",
+  "kind": "figure",
+  "sql": "select count(*) from Comment where browserUsed='Chrome'",
+  "expected": 135,
+  "tests": "a count with a value"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-comments-by-browser",
+  "question": "Comments by browser used",
+  "kind": "groups",
+  "sql": "select browserUsed, count(*) from Comment group by 1",
+  "expected": [
+   [
+    "Chrome",
+    135
+   ],
+   [
+    "Firefox",
+    69
+   ],
+   [
+    "Safari",
+    8
+   ]
+  ],
+  "tests": "a breakdown, typed as a phrase"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-most-posts",
+  "question": "Who wrote the most posts?",
+  "kind": "groups",
+  "sql": "select p.firstName, count(*) from Post_hasCreator_Person e join Person p on p._graphArVertexIndex=e.dst group by 1 order by 2 desc, 1 limit 1",
+  "expected": [
+   [
+    "Heinz",
+    71
+   ]
+  ],
+  "tests": "top 1 across a hop"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-born-after-1986",
+  "question": "Which people were born after 1986?",
+  "kind": "list",
+  "sql": "select firstName from Person where birthday > date '1986-12-31'",
+  "expected": [
+   "Abraham",
+   "Dionysis",
+   "Emperor of Brazil",
+   "Heinz",
+   "Philibert",
+   "Zaenal"
+  ],
+  "tests": "a list by a date"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-countries",
+  "question": "Which places are countries?",
+  "kind": "list",
+  "sql": "select name from Place where type='country'",
+  "expected": [
+   "Brazil",
+   "Burma",
+   "Cameroon",
+   "Germany",
+   "Greece",
+   "India",
+   "Indonesia",
+   "Madagascar",
+   "Malta",
+   "Moldova",
+   "Nepal",
+   "Niger",
+   "Pakistan",
+   "Philippines",
+   "Russia",
+   "Senegal",
+   "Singapore",
+   "Slovakia"
+  ],
+  "tests": "a list by a value of a field named like the value"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-universities",
+  "question": "How many universities are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Organisation where type='university'",
+  "expected": 51,
+  "tests": "a type that is a value: no University type"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-posts-since-july",
+  "question": "How many posts were written from March 2010 on?",
+  "kind": "figure",
+  "sql": "select count(*) from Post where creationDate >= timestamp '2010-03-01'",
+  "expected": 180,
+  "tests": "a date range on a timestamp, one end open"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-heinz-forums",
+  "question": "Which forums does Heinz Frank moderate?",
+  "kind": "list",
+  "sql": "select f.title from Forum f join Forum_hasModerator_Person e on e.src=f._graphArVertexIndex join Person p on p._graphArVertexIndex=e.dst where p.firstName='Heinz' and p.lastName='Frank'",
+  "expected": [
+   "Album 12 of Heinz Frank",
+   "Album 14 of Heinz Frank",
+   "Album 20 of Heinz Frank",
+   "Album 34 of Heinz Frank",
+   "Album 5 of Heinz Frank",
+   "Album 8 of Heinz Frank",
+   "Wall of Heinz Frank"
+  ],
+  "tests": "a one-hop list from a named person"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-firefox-people",
+  "question": "How many people use Firefox?",
+  "kind": "figure",
+  "sql": "select count(*) from Person where browserUsed='Firefox'",
+  "expected": 4,
+  "tests": "a count with a value"
+ },
+ {
+  "corpus": "snb",
+  "id": "snb-top3-tagclasses",
+  "question": "Top 3 tag classes by number of tags",
+  "kind": "groups",
+  "sql": "select c.name, count(*) from Tag_hasType_TagClass e join TagClass c on c._graphArVertexIndex=e.dst group by 1 order by 2 desc, 1 limit 3",
+  "expected": [
+   [
+    "Writer",
+    46
+   ],
+   [
+    "MusicalArtist",
+    38
+   ],
+   [
+    "OfficeHolder",
+    33
+   ]
+  ],
+  "tests": "top N across a hop"
+ }
+]
