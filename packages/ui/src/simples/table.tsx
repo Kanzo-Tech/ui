@@ -121,8 +121,11 @@ export const Table = (props: TableProps) => {
           // last row in view under the sideways bar, the last column's text under the upright one
           // (keasy's Query, 2026-12-23). So the area keeps a strip for each bar while it is drawn,
           // the bar's width and its margin (`ScrollAreaScrollbar`'s `w-1.5 m-1`), and the rows end
-          // where the strip begins. What would reverse it: scrollbars that sit beside the content.
-          "data-overflow-x:pb-3.5 data-overflow-y:pe-3.5",
+          // where the strip begins. The upright bar's strip only while the table is also too wide:
+          // over a table that fits, the bar lies on the last cell's own padding, and a strip there
+          // made a table that fitted by those few pixels scroll sideways by them (keasy's
+          // Connections, 4 px). What would reverse it: scrollbars that sit beside the content.
+          "data-overflow-x:pb-3.5 data-overflow-x:data-overflow-y:pe-3.5",
         )}
       >
         {table}

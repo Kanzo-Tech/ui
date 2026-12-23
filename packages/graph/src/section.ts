@@ -105,7 +105,7 @@ export const GRAPH_SECTION = {
         { value: "hovered", label: "Hover", hint: "The point under the pointer is named." },
         { value: "top", label: "Top", hint: `The ${TOP_LABELS} biggest points are named.` },
         { value: "visible", label: "In view", hint: `The ${VISIBLE_LABELS} biggest points in view are named.` },
-        { value: "all", label: "All", hint: "Every point in view is named." },
+        { value: "all", label: "All", hint: "Points in view are named, unless a label would cover a bigger point's." },
       ],
     },
     edges: {
