@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cites, explain, type ExplainInput } from "./explain.js";
+import { cites, explain, whole, type ExplainInput } from "./explain.js";
 
 const input: ExplainInput = {
   question: "Which provinces have the most empty homes in 2021?",
@@ -29,6 +29,13 @@ describe("cites, the explain Task's oracle", () => {
     expect(said("Together they have 329,500 empty homes.")).toEqual(["329,500 is not a figure the rows hold. Write only the figures they hold, as they hold them."]);
     expect(said("Ourense leads with 40%.")).toHaveLength(1);
     expect(said("  ")).toEqual(["Write the answer: one to three sentences."]);
+  });
+
+  it("holds an answer of a few rows to every one of them, the row with no value too", () => {
+    const byGender: ExplainInput = { question: "Laureates by gender", read: "Laureates by gender", rows: [{ gender: "male", Count: 923 }, { gender: "female", Count: 67 }, { gender: null, Count: 28 }] };
+    expect(whole({ answer: "**923** male and **67** female." }, byGender).map((f) => f.message)).toEqual(["The row gender: (none); Count: 28 is not in the answer. Name every row: there are only 3."]);
+    expect(whole({ answer: "**923** male, **67** female and **28** with none." }, byGender)).toEqual([]);
+    expect(explain.prompt(byGender, "")).toContain("- gender: (none); Count: 28");
   });
 
   it("shows the model the question, what the query read, and its rows", () => {

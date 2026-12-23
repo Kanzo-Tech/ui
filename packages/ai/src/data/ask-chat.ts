@@ -42,7 +42,7 @@ export interface AskChatTranslations {
   empty: string;
   /** The reply when the page's filter keeps none of the answer's rows. */
   hidden: string;
-  /** Before why a question could not be answered. */
+  /** The reply when a question could not be answered; what the oracles found is in the steps. */
   failed: string;
   /** A step's detail: how many rows the query read. */
   rows: (count: number) => string;
@@ -57,7 +57,7 @@ const ENGLISH: AskChatTranslations = {
   groups: "; ",
   empty: "No rows answer this.",
   hidden: "None of these rows are in view under the page's filter.",
-  failed: "I could not answer that over this data:",
+  failed: "I couldn't answer that over this data. Try asking it another way, or start from one of the suggestions.",
   rows: (count) => `${new Intl.NumberFormat(lang()).format(count)} row${count === 1 ? "" : "s"}`,
   again: "Asked again: the first did not hold",
   unheld: "Written from the rows: the model's words did not hold",
@@ -289,8 +289,13 @@ export function askTransport(
           }
           if (!verdict.ok) {
             if (legible({ spec })) writer.write({ type: "data-ask", data: { spec } });
-            write(writer, `${t.failed} ${verdict.findings.map((f) => f.message).join(" ")}`);
-            if (steps.length) finish();
+            // The person reads that it could not; what the oracles found, worded for the model, is the
+            // write step's, folded away.
+            write(writer, t.failed);
+            if (steps.length) {
+              step({ id: "write", status: "complete", detail: verdict.findings.map((f) => f.message).join(" ") });
+              finish();
+            }
             writer.write({ type: "finish" });
             return;
           }

@@ -25,10 +25,13 @@ export interface ExplainInput {
 /** How many rows the model is shown: a tile's answer past these is a table to read, not to retell. */
 const SHOWN = 20;
 
-const EXPLAIN = `You answer a question about data in one to three short sentences, in English, from the rows given and nothing else. Name the figures as the rows hold them, and put the names and figures that answer the question in **bold**. If the rows cannot say what the question asks — a cause, a reason, something they do not hold — say what they show and that the data does not say the rest.`;
+const EXPLAIN = `You answer a question about data in one to three short sentences, in English, from the rows given and nothing else. Name the figures as the rows hold them, and put the names and figures that answer the question in **bold**. When there are five rows or fewer, name every one — a row with no value too, as having none. If the rows cannot say what the question asks — a cause, a reason, something they do not hold — say what they show and that the data does not say the rest.`;
 
-/** A cell as the model reads it: a number as it is, anything else as text. */
-const cell = (value: unknown) => (typeof value === "number" ? String(value) : JSON.stringify(value));
+/** A cell as the model reads it: a number as it is, a missing value as none, anything else as text. */
+const cell = (value: unknown) => (typeof value === "number" ? String(value) : value === null || value === undefined ? "(none)" : JSON.stringify(value));
+
+/** At most this many rows, and the answer names each: a few groups are read whole, the 28 with no gender among them. */
+const WHOLE = 5;
 
 /** A number as written, read one way: its value, and how many decimals it was written with. */
 interface Reading {
@@ -101,6 +104,23 @@ export function cites(value: { answer: string }, input: ExplainInput): Finding<s
     }));
 }
 
+/**
+ * **The oracle: a few rows are told whole.** At most {@link WHOLE} rows, each one's figure — its last
+ * number — is in the answer, the row with no value as much as the others: a chart that shows three
+ * bars and words that name two read as two answers.
+ */
+export function whole(value: { answer: string }, input: ExplainInput): Finding<string>[] {
+  const answer = typeof value?.answer === "string" ? value.answer : "";
+  if (!answer.trim() || input.rows.length > WHOLE) return [];
+  const written = numbersIn(answer);
+  return input.rows.flatMap((row) => {
+    const figure = Object.values(row).filter((v): v is number => typeof v === "number").at(-1);
+    if (figure === undefined || written.some((n) => writes(n, figure))) return [];
+    const named = Object.entries(row).map(([name, v]) => `${name}: ${cell(v)}`).join("; ");
+    return [{ severity: "violation" as const, rule: { id: "explain/partial", label: "A row left out" }, place: "/answer", message: `The row ${named} is not in the answer. Name every row: there are only ${input.rows.length}.` }];
+  });
+}
+
 const OUTPUT = jsonSchema<{ answer: string }>({
   type: "object",
   properties: { answer: { type: "string", description: "One to three short sentences." } },
@@ -123,6 +143,6 @@ export const explain = defineTask<ExplainInput, { answer: string }>({
     ].join("\n");
   },
   output: () => OUTPUT,
-  verify: [cites],
+  verify: [cites, whole],
   attempts: 2,
 });

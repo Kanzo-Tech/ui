@@ -106,7 +106,9 @@ describe("askTransport", () => {
     const twoVertices = { match: [{ as: "a", type: "Person" }, { as: "b", type: "Person" }], show: { kind: "stat", measure: { op: "count" } } };
     const chunks = await turn({ model: asking(twoVertices) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "How many people?")]);
     expect(chunks.some((c) => c.type === "data-ask")).toBe(false);
-    expect(textOf(chunks)).toMatch(/^I could not answer that over this data: Element 1 of match must be an edge/);
+    expect(textOf(chunks)).toBe("I couldn't answer that over this data. Try asking it another way, or start from one of the suggestions.");
+    const steps = chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
+    expect(steps.steps.find((s) => s.id === "write")?.detail).toMatch(/^Element 1 of match must be an edge/);
     expect(chunks.at(-1)).toMatchObject({ type: "finish" });
   });
 
