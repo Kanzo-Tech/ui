@@ -61,6 +61,21 @@ header stays inert.
 
 <ComponentPreview componentName="data-table" fileName="example-empty" />
 
+## Loading
+
+While the rows are on their way, `loading` keeps the header and fills the body with skeleton rows,
+one cell per visible column, so nothing jumps when they land. Render the table with `data: []` and
+`loading` in a Suspense fallback, or while a query is pending.
+
+<ComponentPreview componentName="data-table" fileName="example-loading" />
+
+## Fresh rows
+
+A row the reader just added is one they should find. `isRowFresh` marks it with `data-fresh` and a
+brand wash; the host decides how long it stays fresh, and the wash fades when it stops being.
+
+<ComponentPreview componentName="data-table" fileName="example-fresh" />
+
 ## Footer
 
 Give a column a `footer` and the table renders a `<tfoot>`; with no footer on any column, none is
@@ -269,6 +284,8 @@ from `@kanzo-tech/ui`. An item without a `count` is given the column's.
 | --- | --- | --- |
 | `empty` | `ReactNode` | `"No results."` |
 | `onRowClick` | `(row: TData) => void` | — |
+| `loading` | `boolean` | `false` |
+| `isRowFresh` | `(row: TData) => boolean` | — |
 | `stickyHeader` | `boolean` | `false` |
 | `maxHeight` | `string \| number` | — |
 

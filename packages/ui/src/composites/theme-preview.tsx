@@ -62,12 +62,12 @@ export function ThemePreview({ theme, appearance, className, ...rest }: ThemePre
             <span className="mt-auto flex flex-col gap-[10%] rounded-field bg-muted px-[5%] py-[4%]">
               <span className="flex h-[10%] min-h-1 gap-[4%]">
                 <span className="w-[16%] rounded-full bg-[var(--syntax-keyword)]" />
-                <span className="w-[20%] rounded-full bg-[var(--syntax-variable)]" />
-                <span className="w-[14%] rounded-full bg-[var(--syntax-annotation)]" />
-                <span className="w-[22%] rounded-full bg-[var(--syntax-function)]" />
+                <span className="w-[20%] rounded-full bg-foreground" />
+                <span className="w-[14%] rounded-full bg-[var(--syntax-link)]" />
+                <span className="w-[22%] rounded-full bg-muted-foreground" />
               </span>
               <span className="flex h-[10%] min-h-1 gap-[4%] ps-[8%]">
-                <span className="w-[18%] rounded-full bg-[var(--syntax-property)]" />
+                <span className="w-[18%] rounded-full bg-muted-foreground" />
                 <span className="w-[26%] rounded-full bg-[var(--syntax-string)]" />
                 <span className="w-[10%] rounded-full bg-[var(--syntax-number)]" />
                 <span className="w-[16%] rounded-full bg-[var(--syntax-type)]" />

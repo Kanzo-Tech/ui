@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import { createListCollection } from "@ark-ui/react/collection";
 import { Field, FieldLabel, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tooltip, TooltipContent, TooltipTrigger, useOverflowing } from "@kanzo-tech/ui";
 import { DASHBOARD_PICKABLE_AGGREGATES, measureLabel, type DashboardAggregate, type DashboardMeasure } from "./dashboard-spec.js";
@@ -32,11 +32,19 @@ export function Pick({
   const valueText = useRef<HTMLSpanElement>(null);
   const chosen = options.find((option) => option.value === value)?.label ?? value;
   const cut = useOverflowing(valueText, chosen);
+  // The select and the tooltip share the button, so they share its id: each would otherwise set its
+  // own, and the select, finding no trigger by its id, would open its list at the page's corner.
+  const trigger = useId();
   return (
     <Field className="gap-1">
       <FieldLabel className="text-xs">{label}</FieldLabel>
-      <Select collection={collection} onValueChange={(d) => d.value[0] !== undefined && onChange(d.value[0])} value={[value]}>
-        <Tooltip disabled={!cut}>
+      <Select
+        collection={collection}
+        ids={{ trigger }}
+        onValueChange={(d) => d.value[0] !== undefined && onChange(d.value[0])}
+        value={[value]}
+      >
+        <Tooltip disabled={!cut} ids={{ trigger }}>
           <TooltipTrigger asChild>
             <SelectTrigger className="w-full" size="sm">
               <SelectValue ref={valueText} />

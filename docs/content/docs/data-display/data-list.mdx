@@ -43,6 +43,13 @@ a 6rem label column there would leave the value nothing to sit in.
 
 <ComponentPreview componentName="data-list" fileName="example-vertical" />
 
+## Surface
+
+`plain` sits on whatever it is dropped onto. `muted` sets a record apart from the form or page
+around it, such as a summary of what is about to be created, on the same wash as `Item`'s `muted`.
+
+<ComponentPreview componentName="data-list" fileName="example-muted" />
+
 ## Where it is used
 
 Two inspectors, and they are why it exists: the graph workspace's node properties and the Field
@@ -56,6 +63,7 @@ before the library adopted Shark's.
 | Prop | Type | Default |
 | --- | --- | --- |
 | `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` |
+| `variant` | `"plain" \| "muted"` | `"plain"` |
 
 `DataListItem`, `DataListItemLabel` and `DataListItemValue` take the props of the element they
 render (`div`, `dt`, `dd`).
