@@ -3,6 +3,7 @@ import { type AppConfig, prebuiltAppConfig } from "@mlc-ai/web-llm";
 import { extractReasoningMiddleware, type LanguageModel, type LanguageModelMiddleware, wrapLanguageModel } from "ai";
 
 import { Problem } from "@kanzo-tech/shared";
+import { jsonGrammar } from "./json-grammar.js";
 import type { ModelLoad } from "./load.js";
 
 /** A call's options and a generation's result, as the middleware sees them. */
@@ -22,8 +23,8 @@ type LanguageModelV4 = Extract<LanguageModel, { specificationVersion: "v4" }>;
  * `index.ts` would break `import { stream }` for every host that did not install them.
  *
  * It is the model Kanzo's Tasks are built for (`design/tasks`): a structured answer
- * (`Output.object`) is decoded against its JSON Schema by WebLLM's XGrammar, and a call that passes a
- * grammar is held to it. A tool is described in the prompt and parsed out of the text, which is why
+ * (`Output.object`) is held by WebLLM's XGrammar to its JSON Schema written in one layout
+ * (`jsonGrammar`), a call that passes a grammar is held to it, and either ends by its `deadline`. A tool is described in the prompt and parsed out of the text, which is why
  * Tasks use none.
  */
 
@@ -60,7 +61,25 @@ export interface LocalProviderSettings {
    * runs on the page's thread, and a long prefill blocks it.
    */
   worker?: Worker;
+  /**
+   * How long a structured call may take once the engine is its — after the weights are loaded and the
+   * calls ahead of it are done — in milliseconds. Past it the generation is interrupted and the call
+   * rejects as `llm/silent`, `after` the deadline, `stage` `"generating"`. 60 s by default.
+   */
+  deadline?: number;
 }
+
+/**
+ * **A structured call ends in 60 s, answered or not.** Measured on an Apple M4 Pro with Qwen3-4B under
+ * `jsonGrammar`, 13 calls of Ask's: one question in 6–23 s, a 1,300-token prompt included; four
+ * suggestions at once (`propose`, 700–1,100 tokens) in 25–42 s, decoding at 19–35 tokens a second.
+ * Every one ended by itself; the deadline is for the call that does not — an array the schema sets
+ * no ceiling on, a string without end — with the person waiting on it and nothing to read. A model in
+ * the page has no server to time it out, so the engine does. What would reverse it: answers that are
+ * right and take longer on the devices keasy runs on — the `kanzo:llm:*` spans say how long they take
+ * — or a structured call that ends some other way.
+ */
+const DEADLINE = 60_000;
 
 /**
  * What a call may ask of a local model beside its prompt: `providerOptions.kanzo.grammar`, an EBNF
@@ -136,7 +155,7 @@ export function localProvider(settings: LocalProviderSettings = {}): LocalProvid
       if (!appConfig.model_list.some((record) => record.model_id === id)) {
         throw unavailable(`This page serves no model ${id}`, "unserved");
       }
-      return webLLMEngine(id, appConfig, settings.worker, report);
+      return webLLMEngine(id, appConfig, settings.worker, settings.deadline ?? DEADLINE, report);
     },
   };
 }
@@ -161,6 +180,12 @@ async function read(baseURL: string | undefined): Promise<AppConfig> {
   };
 }
 
+/** What `providerOptions["web-llm"].extra_body` may carry. */
+interface ExtraBody {
+  enable_thinking?: boolean;
+  enable_latency_breakdown?: boolean;
+}
+
 /** The engine under the provider: `@browser-ai/web-llm` keeps it private and passes only JSON Schema. */
 interface Engine {
   chat: {
@@ -170,6 +195,9 @@ interface Engine {
         response_format: { type: "grammar"; grammar: string } | { type: "json_object"; schema: string };
         max_tokens?: number;
         temperature?: number;
+        top_p?: number;
+        seed?: number;
+        extra_body?: ExtraBody;
         stream: false;
       }): Promise<{ choices: { message: { content: string | null }; finish_reason: string | null }[]; usage?: { prompt_tokens: number; completion_tokens: number } }>;
     };
@@ -177,23 +205,42 @@ interface Engine {
   interruptGenerate(): Promise<void>;
 }
 
-/** A call held to `grammar`, on the provider's own engine. */
-async function generateHeld(provider: unknown, grammar: string, options: LanguageModelV4CallOptions): Promise<LanguageModelV4GenerateResult> {
+/**
+ * **A call held to `grammar`, on the provider's own engine** — a Task's grammar, or the layout of the
+ * JSON its schema asks for (`jsonGrammar`): every structured call is made here, so WebLLM's own
+ * `json_object`, which lets the model write whitespace without end, is never asked. Bounded by
+ * `deadline`, counted from when the engine is ready: past it the generation is interrupted and the call
+ * rejects as `llm/silent`.
+ */
+async function generateHeld(provider: unknown, grammar: string, options: LanguageModelV4CallOptions, deadline: number): Promise<LanguageModelV4GenerateResult> {
   const engine = await (provider as { getEngine(): Promise<Engine> }).getEngine();
   const messages = options.prompt.flatMap((m) => {
     const content = typeof m.content === "string" ? m.content : m.content.map((p) => ("text" in p ? p.text : "")).join("");
     return m.role === "system" || m.role === "user" || m.role === "assistant" ? [{ role: m.role, content }] : [];
   });
+  const extra = (options.providerOptions?.["web-llm"] as { extra_body?: ExtraBody } | undefined)?.extra_body;
   const stop = () => void engine.interruptGenerate();
   options.abortSignal?.addEventListener("abort", stop);
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    stop();
+  }, deadline);
   try {
     const response = await engine.chat.completions.create({
       messages,
       response_format: { type: "grammar", grammar },
       max_tokens: options.maxOutputTokens,
       temperature: options.temperature,
+      top_p: options.topP,
+      seed: options.seed,
+      // `providerOptions["web-llm"].extra_body`, passed on as `@browser-ai/web-llm` passes it.
+      ...(extra ? { extra_body: extra } : {}),
       stream: false,
     });
+    if (late) {
+      throw new Problem("llm/silent", `The model gave no answer within ${deadline / 1000} s`, { after: deadline, stage: "generating" });
+    }
     const choice = response.choices[0];
     const input = response.usage?.prompt_tokens;
     const output = response.usage?.completion_tokens;
@@ -207,8 +254,17 @@ async function generateHeld(provider: unknown, grammar: string, options: Languag
       warnings: [],
     };
   } finally {
+    clearTimeout(timer);
     options.abortSignal?.removeEventListener("abort", stop);
   }
+}
+
+/** The grammar a call is held to: its Task's, else its JSON schema's layout, else none — free text. */
+function grammarOf(options: LanguageModelV4CallOptions): string | undefined {
+  const grammar = (options.providerOptions?.kanzo as LocalCallOptions | undefined)?.grammar;
+  if (grammar) return grammar;
+  const format = options.responseFormat;
+  return format?.type === "json" && format.schema ? jsonGrammar(format.schema as Parameters<typeof jsonGrammar>[0]) : undefined;
 }
 
 /**
@@ -327,7 +383,7 @@ const persist = () => {
 };
 
 /** `id` on WebLLM, from `appConfig`: a grammar handed to the engine, and `<think>` lifted into reasoning. */
-function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefined, report: (load: ModelLoad) => void): LocalEngine {
+function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefined, deadline: number, report: (load: ModelLoad) => void): LocalEngine {
   const provider = webLLM(id, {
     worker,
     appConfig,
@@ -352,14 +408,17 @@ function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefin
           const first = timed();
           const release = await turn(params.abortSignal);
           try {
-            const grammar = (params.providerOptions?.kanzo as LocalCallOptions | undefined)?.grammar;
-            const result = honest(grammar ? await generateHeld(provider, grammar, params) : await doGenerate(), params);
+            const grammar = grammarOf(params);
+            const result = honest(grammar ? await generateHeld(provider, grammar, params, deadline) : await doGenerate(), params);
             first?.done();
             return result;
           } finally {
             release();
           }
         },
+        // A stream is read as it is written, and stopped by its reader: no deadline. Every stream
+        // here is text (`@kanzo-tech/ai`'s continuations); one asked for JSON would be held by
+        // WebLLM's own `json_object`, whitespace and all.
         wrapStream: async ({ doStream, params }) => {
           persist();
           const first = timed();
@@ -409,7 +468,24 @@ function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefin
     load: async () => {
       const start = now();
       persist();
-      await provider.createSessionWithProgress();
+      // WebLLM's worker sends a failure across as a string, and `@browser-ai/web-llm` reads only an
+      // `Error`'s message, so a load that fails in the worker says "Unknown error". What the worker
+      // said is read off its messages as they pass, and the failure says it. What would reverse it:
+      // `@browser-ai/web-llm` passing a string reason on.
+      let said: string | undefined;
+      const listen = (event: MessageEvent) => {
+        const data = event.data as { kind?: unknown; content?: unknown } | null;
+        if (data?.kind === "throw") said = String(data.content);
+      };
+      worker?.addEventListener("message", listen);
+      try {
+        await provider.createSessionWithProgress();
+      } catch (error) {
+        if (said === undefined) throw error;
+        throw new Error(`The model did not load: ${said}`, { cause: error });
+      } finally {
+        worker?.removeEventListener("message", listen);
+      }
       span("load", start, id);
       report({ state: "loading", progress: 1, text: "Warming up" });
       await warm();

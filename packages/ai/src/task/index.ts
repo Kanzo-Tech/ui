@@ -196,7 +196,7 @@ export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, 
 
 /**
  * Several proposals at once, with no one asked for yet — what a list offers before the reader types:
- * the model writes `count` artefacts in one answer, each is checked on its own, and only those every
+ * the model writes `count` artefacts in one answer, at least one, each is checked on its own, and only those every
  * oracle accepts are kept. One call, no repair: an offer the oracles refuse is not shown.
  */
 export async function propose<I, A, C>(
@@ -211,7 +211,9 @@ export async function propose<I, A, C>(
     model,
     system: task.instructions,
     prompt: `${task.prompt(input, context)}\n\nOffer ${count}, different from one another.`,
-    output: Output.array({ element: required(task).output(input, context) }),
+    // At least one: held to the schema, a local model answered `[]` without the floor (Qwen3-4B, Ask's
+    // offers). No ceiling: the SDK fails a whole answer past `maxItems`, and the extra are dropped below.
+    output: Output.array({ element: required(task).output(input, context), minItems: 1 }),
     abortSignal: signal,
   });
   const offered: Proposal<A>[] = [];

@@ -1,9 +1,9 @@
+import { clausePoints, crossfilterOver, onRelation, relationOver } from "@kanzo-tech/mosaic";
 import { describe, expect, it } from "vitest";
-import type { LanguageModel } from "ai";
 import { runTask } from "../task/index.js";
 import { askOffers } from "./ask-chat.js";
-import { ask, askAlternatives, askAnswer, askSchema, askValues, link, type AskInput, type AskSpec } from "./ask.js";
-import { NOBEL, NOBEL_ENGINE, answering, asking } from "../testing/nobel.js";
+import { ask, askAlternatives, askAnswer, askSchema, askValues, link, questionOf, type AskInput, type AskSpec } from "./ask.js";
+import { NOBEL, NOBEL_ENGINE, asking } from "../testing/nobel.js";
 
 const input = (question: string, extra: Partial<AskInput> = {}): AskInput => ({ question, graph: NOBEL, engine: NOBEL_ENGINE, ...extra });
 
@@ -67,9 +67,36 @@ describe("the ask Task", () => {
     expect(answer.tile).toMatchObject({ id: "a1", kind: "chart", x: "university.name" });
   });
 
-  it("offers questions as the specs of the elements it is answered with", async () => {
-    const offers = await askOffers({ model: answering({ elements: [{ spec: byUniversity }] }) as LanguageModel, graph: NOBEL, engine: NOBEL_ENGINE, count: 1 });
-    expect(offers.map((o) => o.value)).toEqual([byUniversity]);
+  it("words a spec as a reader would ask it, in the graph's names", () => {
+    const laureate = { as: "laureate", type: "Laureate" };
+    expect(questionOf({ match: [laureate], where: [{ field: "laureate.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } })).toBe(
+      "How many laureates are there, where gender is female?",
+    );
+    expect(questionOf({ match: [laureate], show: { kind: "stat", measure: { op: "avg", field: "laureate.birthYear" } } })).toBe("Mean birth year of laureates");
+    expect(questionOf(byUniversity)).toBe("Laureate awards by university name");
+  });
+
+  it("offers questions read off the schema, no model asked, each one the oracles hold", async () => {
+    const offers = await askOffers({ graph: NOBEL, engine: NOBEL_ENGINE });
+    // One type each: a chart where the type has a category, then the count of each type not asked
+    // about; a country's name is no category, and the awards by their laureate's gender wait behind
+    // the laureates by theirs.
+    expect(offers.map((o) => questionOf(o.value))).toEqual([
+      "Laureates by gender",
+      "How many countries are there?",
+      "How many categories are there?",
+      "How many universities are there?",
+    ]);
+    expect(offers.every((o) => o.verdict.ok && o.attempts === 0)).toBe(true);
+  });
+
+  it("offers only questions about a filtered type under the page's filter", async () => {
+    const selection = crossfilterOver(NOBEL);
+    const laureates = relationOver(NOBEL, [{ as: "laureate", type: "Laureate" }]);
+    selection.update(onRelation(clausePoints(["laureate.gender"], [["female"]], { source: {} }), laureates));
+    const offers = await askOffers({ graph: NOBEL, engine: NOBEL_ENGINE, selection });
+    expect(offers.length).toBeGreaterThan(0);
+    expect(offers.every((o) => o.value.match.some((m) => "type" in m && m.type === "Laureate"))).toBe(true);
   });
 
   it("sends a field the pattern does not have back, at its pointer, and takes the repair", async () => {

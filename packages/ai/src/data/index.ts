@@ -9,11 +9,15 @@
 // and what each type and property is and holds is asked of it, never read off a format.
 
 export { askEdit, askKeep, askOffers, useAskChat } from "./ask-chat.js";
-export type { AskChatOptions, AskChatTranslations, AskMessage, AskOutput, AskTurn } from "./ask-chat.js";
+export type { AskChatOptions, AskChatTranslations, AskMessage, AskOutput, AskStep, AskTurn, AskWork } from "./ask-chat.js";
+export { AskSteps } from "./ask-steps.js";
+export type { AskStepsProps, AskStepsTranslations } from "./ask-steps.js";
 export { AskChips } from "./ask-chips.js";
 export type { AskChipsProps } from "./ask-chips.js";
 export type { AnswerOutput, QueryRow } from "./read.js";
 export { ask } from "./ask.js";
+export { explain } from "./explain.js";
+export type { ExplainInput } from "./explain.js";
 export type { AskChip, AskContext, AskInput, AskSpec } from "./ask.js";
 export type { Answer, AnswerRelation, UnansweredClause } from "./answer.js";
 export { AnswerCard } from "./answer-card.js";

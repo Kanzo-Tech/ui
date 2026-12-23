@@ -3,11 +3,11 @@ import { parseTile } from "@kanzo-tech/analytics";
 import type { Decision } from "../task/index.js";
 import type { AnswerOutput, QueryRow } from "./read.js";
 import { askTile, type AskSpec } from "./ask.js";
-import type { AskOutput, AskTurn } from "./ask-chat.js";
+import type { AskOutput, AskStep, AskWork, AskTurn } from "./ask-chat.js";
 
 /**
- * **What a kept Ask chat is read back through** — the schemas of its two data parts, `answer` and
- * `ask`, as Standard Schema, which `validateUIMessages` takes. Each part is rebuilt from the fields
+ * **What a kept Ask chat is read back through** — the schemas of its three data parts, `answer`,
+ * `ask` and `steps`, as Standard Schema, which `validateUIMessages` takes. Each part is rebuilt from the fields
  * it may hold and nothing else, and its tile is checked by `parseTile`, the dashboard's own reading
  * of a stored tile: a restored answer is names over the host's graph, never a statement, and a field
  * added to a part elsewhere does not ride along unread.
@@ -104,6 +104,27 @@ function answerPart(value: unknown): AskOutput {
   return { ...output, spec: spec(value.spec, "spec") };
 }
 
+const STEPS = new Set<AskStep["id"]>(["read", "write", "run", "answer"]);
+
+/** A `steps` part: each step's id, status, and its words and SQL when it has them; how long the turn took. */
+function stepsPart(value: unknown): AskWork {
+  if (!isObject(value) || !Array.isArray(value.steps)) return refuse("", "steps, { steps }");
+  const steps = value.steps.map((step, i): AskStep => {
+    if (!isObject(step) || !STEPS.has(step.id as AskStep["id"]) || (step.status !== "active" && step.status !== "complete")) {
+      return refuse(`steps.${i}`, "a step, { id, status }");
+    }
+    if ((step.detail !== undefined && !isString(step.detail)) || (step.sql !== undefined && !isString(step.sql))) return refuse(`steps.${i}`, "a step's detail and sql as strings");
+    return {
+      id: step.id as AskStep["id"],
+      status: step.status,
+      ...(step.detail === undefined ? {} : { detail: step.detail }),
+      ...(step.sql === undefined ? {} : { sql: step.sql }),
+    };
+  });
+  if (value.ms !== undefined && typeof value.ms !== "number") refuse("ms", "a number");
+  return { steps, ...(value.ms === undefined ? {} : { ms: value.ms as number }) };
+}
+
 /** A parse that throws, as Standard Schema: what `validateUIMessages` and `useChat` take. */
 const standard = <T>(parse: (value: unknown) => T) => ({
   "~standard": {
@@ -120,4 +141,4 @@ const standard = <T>(parse: (value: unknown) => T) => ({
 });
 
 /** Ask's data parts' schemas: a kept chat is read back through them, and every part Ask streams. */
-export const ASK_PARTS = { ask: standard(askTurn), answer: standard(answerPart) };
+export const ASK_PARTS = { ask: standard(askTurn), answer: standard(answerPart), steps: standard(stepsPart) };

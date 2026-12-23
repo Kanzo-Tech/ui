@@ -27,7 +27,6 @@ import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType, type 
 import type { FieldStat } from "./field-stats.js";
 import { rationale as rationaleOf } from "./recommend.js";
 import { tileTitle } from "./tile-kinds.js";
-import { TruncatedText } from "./truncated-text.js";
 import { useChartQuery } from "./use-chart-query.js";
 import { useTile } from "./use-tile.js";
 
@@ -63,7 +62,10 @@ export const CHART_TYPE: Record<DashboardChartType, { label: string; icon: typeo
  * calls for and the interactor its scale allows — pick on a band, brush on a range — so the card
  * publishes into the page's selection and dims or filters with it — unless the page says nothing
  * follows a filter (`MosaicProvider`'s `crossfilter`), where it draws no interactor and no hint. Without a series the whole
- * relation stays behind the selection in grey: the context a filtered chart otherwise loses. A card
+ * relation stays behind the selection in grey: the context a filtered chart otherwise loses — on a
+ * page that filters. Where nothing does, the chart's rows are its question, and a grey whole behind
+ * them is a second, larger answer that sets the axis: an Ask answer read under a filter drew its 22
+ * comments as a sliver under 40,000. A page that wants the whole beside an answer would reverse it. A card
  * with an `origin` says why the rule proposed it in its description, under an *Automatic* badge,
  * until somebody edits it.
  */
@@ -82,7 +84,8 @@ export function ChartCard(props: ChartCardProps) {
     >
       <CardHeader className="gap-0.5">
         <CardTitle className="min-w-0 font-medium text-sm">
-          <TruncatedText>{tileTitle(card)}</TruncatedText>
+          {/* Read whole, wrapped: an answer's title is its question, and *Comments by browser …* is none. A tile row too short for two lines would reverse it. */}
+          <span className="block min-w-0 text-pretty break-words">{tileTitle(card)}</span>
         </CardTitle>
         <CardDescription className="text-xs">
           {[barsShown(card, fields), rationale, filters && CHART_TYPE[card.type].hint].filter(Boolean).join(" · ")}
@@ -182,21 +185,29 @@ export const barLabel = (text: unknown) => {
 export const labelBand = (labels: readonly unknown[]) => Math.max(40, 12 + 6.5 * Math.max(0, ...labels.map((v) => barLabel(v).length)));
 
 /**
- * Ticks at whole numbers only, at most seven: the axis of a count, which has no half a row. An
+ * Ticks at whole numbers only, at most `most` (seven up a chart's side): the axis of a count, which has no half a row. An
  * interval as Plot takes one for `ticks` — `range(lo, hi)` is half-open — stepping 1, 2, 5, 10, 20…
  * Exported for its test, not on the barrel.
  */
-export const WHOLE = {
+export const whole = (most: number) => ({
   floor: Math.floor,
   offset: (x: number, k = 1) => x + k,
   range(lo: number, hi: number) {
     let step = 1;
-    while ((hi - lo) / step > 7) step *= String(step)[0] === "2" ? 2.5 : 2;
+    while ((hi - lo) / step > most) step *= String(step)[0] === "2" ? 2.5 : 2;
     const out: number[] = [];
     for (let v = Math.ceil(lo / step) * step; v < hi; v += step) out.push(v);
     return out;
   },
-};
+});
+export const WHOLE = whole(7);
+
+/**
+ * A bar chart's value axis runs across, where its labels sit side by side: a few, so *0 20K 40K 60K*
+ * fits a panel 300 px wide where seven ran into each other. Ticks counted from the drawn width would
+ * reverse it.
+ */
+const ACROSS = whole(3);
 
 function CardChart({
   table,
@@ -232,7 +243,7 @@ function CardChart({
   const binned = field?.kind === "temporal" || (field?.distinct ?? 0) > 60;
   const x = binned ? bin(card.x) : card.x;
   const fx = card.facet;
-  const behind = !card.color;
+  const behind = filters && !card.color;
   const fill = card.color ?? ACCENT;
   // A horizontal axis title sits under the ticks, so the bottom margin makes room for it.
   const bottom = card.xTitle ? 40 : 24;
@@ -269,7 +280,7 @@ function CardChart({
           <ChartBarX fill={fill} insetBottom={1} order={card.color ? order : undefined} {...span("x")} y={card.x} />
           {filters ? <ChartToggleY /> : null}
           <ChartHighlight />
-          <ChartAxisX grid label={xTitle} ticks={5} {...scale.axis} />
+          <ChartAxisX grid label={xTitle} {...{ ticks: 3, ...scale.axis, ...(scale.axis.ticks === WHOLE ? { ticks: ACROSS } : {}) }} />
           <ChartAxisY domain={bars} label={yTitle} tickFormat={barLabel} />
           {legend}
         </ChartRoot>
@@ -378,6 +389,14 @@ export function valueFormat(card: Pick<ChartTile, "format" | "y" | "showAs">): (
   }
 }
 
+/**
+ * A whole tick, short from a thousand up — *10K*, not *10,000* — through `Intl`'s compact notation:
+ * a card in a narrow panel ran seven *10,000*s into each other. The bar's hover box keeps the whole
+ * number. A tick that fit at full length in every width would reverse it. Exported for its test.
+ */
+export const compact = (n: number) =>
+  Math.abs(n) < 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n.toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 1 });
+
 /** What a chart's value axis is drawn with, from its card. */
 export interface ValueScale {
   /** The value axis's own props: scale, domain, ticks, format. */
@@ -409,7 +428,7 @@ export function valueScale(card: ChartTile, field?: FieldStat): ValueScale {
   // A count is whole: its axis has no 0.5. A log scale ticks its own powers.
   const whole = !log && shown === "integer";
   const axis: Record<string, unknown> = {
-    ...(whole ? { ticks: WHOLE, tickFormat: ",d" } : {}),
+    ...(whole ? { ticks: WHOLE, tickFormat: compact } : {}),
     ...(format && !whole ? { tickFormat: format } : {}),
     ...(log ? { scale: "log" } : {}),
     ...(card.zero ? { zero: true } : {}),
