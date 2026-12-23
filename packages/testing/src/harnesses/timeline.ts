@@ -1,10 +1,4 @@
-import {
-  ComponentHarness,
-  type By,
-  type HarnessEnvironment,
-  type TestElement,
-  type HarnessQuery,
-} from "../environment";
+import { ComponentHarness, type By, type HarnessEnvironment, type TestElement, type HarnessQuery } from "../environment";
 import { ChartHarness } from "./chart";
 
 /** How long a drag is given to move the range before it is made again. */
@@ -19,13 +13,8 @@ const AGAIN = 3_000;
 export class TimelineHarness extends ComponentHarness {
   static readonly by: By = { role: "figure" };
 
-  static with(options: {
-    title: string | RegExp;
-  }): HarnessQuery<TimelineHarness> {
-    return {
-      type: TimelineHarness,
-      by: { role: "figure", name: options.title },
-    };
+  static with(options: { title: string | RegExp }): HarnessQuery<TimelineHarness> {
+    return { type: TimelineHarness, by: { role: "figure", name: options.title } };
   }
 
   private readonly chart: ChartHarness;
@@ -63,39 +52,20 @@ export class TimelineHarness extends ComponentHarness {
    */
   async clear(): Promise<void> {
     await this.host.evaluate((figure) => {
-      figure
-        .querySelector("[data-slot=chart]")
-        ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      figure.querySelector("[data-slot=chart]")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     }, null);
-    await this.env.until(
-      async () => (await this.range()) === null,
-      "the timeline's window did not clear"
-    );
+    await this.env.until(async () => (await this.range()) === null, "the timeline's window did not clear");
   }
 
   /** Where the drawn window's ends are, in px from the band's left edge, and the band's width. */
-  async window(): Promise<{
-    left: number;
-    right: number;
-    width: number;
-  } | null> {
+  async window(): Promise<{ left: number; right: number; width: number } | null> {
     return this.host.evaluate((figure) => {
       const svg = figure.querySelector("svg");
       const brush = svg?.querySelector<SVGRectElement>("rect.selection");
-      if (
-        !svg ||
-        !brush ||
-        brush.style.display === "none" ||
-        !brush.getAttribute("width")
-      )
-        return null;
+      if (!svg || !brush || brush.style.display === "none" || !brush.getAttribute("width")) return null;
       const band = svg.getBoundingClientRect();
       const box = brush.getBoundingClientRect();
-      return {
-        left: box.left - band.left,
-        right: box.right - band.left,
-        width: band.width,
-      };
+      return { left: box.left - band.left, right: box.right - band.left, width: band.width };
     }, null);
   }
 
@@ -123,17 +93,10 @@ export class TimelineHarness extends ComponentHarness {
   }
 
   private async transport(playing: boolean): Promise<void> {
-    const button = await this.locatorFor(
-      { role: "button", name: /^(play|pause)/i },
-      "the timeline has no play button"
-    )();
-    const pressed = async () =>
-      (await button.getAttribute("aria-pressed")) === "true";
+    const button = await this.locatorFor({ role: "button", name: /^(play|pause)/i }, "the timeline has no play button")();
+    const pressed = async () => (await button.getAttribute("aria-pressed")) === "true";
     if ((await pressed()) === playing) return;
     await button.click();
-    await this.env.until(
-      async () => (await pressed()) === playing,
-      playing ? "the timeline did not start" : "the timeline did not stop"
-    );
+    await this.env.until(async () => (await pressed()) === playing, playing ? "the timeline did not start" : "the timeline did not stop");
   }
 }
