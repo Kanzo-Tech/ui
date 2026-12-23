@@ -64,19 +64,22 @@ export interface LocalProviderSettings {
   /**
    * How long a structured call may take once the engine is its — after the weights are loaded and the
    * calls ahead of it are done — in milliseconds. Past it the generation is interrupted and the call
-   * rejects as `llm/silent`, `after` the deadline, `stage` `"generating"`. 30 s by default.
+   * rejects as `llm/silent`, `after` the deadline, `stage` `"generating"`. 60 s by default.
    */
   deadline?: number;
 }
 
 /**
- * **A structured call ends in 30 s, answered or not.** Measured on an Apple M4 Pro with Qwen3-4B, Ask's
- * calls answer in 5–14 s, a 1,300-token prompt included; a call still writing at 30 s is one that will
- * not end well, and the person is waiting on it with nothing to read. A model in the page has no
- * server to time it out, so the engine does. What would reverse it: answers that are right and take
- * longer on the devices keasy runs on — the `kanzo:llm:*` spans say how long they take.
+ * **A structured call ends in 60 s, answered or not.** Measured on an Apple M4 Pro with Qwen3-4B under
+ * `jsonGrammar`, 13 calls of Ask's: one question in 6–23 s, a 1,300-token prompt included; four
+ * suggestions at once (`propose`, 700–1,100 tokens) in 25–42 s, decoding at 19–35 tokens a second.
+ * Every one ended by itself; the deadline is for the call that does not — an array the schema sets
+ * no ceiling on, a string without end — with the person waiting on it and nothing to read. A model in
+ * the page has no server to time it out, so the engine does. What would reverse it: answers that are
+ * right and take longer on the devices keasy runs on — the `kanzo:llm:*` spans say how long they take
+ * — or a structured call that ends some other way.
  */
-const DEADLINE = 30_000;
+const DEADLINE = 60_000;
 
 /**
  * What a call may ask of a local model beside its prompt: `providerOptions.kanzo.grammar`, an EBNF
@@ -465,7 +468,24 @@ function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefin
     load: async () => {
       const start = now();
       persist();
-      await provider.createSessionWithProgress();
+      // WebLLM's worker sends a failure across as a string, and `@browser-ai/web-llm` reads only an
+      // `Error`'s message, so a load that fails in the worker says "Unknown error". What the worker
+      // said is read off its messages as they pass, and the failure says it. What would reverse it:
+      // `@browser-ai/web-llm` passing a string reason on.
+      let said: string | undefined;
+      const listen = (event: MessageEvent) => {
+        const data = event.data as { kind?: unknown; content?: unknown } | null;
+        if (data?.kind === "throw") said = String(data.content);
+      };
+      worker?.addEventListener("message", listen);
+      try {
+        await provider.createSessionWithProgress();
+      } catch (error) {
+        if (said === undefined) throw error;
+        throw new Error(`The model did not load: ${said}`, { cause: error });
+      } finally {
+        worker?.removeEventListener("message", listen);
+      }
       span("load", start, id);
       report({ state: "loading", progress: 1, text: "Warming up" });
       await warm();

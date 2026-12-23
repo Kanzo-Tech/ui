@@ -8,7 +8,7 @@
  * no bound on it, and the model then writes whitespace for as long as it is let. Measured on an Apple
  * M4 Pro with Qwen3-4B, Ask's own prompts: 2 of 7 calls wrote nothing but newlines from their fifth
  * member on, until the 2,000 tokens they were allowed ran out (80 s); unbounded, a call runs to the
- * end of the context, and a Task asks three times. The same calls under this layout ended in 5–8 s.
+ * end of the context, and a Task asks three times. Under this layout, 13 of Ask's calls all ended by themselves, in 6–42 s.
  * The layout is the one the model writes when nothing stops it, so it is held to its own habit, not
  * to a new one. What would reverse it: WebLLM taking XGrammar's `any_whitespace: false` (or a bound
  * on it) for `json_object`; then this module goes and the schema is passed as it is.

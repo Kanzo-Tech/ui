@@ -71,6 +71,7 @@ const PREBUILT = [
   "SmolLM2-1.7B-Instruct-q4f16_1-MLC",
   "Phi-3.5-mini-instruct-q4f16_1-MLC",
   "gemma-2-2b-it-q4f16_1-MLC",
+  "TinyLlama-1.1B-Chat-v1.0-q4f16_1-MLC",
 ];
 vi.mock("@mlc-ai/web-llm", () => ({
   prebuiltAppConfig: {
@@ -136,7 +137,7 @@ describe("localModel", () => {
   });
 
   it("hands WebLLM the worker, and reports the load in WebLLM's words to whoever watches it", async () => {
-    const worker = {} as Worker;
+    const worker = new EventTarget() as Worker;
     setLocalProvider(localProvider({ worker }));
     const id = "Hermes-3-Llama-3.2-3B-q4f16_1-MLC";
     const seen: unknown[] = [];
@@ -166,6 +167,20 @@ describe("localModel", () => {
       { state: "loading", progress: 1, text: "Warming up" },
       { state: "ready" },
     ]);
+  });
+
+  it("says what the worker said when the load fails there, not WebLLM's \"Unknown error\"", async () => {
+    const worker = new EventTarget() as Worker;
+    setLocalProvider(localProvider({ worker }));
+    const id = "TinyLlama-1.1B-Chat-v1.0-q4f16_1-MLC";
+    let fail = () => {};
+    gates.set(id, new Promise<void>((_, reject) => (fail = () => reject(new Error("Failed to initialize WebLLM engine: Unknown error")))));
+    const loading = loadLocalModel(id);
+    await vi.waitFor(() => expect(made.at(-1)?.id).toBe(id));
+    worker.dispatchEvent(new MessageEvent("message", { data: { kind: "throw", uuid: "1", content: "Error: Device was lost" } }));
+    fail();
+    await expect(loading).rejects.toThrow("The model did not load: Error: Device was lost");
+    expect(localModelLoad(id)).toMatchObject({ state: "failed", error: { message: "The model did not load: Error: Device was lost" } });
   });
 
   it("reports a load that cannot happen as failed, with what stopped it", async () => {

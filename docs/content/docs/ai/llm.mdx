@@ -195,7 +195,7 @@ isProblem(error, "llm/silent");      // data.after: the deadline, ms; data.stage
 
 A structured answer cut off by the context is `llm/truncated`, since half a document is not one; a
 text answer cut off returns with finish `length`. A structured call from `localModel` ends by its
-deadline — `localProvider({ deadline })`, 30 s by default, counted once the engine is ready for it —
+deadline — `localProvider({ deadline })`, 60 s by default, counted once the engine is ready for it —
 and past it is interrupted and rejects as `llm/silent`.
 
 **A local structured answer has one layout**: the one `JSON.stringify(value, null, 2)` writes, held
