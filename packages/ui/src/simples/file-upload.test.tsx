@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   FileUpload,
   FileUploadClearTrigger,
+  FileUploadDropzone,
   FileUploadItem,
   FileUploadItemGroup,
   FileUploadItemName,
@@ -108,5 +109,25 @@ describe("FileUploadRootProvider", () => {
       document.querySelector("[data-slot=file-upload-root-provider]")
     ).not.toBeNull();
     expect(screen.getByText("shot.png")).not.toBeNull();
+  });
+});
+
+describe("FileUploadDropzone", () => {
+  it("is a prompt unless it is asked to be a region, and says which", () => {
+    const { rerender } = render(
+      <FileUpload>
+        <FileUploadDropzone>Drop files</FileUploadDropzone>
+      </FileUpload>
+    );
+    const zone = () => screen.getByText("Drop files").closest('[data-slot="file-upload-dropzone"]');
+    expect(zone()?.getAttribute("data-variant")).toBe("prompt");
+
+    rerender(
+      <FileUpload>
+        <FileUploadDropzone variant="region">Drop files</FileUploadDropzone>
+      </FileUpload>
+    );
+    expect(zone()?.getAttribute("data-variant")).toBe("region");
+    expect(zone()?.className).not.toContain("hover:bg-accent");
   });
 });

@@ -53,22 +53,40 @@ export const FileUploadLabel = (
   </FieldLabel>
 );
 
-export const FileUploadDropzone = (
-  props: React.ComponentProps<typeof ArkFileUpload.Dropzone>
-) => {
-  const { className, slot, ...rest } = props;
+export interface FileUploadDropzoneProps
+  extends React.ComponentProps<typeof ArkFileUpload.Dropzone> {
+  /**
+   * `prompt` is the target and nothing else: a centred invitation that a click opens the picker
+   * from. `region` is a panel that also takes a drop — a list of what is already there, say — so
+   * it lays its children out as a panel does (stretched, from the start, in the page's ink), keeps
+   * the dashed edge that says files land here, and does not light up under the pointer, which over
+   * a list would read as the whole list being one button. Give it `disableClick` and a
+   * `FileUploadTrigger` inside: a click in a region belongs to what it holds. It still marks the
+   * drag. Shark has no region; its `data-cover` overlay cannot be one, because an overlay that
+   * takes the drop also takes the clicks meant for the list beneath it.
+   *
+   * @default "prompt"
+   */
+  variant?: "prompt" | "region";
+}
+
+export const FileUploadDropzone = (props: FileUploadDropzoneProps) => {
+  const { variant = "prompt", className, slot, ...rest } = props;
 
   return (
     <ArkFileUpload.Dropzone
       className={cn(
-        "flex flex-col items-center justify-center gap-2",
-        "px-6 py-8 text-center",
-        "cursor-pointer",
+        "flex flex-col gap-2",
         "rounded-lg border border-input border-dashed shadow-xs/5",
         "bg-field",
-        "text-muted-foreground text-sm",
+        "text-sm",
         "transition-[color,box-shadow,border-color,background-color]",
-        "hover:border-ring hover:bg-accent hover:text-accent-foreground",
+        variant === "prompt" && [
+          "items-center justify-center px-6 py-8 text-center",
+          "cursor-pointer text-muted-foreground",
+          "hover:border-ring hover:bg-accent hover:text-accent-foreground",
+        ],
+        variant === "region" && "items-stretch justify-start p-3 text-start text-foreground",
         "outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring",
         "data-dragging:border-primary data-dragging:bg-accent data-dragging:text-accent-foreground",
         "data-disabled:pointer-events-none data-disabled:opacity-64",
@@ -77,6 +95,7 @@ export const FileUploadDropzone = (
         "motion-reduce:transition-none!",
         className
       )}
+      data-variant={variant}
       {...rest}
       data-slot={slot ?? "file-upload-dropzone"}
     />

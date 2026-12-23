@@ -2,7 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DataTableContent } from "./data-table-content.js";
+import { DataTableContent, LOADING_ROWS } from "./data-table-content.js";
 import { DataTableRoot, useDataTableContext } from "./data-table-root.js";
 import { selectColumn } from "./select-column.js";
 import { useDataTable } from "./use-data-table.js";
@@ -18,6 +18,8 @@ function Harness(props: {
   data?: Item[];
   onRowClick?: (row: Item) => void;
   stickyHeader?: boolean;
+  loading?: boolean;
+  isRowFresh?: (row: Item) => boolean;
   maxHeight?: string | number;
 }) {
   const table = useDataTable({ columns: props.columns, data: props.data ?? data });
@@ -25,6 +27,8 @@ function Harness(props: {
   return (
     <DataTableRoot table={table}>
       <DataTableContent<Item>
+        isRowFresh={props.isRowFresh}
+        loading={props.loading}
         maxHeight={props.maxHeight}
         onRowClick={props.onRowClick}
         stickyHeader={props.stickyHeader}
@@ -98,6 +102,25 @@ describe("DataTableContent", () => {
 
     const cell = screen.getByRole("cell", { name: "No results." });
     expect(cell.getAttribute("colspan")).toBe("1");
+  });
+
+  it("keeps its header while loading and fills the body with skeleton rows, one cell per column", () => {
+    const two: ColumnDef<Item>[] = [...plain, { id: "size", header: "Size" }];
+    render(<Harness columns={two} data={[]} loading />);
+
+    expect(screen.getByRole("table").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("columnheader", { name: "Size" })).toBeTruthy();
+    const body = screen.getAllByRole("row").slice(1);
+    expect(body).toHaveLength(LOADING_ROWS);
+    expect(body[0]?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+    expect(screen.queryByText("No results.")).toBeNull();
+  });
+
+  it("marks only the rows the host calls fresh", () => {
+    render(<Harness columns={plain} isRowFresh={(row) => row.name === "Beta"} />);
+
+    expect(screen.getByRole("row", { name: "Beta" }).hasAttribute("data-fresh")).toBe(true);
+    expect(screen.getByRole("row", { name: "Alpha" }).hasAttribute("data-fresh")).toBe(false);
   });
 
   it("renders a footer only when a column defines one", () => {
