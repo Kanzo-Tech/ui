@@ -133,7 +133,9 @@ export function ChartTimeline({
       aria-label={title}
       attributes={axis}
       // The band's height is held from the first render, and the band shows — Play with the bars —
-      // once the plot has drawn them: nothing half-built, and no Play over an empty band.
+      // once the plot has drawn them: nothing half-built, and no Play over an empty band. Play's
+      // room is held from the first render too (see `TimelineWindow`), so the bars are drawn once
+      // at their width.
       className={cn("flex-row items-stretch gap-0 opacity-0 motion-safe:transition-opacity data-drawn:opacity-100 outline-none focus-visible:ring-[3px] focus-visible:ring-ring", className)}
       height={height}
       margin={MARGIN}
@@ -371,13 +373,19 @@ function TimelineWindow({ playable }: { playable: boolean }) {
   const disabled = !range && !playing;
   return (
     <>
-      {playable && drawn ? (
+      {playable ? (
         // Cosmograph's control, and no box: a solid 20 px glyph with 10 px either side, the band's
         // edge to it as far as it to the bars, muted until hovered or focused, a fifth when there is nothing to play. Not
         // `Button`, whose recipe is the box — border, wash and ring. Keyboard focus outlines the
         // glyph alone. Its title is its description; a disabled button takes no pointer, so what
         // holds it shows the tooltip.
-        <span className="order-first flex shrink-0" title={disabled ? NO_RANGE : undefined}>
+        // Its room, `w-10` (the glyph's 20 px and 10 px either side), is held from the first
+        // render, and the button comes into it once the bars are drawn. Mounted only then, the
+        // control narrowed the plot after the bars showed, and Plot drew them again: a drag begun
+        // on the first bars was dropped with their svg (CI's e2e lost one in three runs).
+        // What would reverse it: a plot that keeps its svg across a resize.
+        <span className="order-first flex w-10 shrink-0" title={disabled ? NO_RANGE : undefined}>
+          {drawn ? (
           <button
             aria-label={label}
             aria-pressed={playing}
@@ -389,6 +397,7 @@ function TimelineWindow({ playable }: { playable: boolean }) {
           >
             {playing ? <PauseIcon /> : <PlayIcon />}
           </button>
+          ) : null}
         </span>
       ) : null}
       {/* Read, not drawn: the bars take the width, and the chip already reads the window. */}
