@@ -1,12 +1,13 @@
 "use client";
 
-import { cn, SectionProvider, useKanzoTheme, type PrefSpecimen } from "@kanzo-tech/ui";
-import { type ReactNode, useId, useMemo } from "react";
+import { cn, SectionProvider, type PrefSpecimen } from "@kanzo-tech/ui";
+import { type ReactNode, useMemo } from "react";
 import type { Channels } from "../core/channels";
 import { type Graph, isNumeric, isTemporal } from "@kanzo-tech/graphar";
 import type { LabelLevel, Look } from "../core/types";
 import { lookFrom } from "../render/graph-looks";
 import { scaleOf } from "../render/graph-model";
+import { isYear } from "../core/years";
 import { useGraphState } from "../react/use-graph-state";
 import { ShapeGlyph } from "./shape-glyph";
 
@@ -44,7 +45,8 @@ function fieldsOf(structure: Graph | null): Record<"columns" | "numeric-columns"
       if (property.primary || property.list) continue;
       any.add(name);
       if (isNumeric(property)) numeric.add(name);
-      if (isTemporal(property)) times.add(name);
+      // A year is a time, when the graph was read as RDF (`isYear`).
+      if (isTemporal(property) || isYear(property)) times.add(name);
     }
   }
   const options = (names: Set<string>) => [...names].sort().map((name) => ({ value: name, label: name }));
@@ -59,14 +61,20 @@ function fieldsOf(structure: Graph | null): Record<"columns" | "numeric-columns"
 const PREVIEW: Channels = {};
 
 /**
- * The small graph with ONE axis changed — the current picture, every other axis as the reader set
- * it, so a card shows what picking it would do rather than a picture nobody is looking at.
+ * The other axes each picture holds still, so a card shows its own option and nothing else. It
+ * used to copy the reader's other choices, and with Labels at All every Marks card was a field of
+ * titles: Dense and Legible read the same. *What would reverse it:* an axis whose options only
+ * differ in combination with another's.
  */
-function AxisPreview({ axis, value }: { axis: string; value: string }) {
-  // A specimen is drawn by a `<Pref>`, which is only ever under the theme provider.
-  const prefs = useKanzoTheme().sectionPrefs.graph ?? {};
-  const values = Object.fromEntries(Object.entries(prefs).map(([key, pref]) => [key, pref.value]));
-  return <LookPreview channels={PREVIEW} look={lookFrom({ ...values, [axis]: value })} />;
+const STILL: Readonly<Record<"marks" | "labels" | "edges", Readonly<Record<string, string>>>> = {
+  marks: { labels: "none", edges: "straight" },
+  labels: { marks: "legible", edges: "straight" },
+  edges: { marks: "legible", labels: "none" },
+};
+
+/** The small graph with ONE axis set, the others held still (`STILL`). */
+function AxisPreview({ axis, value }: { axis: keyof typeof STILL; value: string }) {
+  return <LookPreview channels={PREVIEW} look={lookFrom({ ...STILL[axis], [axis]: value })} />;
 }
 
 const SPECIMENS: Readonly<Record<string, PrefSpecimen>> = {
@@ -124,7 +132,6 @@ const TITLED: Readonly<Record<LabelLevel, readonly number[]>> = {
 const SCALE = 0.8;
 
 function LookPreview({ channels, className, look }: { channels: Channels; className?: string; look: Look }) {
-  const id = useId();
   const scale = scaleOf(channels);
   const radius = (ramp: number) => (look.size[0] + ramp * (look.size[1] - look.size[0])) * SCALE;
   return (
@@ -175,17 +182,6 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
           />
         );
       })}
-      {look.vignette ? (
-        <>
-          <defs>
-            <radialGradient id={id}>
-              <stop offset="55%" stopColor="var(--background)" stopOpacity="0" />
-              <stop offset="100%" stopColor="var(--background)" stopOpacity="0.85" />
-            </radialGradient>
-          </defs>
-          <rect fill={`url(#${id})`} height="68" width="138" />
-        </>
-      ) : null}
     </svg>
   );
 }

@@ -527,6 +527,7 @@ function Pref({ name, translations }: PrefProps) {
           >
             {specimen?.(option)}
             <ArkRadioGroup.ItemText className="w-full truncate text-center text-xs">{option.label}</ArkRadioGroup.ItemText>
+            {option.hint ? <span className="w-full text-center text-[0.6875rem] text-muted-foreground leading-tight">{option.hint}</span> : null}
           </RadioGroupCard>
         ))}
       </RadioGroup>

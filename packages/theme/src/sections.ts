@@ -123,6 +123,11 @@ export function prefShown(decl: { when?: PrefWhen }, values: Readonly<Record<str
 export interface PrefOption {
   value: string;
   label: string;
+  /**
+   * A few words under the label on the option's card, saying what it does where the picture
+   * cannot (`Biggest in view`). Only a listed choice draws one; a select has no room for it.
+   */
+  hint?: string;
 }
 
 /**
