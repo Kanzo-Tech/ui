@@ -60,9 +60,6 @@
   --syntax-keyword: #8535eb;
   --syntax-string: #0c7900;
   --syntax-number: #c52a00;
-  --syntax-function: #135cea;
-  --syntax-variable: #c7233b;
-  --syntax-property: #007279;
+  --syntax-link: #135cea;
   --syntax-type: #9f5200;
-  --syntax-annotation: #a93a8f;
 }

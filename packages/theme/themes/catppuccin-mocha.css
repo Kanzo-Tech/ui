@@ -61,9 +61,6 @@
   --syntax-keyword: #cba6f7;
   --syntax-string: #a6e3a1;
   --syntax-number: #fab387;
-  --syntax-function: #89b4fa;
-  --syntax-variable: #f2cdcd;
-  --syntax-property: #b4befe;
+  --syntax-link: #89b4fa;
   --syntax-type: #f9e2af;
-  --syntax-annotation: #f5c2e7;
 }

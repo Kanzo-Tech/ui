@@ -110,8 +110,8 @@ describe("the editor's dark facet", () => {
 });
 
 describe("kanzoHighlightStyle", () => {
-  // The tags `@fossil-lang/codemirror-fossil` emits, lexical and semantic. Each must land on a
-  // `--syntax-*` ink: a connection or a binding painted `--faint` reads as disabled.
+  // The tags `@fossil-lang/codemirror-fossil` emits, lexical and semantic, and where each lands.
+  // Hue for what a program is made of and what must be seen in it; ink by weight for the rest.
   const rule = (tag: Tag) => {
     const cls = kanzoHighlightStyle.style([tag]) ?? "";
     return kanzoHighlightStyle.module?.getRules().split("\n").find((r) => cls && r.includes(`.${cls.split(" ")[0]}`)) ?? "";
@@ -120,28 +120,42 @@ describe("kanzoHighlightStyle", () => {
   it.each([
     ["typeName", t.typeName, "--syntax-type"],
     ["definition(typeName)", t.definition(t.typeName), "--syntax-type"],
-    ["function(variableName)", t.function(t.variableName), "--syntax-function"],
-    ["propertyName", t.propertyName, "--syntax-property"],
-    ["definition(propertyName)", t.definition(t.propertyName), "--syntax-property"],
-    ["attributeName", t.attributeName, "--syntax-property"],
-    ["variableName", t.variableName, "--syntax-variable"],
-    ["definition(variableName)", t.definition(t.variableName), "--syntax-variable"],
-    ["namespace", t.namespace, "--syntax-annotation"],
-    ["special(variableName)", t.special(t.variableName), "--syntax-annotation"],
     ["keyword", t.keyword, "--syntax-keyword"],
     ["logicOperator", t.logicOperator, "--syntax-keyword"],
+    ["string", t.string, "--syntax-string"],
+    ["special(brace)", t.special(t.brace), "--syntax-number"],
     ["bool", t.bool, "--syntax-number"],
     ["null", t.null, "--syntax-number"],
     ["integer", t.integer, "--syntax-number"],
     ["float", t.float, "--syntax-number"],
-    ["string", t.string, "--syntax-string"],
+    ["namespace", t.namespace, "--syntax-link"],
+    ["special(variableName)", t.special(t.variableName), "--syntax-link"],
+    ["variableName", t.variableName, "--foreground"],
+    ["definition(variableName)", t.definition(t.variableName), "--foreground"],
+    ["attributeName", t.attributeName, "--foreground"],
+    ["definition(attributeName)", t.definition(t.attributeName), "--foreground"],
+    ["definition(propertyName)", t.definition(t.propertyName), "--foreground"],
+    ["propertyName", t.propertyName, "--muted-foreground"],
+    ["function(variableName)", t.function(t.variableName), "--muted-foreground"],
+    ["standard(namespace)", t.standard(t.namespace), "--muted-foreground"],
+    ["standard(typeName)", t.standard(t.typeName), "--muted-foreground"],
+    ["definitionOperator", t.definitionOperator, "--faint"],
+    ["derefOperator", t.derefOperator, "--faint"],
+    ["paren", t.paren, "--faint"],
   ] as const)("paints %s with %s", (_name, tag, token) => {
     expect(rule(tag)).toContain(`var(${token})`);
   });
 
-  it("weights a binding's declaration above its uses", () => {
-    expect(rule(t.definition(t.variableName))).toContain("font-weight: 500");
+  it("weights a declaration above its uses", () => {
+    expect(rule(t.definition(t.variableName))).toContain("font-weight: 600");
+    expect(rule(t.definition(t.typeName))).toContain("font-weight: 600");
     expect(rule(t.variableName)).not.toContain("font-weight");
+    expect(rule(t.typeName)).not.toContain("font-weight");
+  });
+
+  it("grounds a connection, and not the library beside it", () => {
+    expect(rule(t.namespace)).toContain("background-color");
+    expect(rule(t.standard(t.namespace))).not.toContain("background-color");
   });
 });
 
