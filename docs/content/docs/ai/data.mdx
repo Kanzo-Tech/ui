@@ -14,7 +14,7 @@ tile read for real.
 | | For |
 | --- | --- |
 | `useAskChat` | The chat: one run of the `ask` Task per question, its answer read on the page's engine — `Chat` draws it |
-| `askOffers` | Questions to start from: the Task's own proposals, each checked by its oracles |
+| `askOffers` | Questions to start from, read off the graph's schema with no model, each checked by Ask's oracles |
 | `ask` | The Task — linker, schema, oracles — for a host that runs it with `runTask` outside a chat |
 | `AnswerCard` | The card an answer is drawn in: the dashboard's own tile, with *Filter the page to these rows* and *Add to the dashboard* in its header |
 
@@ -39,7 +39,7 @@ function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Grap
   // Cached per data space and per filter.
   const offers = useQuery({
     queryKey: ["offers", jobId, String(selection.predicate(null))],
-    queryFn: ({ signal }) => askOffers({ model, engine, graph, selection, signal }),
+    queryFn: () => askOffers({ engine, graph, selection }),
   });
   return (
     <Chat
@@ -239,9 +239,15 @@ condition's as the graph answers them"; "offers a condition only any until its v
 
 ## The questions
 
-**`askOffers(options)` is the same Task with no question asked**: the model writes `count` (4) specs,
-the oracles check each, and only accepted ones are offered. Pressing a pill sends that spec itself,
+**`askOffers(options)` reads them off the graph's schema, with no model**: a type by one of its
+categories, a type across an edge by a category of what it reaches, and a type's count, taken in turn
+until there are `count` (4), each checked by Ask's oracles. A category is a few-valued categorical
+property its vertices share — a name that tells each apart is not one. The model's own offers took
+25–42 s for four on an Apple M4 Pro, and named values the data may not hold. Pressing a pill sends that spec itself,
 so a pill is always one the chat can answer. The page's chips are in its input.
+
+*Held by* `packages/ai/src/data/ask.test.ts`, "offers questions read off the schema, no model asked,
+each one the oracles hold".
 
 ## The answer card
 

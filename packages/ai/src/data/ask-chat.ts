@@ -8,8 +8,8 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { useTransportChat, type AgentChat, type AgentChatOptions } from "../agent-chat.js";
 import type { KeepPart } from "../kept-chat.js";
-import { propose, runTask, verify, type Decision, type Proposal, type Verdict } from "../task/index.js";
-import { ask, askAnswer, answerRelation, type AskInput, type AskSpec } from "./ask.js";
+import { runTask, verify, type Decision, type Proposal, type Verdict } from "../task/index.js";
+import { ask, askAnswer, answerRelation, fieldsOf, type AskInput, type AskShown, type AskSpec } from "./ask.js";
 import { answerSql, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
 import { explain } from "./explain.js";
 import { ASK_PARTS } from "./ask-parts.js";
@@ -368,14 +368,66 @@ export function useAskChat(options: AskChatOptions, chat?: AgentChatOptions<AskM
 }
 
 /**
- * Questions to start from: Ask's own proposals with no question asked, each checked by its oracles,
- * whole. `Chat` takes them as they are and sends each one's spec with `askEdit`, so a pill is asked as
- * the spec that was checked, never re-read by the model from its words.
+ * **Questions to start from, read off the graph's schema** — no model: a type's count, a type by one of
+ * its categories, a type across an edge by a category of what it reaches, taken in turn so the first
+ * few differ, each checked by Ask's oracles as a typed question's is. `Chat` takes them as they are and
+ * sends each one's spec with `askEdit`, so a pill is asked as the spec that was checked.
+ *
+ * Not the model's own offers: measured on an Apple M4 Pro with Qwen3-4B, four specs in one answer took
+ * 25–42 s — a panel's first sight is no time to wait — and named values the data may not hold. What
+ * would reverse it: a model that writes four in the time a person reads the panel, and whose offers
+ * the oracles keep.
  */
 export async function askOffers(
-  options: Omit<AskChatOptions, "engine" | "translations"> & Pick<AskInput, "engine"> & { readonly count?: number; readonly signal?: AbortSignal },
+  options: Pick<AskChatOptions, "graph" | "selection"> & Pick<AskInput, "engine"> & { readonly count?: number },
 ): Promise<Proposal<AskSpec>[]> {
-  const { model, engine, graph, selection, count = 4, signal } = options;
+  const { engine, graph, selection, count = 4 } = options;
   const input: AskInput = { question: "", graph, engine, under: underOf(selection) };
-  return propose(ask, input, { model, signal, count });
+  const offered: Proposal<AskSpec>[] = [];
+  for (const [n, value] of startsOf(graph).entries()) {
+    if (offered.length === count) break;
+    const verdict = await verify(ask, value, input);
+    if (verdict.ok) offered.push({ id: `ask-${n}`, task: ask.name, value, target: { add: "" }, verdict, attempts: 0 });
+  }
+  return offered;
+}
+
+/** A vertex's variable: its type's name, lowercased at its start — `LaureateAward`, `laureateAward`. */
+const variableOf = (type: string) => {
+  const word = type.replace(/[^A-Za-z0-9]/g, "");
+  return /^[A-Za-z]/.test(word) ? word[0]!.toLowerCase() + word.slice(1) : `v${word}`;
+};
+
+/**
+ * A type's first category: a few-valued categorical dimension a bar can be drawn by, shared by at
+ * least two of its vertices on average — one that names each of them (a country's name) is no category.
+ */
+const categoryOf = (graph: Graph, type: string) => {
+  const count = graph.vertexTypes.find((t) => t.type === type)?.count ?? 0;
+  return fieldsOf(graph, type).find((f) => f.kind === "categorical" && f.role === "dimension" && f.distinct > 1 && f.distinct <= CATEGORIES && f.distinct * 2 <= count)?.name;
+};
+
+/** At most this many bars: past it, a category is a list to read, not a chart to see. */
+const CATEGORIES = 30;
+
+/** Every question the schema starts, by kind, the kinds taken in turn: by a category, across an edge, a count. */
+function startsOf(graph: Graph): AskSpec[] {
+  const types = graph.vertexTypes.filter((t) => t.count > 0);
+  const bar = (x: string) => ({ kind: "chart", type: "bar", x, y: { op: "count" } }) as AskShown;
+  const by = types.flatMap(({ type }) => {
+    const category = categoryOf(graph, type);
+    const v = variableOf(type);
+    return category ? [{ match: [{ as: v, type }], show: bar(`${v}.${category}`) } satisfies AskSpec] : [];
+  });
+  const across = graph.edgeTypes.flatMap((e) => {
+    const category = e.count > 0 ? categoryOf(graph, e.dstType) : undefined;
+    const from = variableOf(e.srcType);
+    const to = e.dstType === e.srcType ? `${from}2` : variableOf(e.dstType);
+    return category
+      ? [{ match: [{ as: from, type: e.srcType }, { edge: e.edgeType, direction: "out" }, { as: to, type: e.dstType }], show: bar(`${to}.${category}`) } satisfies AskSpec]
+      : [];
+  });
+  const counts = types.map(({ type }) => ({ match: [{ as: variableOf(type), type }], show: { kind: "stat", measure: { op: "count" } } as AskShown }) satisfies AskSpec);
+  const kinds = [by, across, counts];
+  return Array.from({ length: Math.max(...kinds.map((k) => k.length)) }, (_, i) => kinds.flatMap((k) => (i < k.length ? [k[i]!] : []))).flat();
 }

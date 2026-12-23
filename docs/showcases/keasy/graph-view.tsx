@@ -1043,29 +1043,24 @@ const INTENTS: Intent[] = [
   },
 ];
 
-/** The words of each pill `askOffers` answered with, by the intent whose spec it offered. */
-const OFFERED = new Map<string, Intent>();
-
 /**
- * An intent's own question, or the words a pill it offered says, win before any keyword does — a
- * question must always resolve to the intent that produced it, whatever words it happens to hold
- * (*hold* holds *old*).
+ * An intent's own question wins before any keyword does — a question must always resolve to the
+ * intent that produced it, whatever words it happens to hold (*hold* holds *old*).
  */
 function match(question: string): Intent | null {
   const asked = question.trim().toLowerCase();
-  const own = OFFERED.get(asked) ?? INTENTS.find((intent) => intent.question.toLowerCase() === asked);
+  const own = INTENTS.find((intent) => intent.question.toLowerCase() === asked);
   if (own) return own;
   return INTENTS.find((intent) => intent.match.some((word) => asked.includes(word))) ?? null;
 }
 
 /**
- * The recording. Asked for offers — `askOffers` — it offers every intent's spec; asked a question it
- * recognises, it writes that intent's spec. Anything else is said to be outside what it knows.
+ * The recording. Asked a question it recognises, it writes that intent's spec. Anything else is said
+ * to be outside what it knows.
  */
 const recording = scriptedModel({
   turns: (call) => {
     const prompt = promptOf(call);
-    if (/^Offer \d+/m.test(prompt)) return { object: { elements: INTENTS.map((intent) => ({ spec: intent.spec })) } };
     const intent = match(/^Question: (.*)$/m.exec(prompt)?.[1] ?? "");
     if (!intent) return { fail: "That one is outside what this recording knows. Try one of the questions it starts with." };
     return { object: { spec: intent.spec } };
@@ -1094,20 +1089,13 @@ function AskEmpty() {
   );
 }
 
-/** Questions to start from: Ask's own offers, each checked, whole. None on failure, and the chat works without them. */
+/** Questions to start from, read off the graph's schema, each checked, whole. None on failure, and the chat works without them. */
 function useOffers(engine: Engine, graph: Graph, selection: MosaicSelection) {
   const [state, setState] = useState<{ questions: Proposal<AskSpec>[]; proposing: boolean }>({ questions: [], proposing: true });
   useEffect(() => {
     const abort = new AbortController();
-    askOffers({ model: recording, engine, graph, selection, signal: abort.signal }).then(
-      (offers) => {
-        for (const { value } of offers) {
-          const intent = INTENTS.find((i) => JSON.stringify(i.spec) === JSON.stringify(value));
-          const [words] = askEdit(value).parts;
-          if (intent && words?.type === "text") OFFERED.set(words.text.toLowerCase(), intent);
-        }
-        setState({ questions: offers, proposing: false });
-      },
+    askOffers({ engine, graph, selection }).then(
+      (offers) => !abort.signal.aborted && setState({ questions: offers, proposing: false }),
       () => !abort.signal.aborted && setState({ questions: [], proposing: false }),
     );
     return () => abort.abort();
