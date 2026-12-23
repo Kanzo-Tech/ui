@@ -52,11 +52,11 @@ function fieldsOf(structure: Graph | null): Record<"columns" | "numeric-columns"
 }
 
 /**
- * What the previews draw with: the categorical scale over the preview's ranks, and one ink for the
- * links. Neutral on purpose — the channels a canvas binds are its host's, and a preview that guessed
- * them would promise a picture the canvas might not paint.
+ * What the previews draw with: the categorical scale's shapes over the preview's ranks, every mark in
+ * the card's ink. Neutral on purpose — the colours a canvas binds are its host's, and a preview that
+ * guessed them would promise a picture the canvas might not paint; and one ink is Placement's too.
  */
-const PREVIEW: Channels = { stroke: "var(--muted-foreground)" };
+const PREVIEW: Channels = {};
 
 /**
  * The small graph with ONE axis changed — the current picture, every other axis as the reader set
@@ -145,7 +145,7 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
             d={`M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}`}
             fill="none"
             key={`${from}-${to}`}
-            stroke={channels.stroke ?? scale.color(a.rank)}
+            stroke="currentColor"
             // A link the canvas draws faint, among thousands, is drawn so a card's seven read as links.
             strokeOpacity={Math.max(look.link.opacity, 0.6)}
             strokeWidth={look.link.width * 1.5}
@@ -165,7 +165,7 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
         const r = radius(node.ramp);
         return (
           <ShapeGlyph
-            color={scale.color(node.rank)}
+            color="currentColor"
             height={r * 2}
             key={i}
             shape={scale.shape(node.rank)}
@@ -193,36 +193,33 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
 type Mode = "force" | "map" | "clustered";
 
 /**
- * What each mode does to a handful of points, drawn small — the same register as the look's previews.
+ * What each mode does to the same seven points, on the look's card and in its ink — one picture
+ * language for every card in the panel, where Placement had been a smaller drawing of its own.
  * Points in `currentColor`, so the card's own text colour is the ink and a checked card needs nothing.
  */
-const DOTS: Record<Mode, readonly (readonly [number, number])[]> = {
-  force: [[10, 12], [22, 6], [24, 18], [36, 11], [48, 5], [50, 19]],
-  map: [[12, 18], [20, 10], [28, 14], [36, 6], [44, 16], [52, 9]],
-  clustered: [[10, 8], [15, 15], [19, 9], [44, 9], [49, 16], [53, 8]],
+const PLACED: Record<Mode, readonly (readonly [number, number])[]> = {
+  force: NODES.map((node) => [node.x, node.y]),
+  map: [[26, 50], [42, 36], [58, 44], [74, 24], [90, 40], [106, 16], [120, 30]],
+  clustered: [[30, 26], [46, 22], [38, 42], [96, 24], [112, 30], [92, 42], [108, 46]],
 };
-const LINKS: readonly (readonly [number, number])[] = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5]];
 
 function ModePreview({ mode }: { mode: Mode }) {
-  const dots = DOTS[mode] ?? DOTS.force;
+  const at = PLACED[mode] ?? PLACED.force;
   let under: ReactNode = null;
   if (mode === "force") {
-    under = LINKS.map(([a, b]) => (
-      <line key={`${a}-${b}`} strokeOpacity={0.4} x1={dots[a]?.[0]} x2={dots[b]?.[0]} y1={dots[a]?.[1]} y2={dots[b]?.[1]} />
-    ));
+    under = EDGES.map(([a, b]) => <line key={`${a}-${b}`} x1={at[a]?.[0]} x2={at[b]?.[0]} y1={at[a]?.[1]} y2={at[b]?.[1]} />);
   } else if (mode === "map") {
-    under = <path d="M4 22H60M4 22V2" strokeOpacity={0.4} />;
+    under = <path d="M12 60H130M12 60V6" />;
   } else {
-    under = [
-      <circle cx={15} cy={11} fill="none" key="a" r={9} strokeDasharray="2 2" strokeOpacity={0.4} />,
-      <circle cx={49} cy={11} fill="none" key="b" r={9} strokeDasharray="2 2" strokeOpacity={0.4} />,
-    ];
+    under = [38, 102].map((cx) => <circle cx={cx} cy={34} fill="none" key={cx} r={22} strokeDasharray="3 3" />);
   }
   return (
-    <svg aria-hidden className="h-14 w-full" preserveAspectRatio="xMidYMid meet" stroke="currentColor" viewBox="0 0 64 24">
-      {under}
-      {dots.map(([x, y]) => (
-        <circle cx={x} cy={y} fill="currentColor" key={`${x}-${y}`} r={2} stroke="none" />
+    <svg aria-hidden className="h-14 w-full" preserveAspectRatio="xMidYMid meet" viewBox="0 0 138 68">
+      <g stroke="currentColor" strokeOpacity={0.6} strokeWidth={1.5}>
+        {under}
+      </g>
+      {at.map(([x, y]) => (
+        <circle cx={x} cy={y} fill="currentColor" key={`${x}-${y}`} r={4.5} />
       ))}
     </svg>
   );
