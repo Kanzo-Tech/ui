@@ -407,6 +407,13 @@ control's.
 <ChartTimeline field="year" relation="awards" title="Awards by year" />
 ```
 
+<ComponentPreview componentName="charts" fileName="example-timeline" />
+
+A window over every bar filters nothing, so it is cleared, and its chip with it. A press beside the
+window clears it, as Cosmograph's does, and a double click anywhere on the bars does too: the way out
+of a window too wide to press beside. The chip's × clears the brush. The band keeps Cosmograph's 5 px
+either side, so a window brushed to an end keeps its edge in view.
+
 It counts the rows that have the column; a row without one has no bar to stand in. Over a graph,
 `relation={verticesOf(graph)}` — every vertex type as one relation, from `@kanzo-tech/graph` — draws
 every vertex with the column, and its window keeps only those: a type without the column is greyed,

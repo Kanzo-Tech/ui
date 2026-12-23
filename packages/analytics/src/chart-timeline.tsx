@@ -39,14 +39,17 @@ export interface ChartTimelineProps {
 }
 
 /**
- * Cosmograph's band: the tick labels in a row at the top, the bars under it, flush with the band's
- * other edges — a label sits right of its tick, so none needs room past the axis's ends.
+ * Cosmograph's band: the tick labels in a row at the top, the bars under it, and Cosmograph's 5 px
+ * either side (`DEFAULT_PADDING` in `@cosmograph/ui`'s timeline). Flush, a window brushed to the
+ * axis's end lost its edge to the band's: its outline and its handle were cut off, and it read as a
+ * window that ran on past the panel (reported on keasy's Discover, 2026-12-23). A label sits right
+ * of its tick, so the axis's ends need no more room than that.
  */
-const MARGIN = { top: 14, right: 0, bottom: 2, left: 0 };
+const MARGIN = { top: 14, right: 5, bottom: 2, left: 5 };
 /** How many bars the axis is cut into. */
 const BARS = 60;
 /** The window drawn as an outline: d3's grey fill over it would read as the part left out. */
-const BRUSH = { fillOpacity: 0, stroke: "currentColor", strokeOpacity: 0.6 };
+const BRUSH = { fillOpacity: 0, stroke: "currentColor", strokeOpacity: 0.6, rx: 3, ry: 3 };
 /** Cosmograph's `animationSpeed`: one bar every 50 ms, on an axis of 60 bars. */
 const TICK_MS = 50;
 /** One bar every half second at least under `prefers-reduced-motion`: it still plays, ten times slower. */
@@ -95,6 +98,13 @@ const NO_RANGE = "Brush a range to play";
  * pointer coming down on the bars pauses it; a drag makes a new range, which the next Play starts.
  * Each step waits for every client of the page to answer the last. *Play time* is a bare icon at the bars' left
  * edge, as Cosmograph's is, and Space on the focused figure plays and pauses.
+ *
+ * **A window over every bar is no window.** Brushed to both ends it filters nothing, so it is
+ * cleared, as the page's chip for it is: otherwise it covered the whole band, every press landed
+ * inside it and moved it, and no new range could be drawn. A press outside the window clears it
+ * (d3's brush, as in Cosmograph), and so does a double click anywhere on the bars, which is the way
+ * out of a window too wide to press beside. The chip's × clears the brush, through the clause's
+ * source (`Interval1D.reset`).
  */
 export function ChartTimeline({
   relation,
@@ -275,10 +285,20 @@ function TimelineWindow({ playable }: { playable: boolean }) {
       event.preventDefault();
       toggle();
     };
+    // A double click lets the window go, wherever it lands on the bars.
+    const clear = () => {
+      const interval = intervalOf(plot());
+      if (!interval?.value) return;
+      transport.current.stop("gone");
+      interval.publish(null);
+      transport.current.read();
+    };
     host.addEventListener("pointerdown", pause, { capture: true });
+    host.addEventListener("dblclick", clear);
     figure.addEventListener("keydown", key);
     return () => {
       host.removeEventListener("pointerdown", pause, { capture: true });
+      host.removeEventListener("dblclick", clear);
       figure.removeEventListener("keydown", key);
     };
   });
@@ -312,7 +332,8 @@ function TimelineWindow({ playable }: { playable: boolean }) {
       stuck.add(interval);
       interval.brush.on("end.stick", ({ selection, sourceEvent }: { selection: [number, number] | null; sourceEvent?: unknown }) => {
         const window = sourceEvent && selection ? stickWindow(brushedBy(interval), selection) : null;
-        if (window) moveWindow(interval, window);
+        if (window && spansAll(brushedBy(interval), window)) interval.publish(null);
+        else if (window) moveWindow(interval, window);
         if (sourceEvent) transport.current.read();
       });
     };
@@ -492,6 +513,14 @@ export function stickWindow(brushed: Pick<Brushed, "scale" | "mark">, extent: re
   const [a, b] = [...extent].sort((x, y) => x - y).map((px) => nearest(edges, brushed.scale, px)) as [number, number];
   const lo = Math.min(a, edges.length - 2);
   return [edges[lo], edges[Math.max(b, lo + 1)]];
+}
+
+/** Whether `window` runs from the first bar's edge to the last's: a window that filters nothing. */
+export function spansAll(brushed: Pick<Brushed, "scale" | "mark">, window: readonly unknown[]): boolean {
+  const edges = edgesOf(brushed);
+  if (edges.length < 2) return false;
+  const [a, b] = window.map((v) => brushed.scale.apply(v)).sort((x, y) => x - y) as [number, number];
+  return a <= brushed.scale.apply(edges[0]) && b >= brushed.scale.apply(edges[edges.length - 1]);
 }
 
 /**

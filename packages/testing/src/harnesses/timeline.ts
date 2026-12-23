@@ -28,6 +28,38 @@ export class TimelineHarness extends ComponentHarness {
     await this.env.until(async () => (await this.range()) !== before, "the timeline's range did not move");
   }
 
+  /**
+   * Lets the window go as a reader does, with a double click on the bars, and waits for it to read
+   * none. Dispatched on the chart rather than pressed: the environment has no double click, and the
+   * timeline listens for the DOM's own `dblclick`.
+   */
+  async clear(): Promise<void> {
+    await this.host.evaluate((figure) => {
+      figure.querySelector("[data-slot=chart]")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    }, null);
+    await this.env.until(async () => (await this.range()) === null, "the timeline's window did not clear");
+  }
+
+  /** Where the drawn window's ends are, in px from the band's left edge, and the band's width. */
+  async window(): Promise<{ left: number; right: number; width: number } | null> {
+    return this.host.evaluate((figure) => {
+      const svg = figure.querySelector("svg");
+      const brush = svg?.querySelector<SVGRectElement>("rect.selection");
+      if (!svg || !brush || brush.style.display === "none" || !brush.getAttribute("width")) return null;
+      const band = svg.getBoundingClientRect();
+      const box = brush.getBoundingClientRect();
+      return { left: box.left - band.left, right: box.right - band.left, width: band.width };
+    }, null);
+  }
+
+  /**
+   * Brushes `[from, to]` without waiting for the range to change: a window over every bar is
+   * cleared, so its range may read what it read before, or nothing.
+   */
+  async brushAcross([from, to]: readonly [unknown, unknown]): Promise<void> {
+    await this.chart.brush({ x: [from, to] });
+  }
+
   /** The brushed range as the group reads it — *1950 – 1960* — or `null` with no window. */
   async range(): Promise<string | null> {
     const [group] = await this.host.find({ role: "group" });
