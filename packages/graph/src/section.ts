@@ -19,7 +19,7 @@ type PrefCommon_ = {
   when?: { pref: string; eq: string } | { pref: string; neq: string };
 };
 type SectionPrefDecl_ =
-  | (PrefCommon_ & { kind: "choice"; options: readonly { value: string; label: string }[] | { from: string }; ordered?: true })
+  | (PrefCommon_ & { kind: "choice"; options: readonly { value: string; label: string }[] | { from: string } })
   | (PrefCommon_ & { kind: "toggle" })
   | (PrefCommon_ & { kind: "range"; min: number; max: number; step: number; ends?: readonly [string, string] });
 
@@ -39,7 +39,9 @@ interface SectionManifest {
  *
  * **The look's axes are Cosmograph's configuration, read as choices.** `edges` is `renderLinks` and
  * `curvedLinks`; `labels` is `showHoveredPointLabel`, `showTopLabels` and `showDynamicLabels` as one
- * ordered scale, because a reader asks *how much text*, not which of three switches.
+ * scale, because a reader asks *how much text*, not which of three switches. It is drawn as cards
+ * like the other two, each level's picture its specimen (`GraphSection`): a reader picks how much
+ * text by seeing it, which a slider's markers could not show.
  *
  * Reached by subpath — `@kanzo-tech/graph/section` — and never imported by
  * `@kanzo-tech/theme`. That direction is the whole design: contributing is *using* a namespace, not
@@ -94,7 +96,6 @@ export const GRAPH_SECTION = {
     },
     labels: {
       kind: "choice",
-      ordered: true,
       label: "Labels",
       default: "top",
       doc: `Which points carry their title, each level adding to the last: the hovered and focused point; the ${TOP_LABELS} biggest; the ${VISIBLE_LABELS} biggest in view; every point in view. In view is cosmos.gl's sample, one point per ${CELL} px square, so no level labels more than the screen holds, whatever the graph's size. A label that would overlap a bigger point's is dropped.`,

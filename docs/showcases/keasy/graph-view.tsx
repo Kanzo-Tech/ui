@@ -943,8 +943,10 @@ const GESTURES: { keys: ReactNode; what: string }[] = [
  */
 export function GraphSettings() {
   return (
-    <ScrollArea className="h-full p-3" orientation="vertical">
-      <div className="space-y-4">
+    // The padding is inside the scroll, not on it: on the area it would sit outside the viewport,
+    // and a card's hover and focus ring at the edge would be cut off, and a click there lost.
+    <ScrollArea className="h-full" orientation="vertical">
+      <div className="space-y-4 p-3">
         <PreferencesSections namespace="graph" />
 
         <div className="space-y-2 border-t pt-3">

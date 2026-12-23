@@ -351,6 +351,11 @@ describe("GraphInspector", () => {
     return { corpus, held, onFailure, vertex };
   }
   const section = (name: string) => screen.getByRole("region", { name });
+  /** Each tile's label, figure and the line under it. */
+  const tiles = () =>
+    [...document.querySelectorAll('[data-slot="graph-inspector-figures"] > *')].map((tile) =>
+      ["stat-label", "stat-value"].map((slot) => tile.querySelector(`[data-slot=${slot}]`)?.textContent).concat(tile.lastElementChild?.textContent),
+    );
 
   it("reads the focused vertex's row with one read of the graph, grouped, and draws a host's extra fields after its values", async () => {
     const extra = vi.fn((detail: { fields: readonly { name: string; value: unknown }[] }) => (
@@ -361,9 +366,11 @@ describe("GraphInspector", () => {
     act(() => held.api?.setFocus(6));
     await waitFor(() => expect(screen.getByTestId("extra").textContent).toBe("score plus one: 8"));
     const labels = (name: string) => [...section(name).querySelectorAll("dt")].map((dt) => dt.textContent);
-    // The title's column heads the vertex and is no row; a field is its name in words, the name its tooltip.
-    expect(labels("Values")).toEqual(["Team", "Score", "Lon", "Lat", "Born", "Nickname"]);
-    expect(section("Values").querySelector("dt")?.getAttribute("title")).toBe("team");
+    // The title's column heads the vertex and is no row, and a number is a tile; a field is its name in
+    // words, the name its tooltip.
+    expect(labels("Values")).toEqual(["Nickname"]);
+    expect(tiles().map(([label]) => label)).toEqual(["Team", "Score", "Lon", "Lat", "Born"]);
+    expect(section("Values").querySelector("dt")?.getAttribute("title")).toBe("nickname");
     // A `list` property reads as its values, not as an object.
     expect([...section("Values").querySelectorAll("dd")].map((dd) => dd.textContent)).toContain("nick 6");
     expect(screen.queryByRole("region", { name: "Dates" })).toBeNull();
@@ -387,11 +394,21 @@ describe("GraphInspector", () => {
     await ready(corpus);
     act(() => held.api?.setFocus(6));
     const value = async (label: string) =>
-      (await screen.findByText(label, { selector: "dt" })).parentElement?.querySelector("dd") as HTMLElement;
+      (await screen.findByText(label, { selector: "[data-slot=stat-label]" })).parentElement?.querySelector("[data-slot=stat-value]") as HTMLElement;
     expect((await value("Score")).textContent).toBe("7");
     expect((await value("Score")).className).toContain("tabular-nums");
     expect((await value("Born")).textContent).toBe("1906");
-    expect((await value("Nickname")).className).not.toContain("tabular-nums");
+    expect((await screen.findByText("Nickname", { selector: "dt" })).parentElement?.querySelector("dd")?.className).not.toContain("tabular-nums");
+  });
+
+  it("places each figure among its type's, biggest first", async () => {
+    const { corpus, held } = await inspecting();
+    act(() => held.api?.setFocus(6));
+    // What the type holds, read beside the inspector: how many carry a score, and how many score more.
+    const answer = await corpus.engine.query(`SELECT count(score) AS n, count_if(score > 7) AS above FROM ${corpus.graph.vertexTypes[0]!.table}`, { signal: new AbortController().signal });
+    const [n, above] = [Number(answer.getChild("n")?.get(0)), Number(answer.getChild("above")?.get(0))];
+    const suffix = { one: "st", two: "nd", few: "rd", other: "th" }[new Intl.PluralRules("en", { type: "ordinal" }).select(above + 1) as "one"];
+    await waitFor(() => expect(tiles().find(([label]) => label === "Score")).toEqual(["Score", "7", `${above + 1}${suffix} of ${n}`]));
   });
 
   it("lists the relations by the type across them, goes to the one, and selects the many", async () => {
@@ -407,8 +424,10 @@ describe("GraphInspector", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Place 0" }));
     expect(held.api?.getState().focus).toBe(10);
-    await waitFor(async () => expect(await rows()).toEqual([["Person", "2"]]));
-    fireEvent.click(screen.getByRole("button", { name: "2" }));
+    // A relation to many is a tile, its count and what pressing it does.
+    await waitFor(() => expect(tiles()).toContainEqual(["Person", "2", "Select on graph ›"]));
+    expect(screen.queryByRole("region", { name: "Relations" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Select on graph/ }));
     await waitFor(() => expect(held.api?.getState().selection).toEqual({ vertices: [0, 6], source: "node", label: "Person · Place 0", excludes: false }));
     expect(held.api?.getState().focus).toBe(10);
   });

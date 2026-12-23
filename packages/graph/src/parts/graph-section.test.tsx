@@ -63,7 +63,7 @@ describe("the graph's settings, as its section", () => {
     expect((screen.getByRole("radio", { name: "Force" }) as HTMLInputElement).checked).toBe(true);
     expect(document.querySelectorAll("[data-slot=select-trigger]")).toHaveLength(2);
     expect(screen.queryByText("Cluster pull")).toBeNull();
-    expect(sliders()).toEqual(["Labels", ...FORCES]);
+    expect(sliders()).toEqual(FORCES);
   });
 
   it("offers the five forces under Force alone: Map has none, Clustered only its pull", async () => {
@@ -72,19 +72,19 @@ describe("the graph's settings, as its section", () => {
     await act(() => settle(corpus));
     const user = userEvent.setup();
     await user.click(screen.getByRole("radio", { name: "Map" }));
-    expect(sliders()).toEqual(["Labels"]);
+    expect(sliders()).toEqual([]);
     await user.click(screen.getByRole("radio", { name: "Clustered" }));
-    expect(sliders()).toEqual(["Labels", "Cluster pull"]);
+    expect(sliders()).toEqual(["Cluster pull"]);
     const pull = [...document.querySelectorAll("[data-slot=slider]")].find((s) => s.textContent?.includes("Cluster pull"));
     const ends = [...(pull?.querySelectorAll("[data-slot=slider-marker]") ?? [])].map((m) => m.textContent);
     expect(ends).toEqual(["Links decide", "Tight groups"]);
   });
 
-  it("draws a picture on every card a reader picks by looking: Marks, Edges and Placement", async () => {
+  it("draws a picture on every card a reader picks by looking: Marks, Labels, Edges and Placement", async () => {
     const corpus = await attach();
     mount(corpus);
     await act(() => settle(corpus));
-    for (const name of ["Dense", "Legible", "Hidden", "Straight", "Curved", "Force", "Map", "Clustered"]) {
+    for (const name of ["Dense", "Legible", "None", "Hovered", "Top", "Visible", "All", "Hidden", "Straight", "Curved", "Force", "Map", "Clustered"]) {
       expect(picture(name), name).toBeTruthy();
     }
   });
