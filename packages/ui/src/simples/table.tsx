@@ -74,6 +74,10 @@ export const Table = (props: TableProps) => {
           "data-[sticky-header=true]:[&_thead_th]:top-0",
           "data-[sticky-header=true]:[&_thead_th]:z-10",
           "data-[sticky-header=true]:[&_thead_th]:bg-background",
+          // The header row's line is the row's border, and a collapsed border stays where the row
+          // was: once the rows scroll under the pinned header it has no line beneath it. The cell
+          // draws its own instead, an inset line on its bottom edge that travels with it.
+          "data-[sticky-header=true]:[&_thead_th]:shadow-[inset_0_-1px_0_var(--border)]",
           // `top: 0` pins to the scrollport's CONTENT edge, so a scroll region with padding leaves
           // a band above the header where the rows scroll past in plain sight. The header cannot
           // know that padding, so it covers it: an opaque strip standing on the cell's top edge,

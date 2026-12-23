@@ -21,12 +21,14 @@ function Harness(props: {
   loading?: boolean;
   isRowFresh?: (row: Item) => boolean;
   maxHeight?: string | number;
+  flush?: boolean;
 }) {
   const table = useDataTable({ columns: props.columns, data: props.data ?? data });
 
   return (
     <DataTableRoot table={table}>
       <DataTableContent<Item>
+        flush={props.flush}
         isRowFresh={props.isRowFresh}
         loading={props.loading}
         maxHeight={props.maxHeight}
@@ -44,6 +46,16 @@ describe("DataTableContent", () => {
     render(<Harness columns={plain} />);
 
     expect(screen.getByRole("columnheader", { name: "Name" })).toBeTruthy();
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+  });
+
+  it("draws its box unless it is flush, the whole body of its region", () => {
+    const box = () => document.querySelector<HTMLElement>("[data-slot=data-table-content]")!;
+    const { unmount } = render(<Harness columns={plain} />);
+    expect(box().className).toMatch(/\bborder\b/);
+    unmount();
+    render(<Harness columns={plain} flush />);
+    expect(box().className).not.toMatch(/\bborder\b|rounded/);
     expect(screen.getAllByRole("row")).toHaveLength(3);
   });
 

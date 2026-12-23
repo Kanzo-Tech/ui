@@ -31,6 +31,13 @@ export interface DataTableContentProps<TData = unknown>
    * fades when the predicate stops answering `true` for it. The host decides how long that is.
    */
   isRowFresh?: (row: TData) => boolean;
+  /**
+   * No box: the table is the whole body of the region it sits in (a panel, a dock), whose own edges
+   * already frame it, so a border and rounded corners inside them would draw a second frame. Its
+   * rows keep their lines and the header its own. *What would reverse it:* a flush table read
+   * beside other content, where nothing else marks where it ends.
+   */
+  flush?: boolean;
   /** Applied to the bordered box; the remaining props reach the `<table>`. */
   className?: string;
 }
@@ -68,6 +75,7 @@ export function DataTableContent<TData = unknown>(props: DataTableContentProps<T
     onRowClick,
     loading = false,
     isRowFresh,
+    flush = false,
     className,
     stickyHeader = false,
     maxHeight,
@@ -85,7 +93,7 @@ export function DataTableContent<TData = unknown>(props: DataTableContentProps<T
 
   return (
     <div
-      className={cn(boxOverflow(regionScrolled), "rounded-lg border border-border", className)}
+      className={cn(boxOverflow(regionScrolled), !flush && "rounded-lg border border-border", className)}
       data-slot="data-table-content"
     >
       <Table
