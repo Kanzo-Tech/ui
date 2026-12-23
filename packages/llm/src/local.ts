@@ -177,6 +177,12 @@ async function read(baseURL: string | undefined): Promise<AppConfig> {
   };
 }
 
+/** What `providerOptions["web-llm"].extra_body` may carry. */
+interface ExtraBody {
+  enable_thinking?: boolean;
+  enable_latency_breakdown?: boolean;
+}
+
 /** The engine under the provider: `@browser-ai/web-llm` keeps it private and passes only JSON Schema. */
 interface Engine {
   chat: {
@@ -186,6 +192,9 @@ interface Engine {
         response_format: { type: "grammar"; grammar: string } | { type: "json_object"; schema: string };
         max_tokens?: number;
         temperature?: number;
+        top_p?: number;
+        seed?: number;
+        extra_body?: ExtraBody;
         stream: false;
       }): Promise<{ choices: { message: { content: string | null }; finish_reason: string | null }[]; usage?: { prompt_tokens: number; completion_tokens: number } }>;
     };
@@ -206,6 +215,7 @@ async function generateHeld(provider: unknown, grammar: string, options: Languag
     const content = typeof m.content === "string" ? m.content : m.content.map((p) => ("text" in p ? p.text : "")).join("");
     return m.role === "system" || m.role === "user" || m.role === "assistant" ? [{ role: m.role, content }] : [];
   });
+  const extra = (options.providerOptions?.["web-llm"] as { extra_body?: ExtraBody } | undefined)?.extra_body;
   const stop = () => void engine.interruptGenerate();
   options.abortSignal?.addEventListener("abort", stop);
   let late = false;
@@ -219,6 +229,10 @@ async function generateHeld(provider: unknown, grammar: string, options: Languag
       response_format: { type: "grammar", grammar },
       max_tokens: options.maxOutputTokens,
       temperature: options.temperature,
+      top_p: options.topP,
+      seed: options.seed,
+      // `providerOptions["web-llm"].extra_body`, passed on as `@browser-ai/web-llm` passes it.
+      ...(extra ? { extra_body: extra } : {}),
       stream: false,
     });
     if (late) {

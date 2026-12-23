@@ -12,6 +12,8 @@ export interface AskStepsTranslations {
   answer: string;
   /** The fold's line once the turn is done: how long it took, in seconds. */
   done: (seconds: number) => string;
+  /** The same, for a turn that ended before its query ran: a decision, or a question it could not answer. */
+  stopped: (seconds: number) => string;
 }
 
 const ENGLISH: AskStepsTranslations = {
@@ -20,6 +22,7 @@ const ENGLISH: AskStepsTranslations = {
   run: "Ran the query",
   answer: "Wrote the answer",
   done: (seconds) => `Ran 1 query · ${seconds} s`,
+  stopped: (seconds) => `Ran no query · ${seconds} s`,
 };
 
 export interface AskStepsProps {
@@ -41,7 +44,9 @@ export function AskSteps(props: AskStepsProps) {
   const t = { ...ENGLISH, ...translations };
   const working = steps.ms === undefined;
   const now = steps.steps.find((s) => s.status === "active");
-  const line = working ? (now ? `${t[now.id]}…` : undefined) : t.done(Math.max(0.1, Math.round((steps.ms ?? 0) / 100) / 10));
+  const seconds = Math.max(0.1, Math.round((steps.ms ?? 0) / 100) / 10);
+  const ran = steps.steps.some((s) => s.id === "run");
+  const line = working ? (now ? `${t[now.id]}…` : undefined) : (ran ? t.done : t.stopped)(seconds);
   return (
     <Reasoning className={className} part={{ type: "reasoning", text: "", state: working ? "streaming" : "done" }} slot="ask-steps">
       <ReasoningTrigger>{line}</ReasoningTrigger>

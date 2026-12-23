@@ -16,4 +16,9 @@ describe("AskSteps", () => {
     rerender(<AskSteps steps={done} />);
     expect(screen.getByRole("button", { name: /Ran 1 query · 3.2 s/ })).toBeDefined();
   });
+
+  it("says no query ran when the turn ended before one did", () => {
+    render(<AskSteps steps={{ steps: [{ id: "read", status: "complete" }, { id: "write", status: "complete" }], ms: 9000 }} />);
+    expect(screen.getByRole("button", { name: /Ran no query · 9 s/ })).toBeDefined();
+  });
 });

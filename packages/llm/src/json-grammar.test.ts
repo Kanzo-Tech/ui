@@ -97,6 +97,8 @@ describe("jsonGrammar", () => {
     expect(() => jsonGrammar({ type: "object", properties: { a: { $ref: "#/x" } } })).toThrow(/at \/properties\/a: the keyword \$ref/);
     expect(() => jsonGrammar({ type: "object", additionalProperties: true })).toThrow(/must list its members/);
     expect(() => jsonGrammar({ type: "string", pattern: "[a-z]+" })).toThrow(/not anchored/);
+    expect(() => jsonGrammar({ type: "string", enum: [] })).toThrow(/an empty enum/);
+    expect(() => jsonGrammar({ anyOf: [] })).toThrow(/an empty anyOf/);
   });
 });
 

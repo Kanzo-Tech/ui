@@ -131,9 +131,13 @@ export function jsonGrammar(schema: Schema): string {
       if (!READ.has(key) && !IGNORED.has(key)) throw unsupported(at, `the keyword ${key}`);
     }
     if (s.const !== undefined) return value(s.const);
-    if (Array.isArray(s.enum)) return `(${s.enum.map(value).join(" | ")})`;
+    if (Array.isArray(s.enum)) {
+      if (!s.enum.length) throw unsupported(at, "an empty enum, which admits no value");
+      return `(${s.enum.map(value).join(" | ")})`;
+    }
     const options = (s.anyOf ?? s.oneOf) as Schema[] | undefined;
     if (options) {
+      if (!options.length) throw unsupported(at, `an empty ${s.anyOf ? "anyOf" : "oneOf"}, which admits no value`);
       const rest = Object.fromEntries(Object.entries(s).filter(([key]) => key !== "anyOf" && key !== "oneOf"));
       // A case is read with the keywords beside `anyOf` — its `type`, say — as JSON Schema reads them together.
       return `(${options.map((o, k) => node(typeof o === "object" ? { ...rest, ...o } : o, `${at}/${s.anyOf ? "anyOf" : "oneOf"}/${k}`, depth)).join(" | ")})`;

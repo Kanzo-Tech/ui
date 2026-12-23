@@ -19,6 +19,12 @@ describe("cites, the explain Task's oracle", () => {
     expect(said("In 2021, Ourense led.")).toEqual([]);
   });
 
+  it("reads a figure with either separator, and a hyphen between numbers as no minus", () => {
+    expect(said("**Ourense** tiene **231.000** viviendas vacías, un **31,04 %**.")).toEqual([]);
+    expect(said("Lugo: 98 500 no; 98.500 sí.")).toEqual(["98 is not a figure the rows hold. Write only the figures they hold, as they hold them.", "500 is not a figure the rows hold. Write only the figures they hold, as they hold them."]);
+    expect(cites({ answer: "Opened on 2024-03-05." }, { ...input, rows: [{ opened: "2024-03-05" }] })).toEqual([]);
+  });
+
   it("refuses a figure the rows do not hold — a sum done in its head among them — and an empty answer", () => {
     expect(said("Together they have 329,500 empty homes.")).toEqual(["329,500 is not a figure the rows hold. Write only the figures they hold, as they hold them."]);
     expect(said("Ourense leads with 40%.")).toHaveLength(1);

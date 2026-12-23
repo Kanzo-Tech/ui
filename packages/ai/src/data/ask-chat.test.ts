@@ -2,7 +2,8 @@
 import { Selection } from "@kanzo-tech/mosaic";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import { QueryClient } from "@tanstack/react-query";
-import type { InferUIMessageChunk, LanguageModel } from "ai";
+import { Problem } from "@kanzo-tech/shared";
+import { type InferUIMessageChunk, type LanguageModel, wrapLanguageModel } from "ai";
 import { beforeAll, describe, expect, it } from "vitest";
 import { testDatabase, type TestDatabase } from "../testing/duckdb.js";
 import { answering, asking } from "../testing/nobel.js";
@@ -79,6 +80,26 @@ describe("askTransport", () => {
     expect(textOf(chunks)).toBe("5.");
     const last = chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
     expect(last.steps.find((s) => s.id === "answer")?.detail).toMatch(/did not hold/);
+  });
+
+  it("writes the template's words when the model fails on them, the card already read", async () => {
+    const women: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } };
+    const scripted = answering({ spec: women }) as Exclude<LanguageModel, string>;
+    let calls = 0;
+    const model = wrapLanguageModel({
+      model: scripted as Parameters<typeof wrapLanguageModel>[0]["model"],
+      middleware: { specificationVersion: "v4", wrapGenerate: ({ doGenerate }) => (++calls > 1 ? Promise.reject(new Problem("llm/silent", "No answer", { after: 30_000 })) : doGenerate()) },
+    });
+    const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "How many women?")]);
+    expect(textOf(chunks)).toBe("5.");
+    expect(chunks.at(-1)).toMatchObject({ type: "finish" });
+    expect((chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork).steps.find((s) => s.id === "answer")?.detail).toMatch(/did not hold/);
+  });
+
+  it("keeps a turn's steps and not their SQL or counts", () => {
+    const steps: AskWork = { steps: [{ id: "run", status: "complete", sql: "SELECT 'Alice'", detail: "1 row" }], ms: 900 };
+    const message: AskMessage = { id: "a", role: "assistant", parts: [{ type: "data-steps", id: "s", data: steps }] };
+    expect(askKeep(message.parts[0]!, message)).toEqual({ type: "data-steps", id: "s", data: { steps: [{ id: "run", status: "complete" }], ms: 900 } });
   });
 
   it("words a bar chart's leading groups with Intl, ties named together, through its translations", async () => {

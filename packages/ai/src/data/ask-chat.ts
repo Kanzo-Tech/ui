@@ -282,8 +282,13 @@ export function askTransport(
           // In words when a person asked and there is something to tell: a chip's re-read asks no model.
           if (!sent && rows.length > 0 && (output.unanswered ?? []).length === 0) {
             step({ id: "answer", status: "active" });
-            const said = await runTask(explain, { question, read: questionOf(spec), rows, truncated: output.truncated }, { model, signal: abortSignal });
-            if (said.verdict.ok) {
+            // The rows are read and the card drawn: a model that fails here — no answer in time, say — costs
+            // the words, not the turn. A stop is the person's, and ends it.
+            const said = await runTask(explain, { question, read: questionOf(spec), rows, truncated: output.truncated }, { model, signal: abortSignal }).catch((error: unknown) => {
+              if (abortSignal?.aborted) throw error;
+              return undefined;
+            });
+            if (said?.verdict.ok) {
               text = said.value.answer.trim();
               step({ id: "answer", status: "complete" }, true);
             } else {
@@ -303,10 +308,12 @@ export function askTransport(
 /**
  * **What a kept Ask chat stores: the questions, not the data.** An answer's `rows` (and the cap's
  * `truncated`) are cut from its part — the spec, the answer's tile and the clauses it was read under
- * stay — so a stored transcript holds what was asked and never what the data answered. It is
+ * stay — so a stored transcript holds what was asked and never what the data answered. A `data-steps`
+ * part keeps its steps without their SQL, which holds the page's chips as literals, or their counts. It is
  * `useAskChat`'s default `keep`; the rows come back when the chat is loaded ({@link readKept}).
  */
 export const askKeep: KeepPart<AskMessage> = (part) => {
+  if (part.type === "data-steps") return { ...part, data: { ...part.data, steps: part.data.steps.map(({ id, status }) => ({ id, status })) } };
   if (part.type !== "data-answer") return part;
   const rest = { ...part.data };
   delete rest.rows;

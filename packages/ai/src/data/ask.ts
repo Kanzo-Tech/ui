@@ -343,7 +343,8 @@ export function askSchema(context: AskContext, graph: Graph): JSONSchema7 {
         items: {
           anyOf: [
             object({ as: variable, type: { type: "string", enum: types.map((t) => t.type) } }, ["as", "type"], "A vertex."),
-            object({ edge: { type: "string", enum: edges }, direction: { type: "string", enum: ["out", "in"] } }, ["edge", "direction"], "An edge."),
+            // A graph whose types reach no edge has no edge to name: an empty `enum` admits nothing.
+            ...(edges.length ? [object({ edge: { type: "string", enum: edges }, direction: { type: "string", enum: ["out", "in"] } }, ["edge", "direction"], "An edge.")] : []),
           ],
         },
       },

@@ -25,25 +25,58 @@ export interface ExplainInput {
 /** How many rows the model is shown: a tile's answer past these is a table to read, not to retell. */
 const SHOWN = 20;
 
-const EXPLAIN = `You answer a question about data in one to three short sentences, in the language of the question, from the rows given and nothing else. Name the figures as the rows hold them, and put the names and figures that answer the question in **bold**. If the rows cannot say what the question asks — a cause, a reason, something they do not hold — say what they show and that the data does not say the rest.`;
+const EXPLAIN = `You answer a question about data in one to three short sentences, in English, from the rows given and nothing else. Name the figures as the rows hold them, and put the names and figures that answer the question in **bold**. If the rows cannot say what the question asks — a cause, a reason, something they do not hold — say what they show and that the data does not say the rest.`;
 
 /** A cell as the model reads it: a number as it is, anything else as text. */
 const cell = (value: unknown) => (typeof value === "number" ? String(value) : JSON.stringify(value));
 
-/** Every number written in `text`, with how many decimals it was written with and whether a `%` follows it. */
-function numbersIn(text: string): { value: number; decimals: number; percent: boolean; written: string }[] {
-  return [...text.matchAll(/-?\d[\d,]*(?:\.\d+)?%?/g)].map(([written]) => {
-    const percent = written.endsWith("%");
-    const digits = written.replace(/[,%]/g, "");
-    return { value: Number(digits), decimals: digits.split(".")[1]?.length ?? 0, percent, written };
+/** A number as written, read one way: its value, and how many decimals it was written with. */
+interface Reading {
+  readonly value: number;
+  readonly decimals: number;
+}
+
+/** A number written in an answer: every way its separators can be read, and whether a `%` follows it. */
+interface Written {
+  readonly readings: readonly Reading[];
+  readonly percent: boolean;
+  readonly written: string;
+}
+
+/**
+ * One way of writing a number: `,` between thousands and `.` before the decimals, or the other way
+ * round — the answer is asked in English, but a model asked in another language can still write
+ * `231.000` or `31,04`. A reading whose groups are not of three is not one.
+ */
+function read(body: string, group: string, point: string): Reading | undefined {
+  const [whole = "", decimals, extra] = body.split(point);
+  if (extra !== undefined) return undefined;
+  const groups = whole.split(group);
+  if (groups.length > 1 && groups.slice(1).some((g) => g.length !== 3)) return undefined;
+  const digits = groups.join("") + (decimals === undefined ? "" : `.${decimals}`);
+  return /^\d+(\.\d+)?$/.test(digits) ? { value: Number(digits), decimals: decimals?.length ?? 0 } : undefined;
+}
+
+/**
+ * Every number written in `text`. A `-` is a minus only where no letter or digit comes before it —
+ * in `2020-2021` or `2024-03-05` it joins two numbers — and a `%`, after a space or not, makes it a share.
+ */
+function numbersIn(text: string): Written[] {
+  return [...text.matchAll(/(?<![\p{L}\p{N}])(-?)(\d(?:[\d.,]*\d)?)(\s?%)?/gu)].map(([written, minus, body = "", percent]) => {
+    const sign = minus ? -1 : 1;
+    const readings = [read(body, ",", "."), read(body, ".", ",")]
+      .filter((r): r is Reading => r !== undefined)
+      .map((r) => ({ ...r, value: sign * r.value }));
+    return { readings, percent: percent !== undefined, written };
   });
 }
 
-/** Whether `written` is `held`, as written: rounded to the decimals it was written with — and, as a share, times 100. */
-const writes = (written: ReturnType<typeof numbersIn>[number], held: number) => {
-  const close = (value: number) => Math.abs(value - written.value) <= 0.5 * 10 ** -written.decimals + Number.EPSILON;
-  return close(held) || (written.percent && close(held * 100));
-};
+/** Whether `written` is `held`, read some way: rounded to the decimals it was written with — and, as a share, times 100. */
+const writes = (written: Written, held: number) =>
+  written.readings.some(({ value, decimals }) => {
+    const close = (x: number) => Math.abs(x - value) <= 0.5 * 10 ** -decimals + Number.EPSILON;
+    return close(held) || (written.percent && close(held * 100));
+  });
 
 /**
  * **The oracle: every figure is the rows'.** A number in the answer must be one a cell holds, or one
@@ -55,8 +88,8 @@ export function cites(value: { answer: string }, input: ExplainInput): Finding<s
   const answer = typeof value?.answer === "string" ? value.answer.trim() : "";
   if (!answer) return [{ severity: "violation", rule: { id: "explain/empty", label: "No answer" }, place: "/answer", message: "Write the answer: one to three sentences." }];
   const held = [
-    ...input.rows.flatMap((row) => Object.values(row)).flatMap((v) => (typeof v === "number" ? [v] : typeof v === "string" ? numbersIn(v).map((n) => n.value) : [])),
-    ...numbersIn(`${input.question} ${input.read}`).map((n) => n.value),
+    ...input.rows.flatMap((row) => Object.values(row)).flatMap((v) => (typeof v === "number" ? [v] : typeof v === "string" ? numbersIn(v).flatMap((n) => n.readings.map((r) => r.value)) : [])),
+    ...numbersIn(`${input.question} ${input.read}`).flatMap((n) => n.readings.map((r) => r.value)),
   ];
   return numbersIn(answer)
     .filter((n) => !held.some((h) => writes(n, h)))
