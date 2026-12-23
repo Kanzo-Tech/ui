@@ -159,8 +159,10 @@ export const TableRow = (props: React.ComponentProps<typeof ark.tr>) => {
         // hover by 3.95–4.27 and 4.15–4.65.
         "data-[state=selected]:bg-foreground/17",
         // A row just added (`DataTableContent`'s `isRowFresh`): a brand wash, so it reads as "new"
-        // and not as selected, that fades over a second when the host takes the mark off.
-        "transition-colors duration-1000 data-fresh:bg-primary/15",
+        // and not as selected, that fades over a second when the host takes the mark off. It is
+        // painted on the cells, not the row: a fade on the row's own background would slow the
+        // hover above to a second on every table.
+        "[&>td]:transition-colors [&>td]:duration-1000 data-fresh:[&>td]:bg-primary/15",
         "group-data-[variant=striped]/table:even:bg-muted/30",
         "group-data-[hoverable=true]/table:[&:has(td):hover]:bg-foreground/14",
         className
