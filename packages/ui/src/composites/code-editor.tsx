@@ -599,7 +599,6 @@ export function CodeEditor(p: CodeEditorProps) {
           // Alt-drag column selection, and the crosshair cursor that signals it is available.
           rectangularSelection(),
           crosshairCursor(),
-          highlightCaretLine,
           bracketMatching(),
           closeBrackets(),
           indentOnInput(),
@@ -623,7 +622,11 @@ export function CodeEditor(p: CodeEditorProps) {
           EditorState.allowMultipleSelections.of(true),
           ...batteries,
           ...(props.current.lineNumbers ? [cmLineNumbers()] : []),
-          ...(basics && props.current.lineNumbers ? [highlightCaretLineGutter, foldGutter()] : []),
+          // The caret's line is banded only beside line numbers, where a row is what one reads by.
+          // Without them the editor is a field (a query, a value), and a field does not band its
+          // line: in a few lines of SQL the band read as a row picked out. *What would reverse it:*
+          // a field long enough that the caret is lost in it.
+          ...(basics && props.current.lineNumbers ? [highlightCaretLine, highlightCaretLineGutter, foldGutter()] : []),
           ...(props.current.placeholder ? [cmPlaceholder(props.current.placeholder)] : []),
           updateListener,
           appearance.current.of(darkFacet(darkNow.current)),
