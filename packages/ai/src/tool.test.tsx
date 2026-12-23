@@ -43,6 +43,11 @@ describe("Tool", () => {
     await waitFor(() => expect(screen.getByText("4 rows")).not.toBeNull());
   });
 
+  it("opens itself while it awaits approval, so what is approved is in view", () => {
+    render(<Call state="approval-requested" />);
+    expect(screen.getByText("select count(*) from node")).not.toBeNull();
+  });
+
   // Ark writes `open` / `closed` into `data-state` on the machine's root, so the tool's own state
   // has to live somewhere else or it replaces that one.
   it("keeps the call's state and the collapsible's apart", () => {

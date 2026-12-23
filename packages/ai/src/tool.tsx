@@ -93,8 +93,9 @@ const useCall = (name: string) => {
  * One call the model made, bound to its part: state, name, input, output and error are read from
  * it, so a caller passes the part and nothing else.
  *
- * It opens itself when the call settles — a result is what a reader came for — unless the reader
- * has already opened or closed it, in which case their choice stands. The state sits on a wrapper
+ * It opens itself when the call has something for the reader — its result once it settles, or, while
+ * it awaits approval, what is to be approved: an approval is answered with the call in view — unless
+ * the reader has already opened or closed it, in which case their choice stands. The state sits on a wrapper
  * rather than on the collapsible because Ark writes its own `data-state` (`open`/`closed`) there.
  *
  * `stopped` says the call will never settle; `Chat` derives it, since the part alone cannot say so.
@@ -110,14 +111,15 @@ export function Tool(
   const t = { ...ENGLISH, ...translations };
   const halted = stopped && !LOOK[part.state].settled;
   const look = halted ? STOPPED : LOOK[part.state];
-  const [open, setOpen] = React.useState(look.settled);
+  const forReader = look.settled || (!halted && part.state === "approval-requested");
+  const [open, setOpen] = React.useState(forReader);
   const touched = React.useRef(false);
-  const wasSettled = React.useRef(look.settled);
+  const wasForReader = React.useRef(forReader);
 
   React.useEffect(() => {
-    if (!touched.current && look.settled && !wasSettled.current) setOpen(true);
-    wasSettled.current = look.settled;
-  }, [look.settled]);
+    if (!touched.current && forReader && !wasForReader.current) setOpen(true);
+    wasForReader.current = forReader;
+  }, [forReader]);
 
   return (
     <Ctx.Provider value={{ part, look, label: halted ? t.stopped : t[part.state] }}>
