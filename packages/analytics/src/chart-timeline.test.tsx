@@ -2,7 +2,7 @@ import { engineOver } from "../test/engine";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Coordinator } from "@uwdata/mosaic-core";
-import { ChartTimeline, edgesOf, rangeOf, readWindow, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
+import { ChartTimeline, edgesOf, rangeOf, readWindow, spansAll, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
 import { MosaicProvider } from "./mosaic-provider.js";
 
 /** Pixels are years here: an axis of 0 – 600 drawn as 60 bars of 10, the brushed mark's data. */
@@ -49,6 +49,24 @@ describe("stickWindow", () => {
 
   it("has nothing to stick to before the bars are drawn", () => {
     expect(stickWindow({ scale, mark: { data: null } }, [10, 20])).toBeNull();
+  });
+});
+
+describe("spansAll", () => {
+  it("is a window from the first bar's edge to the last's, which filters nothing and is cleared", () => {
+    expect(spansAll(brushed(), [0, 600])).toBe(true);
+    expect(spansAll(brushed(), [600, 0])).toBe(true);
+    // A brush dragged to both ends sticks to them.
+    expect(spansAll(brushed(), stickWindow(brushed(), [-3, 604])!)).toBe(true);
+  });
+
+  it("is no window short of either end, which stays and can be played", () => {
+    expect(spansAll(brushed(), [10, 600])).toBe(false);
+    expect(spansAll(brushed(), [0, 590])).toBe(false);
+  });
+
+  it("is never true before the bars are drawn", () => {
+    expect(spansAll({ scale, mark: { data: null } }, [0, 600])).toBe(false);
   });
 });
 

@@ -39,9 +39,10 @@ interface SectionManifest {
  *
  * **The look's axes are Cosmograph's configuration, read as choices.** `edges` is `renderLinks` and
  * `curvedLinks`; `labels` is `showHoveredPointLabel`, `showTopLabels` and `showDynamicLabels` as one
- * scale, because a reader asks *how much text*, not which of three switches. It is drawn as cards
- * like the other two, each level's picture its specimen (`GraphSection`): a reader picks how much
- * text by seeing it, which a slider's markers could not show.
+ * scale, because a reader asks *how much text*, not which of three switches. Each is drawn as a
+ * segmented set with a sentence for the chosen level, as Cosmograph's own settings say what a
+ * control does in words: pictures of each level were tried twice, and at a card's size they read
+ * alike. *What would reverse it:* a level a reader could only tell apart by seeing it.
  *
  * Reached by subpath — `@kanzo-tech/graph/section` — and never imported by
  * `@kanzo-tech/theme`. That direction is the whole design: contributing is *using* a namespace, not
@@ -86,12 +87,12 @@ export const GRAPH_SECTION = {
   prefs: {
     marks: {
       kind: "choice",
-      label: "Marks",
+      label: "Point size",
       default: "dense",
       doc: "How much ink a point spends. The legible mark is the one to pair the shape channel with — its radius floor is what keeps shape from corrupting the size ramp beside it.",
       options: [
-        { value: "dense", label: "Dense", hint: "Small points" },
-        { value: "legible", label: "Legible", hint: "Big points" },
+        { value: "dense", label: "Small", hint: "Small points, for a dense graph." },
+        { value: "legible", label: "Big", hint: "Big points, easy to tell apart." },
       ],
     },
     labels: {
@@ -100,11 +101,11 @@ export const GRAPH_SECTION = {
       default: "top",
       doc: `Which points carry their title, each level adding to the last: the hovered and focused point; the ${TOP_LABELS} biggest; the ${VISIBLE_LABELS} biggest in view; every point in view. In view is cosmos.gl's sample, one point per ${CELL} px square, so no level labels more than the screen holds, whatever the graph's size. A label that would overlap a bigger point's is dropped.`,
       options: [
-        { value: "none", label: "None", hint: "No titles" },
-        { value: "hovered", label: "Hovered", hint: "On hover" },
-        { value: "top", label: "Top", hint: "Biggest" },
-        { value: "visible", label: "Visible", hint: "Biggest in view" },
-        { value: "all", label: "All", hint: "Every one in view" },
+        { value: "none", label: "None", hint: "No point is named." },
+        { value: "hovered", label: "Hover", hint: "The point under the pointer is named." },
+        { value: "top", label: "Top", hint: `The ${TOP_LABELS} biggest points are named.` },
+        { value: "visible", label: "In view", hint: `The ${VISIBLE_LABELS} biggest points in view are named.` },
+        { value: "all", label: "All", hint: "Points in view are named, unless a label would cover a bigger point's." },
       ],
     },
     edges: {
@@ -113,9 +114,9 @@ export const GRAPH_SECTION = {
       default: "curved",
       doc: "Whether links are drawn, and how. Curved bows each by a hint, enough to tell two parallel edges apart. Past a few hundred thousand links the layer is fog, and Hidden is the answer.",
       options: [
-        { value: "hidden", label: "Hidden", hint: "Points only" },
-        { value: "straight", label: "Straight", hint: "Lines" },
-        { value: "curved", label: "Curved", hint: "Arcs" },
+        { value: "hidden", label: "None", hint: "Points only, no links." },
+        { value: "straight", label: "Straight", hint: "Links as straight lines." },
+        { value: "curved", label: "Curved", hint: "Links as arcs, so parallel ones part." },
       ],
     },
     // Its own axis rather than a fourth value of `edges`: it is how links composite, not the path
@@ -157,9 +158,9 @@ export const GRAPH_SECTION = {
       default: "force",
       doc: "Where the points come from: the layout, two numeric columns, or the layout pulling points that share a column's value together. Longitude and latitude draw a map, north up.",
       options: [
-        { value: "force", label: "Force", hint: "By links" },
-        { value: "map", label: "Map", hint: "By two columns" },
-        { value: "clustered", label: "Clustered", hint: "By group" },
+        { value: "force", label: "Force", hint: "Linked points pull together." },
+        { value: "map", label: "Map", hint: "Placed by two numeric columns." },
+        { value: "clustered", label: "Clustered", hint: "Points that share a value pull together." },
       ],
     },
     "x-by": {

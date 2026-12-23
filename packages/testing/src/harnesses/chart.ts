@@ -78,8 +78,10 @@ export class ChartHarness extends ComponentHarness {
    */
   async brush(range: { x?: Extent; y?: Extent }): Promise<void> {
     await this.settled();
-    const measured = await this.at({ x: range.x ? [...range.x] : [], y: range.y ? [...range.y] : [] });
-    if (!measured) throw new Error("the chart has not drawn");
+    // Measured again until it answers: a plot redrawn between the two reads (a page clause landing)
+    // has no svg for that moment.
+    const ask = { x: range.x ? [...range.x] : [], y: range.y ? [...range.y] : [] };
+    const measured = await this.env.until(() => this.at(ask), "the chart has not drawn");
     const { box } = measured;
     const [x0, x1] = range.x ? (measured.x as [number, number]) : [box.x + 1, box.x + box.width - 1];
     const [y0, y1] = range.y ? (measured.y as [number, number]) : [box.y + box.height / 2, box.y + box.height / 2];

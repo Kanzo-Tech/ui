@@ -43,7 +43,9 @@ export const ResizableResizeTrigger = (props: ResizableResizeTriggerProps) => {
     <ArkSplitter.ResizeTrigger
       aria-label="Resize"
       className={cn(
-        "relative bg-border",
+        // Above both panels: a panel's own layers (a table's pinned header is `z-10`) come after the
+        // trigger in the page and covered half its handle, which then could not be grabbed whole.
+        "relative z-20 bg-border",
         "flex w-px items-center justify-center",
         "after:-translate-x-1/2 data-[orientation=vertical]:after:-translate-y-1/2",
         "after:absolute after:inset-s-1/2 after:inset-y-0 after:w-1",

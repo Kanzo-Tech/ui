@@ -137,8 +137,8 @@ describe("Preferences", () => {
       expect(styles).toContain("112.5%");
     });
 
-    it("draws no specimen for a preference that declared none", () => {
-      // The escape hatch is a lookup keyed by preference, so a contributed choice gets a plain list.
+    it("draws a choice with no specimen as a segmented set, and says what the chosen option does", async () => {
+      // The escape hatch is a lookup keyed by preference, so a contributed choice without one is words.
       setup(undefined, {
         sections: [
           {
@@ -149,17 +149,20 @@ describe("Preferences", () => {
                 default: "atlas",
                 doc: "how the canvas is drawn",
                 options: [
-                  { value: "atlas", label: "Atlas" },
-                  { value: "ink", label: "Ink" },
+                  { value: "atlas", label: "Atlas", hint: "Soft and wide." },
+                  { value: "ink", label: "Ink", hint: "Sharp and dark." },
                 ],
               },
             },
           },
         ],
       });
-      const card = cards("look")[0];
-      expect(card?.textContent).toBe("Atlas");
-      expect(card?.querySelector("span[style]")).toBeNull();
+      expect(screen.getByRole("radiogroup", { name: "look" }).closest("[data-slot=segment-group]")).toBeTruthy();
+      expect(cards("look")).toHaveLength(0);
+      expect(screen.getByText("Soft and wide.")).toBeTruthy();
+      await userEvent.setup().click(screen.getByRole("radio", { name: "Ink" }));
+      expect(screen.getByText("Sharp and dark.")).toBeTruthy();
+      expect(screen.queryByText("Soft and wide.")).toBeNull();
     });
 
     it("draws a contributed choice's specimens from the section's owner, above it in the tree", () => {

@@ -34,6 +34,7 @@ import {
 } from "../simples/dialog.js";
 import { RadioGroup as ArkRadioGroup } from "@ark-ui/react/radio-group";
 import { RadioGroup, RadioGroupCard } from "../simples/radio-group.js";
+import { SegmentGroup } from "../simples/segment-group.js";
 import { ThemePicker, type ThemePickerTranslations } from "./theme-picker.js";
 import { Slider, SliderLabel } from "../simples/slider.js";
 import { Switch } from "../simples/switch.js";
@@ -452,11 +453,18 @@ export interface PrefProps {
  * **One declared preference, drawn** — the part every surface composes, and the switch on `kind` in
  * one place, so no surface re-decides what a `range` looks like.
  *
- * Ark's arms, one per kind: a `choice` the author listed is a row of `RadioGroup` cards, a `choice`
- * whose options a source answers is a `Select` — Apple's HIG, a segmented set for a few fixed values
- * and a pop-up for a list nobody could count in advance, decided by where the options come from and
- * never by how many there are — a `toggle` is `Switch` and a `range` is `Slider`. The owner's
- * specimen is a card's content above its name, never a different control.
+ * Ark's arms, one per kind: a `choice` the author listed is a `SegmentGroup`, a `choice` whose
+ * options a source answers is a `Select` — Apple's HIG, a segmented set for a few fixed values and a
+ * pop-up for a list nobody could count in advance, decided by where the options come from and never
+ * by how many there are — a `toggle` is `Switch` and a `range` is `Slider`. The chosen option's
+ * `hint` is one muted line under the segments, as Cosmograph's settings say what a control does
+ * beside it rather than drawing it.
+ *
+ * A listed choice whose owner draws a specimen (the core's density) is a row of `RadioGroup` cards
+ * instead, the specimen above each name: what an option looks like there IS the option. Pictures of
+ * what a setting does were tried for the graph's Marks, Labels and Edges, twice, and at a card's size
+ * they read alike; words said it. *What would reverse it:* a setting whose effect a picture shows
+ * and a sentence cannot.
  *
  * It draws nothing for a preference a tenant **pinned or withheld**, one whose `when` does not hold,
  * or a sourced choice nobody answered — a control that visibly does nothing is the one thing worse
@@ -516,6 +524,23 @@ function Pref({ name, translations }: PrefProps) {
 
   if (!options) return null;
   if (!Array.isArray(decl.options)) return <PrefSelect label={title} none={t.none} onChange={setValue} options={options} value={value} />;
+  if (!specimen) {
+    const hint = options.find((option) => option.value === value)?.hint;
+    return (
+      <PrefFieldSet label={title}>
+        <SegmentGroup
+          aria-label={title}
+          itemClassName="min-w-0 flex-1 whitespace-nowrap px-1"
+          onValueChange={(d) => d.value && setValue(d.value)}
+          options={options.map((option) => ({ value: option.value, label: option.label }))}
+          size="sm"
+          value={value}
+          variant="solid"
+        />
+        {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+      </PrefFieldSet>
+    );
+  }
   return (
     <PrefFieldSet label={title}>
       <RadioGroup className="flex-row flex-wrap gap-2" onValueChange={(d) => d.value && setValue(d.value)} value={value}>
@@ -525,9 +550,8 @@ function Pref({ name, translations }: PrefProps) {
             key={option.value}
             value={option.value}
           >
-            {specimen?.(option)}
+            {specimen(option)}
             <ArkRadioGroup.ItemText className="w-full truncate text-center text-xs">{option.label}</ArkRadioGroup.ItemText>
-            {option.hint ? <span className="w-full text-center text-[0.6875rem] text-muted-foreground leading-tight">{option.hint}</span> : null}
           </RadioGroupCard>
         ))}
       </RadioGroup>

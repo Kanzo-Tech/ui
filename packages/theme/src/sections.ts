@@ -124,8 +124,8 @@ export interface PrefOption {
   value: string;
   label: string;
   /**
-   * A few words under the label on the option's card, saying what it does where the picture
-   * cannot (`Biggest in view`). Only a listed choice draws one; a select has no room for it.
+   * What the option does, in a short sentence: drawn under a listed choice while the option is the
+   * one chosen (`Every one in view is named.`). A select has no room for it.
    */
   hint?: string;
 }
