@@ -220,6 +220,15 @@ const refused = (id: string, label: string, place: string, message: string): Fin
 
 /** What the graph's `match` says of the pattern — nothing, or why it has none — with every vertex named and the first measured. */
 function patterned(spec: AskSpec, graph: Graph): Finding<string>[] {
+  // Two vertices side by side is the local model's commonest slip: said at its place, with the way out.
+  const astray = spec.match.findIndex((element, i) => (i % 2 === 0) !== "type" in element);
+  if (astray >= 0) {
+    const wanted = astray % 2 === 0 ? "a vertex { as, type }" : "an edge { edge, direction }";
+    return [refused("ask/alternate", "Not vertex, edge, vertex", `/match/${astray}`, `Element ${astray} of match must be ${wanted}: a pattern alternates vertex, edge, vertex, and two types are read together only through an edge listed between them.`)];
+  }
+  if (spec.match.length % 2 === 0) {
+    return [refused("ask/alternate", "Not vertex, edge, vertex", "/match", "A pattern ends on a vertex: add the vertex the last edge reaches.")];
+  }
   const unnamed = spec.match.findIndex((element, i) => i % 2 === 0 && element.as === undefined);
   if (unnamed >= 0) return [refused("ask/unnamed", "Unnamed vertex", `/match/${unnamed}`, "Name every vertex of the pattern with `as`: its fields are written by that name.")];
   try {

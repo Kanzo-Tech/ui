@@ -278,6 +278,9 @@ export function askTransport(
             verdict = proposal.verdict;
             step({ id: "write", status: "complete", ...(proposal.attempts > 1 ? { detail: t.again } : {}) });
           }
+          // A spec is written into the transcript only as one its part reads back: the model's last
+          // attempt may not be a pattern at all, and a part the chat refuses ends the turn as an error.
+          const legible = (turn: AskTurn) => !("issues" in ASK_PARTS.ask["~standard"].validate(turn));
           if (!verdict.ok && "decision" in verdict) {
             writer.write({ type: "data-ask", data: { spec, decision: verdict.decision } });
             if (steps.length) finish();
@@ -285,7 +288,7 @@ export function askTransport(
             return;
           }
           if (!verdict.ok) {
-            writer.write({ type: "data-ask", data: { spec } });
+            if (legible({ spec })) writer.write({ type: "data-ask", data: { spec } });
             write(writer, `${t.failed} ${verdict.findings.map((f) => f.message).join(" ")}`);
             if (steps.length) finish();
             writer.write({ type: "finish" });

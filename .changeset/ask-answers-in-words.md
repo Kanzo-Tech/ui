@@ -9,3 +9,5 @@ Ask also shows its steps: a third data part, `data-steps` (`AskWork`, `ASK_PARTS
 **Breaking:** `askOffers` reads its questions off the graph's schema instead of asking the model, so they arrive at once: a type by one of its categories, a type across an edge by a category of what it reaches, and a type's count, each checked by Ask's oracles. It no longer takes `model` or `signal`: call `askOffers({ engine, graph, selection })`.
 
 An Ask question built from a spec — a pill, a chip's edit, the reply's opening — now reads as English: *How many countries are there?*, *Laureates by gender*, *Mean birth year of laureates*, in the graph's own names, where it read *How many Country?* and *How many Laureate by laureate.gender?*.
+
+A question whose last attempt is not a pattern — two vertices with no edge between them — now ends as Ask's ordinary "I could not answer that over this data", with what was wrong, instead of an error the chat could not read; the model is told which element should have been an edge.

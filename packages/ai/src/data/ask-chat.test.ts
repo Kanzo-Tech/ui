@@ -102,6 +102,14 @@ describe("askTransport", () => {
     expect(askKeep(message.parts[0]!, message)).toEqual({ type: "data-steps", id: "s", data: { steps: [{ id: "run", status: "complete" }], ms: 900 } });
   });
 
+  it("answers that it could not when the model's last spec is no pattern, and writes no spec the chat would refuse", async () => {
+    const twoVertices = { match: [{ as: "a", type: "Person" }, { as: "b", type: "Person" }], show: { kind: "stat", measure: { op: "count" } } };
+    const chunks = await turn({ model: asking(twoVertices) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "How many people?")]);
+    expect(chunks.some((c) => c.type === "data-ask")).toBe(false);
+    expect(textOf(chunks)).toMatch(/^I could not answer that over this data: Element 1 of match must be an edge/);
+    expect(chunks.at(-1)).toMatchObject({ type: "finish" });
+  });
+
   it("words a bar chart's leading groups with Intl, ties named together, through its translations", async () => {
     const byBrowser: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.browserUsed", y: { op: "count" } } };
     // The model's words cite a figure the rows do not hold, so the sentence is the template's.
