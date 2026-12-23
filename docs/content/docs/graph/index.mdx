@@ -180,14 +180,16 @@ under it, so neither narrows by what it picked itself.
 <ComponentPreview componentName="graph" fileName="example-inspector" hasMaxHeight />
 
 The focused vertex (a click, a search or `reveal`), read when it is focused: one `graph.vertex`
-read of its type at its index. The header names it, with **Locate** beside it to `reveal` it; the
-IRI sits under the name with a copy button. Then what matters about it, as tiles: each number it
-carries, in the page's locale, with its place among its type's (`12th of 52`, one more read), and
-each relation to many vertices with how many, which a click selects on the canvas. The other fields
-follow in two columns, grouped as **Values** and **Dates**, each called by its name in words
-(`touristDwellings` reads "Tourist dwellings", the name itself on hover), the root's `title` column
-left out because it is the heading. **Relations** to one vertex come last, by its name, which a click
-goes to.
+read of its type at its index. The header is the shape of every summary: the vertex's name (the
+root's `title` column, else its IRI's local name) with its short facts as badges beside it (its type,
+and each text value of up to 16 characters), **Locate** to `reveal` it, and under the name the IRI
+once, without the scheme and host every vertex shares, with a copy button that carries the whole of
+it. Then what matters about it, as tiles: each number it carries, in the page's locale, with its
+place among its type's (`12th of 52`, one more read), and each relation to many vertices with how
+many, which a click selects on the canvas. The other fields follow in two columns, each called by its
+name in words (`touristDwellings` reads "Tourist dwellings", the name itself on hover), a date as the
+page's locale writes one. **Relations** to one vertex come last, a badge each by its name, which a
+click goes to.
 **`children` is a render prop**: it receives the `VertexDetail` and draws fields of the product's
 own, a `DataListItem` each, after the graph's values.
 
@@ -545,8 +547,8 @@ Takes the cue's props, a `Button`'s (`GraphSearchProps`).
 | `children` | `(detail: VertexDetail) => ReactNode` — fields after the graph's values | — |
 
 Extends `React.ComponentProps<typeof ark.div>` without its `children`. `translations`
-(`GraphInspectorTranslations`): `empty`, `missing`, `unread`, `locate`, `copy`, `values`, `dates`,
-`relations`, `more` and `less`.
+(`GraphInspectorTranslations`): `empty`, `missing`, `unread`, `locate`, `copy`, `values`,
+`relations`, `more`, `less`, `rank` and `select`.
 
 ### Hooks
 
