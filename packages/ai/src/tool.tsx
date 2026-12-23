@@ -154,7 +154,11 @@ export function Tool(
   );
 }
 
-/** The tool's name, its state as a pill, and the chevron the whole row toggles. */
+/**
+ * The tool's name, its state as a pill, and the chevron the whole row toggles. Under 20rem — a
+ * card in a side panel — the pill keeps its mark and drops its words, so the name is read whole.
+ * *What would reverse it:* a state a reader cannot tell from its mark alone.
+ */
 export function ToolHeader(props: React.ComponentProps<typeof CollapsibleTrigger>) {
   const { className, children, slot, ...rest } = props;
   const { part, look, label } = useCall("ToolHeader");
@@ -162,7 +166,7 @@ export function ToolHeader(props: React.ComponentProps<typeof CollapsibleTrigger
   return (
     <CollapsibleTrigger
       className={cn(
-        "flex min-h-[24px] w-full items-center gap-2.5 px-3 py-2.5 text-sm",
+        "@container flex min-h-[24px] w-full items-center gap-2.5 px-3 py-2.5 text-sm",
         "transition-colors hover:bg-accent motion-reduce:transition-none!",
         "[&_svg:not([class*='size-'])]:size-4",
         className,
@@ -174,9 +178,11 @@ export function ToolHeader(props: React.ComponentProps<typeof CollapsibleTrigger
       <span className="min-w-0 flex-1 truncate text-start font-medium font-mono">
         {children ?? getToolName(part)}
       </span>
-      <Badge data-state={part.state} pill size="sm" slot="tool-badge" variant={look.tone}>
+      {/* In a narrow header the name is what is read: the state keeps its mark, and its words go to
+          the screen reader and the tooltip. */}
+      <Badge data-state={part.state} pill size="sm" slot="tool-badge" title={label} variant={look.tone}>
         {mark(look)}
-        {label}
+        <span className="@max-xs:sr-only">{label}</span>
       </Badge>
       <CollapsibleIndicator className="shrink-0 text-muted-foreground" />
     </CollapsibleTrigger>
