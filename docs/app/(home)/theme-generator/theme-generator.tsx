@@ -123,8 +123,8 @@ const GROUPS = [
   },
 ] as const;
 
-/** The eight syntax inks, read on the editor's paper — what fossil's editor paints a program in. */
-const SYNTAX = ["keyword", "string", "number", "function", "variable", "property", "type", "annotation"].map(
+/** The five syntax inks, read on the editor's paper — what fossil's editor paints a program in. */
+const SYNTAX = ["keyword", "string", "number", "link", "type"].map(
   (role) => `--syntax-${role}`,
 );
 

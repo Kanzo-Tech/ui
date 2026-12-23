@@ -64,7 +64,7 @@ the nearest shipped pair from `@kanzo-tech/theme/themes/` and change the values.
   --foreground: #10151c;
   --primary: #1f6feb;
   --primary-foreground: #ffffff;
-  /* …the rest of the twenty-one, the authored extras, the shape knobs and the eight --syntax-* */
+  /* …the rest of the twenty-one, the authored extras, the shape knobs and the five --syntax-* */
 }
 ```
 
@@ -110,7 +110,7 @@ generator (**Edit** on its card) and ship the result as your own family.
 ## Every theme clears WCAG AA, syntax included
 
 `CONTRAST_PAIRS` in `@kanzo-tech/theme` lists the pairs a theme owes: every ink on the surface it is
-read on at **4.5:1**, each of the eight `--syntax-*` inks on the editor's paper and on its active
+read on at **4.5:1**, each of the five `--syntax-*` inks on the editor's paper and on its active
 line, and the brand fill, the focus ring, a field's border and every chart slot at **3:1** against the
 page. `themes.test.ts` holds all eight shipped themes to it in CI, and the generator warns from the
 same list, so a theme it calls clean is one the build accepts. [The full list](/docs/theming#contrast).
@@ -142,7 +142,7 @@ family again.
 
 The rail is grouped by role, one OKLCH picker per authored colour: surfaces and their two inks, the
 three brand fills with their inks, the four status families with `-content` and `-foreground`, the
-lines, and the eight syntax inks. OKLCH because moving perceptual lightness is what changes contrast
+lines, and the five syntax inks. OKLCH because moving perceptual lightness is what changes contrast
 without dragging the hue. `--popover`, `--field`, `--faint` and the chart set have no picker and are
 carried from the family you started from, so the output is always a whole theme.
 

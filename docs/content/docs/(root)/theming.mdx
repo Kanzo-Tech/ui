@@ -306,7 +306,7 @@ theme of your own must write them too:
 | `--field` | a field's fill |
 | `--faint` | the quietest legible ink: placeholders, gutter numbers, code comments |
 | the four status `-foreground`s | the status family read **on the page** — error text, an invalid ring |
-| the eight `--syntax-*` | the editor's inks, below |
+| the five `--syntax-*` | the editor's inks, below |
 | `--popover` | an overlay's surface — authored by the dark themes, where it lifts off the card; the light ones let it fall back to `--card` |
 
 `--popover`, `--field`, `--faint`, `--input`, the eight sidebar names and the status
@@ -321,7 +321,7 @@ different claims. Measured over the eight shipped themes (2026-10-01):
 | `--popover` | the four **dark** themes and no light one. |
 | `--field` `--faint` `--input` | **every theme.** Genuine values, not repetitions. |
 | the four status `-foreground`s | **every theme**, each `pageInk(fill, --foreground, --background)`; left to the bridge they would resolve to the fill at full strength. |
-| the eight `--syntax-*` | **every theme**, each at AA on `--background` and on `--muted`. |
+| the five `--syntax-*` | **every theme**, each at AA on `--background` and on `--muted`. |
 
 <Callout type="warn" title="Why a use is bridged and never declared in :root">
   `:root { --sidebar-primary: var(--primary) }` looks equivalent to bridging it and is not. A custom
@@ -339,25 +339,33 @@ theme that wants a different wash authors `--selection` in its block, and wins.
 
 ### Syntax inks and the editor
 
-Eight inks colour code, and every theme authors all eight at AA on the editor's paper
+Five inks colour code, and every theme authors all five at AA on the editor's paper
 (`--background`) and on its active line (`--muted`). [`CodeEditor`](/docs/forms/code-editor) maps
 [Lezer highlight tags](https://lezer.codemirror.net/docs/ref/#highlight.tags) onto them, so any
 CodeMirror language is coloured by whichever theme is on the page; `kanzoHighlighting` from
 `@kanzo-tech/ui/editor` is the same mapping as an extension for an editor you assemble yourself.
 
+Hue says what a program is made of — types, the words of the language, text — and marks the two
+things that must be seen inside them: a literal value or a hole in a string, and a reference to
+something outside the program. Names are ink, told apart by weight and step.
+
 | Ink | Lezer tags | In a fossil program |
 | --- | --- | --- |
+| `--syntax-type` | `typeName`, `definition(typeName)` (weight 600), `className`, `tagName`, `labelName` | types (semantic `type`) |
 | `--syntax-keyword` | `keyword`, `controlKeyword`, `definitionKeyword`, `moduleKeyword`, `operatorKeyword`, `logicOperator`, `self`; Markdown `heading` (bold) | `from`, `and` / `or` / `not`; `type` and `as` via the semantic `keyword` |
 | `--syntax-string` | `string`, `special(string)`, `docString`, `character`, `regexp`; Markdown `monospace`, `list` | string literals |
-| `--syntax-number` | `number`, `integer`, `float`, `unit`, `bool`, `null`, `atom`, `constant(name)`, `standard(name)`, `escape` | numbers, `true` / `false` / `null` |
-| `--syntax-function` | `function(variableName)`, `function(propertyName)`, `macroName`; `url` / `link` (underlined) | functions (semantic `function`) |
-| `--syntax-variable` | `variableName`; `definition(variableName)` at weight 500 | a binding — its declaration a step heavier than its uses (semantic `variable`, with the `declaration` modifier) |
-| `--syntax-property` | `propertyName`, `definition(propertyName)`, `attributeName` | columns and fields (semantic `property`); parameters (semantic `parameter` → `attributeName`) |
-| `--syntax-type` | `typeName`, `definition(typeName)`, `className`, `tagName`, `labelName` | types (semantic `type`) |
-| `--syntax-annotation` | `special(variableName)`, `annotation`, `namespace` | `@subject`, `@rename` (`special(variableName)`); an `@connection` reference (semantic `namespace`) |
+| `--syntax-number` | `number`, `integer`, `float`, `unit`, `bool`, `null`, `atom`, `constant(name)`, `standard(name)`; `escape` and `special(brace)` (weight 600) | numbers, `true` / `false` / `null`; a hole's `{` and `}` (semantic `interpolation`) |
+| `--syntax-link` | `namespace`, `annotation`, `special(variableName)` (weight 600, on a ground of 13% of the ink); `url` / `link` (underlined) | an `@connection` reference (semantic `namespace`); `@subject`, `@rename` |
 
-The rest reuse tokens: comments and `meta` are `--faint`, punctuation `--muted-foreground`,
-operators `--foreground`, a diff's lines `--success` / `--destructive` / `--warning`, and `invalid`
+The rest are inks every theme already holds at AA:
+
+| Token | Lezer tags | In a fossil program |
+| --- | --- | --- |
+| `--foreground` | `variableName`, `definition(variableName)` (weight 600), `attributeName`, `definition(propertyName)` | a binding, bold where it is made; a parameter |
+| `--muted-foreground` | `propertyName`, `function(variableName)`, `function(propertyName)`, `macroName`, `standard(namespace)`, `standard(typeName)` | a column (semantic `property`); `json` in `io.json`; `io` and `str` (the `defaultLibrary` modifier) |
+| `--faint` | operators, punctuation, `meta`; comments (italic) | `:=`, `=`, `.`, `(`, `,` |
+
+A diff's lines are `--success` / `--destructive` / `--warning`, and `invalid`
 `--destructive-foreground`. The fossil column comes from `@fossil-lang/codemirror-fossil`, whose
 semantic tokens map onto these tags, so a theme needs no fossil-specific token.
 
@@ -398,7 +406,7 @@ stylesheet with no conditional. No shipped theme declares `--noise`.
 
 [`/theme-generator`](/theme-generator) edits a family — the light theme and the dark one together —
 with an OKLCH picker per authored colour: the twenty-one, the four status `-foreground`s, `--input`
-and the eight `--syntax-*`. Shape is shared by both sides. `--popover`, `--field`, `--faint` and the
+and the five `--syntax-*`. Shape is shared by both sides. `--popover`, `--field`, `--faint` and the
 chart set carry no picker and are emitted anyway, read off the family it started from, so what it
 hands you is a whole theme. `--sidebar` has neither a picker nor a value: no theme authors it, its
 chain is `--sidebar` → `--popover` → `--card`, and a picker would let a generated theme author a name
@@ -413,8 +421,8 @@ that authors a theme cannot pass what the build rejects.
 
 | Ground | Read on it | Floor |
 | --- | --- | --- |
-| `--background` | `--foreground`, `--muted-foreground`, the four status `-foreground`s, the eight `--syntax-*` | 4.5:1 |
-| `--muted` — also the editor's active line | `--muted-foreground`, the eight `--syntax-*` | 4.5:1 |
+| `--background` | `--foreground`, `--muted-foreground`, the four status `-foreground`s, the five `--syntax-*` | 4.5:1 |
+| `--muted` — also the editor's active line | `--muted-foreground`, the five `--syntax-*` | 4.5:1 |
 | `--card`, `--popover` | `--foreground` | 4.5:1 |
 | `--accent` | `--accent-foreground`, `--muted-foreground` | 4.5:1 |
 | `--primary`, `--secondary` | each its own `-foreground` | 4.5:1 |
