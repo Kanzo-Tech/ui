@@ -1,5 +1,0 @@
----
-"@kanzo-tech/graph": minor
----
-
-`GraphInspector` reads like a record card. A field is called by its name in words — `touristDwellings` and `tourist_dwellings` read "Tourist dwellings", the column's own name on hover — and a number is printed in the nearest `LocaleProvider`'s locale, in even figures (a four-digit one, most often a year, ungrouped). The column the vertex is named by (`GraphRoot`'s `title`, which `useGraphPrefs()` answers from **Label by**) heads it and is no longer repeated among its values. Under the heading, what matters about the vertex as tiles: each number it carries with its place among its type's (`12th of 52`), and each relation to many vertices with how many — click to select them on the canvas. The other fields follow as rows, and last a **Relations** group of the relations to one vertex, by its name — click to go there. A type reached twice is told apart by its edge (`Person → Knows`, `Person ← Knows`). New words in `translations`: `relations`, `rank(rank, of)` and `select`.
