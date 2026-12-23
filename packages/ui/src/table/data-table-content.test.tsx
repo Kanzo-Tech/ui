@@ -57,7 +57,8 @@ describe("DataTableContent", () => {
     const wrapper = container.querySelector('[data-slot="table-wrapper"]')!;
 
     expect(box.className).toContain("overflow-hidden");
-    expect(wrapper.className).toContain("overflow-auto");
+    // The wrapper is a ScrollArea: its viewport is the scroll container the header would pin to.
+    expect(wrapper.querySelector('[data-slot="scroll-area-viewport"] [data-slot="table"]')).toBeTruthy();
     expect(container.querySelector('[data-slot="table"]')!.getAttribute("data-sticky-header")).toBe(
       "false",
     );
@@ -73,7 +74,7 @@ describe("DataTableContent", () => {
     expect(box.className).toContain("overflow-clip");
     expect(box.className).not.toContain("overflow-hidden");
     expect(wrapper.className).toContain("overflow-visible");
-    expect(wrapper.className).not.toContain("overflow-auto");
+    expect(wrapper.querySelector('[data-slot="scroll-area-viewport"]')).toBeNull();
     expect(container.querySelector('[data-slot="table"]')!.getAttribute("data-sticky-header")).toBe(
       "true",
     );
@@ -88,7 +89,7 @@ describe("DataTableContent", () => {
     const box = container.querySelector('[data-slot="data-table-content"]')!;
     const wrapper = container.querySelector('[data-slot="table-wrapper"]') as HTMLElement;
 
-    expect(wrapper.className).toContain("overflow-auto");
+    expect(wrapper.querySelector('[data-slot="scroll-area-viewport"] [data-slot="table"]')).toBeTruthy();
     expect(wrapper.style.maxHeight).toBe("240px");
     // The wrapper is the scroll container now, so the box is back to being only a border.
     expect(box.className).toContain("overflow-hidden");

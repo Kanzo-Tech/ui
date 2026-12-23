@@ -1,6 +1,7 @@
 import { ark } from "@ark-ui/react/factory";
 import type React from "react";
 import { cn } from "../lib/cn";
+import { ScrollArea } from "./scroll-area";
 
 interface TableProps extends React.ComponentProps<typeof ark.table> {
   /**
@@ -58,40 +59,67 @@ export const Table = (props: TableProps) => {
   /** Only a header pinned to the ENCLOSING region needs the wrapper to stop scrolling. */
   const regionScrolled = stickyHeader && maxHeight === undefined;
 
+  const table = (
+    <ark.table
+      className={cn(
+        "group/table",
+        "w-full",
+        "caption-bottom",
+        "text-foreground text-sm",
+        "data-[sticky-header=true]:[&_thead_th]:sticky",
+        "data-[sticky-header=true]:[&_thead_th]:top-0",
+        "data-[sticky-header=true]:[&_thead_th]:z-10",
+        "data-[sticky-header=true]:[&_thead_th]:bg-background",
+        // `top: 0` pins to the scrollport's CONTENT edge, so a scroll region with padding leaves
+        // a band above the header where the rows scroll past in plain sight. The header cannot
+        // know that padding, so it covers it: an opaque strip standing on the cell's top edge,
+        // clipped by the bordered box and therefore invisible at rest, since the header is the
+        // first thing that box contains.
+        "data-[sticky-header=true]:[&_thead_th]:before:absolute",
+        "data-[sticky-header=true]:[&_thead_th]:before:inset-x-0",
+        "data-[sticky-header=true]:[&_thead_th]:before:bottom-full",
+        "data-[sticky-header=true]:[&_thead_th]:before:h-24",
+        "data-[sticky-header=true]:[&_thead_th]:before:bg-background",
+        className
+      )}
+      data-hoverable={isHoverable}
+      data-sticky-header={stickyHeader}
+      data-variant={variant}
+      {...rest}
+      data-slot={slot ?? "table"}
+    />
+  );
+
+  if (regionScrolled) {
+    return (
+      <div className="relative w-full overflow-visible" data-slot="table-wrapper">
+        {table}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={cn("relative w-full", regionScrolled ? "overflow-visible" : "overflow-auto")}
+      className="relative flex w-full flex-col"
       data-slot="table-wrapper"
       style={maxHeight === undefined ? undefined : { maxHeight }}
     >
-      <ark.table
+      <ScrollArea
         className={cn(
-          "group/table",
-          "w-full",
-          "caption-bottom",
-          "text-foreground text-sm",
-          "data-[sticky-header=true]:[&_thead_th]:sticky",
-          "data-[sticky-header=true]:[&_thead_th]:top-0",
-          "data-[sticky-header=true]:[&_thead_th]:z-10",
-          "data-[sticky-header=true]:[&_thead_th]:bg-background",
-          // `top: 0` pins to the scrollport's CONTENT edge, so a scroll region with padding leaves
-          // a band above the header where the rows scroll past in plain sight. The header cannot
-          // know that padding, so it covers it: an opaque strip standing on the cell's top edge,
-          // clipped by the bordered box and therefore invisible at rest, since the header is the
-          // first thing that box contains.
-          "data-[sticky-header=true]:[&_thead_th]:before:absolute",
-          "data-[sticky-header=true]:[&_thead_th]:before:inset-x-0",
-          "data-[sticky-header=true]:[&_thead_th]:before:bottom-full",
-          "data-[sticky-header=true]:[&_thead_th]:before:h-24",
-          "data-[sticky-header=true]:[&_thead_th]:before:bg-background",
-          className
+          // A table wider than its box says so: its sideways bar is drawn for as long as the
+          // columns do not fit (ScrollArea hides it when they do). A system that overlays its
+          // scrollbars, as macOS does, shows nothing at rest, and a reader with a wheel and no
+          // trackpad had no sign that columns ran past the edge: reported on keasy's Graphs and
+          // Connections lists, 2026-12-23. Only the sideways bar; the rows already say there is
+          // more below. What would reverse it: a table that is meant to be read only in part.
+          "[&>[data-slot=scroll-area-scrollbar][data-orientation=horizontal]]:opacity-100",
+          // The bar overlays the content's bottom edge, so the last row clears it (its height and
+          // margin), only while it is drawn.
+          "data-overflow-x:[&_[data-slot=scroll-area-content]]:pb-2.5",
         )}
-        data-hoverable={isHoverable}
-        data-sticky-header={stickyHeader}
-        data-variant={variant}
-        {...rest}
-        data-slot={slot ?? "table"}
-      />
+      >
+        {table}
+      </ScrollArea>
     </div>
   );
 };
