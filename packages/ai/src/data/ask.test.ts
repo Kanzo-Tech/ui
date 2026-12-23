@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runTask } from "../task/index.js";
-import { askOffers, questionOf } from "./ask-chat.js";
-import { ask, askAlternatives, askAnswer, askSchema, askValues, link, type AskInput, type AskSpec } from "./ask.js";
+import { askOffers } from "./ask-chat.js";
+import { ask, askAlternatives, askAnswer, askSchema, askValues, link, questionOf, type AskInput, type AskSpec } from "./ask.js";
 import { NOBEL, NOBEL_ENGINE, asking } from "../testing/nobel.js";
 
 const input = (question: string, extra: Partial<AskInput> = {}): AskInput => ({ question, graph: NOBEL, engine: NOBEL_ENGINE, ...extra });

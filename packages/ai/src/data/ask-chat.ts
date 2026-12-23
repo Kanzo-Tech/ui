@@ -1,7 +1,6 @@
 "use client";
 
-import type { Graph, VertexPattern } from "@kanzo-tech/graphar";
-import { measureLabel } from "@kanzo-tech/analytics";
+import type { Graph } from "@kanzo-tech/graphar";
 import { relationOf, type Selection } from "@kanzo-tech/mosaic";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import { createUIMessageStream, type ChatTransport, type InferUIMessageChunk, type LanguageModel, type UIMessage } from "ai";
@@ -10,7 +9,7 @@ import * as React from "react";
 import { useTransportChat, type AgentChat, type AgentChatOptions } from "../agent-chat.js";
 import type { KeepPart } from "../kept-chat.js";
 import { runTask, verify, type Decision, type Proposal, type Verdict } from "../task/index.js";
-import { ask, askAnswer, answerRelation, fieldsOf, type AskInput, type AskShown, type AskSpec } from "./ask.js";
+import { ask, askAnswer, answerRelation, fieldsOf, questionOf, type AskInput, type AskShown, type AskSpec } from "./ask.js";
 import { answerSql, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
 import { explain } from "./explain.js";
 import { ASK_PARTS } from "./ask-parts.js";
@@ -34,33 +33,33 @@ import type { Answer } from "./answer.js";
 
 /** Every word Ask's replies write. English by default. */
 export interface AskChatTranslations {
-  /** Between a label and its value in the sentence after an answer: *Physics: 230*. */
-  value: string;
-  /** Between the groups of that sentence: *Physics: 230; Chemistry: 200*. */
-  groups: string;
+  /**
+   * The sentence after a chart: its leading groups, most first, each its labels (`Intl.ListFormat`
+   * already joined them) and its value — *Physics leads with 230, then Chemistry with 200.*
+   */
+  leading: (groups: readonly { readonly names: string; readonly many: boolean; readonly value: string }[]) => string;
   /** The reply when no row answers. */
   empty: string;
   /** The reply when the page's filter keeps none of the answer's rows. */
   hidden: string;
-  /** The reply when a question could not be answered; what the oracles found is in the steps. */
+  /** The reply when a question could not be answered. What the oracles found is the model's to read, not the person's. */
   failed: string;
   /** A step's detail: how many rows the query read. */
   rows: (count: number) => string;
   /** A step's detail: the model was asked again, with what its first answer got wrong. */
   again: string;
-  /** A step's detail: the words are the template's, because the model's did not hold. */
-  unheld: string;
 }
 
 const ENGLISH: AskChatTranslations = {
-  value: ": ",
-  groups: "; ",
+  leading: ([first, ...rest]) =>
+    first
+      ? `${first.names.charAt(0).toUpperCase()}${first.names.slice(1)} ${first.many ? "lead" : "leads"} with ${first.value}${rest.map((g) => `, then ${g.names} with ${g.value}`).join("")}.`
+      : "",
   empty: "No rows answer this.",
   hidden: "None of these rows are in view under the page's filter.",
   failed: "I couldn't answer that over this data. Try asking it another way, or start from one of the suggestions.",
   rows: (count) => `${new Intl.NumberFormat(lang()).format(count)} row${count === 1 ? "" : "s"}`,
-  again: "Asked again: the first did not hold",
-  unheld: "Written from the rows: the model's words did not hold",
+  again: "Took a second try",
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -136,47 +135,6 @@ const textOf = (message: AskMessage | undefined) =>
 const turnOf = (message: AskMessage | undefined): AskTurn | undefined =>
   message?.parts.flatMap((p) => (p.type === "data-ask" ? [p.data] : [])).at(-1);
 
-/** A name in words: `LaureateAward`, `laureate award`; `birth_date`, `birth date`. */
-const spaced = (name: string) =>
-  name
-    .replace(/[_-]+/g, " ")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .trim();
-
-/** English's regular plural, of the last word: `country`, `countries`; `class`, `classes`. */
-const plural = (words: string) => (/[^aeiou]y$/.test(words) ? `${words.slice(0, -1)}ies` : /(s|x|z|ch|sh)$/.test(words) ? `${words}es` : `${words}s`);
-
-/**
- * **The words of a spec, as a reader would ask it** — what the pills show and the reply opens with:
- * *How many countries are there?*, *Laureates by gender*, *Mean age of laureates*. Types and
- * properties are the graph's own names in words, a property of the counted vertex without its
- * variable and any other's after its type's (*laureate gender*); a measure is worded as the tile's
- * title words it (`measureLabel`). English, as the graph's names are.
- */
-export function questionOf(spec: AskSpec): string {
-  const types = new Map(spec.match.flatMap((e) => ("type" in e && e.as !== undefined ? [[e.as, e.type] as const] : [])));
-  const first = spec.match[0] as VertexPattern | undefined;
-  const things = (variable?: string) => plural(spaced((variable && types.get(variable)) ?? first?.type ?? ""));
-  const field = (path: string) => {
-    const [variable = "", ...rest] = path.split(".");
-    const property = spaced(rest.join(" "));
-    return variable === first?.as || !types.has(variable) ? property : `${spaced(types.get(variable)!)} ${property}`;
-  };
-  const conditions = (spec.where ?? []).map((c) =>
-    "in" in c ? `${field(c.field)} is ${c.in.join(" or ")}` : "between" in c ? `${field(c.field)} is ${c.between.join("–")}` : `${field(c.field)} contains ${c.contains}`,
-  );
-  const where = conditions.length ? `, where ${conditions.join(" and ")}` : "";
-  const show = spec.show;
-  const measure = show.kind === "stat" ? show.measure : show.kind === "chart" ? show.y : undefined;
-  const counted = measure?.op === "count" ? things(measure.variable) : undefined;
-  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-  if (show.kind === "stat") return counted ? `How many ${counted} are there${where}?` : capital(`${measureLabel(show.measure, field)} of ${things()}${where}`);
-  if (show.kind === "chart") return capital(`${counted ?? measureLabel(show.y, field)} by ${field(show.x)}${where}`);
-  if (show.kind === "table") return capital(`${things()} with ${show.columns.map(field).join(", ")}${where}`);
-  return capital(`${things()}${where}`);
-}
-
 /** The page's language: `<html lang>`, as every word the library writes reads it. */
 const lang = () => (typeof document === "undefined" ? undefined : document.documentElement.lang || undefined);
 
@@ -185,11 +143,11 @@ const LEADING = 2;
 
 /**
  * **The sentence after an answer — a minimal template, of `Intl` and the data's own words.** The
- * figure, for a figure; for a chart of a measure by x, its leading groups — the bars of one value,
+ * For a chart of a measure by x, its leading groups — the bars of one value,
  * named together with `Intl.ListFormat` — each with its value through `Intl.NumberFormat`: *Univ. of
- * California: 12; Harvard University and MIT: 9.* No verb and no plural, so its only words are its
- * two separators, which `translations` gives. Nothing for a table or a plot of rows, which the card
- * says alone. `design/tasks#the-sentence-after-a-chart-is-a-minimal-template`.
+ * California leads with 12, then Harvard University and MIT with 9.* Its words are `translations`'
+ * `leading`, English by default. Nothing for a figure, a table or a plot of rows, which
+ * the card says alone — the number in words above its card is the answer said twice. `design/tasks#the-sentence-after-a-chart-is-a-minimal-template`.
  */
 export function answerSentence(output: AnswerOutput, translations: AskChatTranslations = ENGLISH): string {
   const t = translations;
@@ -199,7 +157,8 @@ export function answerSentence(output: AnswerOutput, translations: AskChatTransl
   const numbers = new Intl.NumberFormat(lang());
   const word = (value: unknown) => (typeof value === "number" ? numbers.format(value) : String(value));
   const tile = output.answer.tile;
-  if (tile.kind === "stat") return `${word(Object.values(rows[0]!)[0])}.`;
+  // A figure is the card's to say: the same number in words above it is the answer twice.
+  if (tile.kind === "stat") return "";
   if (tile.kind !== "chart" || tile.type === "dot" || tile.type === "regression" || tile.color !== undefined) return "";
   const measure = (row: QueryRow) => Number(Object.values(row).at(-1));
   const groups = new Map<number, string[]>();
@@ -209,7 +168,7 @@ export function answerSentence(output: AnswerOutput, translations: AskChatTransl
     groups.set(value, [...(groups.get(value) ?? []), word(row[tile.x])]);
   }
   const list = new Intl.ListFormat(lang(), { type: "conjunction" });
-  return `${[...groups].map(([value, labels]) => `${list.format(labels)}${t.value}${word(value)}`).join(t.groups)}.`;
+  return t.leading([...groups].map(([value, labels]) => ({ names: list.format(labels), many: labels.length > 1, value: word(value) })));
 }
 
 function write(writer: { write: (chunk: InferUIMessageChunk<AskMessage>) => void }, text: string) {
@@ -289,13 +248,10 @@ export function askTransport(
           }
           if (!verdict.ok) {
             if (legible({ spec })) writer.write({ type: "data-ask", data: { spec } });
-            // The person reads that it could not; what the oracles found, worded for the model, is the
-            // write step's, folded away.
+            // The person reads that it could not. What the oracles found is worded for the model, and
+            // stays with it: the steps say only what was done.
             write(writer, t.failed);
-            if (steps.length) {
-              step({ id: "write", status: "complete", detail: verdict.findings.map((f) => f.message).join(" ") });
-              finish();
-            }
+            if (steps.length) finish();
             writer.write({ type: "finish" });
             return;
           }
@@ -305,9 +261,11 @@ export function askTransport(
           const about = answerRelation(answer.pattern, graph);
           const sql = answerSql(answer, about, { graph, selection });
           step({ id: "run", status: "active", sql });
-          // The words go above the card: their part is opened now, and written once the rows are read.
+          // A figure is said by its card alone; any other answer is told in words above its card, their
+          // part opened now and written once the rows are read.
+          const figure = answer.tile.kind === "stat";
           const words = `w${Math.random().toString(36).slice(2, 8)}`;
-          writer.write({ type: "text-start", id: words });
+          if (!figure) writer.write({ type: "text-start", id: words });
           writer.write({ type: "data-answer", id, data: { answer, spec } });
           const output = await readAnswerQuery(client, answer, about, { engine, graph, selection, signal: abortSignal });
           writer.write({ type: "data-answer", id, data: { ...output, spec } });
@@ -317,6 +275,12 @@ export function askTransport(
           let text = answerSentence(output, t);
           const rows = output.rows ?? [];
           // In words when a person asked and there is something to tell: a chip's re-read asks no model.
+          if (figure) {
+            finish();
+            write(writer, text);
+            writer.write({ type: "finish" });
+            return;
+          }
           if (!sent && rows.length > 0 && (output.unanswered ?? []).length === 0) {
             step({ id: "answer", status: "active" });
             // The rows are read and the card drawn: a model that fails here — no answer in time, say — costs
@@ -329,7 +293,8 @@ export function askTransport(
               text = said.value.answer.trim();
               step({ id: "answer", status: "complete" }, true);
             } else {
-              step({ id: "answer", status: "complete", detail: t.unheld }, true);
+              // The template's words stand: nothing the person needs to read about.
+              step({ id: "answer", status: "complete" }, true);
             }
           } else {
             finish();

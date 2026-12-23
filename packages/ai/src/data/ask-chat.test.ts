@@ -44,56 +44,67 @@ const textOf = (chunks: Chunk[]) => chunks.flatMap((c) => (c.type === "text-delt
 
 describe("askTransport", () => {
   it("answers with the tile the Task's spec is, read on the page's engine, and words written from its rows", async () => {
-    const women: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } };
-    const model = answering({ spec: women }, { answer: "There are **5** women." }) as LanguageModel;
-    const chunks = await turn({ model, engine: db.engine, graph: SNB, selection: Selection.crossfilter() }, [user("1", "How many women?")]);
+    const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
+    const model = answering({ spec: byGender }, { answer: "**7** men and **5** women." }) as LanguageModel;
+    const chunks = await turn({ model, engine: db.engine, graph: SNB, selection: Selection.crossfilter() }, [user("1", "Men and women?")]);
     // One data part, written twice under one id: the answer as asked, then as read.
     const answers = chunks.filter((c) => c.type === "data-answer");
     expect(answers).toHaveLength(2);
     expect(answers[0]!.id).toBe(answers[1]!.id);
-    expect(answers[0]).toMatchObject({ data: { answer: { pattern: PERSON, tile: { kind: "stat", where: women.where } }, spec: women } });
+    expect(answers[0]).toMatchObject({ data: { answer: { pattern: PERSON, tile: { kind: "chart", x: "person.gender" } }, spec: byGender } });
     expect("rows" in answers[0]!.data).toBe(false);
-    expect(answers[1]).toMatchObject({ data: { rows: [{ Count: 5 }], unanswered: [] } });
+    expect(answers[1]).toMatchObject({ data: { rows: [{ "person.gender": "female", Count: 5 }, { "person.gender": "male", Count: 7 }], unanswered: [] } });
     expect(chunks.some((c) => c.type.startsWith("tool-"))).toBe(false);
-    expect(textOf(chunks)).toBe("There are **5** women.");
+    expect(textOf(chunks)).toBe("**7** men and **5** women.");
     // The words go above the card: their part is opened before the answer's.
     expect(chunks.findIndex((c) => c.type === "text-start")).toBeLessThan(chunks.findIndex((c) => c.type === "data-answer"));
   });
 
-  it("shows its steps as it goes — the question read, the query written and run with its SQL, the answer written", async () => {
+  it("says a figure by its card alone, asking the model nothing more", async () => {
     const women: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } };
-    const model = answering({ spec: women }, { answer: "There are **5** women." }) as LanguageModel;
-    const steps = (await turn({ model, engine: db.engine, graph: SNB }, [user("1", "How many women?")])).filter((c) => c.type === "data-steps");
+    // Only the spec is scripted: a second call would be answered with it, and refused.
+    const chunks = await turn({ model: asking(women) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "How many women?")]);
+    expect(chunks.filter((c) => c.type === "data-answer").at(-1)).toMatchObject({ data: { rows: [{ Count: 5 }] } });
+    expect(chunks.some((c) => c.type === "text-start")).toBe(false);
+    const steps = chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
+    expect(steps.steps.map((s) => s.id)).toEqual(["read", "write", "run"]);
+    expect(steps.ms).toEqual(expect.any(Number));
+  });
+
+  it("shows its steps as it goes — the question read, the query written and run with its SQL, the answer written", async () => {
+    const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
+    const model = answering({ spec: byGender }, { answer: "**7** men and **5** women." }) as LanguageModel;
+    const steps = (await turn({ model, engine: db.engine, graph: SNB }, [user("1", "Men and women?")])).filter((c) => c.type === "data-steps");
     expect(new Set(steps.map((c) => c.id)).size).toBe(1);
     const last = steps.at(-1)!.data as AskWork;
     expect(last.steps.map((s) => [s.id, s.status])).toEqual([["read", "complete"], ["write", "complete"], ["run", "complete"], ["answer", "complete"]]);
-    expect(last.steps.find((s) => s.id === "run")).toMatchObject({ detail: "1 row", sql: expect.stringMatching(/SELECT/i) });
+    expect(last.steps.find((s) => s.id === "run")).toMatchObject({ detail: "2 rows", sql: expect.stringMatching(/SELECT/i) });
     expect(last.ms).toEqual(expect.any(Number));
     // Under way, the step in hand is active and the turn has no time yet.
     expect(steps.some((c) => (c.data as AskWork).ms === undefined && (c.data as AskWork).steps.some((s) => s.status === "active"))).toBe(true);
   });
 
   it("writes the template's words when the model's cite a figure the rows do not hold", async () => {
-    const women: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } };
-    const model = answering({ spec: women }, { answer: "There are **7** women." }) as LanguageModel;
-    const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "How many women?")]);
-    expect(textOf(chunks)).toBe("5.");
+    const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
+    const model = answering({ spec: byGender }, { answer: "There are **9** women." }) as LanguageModel;
+    const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "Men and women?")]);
+    expect(textOf(chunks)).toBe("Male leads with 7, then female with 5.");
     const last = chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
-    expect(last.steps.find((s) => s.id === "answer")?.detail).toMatch(/did not hold/);
+    expect(last.steps.find((s) => s.id === "answer")).toEqual({ id: "answer", status: "complete" });
   });
 
   it("writes the template's words when the model fails on them, the card already read", async () => {
-    const women: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } };
-    const scripted = answering({ spec: women }) as Exclude<LanguageModel, string>;
+    const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
+    const scripted = answering({ spec: byGender }) as Exclude<LanguageModel, string>;
     let calls = 0;
     const model = wrapLanguageModel({
       model: scripted as Parameters<typeof wrapLanguageModel>[0]["model"],
       middleware: { specificationVersion: "v4", wrapGenerate: ({ doGenerate }) => (++calls > 1 ? Promise.reject(new Problem("llm/silent", "No answer", { after: 30_000 })) : doGenerate()) },
     });
-    const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "How many women?")]);
-    expect(textOf(chunks)).toBe("5.");
+    const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "Men and women?")]);
+    expect(textOf(chunks)).toBe("Male leads with 7, then female with 5.");
     expect(chunks.at(-1)).toMatchObject({ type: "finish" });
-    expect((chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork).steps.find((s) => s.id === "answer")?.detail).toMatch(/did not hold/);
+    expect((chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork).steps.find((s) => s.id === "answer")).toEqual({ id: "answer", status: "complete" });
   });
 
   it("keeps a turn's steps and not their SQL or counts", () => {
@@ -108,7 +119,7 @@ describe("askTransport", () => {
     expect(chunks.some((c) => c.type === "data-ask")).toBe(false);
     expect(textOf(chunks)).toBe("I couldn't answer that over this data. Try asking it another way, or start from one of the suggestions.");
     const steps = chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
-    expect(steps.steps.find((s) => s.id === "write")?.detail).toMatch(/^Element 1 of match must be an edge/);
+    expect(JSON.stringify(steps)).not.toMatch(/Element 1/);
     expect(chunks.at(-1)).toMatchObject({ type: "finish" });
   });
 
@@ -116,10 +127,12 @@ describe("askTransport", () => {
     const byBrowser: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.browserUsed", y: { op: "count" } } };
     // The model's words cite a figure the rows do not hold, so the sentence is the template's.
     const unheld = (spec: AskSpec) => answering({ spec }, { answer: "There are 99." }) as LanguageModel;
-    const options: AskChatOptions = { model: unheld(byBrowser), engine: db.engine, graph: SNB, translations: { value: " = ", groups: " | " } };
-    expect(textOf(await turn(options, [user("1", "People by browser?")]))).toBe("Firefox and Internet Explorer = 4 | Safari = 2.");
+    const options: AskChatOptions = { model: unheld(byBrowser), engine: db.engine, graph: SNB };
+    expect(textOf(await turn(options, [user("1", "People by browser?")]))).toBe("Firefox and Internet Explorer lead with 4, then Safari with 2.");
+    const terse: AskChatOptions = { ...options, model: unheld(byBrowser), translations: { leading: (groups) => groups.map((g) => `${g.names} = ${g.value}`).join(" | ") } };
+    expect(textOf(await turn(terse, [user("1", "People by browser?")]))).toBe("Firefox and Internet Explorer = 4 | Safari = 2");
     const byLength: AskSpec = { match: [{ as: "post", type: "Post" }], show: { kind: "chart", type: "bar", x: "post.length", y: { op: "count" } }, where: [{ field: "post.length", between: [104, 106] }] };
-    expect(textOf(await turn({ ...options, model: unheld(byLength) }, [user("1", "?")]))).toBe("104 and 106 = 2.");
+    expect(textOf(await turn({ ...options, model: unheld(byLength) }, [user("1", "?")]))).toBe("104 and 106 lead with 2.");
   });
 
   it("asks a decision as a data part, and settles it by the option the reply picks, not by its words", async () => {

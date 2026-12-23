@@ -54,7 +54,7 @@ import {
 } from "@kanzo-tech/ui";
 import { Chat, ChatSkeleton } from "@kanzo-tech/ai";
 import type { Proposal } from "@kanzo-tech/ai/task";
-import { AnswerCard, askEdit, AskChips, askOffers, useAskChat, type AskOutput, type AskSpec } from "@kanzo-tech/ai/data";
+import { AnswerCard, askEdit, AskChips, askOffers, AskSteps, useAskChat, type AskOutput, type AskSpec, type AskWork } from "@kanzo-tech/ai/data";
 import { scriptedModel } from "@kanzo-tech/llm/testing";
 import { promptOf } from "@kanzo-tech/testing";
 import { Query, Selection as MosaicSelection, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
@@ -1137,6 +1137,7 @@ function AskBody({ archive }: { archive: Archive }) {
         proposals={starters.questions}
         proposing={starters.proposing}
         data={{
+          steps: (part) => <AskSteps steps={part.data as AskWork} />,
           answer: (part, { stopped }) => {
             // What the answer was read as, each part a chip: taking one asks the edited spec, no model.
             const answer = part.data as AskOutput;

@@ -1,7 +1,6 @@
 "use client";
 
 import { ark } from "@ark-ui/react/factory";
-import { BrainIcon } from "lucide-react";
 import * as React from "react";
 import {
   cn,
@@ -157,7 +156,7 @@ export const ReasoningTrigger = (props: React.ComponentProps<typeof CollapsibleT
       {...rest}
       slot={slot ?? "reasoning-trigger"}
     >
-      {streaming ? <Spinner aria-hidden className="size-3.5" /> : <BrainIcon />}
+      {streaming && <Spinner aria-hidden className="size-3.5" />}
       <ark.span className="text-start font-medium">
         {children ?? label(streaming, seconds)}
       </ark.span>

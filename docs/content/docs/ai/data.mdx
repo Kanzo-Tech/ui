@@ -134,19 +134,23 @@ above it, and its steps as it goes. There is no tool loop:
    could not answer, and the findings are the write step's detail.
 4. **The tile compiles** with `parseTile`.
 5. **It is read** on the page's engine under the page's chips.
-6. **The answer is said in words** by the `explain` Task: the model is given the question, what the
+6. **The answer is said in words** — unless it is one figure, which its card says alone: the same
+   number in words above it would be the answer twice, and no model is asked. By the `explain` Task: the model is given the question, what the
    query read and its first 20 rows, and writes one to three sentences. Its oracle, `cites`, holds
    every figure it writes to one the rows (or the question) hold, as written — rounded to its
    decimals, or a share as a percentage — so a sum it did in its head is refused; and `whole` holds an
    answer of five rows or fewer to every row's figure, the row with no value too. Two attempts; when
    neither holds, when the model fails on it (the card is read; only a stop ends the turn), and for a spec edited with a chip, which asks no model, the sentence is written from
-   the rows with `Intl` (*Physics: 230; Chemistry: 200.*).
+   the rows with `Intl` (*Physics leads with 230, then Chemistry with 200.*). The card is titled as the
+   question reads (*Nodes by kind, where hall is amber*) unless the spec titles it.
 
 **The steps are a `data-steps` part**, an `AskWork`, `{ steps, ms? }`, rewritten in place under one
 id: `read` the question, `write` the query, `run` it (with its `sql`, the statement the card reads,
 and how many rows), `answer` in words, each `active` then `complete`, and `ms` once the turn is done.
 Draw it with `AskSteps`, a `Reasoning` fold over a `ChainOfThought`: open while Ask works, folded to
-*Ran 1 query · 3.2 s* once it is done, or *Ran no query* when the turn ended before one ran.
+*Ran 1 query · 3.2 s* once it is done, or *Ran no query* when the turn ended before one ran. The SQL
+is the statement as it is, wrapped, in a box that scrolls past a few lines. What the oracles found is
+worded for the model and stays with it: a question Ask could not answer says so in one sentence.
 
 It reads through `engine.query`, not the coordinator's queue, which a hidden tab never flushes, and
 *Stop* rejects the wait at once. A chip on another pattern reaches the answer as it reaches a tile;
@@ -158,7 +162,7 @@ one with no way across keeps none of its rows, and the reply says so.
 | `engine` | `Pick<Engine, "query">` | The page's — `engine()` — so an answer is read on its one connection, outside the queue |
 | `graph` | `Graph` | The graph the patterns are read over — the provider's |
 | `selection` | `Selection` | The page's crossfilter: an answer must reach its chips, and is read under them |
-| `translations` | `Partial<AskChatTranslations>` | Every word the replies write: `value` (*: *) and `groups` (*; *), the sentence's separators; `empty`, `hidden` and `failed`; `rows`, `again` and `unheld`, the steps' details |
+| `translations` | `Partial<AskChatTranslations>` | Every word the replies write: `leading`, the sentence after a chart, from its leading groups; `empty`, `hidden` and `failed`; `rows` and `again`, the steps' details |
 
 The options are read anew on every question. Each turn keeps its spec as a `data-ask` part, an
 `AskTurn`. An answer is a TanStack Query query keyed by its statement, so the same answer under the

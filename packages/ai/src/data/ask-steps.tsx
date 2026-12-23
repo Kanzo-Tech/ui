@@ -1,5 +1,4 @@
 import { ChainOfThought, ChainOfThoughtStep } from "../chain-of-thought.js";
-import { MessageMarkdown } from "../markdown.js";
 import { Reasoning, ReasoningContent, ReasoningTrigger } from "../reasoning.js";
 import type { AskStep, AskWork } from "./ask-chat.js";
 
@@ -63,7 +62,11 @@ export function AskSteps(props: AskStepsProps) {
   );
 }
 
-/** A step's SQL, as the transcript draws code. */
+/**
+ * A step's SQL: the statement as it is, wrapped to the panel's width in the page's monospace, in a box
+ * of its own that scrolls past a few lines — read to check what was asked, not a document to download,
+ * so none of a code block's header and line numbers, and never cut at the edge.
+ */
 function Sql({ sql }: { sql: AskStep["sql"] }) {
-  return <MessageMarkdown className="text-xs">{`\`\`\`sql\n${sql}\n\`\`\``}</MessageMarkdown>;
+  return <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-muted-foreground text-xs">{sql}</pre>;
 }
