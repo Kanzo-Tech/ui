@@ -19,7 +19,7 @@ type PrefCommon_ = {
   when?: { pref: string; eq: string } | { pref: string; neq: string };
 };
 type SectionPrefDecl_ =
-  | (PrefCommon_ & { kind: "choice"; options: readonly { value: string; label: string }[] | { from: string } })
+  | (PrefCommon_ & { kind: "choice"; options: readonly { value: string; label: string; hint?: string }[] | { from: string } })
   | (PrefCommon_ & { kind: "toggle" })
   | (PrefCommon_ & { kind: "range"; min: number; max: number; step: number; ends?: readonly [string, string] });
 
@@ -90,8 +90,8 @@ export const GRAPH_SECTION = {
       default: "dense",
       doc: "How much ink a point spends. The legible mark is the one to pair the shape channel with — its radius floor is what keeps shape from corrupting the size ramp beside it.",
       options: [
-        { value: "dense", label: "Dense" },
-        { value: "legible", label: "Legible" },
+        { value: "dense", label: "Dense", hint: "Small points" },
+        { value: "legible", label: "Legible", hint: "Big points" },
       ],
     },
     labels: {
@@ -100,11 +100,11 @@ export const GRAPH_SECTION = {
       default: "top",
       doc: `Which points carry their title, each level adding to the last: the hovered and focused point; the ${TOP_LABELS} biggest; the ${VISIBLE_LABELS} biggest in view; every point in view. In view is cosmos.gl's sample, one point per ${CELL} px square, so no level labels more than the screen holds, whatever the graph's size. A label that would overlap a bigger point's is dropped.`,
       options: [
-        { value: "none", label: "None" },
-        { value: "hovered", label: "Hovered" },
-        { value: "top", label: "Top" },
-        { value: "visible", label: "Visible" },
-        { value: "all", label: "All" },
+        { value: "none", label: "None", hint: "No titles" },
+        { value: "hovered", label: "Hovered", hint: "On hover" },
+        { value: "top", label: "Top", hint: "Biggest" },
+        { value: "visible", label: "Visible", hint: "Biggest in view" },
+        { value: "all", label: "All", hint: "Every one in view" },
       ],
     },
     edges: {
@@ -113,9 +113,9 @@ export const GRAPH_SECTION = {
       default: "curved",
       doc: "Whether links are drawn, and how. Curved bows each by a hint, enough to tell two parallel edges apart. Past a few hundred thousand links the layer is fog, and Hidden is the answer.",
       options: [
-        { value: "hidden", label: "Hidden" },
-        { value: "straight", label: "Straight" },
-        { value: "curved", label: "Curved" },
+        { value: "hidden", label: "Hidden", hint: "Points only" },
+        { value: "straight", label: "Straight", hint: "Lines" },
+        { value: "curved", label: "Curved", hint: "Arcs" },
       ],
     },
     // Its own axis rather than a fourth value of `edges`: it is how links composite, not the path
@@ -157,9 +157,9 @@ export const GRAPH_SECTION = {
       default: "force",
       doc: "Where the points come from: the layout, two numeric columns, or the layout pulling points that share a column's value together. Longitude and latitude draw a map, north up.",
       options: [
-        { value: "force", label: "Force" },
-        { value: "map", label: "Map" },
-        { value: "clustered", label: "Clustered" },
+        { value: "force", label: "Force", hint: "By links" },
+        { value: "map", label: "Map", hint: "By two columns" },
+        { value: "clustered", label: "Clustered", hint: "By group" },
       ],
     },
     "x-by": {

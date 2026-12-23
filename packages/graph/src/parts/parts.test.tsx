@@ -376,7 +376,8 @@ describe("GraphInspector", () => {
     expect(screen.queryByRole("region", { name: "Dates" })).toBeNull();
     expect(vertex.mock.calls.filter(([type, index]) => type === "Person" && index === 6)).toHaveLength(1);
     expect(screen.queryByRole("region", { name: "Identity" })).toBeNull();
-    expect(document.querySelector('[data-slot="graph-inspector-iri"] a')?.getAttribute("href")).toBe("https://example.org/person/6");
+    // The IRI once, by what tells it apart, the whole of it on hover and in the copy.
+    expect(document.querySelector('[data-slot="graph-inspector-iri"] [data-slot=badge]')?.getAttribute("title")).toBe("https://example.org/person/6");
     expect(document.querySelector('[data-slot="graph-inspector-title"]')?.textContent).toBe("Person 6");
   });
 
@@ -414,15 +415,16 @@ describe("GraphInspector", () => {
   it("lists the relations by the type across them, goes to the one, and selects the many", async () => {
     const { held } = await inspecting();
     act(() => held.api?.setFocus(6));
-    const rows = async () => [...(await screen.findByRole("region", { name: "Relations" })).querySelectorAll("div")].map((row) => [row.querySelector("dt")?.textContent, row.querySelector("dd")?.textContent]);
+    // Each relation to one is a badge: what it reaches, then its name.
+    const badges = async () => [...(await screen.findByRole("region", { name: "Relations" })).querySelectorAll("button")].map((badge) => [...badge.children].map((part) => part.textContent));
     await waitFor(async () =>
-      expect(await rows()).toEqual([
+      expect(await badges()).toEqual([
         ["Person → Knows", "Person 7"],
         ["Person ← Knows", "Person 5"],
         ["Place", "Place 0"],
       ]),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Place 0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Place Place 0" }));
     expect(held.api?.getState().focus).toBe(10);
     // A relation to many is a tile, its count and what pressing it does.
     await waitFor(() => expect(tiles()).toContainEqual(["Person", "2", "Select on graph ›"]));
@@ -445,7 +447,8 @@ describe("GraphInspector", () => {
     act(() => held.api?.setFocus(6));
     await waitFor(() => expect(document.querySelector('[data-slot="graph-inspector-title"]')?.textContent).toBe("6"));
     const iri = document.querySelector('[data-slot="graph-inspector-iri"]');
-    expect(iri?.textContent).toBe("https://example.org/person/6");
+    // The scheme and host every vertex shares are left to the copy.
+    expect(iri?.textContent).toBe("person/6");
     expect(iri?.querySelector('[aria-label="Copy the IRI"]')).toBeTruthy();
     expect(section("Values")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Neighbours" })).toBeNull();

@@ -70,6 +70,10 @@ export const Table = (props: TableProps) => {
         "data-[sticky-header=true]:[&_thead_th]:top-0",
         "data-[sticky-header=true]:[&_thead_th]:z-10",
         "data-[sticky-header=true]:[&_thead_th]:bg-background",
+        // The header row's line is the row's border, and a collapsed border stays where the row
+        // was: once the rows scroll under the pinned header it has no line beneath it. The cell
+        // draws its own instead, an inset line on its bottom edge that travels with it.
+        "data-[sticky-header=true]:[&_thead_th]:shadow-[inset_0_-1px_0_var(--border)]",
         // `top: 0` pins to the scrollport's CONTENT edge, so a scroll region with padding leaves
         // a band above the header where the rows scroll past in plain sight. The header cannot
         // know that padding, so it covers it: an opaque strip standing on the cell's top edge,
@@ -187,8 +191,10 @@ export const TableRow = (props: React.ComponentProps<typeof ark.tr>) => {
         // hover by 3.95–4.27 and 4.15–4.65.
         "data-[state=selected]:bg-foreground/17",
         // A row just added (`DataTableContent`'s `isRowFresh`): a brand wash, so it reads as "new"
-        // and not as selected, that fades over a second when the host takes the mark off.
-        "transition-colors duration-1000 data-fresh:bg-primary/15",
+        // and not as selected, that fades over a second when the host takes the mark off. It is
+        // painted on the cells, not the row: a fade on the row's own background would slow the
+        // hover above to a second on every table.
+        "[&>td]:transition-colors [&>td]:duration-1000 data-fresh:[&>td]:bg-primary/15",
         "group-data-[variant=striped]/table:even:bg-muted/30",
         "group-data-[hoverable=true]/table:[&:has(td):hover]:bg-foreground/14",
         className
