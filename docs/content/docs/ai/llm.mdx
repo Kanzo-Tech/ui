@@ -190,10 +190,23 @@ retry after it".
 // isProblem, from @kanzo-tech/shared
 isProblem(error, "llm/unavailable"); // data.reason: "webgpu" (the browser has none) or "unserved" (the page serves no such model)
 isProblem(error, "llm/truncated");   // data.reason: "context" (the answer did not fit)
+isProblem(error, "llm/silent");      // data.after: the deadline, ms; data.stage: "generating"
 ```
 
 A structured answer cut off by the context is `llm/truncated`, since half a document is not one; a
-text answer cut off returns with finish `length`. A stop rejects as an `AbortError`. Anything else
+text answer cut off returns with finish `length`. A structured call from `localModel` ends by its
+deadline — `localProvider({ deadline })`, 30 s by default, counted once the engine is ready for it —
+and past it is interrupted and rejects as `llm/silent`.
+
+**A local structured answer has one layout**: the one `JSON.stringify(value, null, 2)` writes, held
+by WebLLM's grammar engine, because WebLLM's own `json_object` lets the model write whitespace without
+end, and it did — on an Apple M4 Pro, 2 of 7 of Ask's calls wrote newlines until their tokens ran out.
+A schema keyword the layout cannot hold throws a `TypeError` naming it, rather than being read as
+something else.
+
+*Held by* `packages/llm/src/json-grammar.test.ts`, "holds a value to the layout
+JSON.stringify(value, null, 2) writes, and to nothing else"; `packages/llm/src/local.test.ts`,
+"interrupts a call still writing when its deadline passes, and rejects as llm/silent". A stop rejects as an `AbortError`. Anything else
 reaches the caller as thrown, and [`Chat`](/docs/ai/chat) draws the code.
 
 ## A model double

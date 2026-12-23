@@ -196,7 +196,7 @@ export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, 
 
 /**
  * Several proposals at once, with no one asked for yet — what a list offers before the reader types:
- * the model writes `count` artefacts in one answer, each is checked on its own, and only those every
+ * the model writes one to `count` artefacts in one answer, each is checked on its own, and only those every
  * oracle accepts are kept. One call, no repair: an offer the oracles refuse is not shown.
  */
 export async function propose<I, A, C>(
@@ -211,7 +211,9 @@ export async function propose<I, A, C>(
     model,
     system: task.instructions,
     prompt: `${task.prompt(input, context)}\n\nOffer ${count}, different from one another.`,
-    output: Output.array({ element: required(task).output(input, context) }),
+    // One to `count`: a local model is held to it, and without a floor it answered `[]` (measured
+    // with Qwen3-4B on Ask's offers); a model that is not local is told it by the schema.
+    output: Output.array({ element: required(task).output(input, context), minItems: 1, maxItems: count }),
     abortSignal: signal,
   });
   const offered: Proposal<A>[] = [];

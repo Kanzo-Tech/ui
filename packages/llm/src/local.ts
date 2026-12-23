@@ -3,6 +3,7 @@ import { type AppConfig, prebuiltAppConfig } from "@mlc-ai/web-llm";
 import { extractReasoningMiddleware, type LanguageModel, type LanguageModelMiddleware, wrapLanguageModel } from "ai";
 
 import { Problem } from "@kanzo-tech/shared";
+import { jsonGrammar } from "./json-grammar.js";
 import type { ModelLoad } from "./load.js";
 
 /** A call's options and a generation's result, as the middleware sees them. */
@@ -22,8 +23,8 @@ type LanguageModelV4 = Extract<LanguageModel, { specificationVersion: "v4" }>;
  * `index.ts` would break `import { stream }` for every host that did not install them.
  *
  * It is the model Kanzo's Tasks are built for (`design/tasks`): a structured answer
- * (`Output.object`) is decoded against its JSON Schema by WebLLM's XGrammar, and a call that passes a
- * grammar is held to it. A tool is described in the prompt and parsed out of the text, which is why
+ * (`Output.object`) is held by WebLLM's XGrammar to its JSON Schema written in one layout
+ * (`jsonGrammar`), a call that passes a grammar is held to it, and either ends by its `deadline`. A tool is described in the prompt and parsed out of the text, which is why
  * Tasks use none.
  */
 
@@ -60,7 +61,22 @@ export interface LocalProviderSettings {
    * runs on the page's thread, and a long prefill blocks it.
    */
   worker?: Worker;
+  /**
+   * How long a structured call may take once the engine is its — after the weights are loaded and the
+   * calls ahead of it are done — in milliseconds. Past it the generation is interrupted and the call
+   * rejects as `llm/silent`, `after` the deadline, `stage` `"generating"`. 30 s by default.
+   */
+  deadline?: number;
 }
+
+/**
+ * **A structured call ends in 30 s, answered or not.** Measured on an Apple M4 Pro with Qwen3-4B, Ask's
+ * calls answer in 5–14 s, a 1,300-token prompt included; a call still writing at 30 s is one that will
+ * not end well, and the person is waiting on it with nothing to read. A model in the page has no
+ * server to time it out, so the engine does. What would reverse it: answers that are right and take
+ * longer on the devices keasy runs on — the `kanzo:llm:*` spans say how long they take.
+ */
+const DEADLINE = 30_000;
 
 /**
  * What a call may ask of a local model beside its prompt: `providerOptions.kanzo.grammar`, an EBNF
@@ -136,7 +152,7 @@ export function localProvider(settings: LocalProviderSettings = {}): LocalProvid
       if (!appConfig.model_list.some((record) => record.model_id === id)) {
         throw unavailable(`This page serves no model ${id}`, "unserved");
       }
-      return webLLMEngine(id, appConfig, settings.worker, report);
+      return webLLMEngine(id, appConfig, settings.worker, settings.deadline ?? DEADLINE, report);
     },
   };
 }
@@ -177,8 +193,14 @@ interface Engine {
   interruptGenerate(): Promise<void>;
 }
 
-/** A call held to `grammar`, on the provider's own engine. */
-async function generateHeld(provider: unknown, grammar: string, options: LanguageModelV4CallOptions): Promise<LanguageModelV4GenerateResult> {
+/**
+ * **A call held to `grammar`, on the provider's own engine** — a Task's grammar, or the layout of the
+ * JSON its schema asks for (`jsonGrammar`): every structured call is made here, so WebLLM's own
+ * `json_object`, which lets the model write whitespace without end, is never asked. Bounded by
+ * `deadline`, counted from when the engine is ready: past it the generation is interrupted and the call
+ * rejects as `llm/silent`.
+ */
+async function generateHeld(provider: unknown, grammar: string, options: LanguageModelV4CallOptions, deadline: number): Promise<LanguageModelV4GenerateResult> {
   const engine = await (provider as { getEngine(): Promise<Engine> }).getEngine();
   const messages = options.prompt.flatMap((m) => {
     const content = typeof m.content === "string" ? m.content : m.content.map((p) => ("text" in p ? p.text : "")).join("");
@@ -186,6 +208,11 @@ async function generateHeld(provider: unknown, grammar: string, options: Languag
   });
   const stop = () => void engine.interruptGenerate();
   options.abortSignal?.addEventListener("abort", stop);
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    stop();
+  }, deadline);
   try {
     const response = await engine.chat.completions.create({
       messages,
@@ -194,6 +221,9 @@ async function generateHeld(provider: unknown, grammar: string, options: Languag
       temperature: options.temperature,
       stream: false,
     });
+    if (late) {
+      throw new Problem("llm/silent", `The model gave no answer within ${deadline / 1000} s`, { after: deadline, stage: "generating" });
+    }
     const choice = response.choices[0];
     const input = response.usage?.prompt_tokens;
     const output = response.usage?.completion_tokens;
@@ -207,8 +237,17 @@ async function generateHeld(provider: unknown, grammar: string, options: Languag
       warnings: [],
     };
   } finally {
+    clearTimeout(timer);
     options.abortSignal?.removeEventListener("abort", stop);
   }
+}
+
+/** The grammar a call is held to: its Task's, else its JSON schema's layout, else none — free text. */
+function grammarOf(options: LanguageModelV4CallOptions): string | undefined {
+  const grammar = (options.providerOptions?.kanzo as LocalCallOptions | undefined)?.grammar;
+  if (grammar) return grammar;
+  const format = options.responseFormat;
+  return format?.type === "json" && format.schema ? jsonGrammar(format.schema as Parameters<typeof jsonGrammar>[0]) : undefined;
 }
 
 /**
@@ -327,7 +366,7 @@ const persist = () => {
 };
 
 /** `id` on WebLLM, from `appConfig`: a grammar handed to the engine, and `<think>` lifted into reasoning. */
-function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefined, report: (load: ModelLoad) => void): LocalEngine {
+function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefined, deadline: number, report: (load: ModelLoad) => void): LocalEngine {
   const provider = webLLM(id, {
     worker,
     appConfig,
@@ -352,14 +391,17 @@ function webLLMEngine(id: string, appConfig: AppConfig, worker: Worker | undefin
           const first = timed();
           const release = await turn(params.abortSignal);
           try {
-            const grammar = (params.providerOptions?.kanzo as LocalCallOptions | undefined)?.grammar;
-            const result = honest(grammar ? await generateHeld(provider, grammar, params) : await doGenerate(), params);
+            const grammar = grammarOf(params);
+            const result = honest(grammar ? await generateHeld(provider, grammar, params, deadline) : await doGenerate(), params);
             first?.done();
             return result;
           } finally {
             release();
           }
         },
+        // A stream is read as it is written, and stopped by its reader: no deadline. Every stream
+        // here is text (`@kanzo-tech/ai`'s continuations); one asked for JSON would be held by
+        // WebLLM's own `json_object`, whitespace and all.
         wrapStream: async ({ doStream, params }) => {
           persist();
           const first = timed();
