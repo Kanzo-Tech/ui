@@ -19,10 +19,11 @@ function HallName({ detail }: { detail: VertexDetail }) {
 
 /**
  * Click a vertex. The inspector reads its row — one statement on its table, by its key — and lays it
- * out as a card: identity, values and dates, and its neighbours counted per relation, each a toggle
- * that selects that end. Zoom frames it, Focus selects its neighbourhood, Copy copies its fields. Its
- * `children` is a render prop for a field the product adds. It sits outside the canvas because it is
- * a part of the root, not of the canvas.
+ * out as every summary is: its name with its short facts as badges and its IRI to copy, its numbers
+ * as tiles placed among its type's, its relations to many as tiles that select them, then its other
+ * values, and its relations to one as badges that go there. Its `children` is a render prop for a
+ * field the product adds. It sits outside the canvas because it is a part of the root, not of the
+ * canvas.
  */
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);

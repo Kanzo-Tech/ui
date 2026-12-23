@@ -66,7 +66,7 @@ function AxisPreview({ axis, value }: { axis: string; value: string }) {
   // A specimen is drawn by a `<Pref>`, which is only ever under the theme provider.
   const prefs = useKanzoTheme().sectionPrefs.graph ?? {};
   const values = Object.fromEntries(Object.entries(prefs).map(([key, pref]) => [key, pref.value]));
-  return <LookPreview channels={PREVIEW} className="h-10" look={lookFrom({ ...values, [axis]: value })} />;
+  return <LookPreview channels={PREVIEW} look={lookFrom({ ...values, [axis]: value })} />;
 }
 
 const SPECIMENS: Readonly<Record<string, PrefSpecimen>> = {
@@ -82,20 +82,20 @@ const SPECIMENS: Readonly<Record<string, PrefSpecimen>> = {
  * cannot promise a picture the canvas does not paint.
  */
 const NODES = [
-  { x: 22, y: 20, rank: 0, ramp: 1 },
-  { x: 58, y: 8, rank: 1, ramp: 0.3 },
-  { x: 58, y: 32, rank: 1, ramp: 0.3 },
-  { x: 98, y: 20, rank: 2, ramp: 0.7 },
-  { x: 140, y: 10, rank: 3, ramp: 0.45 },
-  { x: 140, y: 31, rank: 2, ramp: 0.2 },
-  { x: 184, y: 21, rank: 0, ramp: 0.85 },
+  { x: 18, y: 36, rank: 0, ramp: 1 },
+  { x: 40, y: 16, rank: 1, ramp: 0.3 },
+  { x: 44, y: 52, rank: 1, ramp: 0.3 },
+  { x: 70, y: 32, rank: 2, ramp: 0.7 },
+  { x: 94, y: 14, rank: 3, ramp: 0.45 },
+  { x: 96, y: 50, rank: 2, ramp: 0.2 },
+  { x: 120, y: 32, rank: 0, ramp: 0.85 },
 ] as const;
 
 const EDGES = [
   [0, 1],
   [0, 2],
-  [1, 2],
-  [0, 3],
+  [1, 3],
+  [2, 3],
   [3, 4],
   [3, 5],
   [4, 6],
@@ -115,8 +115,13 @@ const TITLED: Readonly<Record<LabelLevel, readonly number[]>> = {
   all: [0, 6, 3, 4, 1, 2, 5],
 };
 
-/** Screen pixels to the card's units, one factor for every look: Ink's larger floor is the look. */
-const SCALE = 0.55;
+/**
+ * Screen pixels to the card's units, one factor for every look: Ink's larger floor is the look. The
+ * card is drawn as tall as Placement's pictures are wide, so a mark, a title and a curve each read at
+ * a glance on a fifth of the panel: a strip of the canvas, shrunk to fit a card, was too small to
+ * tell one option from the next. *What would reverse it:* a card row too wide for the panel.
+ */
+const SCALE = 0.8;
 
 function LookPreview({ channels, className, look }: { channels: Channels; className?: string; look: Look }) {
   const id = useId();
@@ -125,9 +130,9 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
   return (
     <svg
       aria-hidden
-      className={cn("h-16 w-full rounded-[4px] border bg-background", className)}
+      className={cn("h-14 w-full", className)}
       preserveAspectRatio="xMidYMid meet"
-      viewBox="0 0 208 40"
+      viewBox="0 0 138 68"
     >
       {(look.link.render ? EDGES : []).map(([from, to]) => {
         const a = NODES[from];
@@ -141,8 +146,9 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
             fill="none"
             key={`${from}-${to}`}
             stroke={channels.stroke ?? scale.color(a.rank)}
-            strokeOpacity={look.link.opacity}
-            strokeWidth={look.link.width}
+            // A link the canvas draws faint, among thousands, is drawn so a card's seven read as links.
+            strokeOpacity={Math.max(look.link.opacity, 0.6)}
+            strokeWidth={look.link.width * 1.5}
           />
         );
       })}
@@ -150,10 +156,10 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
         const node = NODES[i];
         if (!node) return null;
         const r = radius(node.ramp);
-        return <rect fill="var(--muted-foreground)" height={2.5} key={`title-${i}`} rx={1} width={16} x={node.x - 8} y={node.y - r - 5} />;
+        return <rect fill="currentColor" fillOpacity={0.7} height={5} key={`title-${i}`} rx={1.5} width={24} x={node.x - 12} y={node.y - r - 8} />;
       })}
       {look.labels === "hovered" ? (
-        <circle cx={NODES[3].x} cy={NODES[3].y} fill="none" r={radius(NODES[3].ramp) + 2} stroke="var(--primary)" strokeWidth={1} />
+        <circle cx={NODES[3].x} cy={NODES[3].y} fill="none" r={radius(NODES[3].ramp) + 3.5} stroke="var(--primary)" strokeWidth={1.5} />
       ) : null}
       {NODES.map((node, i) => {
         const r = radius(node.ramp);
@@ -177,7 +183,7 @@ function LookPreview({ channels, className, look }: { channels: Channels; classN
               <stop offset="100%" stopColor="var(--background)" stopOpacity="0.85" />
             </radialGradient>
           </defs>
-          <rect fill={`url(#${id})`} height="40" width="208" />
+          <rect fill={`url(#${id})`} height="68" width="138" />
         </>
       ) : null}
     </svg>
@@ -213,7 +219,7 @@ function ModePreview({ mode }: { mode: Mode }) {
     ];
   }
   return (
-    <svg aria-hidden className="h-6 w-full" preserveAspectRatio="xMidYMid meet" stroke="currentColor" viewBox="0 0 64 24">
+    <svg aria-hidden className="h-14 w-full" preserveAspectRatio="xMidYMid meet" stroke="currentColor" viewBox="0 0 64 24">
       {under}
       {dots.map(([x, y]) => (
         <circle cx={x} cy={y} fill="currentColor" key={`${x}-${y}`} r={2} stroke="none" />

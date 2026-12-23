@@ -3,6 +3,7 @@
 import { isTemporal } from "@kanzo-tech/graphar";
 import { ark } from "@ark-ui/react/factory";
 import {
+  Badge,
   Button,
   Clipboard,
   ClipboardTrigger,
@@ -12,7 +13,6 @@ import {
   DataListItemLabel,
   DataListItemValue,
   Link,
-  Separator,
   Show,
   Skeleton,
   StatLabel,
@@ -47,9 +47,8 @@ export interface GraphInspectorTranslations {
   locate: string;
   /** The IRI's copy button. */
   copy: string;
-  /** The two groups of fields. */
+  /** The fields' list, and the relations to one vertex. */
   values: string;
-  dates: string;
   relations: string;
   /** A long value's toggle. */
   more: string;
@@ -71,7 +70,6 @@ const ENGLISH: GraphInspectorTranslations = {
   locate: "Locate",
   copy: "Copy the IRI",
   values: "Values",
-  dates: "Dates",
   relations: "Relations",
   more: "more",
   less: "less",
@@ -93,15 +91,14 @@ const graphInspector = tv({
   slots: {
     root: "space-y-3 text-sm",
     hint: "text-muted-foreground text-xs",
-    header: "space-y-1",
+    header: "space-y-2",
     top: "flex items-start justify-between gap-2",
-    name: "min-w-0",
-    type: "flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs",
-    glyph: "size-2.5 shrink-0",
-    title: "truncate font-semibold text-base",
-    iri: "flex min-w-0 items-center gap-1 text-xs",
-    group: "mb-1 font-medium text-muted-foreground text-xs",
-    figure: "text-end tabular-nums",
+    name: "min-w-0 space-y-1.5",
+    badges: "flex flex-wrap gap-1.5",
+    badge: "min-w-0 max-w-full font-normal",
+    title: "truncate font-semibold text-lg leading-tight",
+    iri: "flex min-w-0 items-center gap-1",
+    group: "mb-1.5 font-medium text-muted-foreground text-xs",
     tiles: "grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2",
     tile: "gap-y-0.5 rounded-md px-3 py-2 shadow-none",
     tileValue: "pt-0.5 font-semibold text-lg",
@@ -109,10 +106,13 @@ const graphInspector = tv({
   },
 });
 
-/** A cell, as text — a `DATE` arrives as a `Date`, a `TIMESTAMP` as epoch milliseconds, and a 64-bit column as a `bigint`. */
-const text = (value: unknown, date: boolean): string => {
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  if (date && typeof value === "number") return new Date(value).toISOString().replace("T", " ").slice(0, 19);
+/**
+ * A cell, as text — a `DATE` arrives as a `Date`, a `TIMESTAMP` as epoch milliseconds, a 64-bit column
+ * as a `bigint`. A date is written as the page's locale writes one, in UTC, as the column stores it.
+ */
+const text = (value: unknown, date: boolean, locale?: string): string => {
+  if (value instanceof Date) return value.toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
+  if (date && typeof value === "number") return new Date(value).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
   if (value === null || value === undefined || value === "") return "—";
   // A `list` property arrives as an Arrow vector: its values, as the row reads them.
   if (typeof value === "object" && Symbol.iterator in value) return Array.from(value as Iterable<unknown>).map(String).join(", ");
@@ -120,6 +120,10 @@ const text = (value: unknown, date: boolean): string => {
 };
 
 const IRI = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
+/** An IRI's scheme and host, which a graph's vertices share: the badge shows the rest. */
+const SCHEME = /^[a-z][a-z0-9+.-]*:\/\/[^/]+\//i;
+/** Up to this many characters a text value is short: a badge beside the name, not a row (`male`, `NL`). */
+const SHORT = 16;
 /** Past this many characters a value is clamped to three lines, and "more" lets the rest out. */
 const LONG = 160;
 
@@ -134,12 +138,11 @@ const rows = cn(
   "[&_[data-slot=data-list-item-value]]:min-w-0",
 );
 
-/** One value: a number in the page's locale, an IRI as a link out, long text clamped, the rest as it reads. */
+/** One value — a number is a tile, never a row: an IRI as a link out, long text clamped, the rest as it reads. */
 function Value({ value, date, t }: { value: unknown; date: boolean; t: GraphInspectorTranslations }) {
   const [open, setOpen] = useState(false);
-  const figure = useFigure();
-  if (!date && numeric(value)) return <>{figure.format(value)}</>;
-  const shown = text(value, date);
+  const { locale } = useLocale();
+  const shown = text(value, date, locale);
   if (typeof value === "string" && IRI.test(value)) {
     return (
       <Link className="break-all" href={value} rel="noreferrer" target="_blank">
@@ -201,21 +204,20 @@ function useRead<T>(
  * is read when a reader focuses it — one statement on its table, by its key, on the page's engine;
  * focusing another vertex stops it.
  *
- * The header names the vertex: its type over it, with the canvas's glyph when colour is the type;
- * its `title`, else its IRI's local name; and **Locate** beside it, which frames it with its
- * neighbours on the canvas and keeps the camera there. Under the name, the IRI itself — a link out,
- * with the copy button beside it, because the IRI is what a reader carries elsewhere.
+ * The header is the shape of every summary in the product: the vertex's name — its `title`, else its
+ * IRI's local name — with its short facts as badges beside it (its type, with the canvas's glyph when
+ * colour is the type, and each text value short enough to be one), and **Locate**, which frames it
+ * with its neighbours on the canvas and keeps the camera there. Under the name, the IRI once, by what
+ * tells it apart, with the copy button that carries the whole of it elsewhere.
  *
  * Then what matters about it, as tiles — Bloom's and Linkurious's inspector, with Graphext's figure
- * in context read as one line: each number the vertex carries with its place among its type's
- * (`12th of 52`, {@link readRanks}), and each relation to many vertices with how many, which selects
- * them on the canvas — not every neighbour, which a click on the canvas and Locate already select, but
- * the ones of that relation. Then the rest of the fields, two columns, in the order the manifest
- * declares them, grouped as values and dates — each called by its name in words, the title's column
- * left out because it is the heading; a row the render prop adds lines up with them. Last, the
- * relations to one vertex, by its name, which goes there. **What would reverse the tiles:** a type
- * with so many numeric columns that they bury its relations, which would rank the figures by the
- * canvas's size channel and fold the rest into the rows.
+ * in context read as one line: each number with its place among its type's (`12th of 52`,
+ * {@link readRanks}), and each relation to many vertices with how many, which selects those on the
+ * canvas. Then the rest of the fields, in the manifest's order, each called by its name in words, a
+ * date as the page's locale writes one; a row the render prop adds lines up with them. Last, each
+ * relation to one vertex, a badge by its name that goes there. **What would reverse the tiles:** a
+ * type with so many numeric columns that they bury its relations, which would rank the figures by
+ * the canvas's size channel and fold the rest into the rows.
  */
 export function GraphInspector({ children, className, slot, translations, ...rest }: GraphInspectorProps) {
   const t = { ...ENGLISH, ...translations };
@@ -261,18 +263,16 @@ export function GraphInspector({ children, className, slot, translations, ...res
     const property = table && propertyOf(table, name);
     return property ? isTemporal(property) : false;
   };
-  // The title column heads the vertex, so it is not a row as well.
+  // The title column heads the vertex, so it is not a row too.
   const shown = current?.fields.filter((f) => f.name !== identity && (titled === undefined || f.name !== title)) ?? [];
-  // A figure is a tile with its place among its type's; every other value is a row.
+  // A figure is a tile with its place among its type's; a short text is a badge beside the name; the rest are rows.
   const figures = shown.filter((f) => numeric(f.value) && !dated(f.name));
-  const groups = [
-    { key: "values", title: t.values, fields: shown.filter((f) => !dated(f.name) && !figures.includes(f)) },
-    { key: "dates", title: t.dates, fields: shown.filter((f) => dated(f.name)) },
-  ];
-  // A relation to many is a tile that selects them; a relation to one is a row that goes there.
+  const short = shown.filter((f) => typeof f.value === "string" && f.value !== "" && f.value.length <= SHORT && !IRI.test(f.value) && !dated(f.name));
+  const values = shown.filter((f) => !figures.includes(f) && !short.includes(f));
+  // A relation to many is a tile that selects them; a relation to one is a badge that goes there.
   const many = relations.filter((r) => !r.one);
   const ones = relations.filter((r) => r.one);
-  // A type reached twice — a type linked to itself, two edge types to one type — is told apart by its edge.
+  // A type reached twice (linked to itself, or by two edge types) is told apart by its edge.
   const reached = (r: Related) => nameOf(r.type, categories);
   const labelled = (r: Related) =>
     relations.filter((o) => o.type === r.type).length > 1 ? `${reached(r)} ${r.out ? "→" : "←"} ${labelOf(r.edge.edgeType)}` : reached(r);
@@ -303,15 +303,22 @@ export function GraphInspector({ children, className, slot, translations, ...res
           <header className={styles.header()}>
             <div className={styles.top()}>
               <div className={styles.name()}>
-                <p className={styles.type()} data-slot="graph-inspector-type">
-                  <Show when={byType}>
-                    <ShapeGlyph aria-hidden className={styles.glyph()} color={scale.color(rank)} shape={scale.shape(rank)} />
-                  </Show>
-                  <span className="truncate">{nameOf(current.table, categories)}</span>
-                </p>
                 <h3 className={styles.title()} data-slot="graph-inspector-title" title={heading}>
                   {heading}
                 </h3>
+                <div className={styles.badges()} data-slot="graph-inspector-badges">
+                  <Badge className={styles.badge()} slot="graph-inspector-type" variant="outline">
+                    <Show when={byType}>
+                      <ShapeGlyph aria-hidden className="size-2 shrink-0" color={scale.color(rank)} shape={scale.shape(rank)} />
+                    </Show>
+                    <span className="truncate">{nameOf(current.table, categories)}</span>
+                  </Badge>
+                  {short.map((f) => (
+                    <Badge className={styles.badge()} key={f.name} title={labelOf(f.name)} variant="outline">
+                      <span className="truncate">{String(f.value)}</span>
+                    </Badge>
+                  ))}
+                </div>
               </div>
               <Button className="shrink-0" onClick={() => api.reveal(current.vertex)} size="sm" variant="outline">
                 <LocateFixedIcon aria-hidden />
@@ -319,11 +326,12 @@ export function GraphInspector({ children, className, slot, translations, ...res
               </Button>
             </div>
             <Show when={typeof iri === "string" && iri !== ""}>
+              {/* The IRI once, by what tells it apart, with the copy that carries the whole of it. */}
               <div className={styles.iri()} data-slot="graph-inspector-iri">
-                <Link className="min-w-0 truncate text-muted-foreground" href={String(iri)} rel="noreferrer" target="_blank" title={String(iri)}>
-                  {String(iri)}
-                </Link>
-                <Clipboard className="-my-1 shrink-0" value={String(iri)}>
+                <Badge className={cn(styles.badge(), "font-mono")} title={String(iri)} variant="outline">
+                  <span className="truncate">{String(iri).replace(SCHEME, "")}</span>
+                </Badge>
+                <Clipboard className="-my-1 w-auto shrink-0" timeout={1200} value={String(iri)}>
                   <ClipboardTrigger aria-label={t.copy} />
                 </Clipboard>
               </div>
@@ -354,41 +362,34 @@ export function GraphInspector({ children, className, slot, translations, ...res
               ))}
             </div>
           </Show>
-          {groups.map((group) => (
-            <Show key={group.key} when={group.fields.length > 0 || (group.key === "values" && !!children)}>
-              <Separator />
-              <section aria-label={group.title}>
-                <p className={styles.group()}>{group.title}</p>
-                <DataList className={rows} orientation="horizontal">
-                  {group.fields.map((f) => (
-                    <DataListItem key={f.name}>
-                      <DataListItemLabel title={f.name}>{labelOf(f.name)}</DataListItemLabel>
-                      <DataListItemValue className={cn(numeric(f.value) && !dated(f.name) && styles.figure())}>
-                        <Value date={dated(f.name)} t={t} value={f.value} />
-                      </DataListItemValue>
-                    </DataListItem>
-                  ))}
-                  {group.key === "values" && children?.(current)}
-                </DataList>
-              </section>
-            </Show>
-          ))}
-          <Show when={ones.length > 0}>
-            <Separator />
-            <section aria-label={t.relations}>
-              <p className={styles.group()}>{t.relations}</p>
+          <Show when={values.length > 0 || !!children}>
+            <section aria-label={t.values}>
               <DataList className={rows} orientation="horizontal">
-                {ones.map((r) => (
-                  <DataListItem key={`${r.edge.name}:${r.out}`}>
-                    <DataListItemLabel title={r.edge.name}>{labelled(r)}</DataListItemLabel>
+                {values.map((f) => (
+                  <DataListItem key={f.name}>
+                    <DataListItemLabel title={f.name}>{labelOf(f.name)}</DataListItemLabel>
                     <DataListItemValue>
-                      <Button className="h-auto max-w-full p-0 text-xs" onClick={() => void follow(r)} size="sm" variant="link">
-                        <span className="truncate">{r.one?.text}</span>
-                      </Button>
+                      <Value date={dated(f.name)} t={t} value={f.value} />
                     </DataListItemValue>
                   </DataListItem>
                 ))}
+                {children?.(current)}
               </DataList>
+            </section>
+          </Show>
+          <Show when={ones.length > 0}>
+            <section aria-label={t.relations}>
+              <p className={styles.group()}>{t.relations}</p>
+              <div className={styles.badges()}>
+                {ones.map((r) => (
+                  <Badge asChild className={cn(styles.badge(), "hover:bg-accent")} key={`${r.edge.name}:${r.out}`} variant="outline">
+                    <button onClick={() => void follow(r)} title={r.edge.name} type="button">
+                      <span className="shrink-0 text-muted-foreground">{labelled(r)}</span>{" "}
+                      <span className="truncate text-primary">{r.one?.text}</span>
+                    </button>
+                  </Badge>
+                ))}
+              </div>
             </section>
           </Show>
         </>
