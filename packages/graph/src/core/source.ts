@@ -1,6 +1,7 @@
 import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar";
 import { Query, and, cast, clauseColumns, clauseMatch, column, count, float64, isIn, length, literal, not, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
+import { isYear, yearOf } from "./years";
 
 /**
  * **What the graph reads.** The host attaches the graph and hands its `Graph` over; a vertex's row
@@ -88,17 +89,19 @@ export function verticesOf(graph: Graph): Relation {
 const unions = new WeakMap<Graph, Relation>();
 
 function unionOf(graph: Graph): Relation {
+  // A column the types share is one column of one type; a year reads as its integer (`yearOf`).
   const types = new Map<string, string | null>();
   for (const { properties } of graph.vertexTypes) {
-    for (const { name, type } of properties) {
-      const seen = types.get(name);
-      types.set(name, seen === undefined || seen === type ? type : null);
+    for (const property of properties) {
+      const type = isYear(property) ? "year" : property.type;
+      const seen = types.get(property.name);
+      types.set(property.name, seen === undefined || seen === type ? type : null);
     }
   }
   const names = [...types].flatMap(([name, type]) => (type === null || name === KEY ? [] : [name]));
   const table = Query.unionAll(
     placed(graph).map((at) =>
-      Query.select({ [KEY]: KEY, ...Object.fromEntries(names.map((c) => [c, propertyOf(at.type, c) ? c : literal(null)])) }).from(typeRows(at)),
+      Query.select({ [KEY]: KEY, ...Object.fromEntries(names.map((c) => [c, !propertyOf(at.type, c) ? literal(null) : types.get(c) === "year" ? yearOf(c) : c])) }).from(typeRows(at)),
     ),
   );
   const vertices = placed(graph).map(({ type, first }) => ({
