@@ -14,7 +14,7 @@ tile read for real.
 | | For |
 | --- | --- |
 | `useAskChat` | The chat: one run of the `ask` Task per question, its answer read on the page's engine — `Chat` draws it |
-| `askOffers` | Questions to start from: the Task's own proposals, each checked by its oracles |
+| `askOffers` | Questions to start from, read off the graph's schema with no model, each checked by Ask's oracles |
 | `ask` | The Task — linker, schema, oracles — for a host that runs it with `runTask` outside a chat |
 | `AnswerCard` | The card an answer is drawn in: the dashboard's own tile, with *Filter the page to these rows* and *Add to the dashboard* in its header |
 
@@ -39,7 +39,7 @@ function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Grap
   // Cached per data space and per filter.
   const offers = useQuery({
     queryKey: ["offers", jobId, String(selection.predicate(null))],
-    queryFn: ({ signal }) => askOffers({ model, engine, graph, selection, signal }),
+    queryFn: () => askOffers({ engine, graph, selection }),
   });
   return (
     <Chat
@@ -122,18 +122,35 @@ dashboard's tile reads"; "reads across the pattern's edges: whom the women know,
 ## Ask
 
 `useAskChat(options)` is `useChat` over a transport that runs the `ask` Task once per question, in
-the page, and writes a `data-answer` part (as asked, then again once read) followed by a sentence.
-There is no tool loop and no second model call:
+the page, and writes a `data-answer` part (as asked, then again once read) with the answer in words
+above it, and its steps as it goes. There is no tool loop:
 
 1. **The linker** keeps the types the question names, their neighbours, the previous answer's type
    and the types the page's chips are on, so a small model reads a small vocabulary.
 2. **The model fills the spec**, `{ match, show, where?, top? }`, once, with `generate` and
    `Output.object`. A follow-up (*and in Germany?*) is told the previous spec.
-3. **The pattern is matched**: `ask/unnamed`, `ask/no-match` and `ask/unmatched` are findings at
-   their pointer, and the model repairs, three attempts in all.
+3. **The pattern is matched**: `ask/alternate`, `ask/unnamed`, `ask/no-match` and `ask/unmatched` are findings at
+   their pointer, and the model repairs, three attempts in all. When none holds, the reply says it
+   could not answer, and the findings are the write step's detail.
 4. **The tile compiles** with `parseTile`.
-5. **It is read** on the page's engine under the page's chips, and the sentence is written from the
-   rows with `Intl`, never by the model (*Physics: 230; Chemistry: 200.*).
+5. **It is read** on the page's engine under the page's chips.
+6. **The answer is said in words** — unless it is one figure, which its card says alone: the same
+   number in words above it would be the answer twice, and no model is asked. By the `explain` Task: the model is given the question, what the
+   query read and its first 20 rows, and writes one to three sentences. Its oracle, `cites`, holds
+   every figure it writes to one the rows (or the question) hold, as written — rounded to its
+   decimals, or a share as a percentage — so a sum it did in its head is refused; and `whole` holds an
+   answer of five rows or fewer to every row's figure, the row with no value too. Two attempts; when
+   neither holds, when the model fails on it (the card is read; only a stop ends the turn), and for a spec edited with a chip, which asks no model, the sentence is written from
+   the rows with `Intl` (*Physics leads with 230, then Chemistry with 200.*). The card is titled as the
+   question reads (*Nodes by kind, where hall is amber*) unless the spec titles it.
+
+**The steps are a `data-steps` part**, an `AskWork`, `{ steps, ms? }`, rewritten in place under one
+id: `read` the question, `write` the query, `run` it (with its `sql`, the statement the card reads,
+and how many rows), `answer` in words, each `active` then `complete`, and `ms` once the turn is done.
+Draw it with `AskSteps`, a `Reasoning` fold over a `ChainOfThought`: open while Ask works, folded to
+*Ran 1 query · 3.2 s* once it is done, or *Ran no query* when the turn ended before one ran. The SQL
+is the statement as it is, wrapped, in a box that scrolls past a few lines. What the oracles found is
+worded for the model and stays with it: a question Ask could not answer says so in one sentence.
 
 It reads through `engine.query`, not the coordinator's queue, which a hidden tab never flushes, and
 *Stop* rejects the wait at once. A chip on another pattern reaches the answer as it reaches a tile;
@@ -145,7 +162,7 @@ one with no way across keeps none of its rows, and the reply says so.
 | `engine` | `Pick<Engine, "query">` | The page's — `engine()` — so an answer is read on its one connection, outside the queue |
 | `graph` | `Graph` | The graph the patterns are read over — the provider's |
 | `selection` | `Selection` | The page's crossfilter: an answer must reach its chips, and is read under them |
-| `translations` | `Partial<AskChatTranslations>` | Every word the replies write: `value` (*: *) and `groups` (*; *), the sentence's separators; `empty`, `hidden` and `failed` |
+| `translations` | `Partial<AskChatTranslations>` | Every word the replies write: `leading`, the sentence after a chart, from its leading groups; `empty`, `hidden` and `failed`; `rows` and `again`, the steps' details |
 
 The options are read anew on every question. Each turn keeps its spec as a `data-ask` part, an
 `AskTurn`. An answer is a TanStack Query query keyed by its statement, so the same answer under the
@@ -173,7 +190,9 @@ ask: (part) => {
 ```
 
 *Held by* `packages/ai/src/data/ask-chat.test.ts`, "answers with the tile the Task's spec is, read on
-the page's engine, and words written from its rows"; "words a bar chart's leading groups with Intl,
+the page's engine, and words written from its rows"; "shows its steps as it goes — the question read,
+the query written and run with its SQL, the answer written"; "writes the template's words when the
+model's cite a figure the rows do not hold"; "words a bar chart's leading groups with Intl,
 ties named together, through its translations"; "asks a decision as a data part, and settles it by
 the option the reply picks, not by its words"; "reads an answer asked again under the same chips
 once, on the host's client"; "ends the read with the chat's signal, keeps nothing of it, and reads
@@ -185,12 +204,16 @@ graph's one shortest path to a pattern that holds none of its vertices".
 
 **A chat with Ask is kept as every chat is** ([A chat kept](/docs/ai/chat#a-chat-kept)), and keeps
 structure only: `keep` defaults to `askKeep`, which cuts an answer's `rows` and leaves its spec, tile
-and clauses. On load each answer is read again under the page's chips as they are then. The reply
+and clauses, and keeps the steps without their SQL or counts. On load each answer is read again under the page's chips as they are then. The reply
 sentence is kept as written and names figures, so have `keep` drop it where a figure must not be
-stored. Ask's two data parts are read through its own schemas; you pass no `dataPartSchemas`.
+stored. Ask's three data parts are read through its own schemas; you pass no `dataPartSchemas`.
 
 *Held by* `packages/ai/src/data/ask-chat.test.ts`, "keeps the structure of an answer and none of its
-rows, and reads them again when the chat is loaded".
+rows, and reads them again when the chat is loaded"; "keeps a turn's steps and not their SQL or counts";
+"writes the template's words when the model fails on them, the card already read". `packages/ai/src/data/explain.test.ts`, "refuses
+a figure the rows do not hold — a sum done in its head among them — and an empty answer"; "reads a figure with either separator, and a hyphen between numbers as no minus"; "holds an answer of a few rows to every one of them, the row with no value too";
+`packages/ai/src/data/ask-steps.test.tsx`, "is open on the step in hand while Ask works, and says how
+long it took once it is done".
 
 *Held by* `packages/ai/src/data/ask-parts.test.ts`, "reads back an answer and its turn as Ask wrote
 them, and nothing they do not hold"; "refuses an answer whose tile a dashboard would not read, or
@@ -222,14 +245,28 @@ condition's as the graph answers them"; "offers a condition only any until its v
 
 ## The questions
 
-**`askOffers(options)` is the same Task with no question asked**: the model writes `count` (4) specs,
-the oracles check each, and only accepted ones are offered. Pressing a pill sends that spec itself,
-so a pill is always one the chat can answer. The page's chips are in its input.
+**`askOffers(options)` reads them off the graph's schema, with no model**, one type at a time: each
+type's chart — by one of its categories, else across an edge by a category of what it reaches and
+does not hold itself — then the count of each type not asked about, then the rest, until there are
+`count` (4), each checked by Ask's oracles. A category already offered waits at the back, so four
+pills are four types while there are four with something to ask. A category is a few-valued categorical
+property its vertices share — a name that tells each apart is not one. The model's own offers took
+25–42 s for four on an Apple M4 Pro, and named values the data may not hold. Pressing a pill sends that spec itself,
+so a pill is always one the chat can answer. The page's chips are in its input: under a filter on
+one type, a type is offered only if one shortest path reaches the filtered one, since an answer over
+several (a person who wrote a comment, or liked it) would not say which it read.
+
+*Held by* `packages/ai/src/data/ask.test.ts`, "offers questions read off the schema, no model asked,
+each one the oracles hold".
 
 ## The answer card
 
-`AnswerCard` draws one answer as **the dashboard's own tile** (`TileView`) over its pattern, under
-the page's crossfilter, so it follows later filters. A kept answer whose pattern the graph no longer
+`AnswerCard` draws one answer as **the dashboard's own tile** (`TileView`) over its pattern, **under
+the page's filter as it was when the answer was read**: the clauses held when its rows landed, in a
+selection of the card's own. It does not follow later filters, because the sentence above it was said
+of those rows; so it draws no pick on its bars and no whole in grey behind them, and an answer with
+no rows draws no tile, only the line that says what filter it was read under. A kept answer is read
+again under the page as it is then. A kept answer whose pattern the graph no longer
 matches is a `Problem`. Its header carries icon verbs, as a tile's pencil
 ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#an-answers-verbs-are-on-its-tile-and-filter-is-there-only-when-it-filters)):
 
@@ -289,8 +326,8 @@ the host's write is, never on the dashboard before it settles, and draws a rejec
 "filters the page to the answer as one semi-join on its first vertex, on its pattern, and takes it
 back"; "is busy until read, over a skeleton the chart's height, and not once stopped"; "draws a kept
 answer whose pattern the graph no longer has as a Problem"; "says which of the page's clauses the
-answer was read under, and which its relation could not answer"; "says nothing of the page's filter
-when the page had none"; "draws the figure the answer is, read under its conditions"; "names the chip
+answer was read under, and which its relation could not answer"; "says it was read over everything
+when the page had no filter"; "draws the figure the answer is, read under its conditions"; "names the chip
 after what it filters, as the filter bar reads each clause"; "is disabled, and says why, when its
 clause would keep everything in view"; "filters when the bars are ranked down to some categories, or
 cross an edge"; "draws its verbs in the tile's header, beside its title"; "opens the tile on the

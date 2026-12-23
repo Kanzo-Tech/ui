@@ -19,6 +19,7 @@ import {
 import {
   autoDashboard,
   MosaicClients,
+  MosaicProvider,
   plotRelation,
   TileView,
   tileQuery,
@@ -27,6 +28,7 @@ import {
   type Condition,
   type Dashboards,
   type FieldStat,
+  type MosaicContextValue,
 } from "@kanzo-tech/analytics";
 import type { AnswerOutput } from "./read.js";
 import { unansweredText } from "./answer.js";
@@ -51,6 +53,8 @@ export interface AnswerCardTranslations {
   failed: string;
   /** Before the page's clauses the answer was read under. */
   under: string;
+  /** In their place when the page had none: a filter put on afterwards does not reach the card, so it says what it was read over. */
+  unfiltered: string;
   /** Before the page's clauses its relation cannot answer, which keep none of its rows, each with the fields it lacks. */
   unanswered: string;
   /** The caption of the rows the answer was read from: its tile's data, as a table assistive technology reads. */
@@ -69,6 +73,7 @@ const ENGLISH: AnswerCardTranslations = {
   open: "Open on the dashboard",
   failed: "The answer failed",
   under: "Read under the page's filter:",
+  unfiltered: "Read with no filter on the page.",
   unanswered: "Keeps none of this relation's rows, which lack the fields they filter:",
   data: "The rows the answer was read from",
   truncated: "the first, cut short by the cap",
@@ -127,9 +132,16 @@ export interface AnswerAdded {
 
 /**
  * **An Ask answer, drawn as the dashboard tile it is**: `ChartCard`, `DashboardStat` or a
- * `DetailTable`, over the answer's pattern narrowed by its conditions, under the page's crossfilter
- * like every tile — what the reader filters afterwards, the card follows. Nothing in it is SQL a
- * transcript carried: a kept answer is names, compiled again over the host's graph.
+ * `DetailTable`, over the answer's pattern narrowed by its conditions, **under the page's filter as it
+ * was when the answer was read** — the clauses held when its rows landed, copied into a selection of
+ * its own. What the reader filters afterwards, the card does not follow: the sentence above it was
+ * said of those rows, and a chart that moved on would contradict it. So it draws no whole in grey
+ * behind its bars, and no pick on them — a selection nothing else reads would narrow only itself
+ * (`MosaicProvider`'s `crossfilter`). Read again, by a remount of a kept transcript, it is read under
+ * the page as it is then. An answer with no rows draws no tile: an empty frame reads as a result.
+ * Nothing in it is SQL a transcript carried: a kept answer is names, compiled again over the host's
+ * graph. What would reverse it: a sentence the card could say again of rows it reads afresh, with no
+ * model — then card and words could follow the page together.
  *
  * Two verbs fall out of the shape, icon buttons in the tile's header. **Filter the page to these
  * rows** narrows the page to the answer — its conditions, and the categories its bars answered — as
@@ -221,21 +233,28 @@ function Drawn(props: {
     return plotRelation(relation.table, { fields: about.fields, columns: about.columns });
   }, [relation, graph, output.answer.pattern]);
   const write = useAdd(adding, output);
+  const page = useMosaic();
 
   const tile = output.answer.tile;
   // The tile's own header holds them, beside its title, as a dashboard tile's pencil is held.
   const actions = (
     <>
-      <FilterToRows fields={readable.fields} output={output} relation={relation} t={t} table={readable.table} />
+      <FilterToRows fields={readable.fields} output={output} page={page} relation={relation} t={t} table={readable.table} />
       {write && <AddToDashboard fields={readable.fields} t={t} write={write} />}
     </>
   );
   return (
     <>
-      {/* The tile reads the answer's pattern, narrowed by its own question, and is a client of it: what the page crosses into. */}
-      <MosaicClients relation={relation}>
-        <TileView actions={actions} fields={readable.fields} relation={readable.table} tile={tile} />
-      </MosaicClients>
+      {output.rows.length > 0 && (
+        // The page's filter as the answer was read under it, in a selection of the card's own.
+        <MosaicProvider crossfilter={false} engine={page.engine} graph={page.graph} onFailure={page.onFailure}>
+          <AsRead clauses={page.selection.clauses}>
+            <MosaicClients relation={relation}>
+              <TileView actions={actions} fields={readable.fields} relation={readable.table} tile={tile} />
+            </MosaicClients>
+          </AsRead>
+        </MosaicProvider>
+      )}
       {write?.status.state === "failed" && (
         <DiagnosticList>
           <Problem describe={adding?.describe} error={write.status.error} />
@@ -245,6 +264,19 @@ function Drawn(props: {
       <PageFilter output={output} t={t} />
     </>
   );
+}
+
+/**
+ * The page's clauses as they stood when the rows landed, put in the card's own selection before any
+ * client under it asks a query — a layout effect runs before every child's effect — and never again.
+ */
+function AsRead({ clauses, children }: { clauses: readonly SelectionClause[]; children: React.ReactNode }) {
+  const { selection } = useMosaic();
+  const [held] = React.useState(() => [...clauses]);
+  React.useLayoutEffect(() => {
+    for (const clause of held) selection.update(clause);
+  }, [selection, held]);
+  return children;
 }
 
 /**
@@ -286,8 +318,7 @@ function TileAction(props: React.ComponentProps<typeof Button> & { label: string
  * chart, after the W3C WAI Images Tutorial's *Complex Images*: a chart's long description is its data,
  * best structured as a table on the same page. It is visually hidden, as Highcharts' accessibility
  * module keeps its screen-reader data table, and holds the read's rows as it returned them — what the
- * engine answered under the page's filter when the call ran, which the tile above, following the page
- * afterwards, may no longer show. Nothing when the read returned no rows.
+ * engine answered under the page's filter when the call ran, as the tile above draws them. Nothing when the read returned no rows.
  */
 function AnswerData({ output, t }: { output: Required<AnswerOutput>; t: AnswerCardTranslations }) {
   const columns = Object.keys(output.rows[0] ?? {});
@@ -319,13 +350,13 @@ function AnswerData({ output, t }: { output: Required<AnswerOutput>; t: AnswerCa
 
 /**
  * What of the page's filter the answer was read under, and what its relation could not answer — as
- * the model was told. It is the read's, when it ran: the tile above follows the page afterwards.
- * Nothing when the page had no filter.
+ * the model was told. It is the read's, when it ran, as the tile above is — and so it says so when the
+ * page had no filter too: a filter put on afterwards does not reach the card, which would otherwise
+ * not say what data it is.
  */
 function PageFilter({ output, t }: { output: Required<AnswerOutput>; t: AnswerCardTranslations }) {
   const { under, unanswered } = output;
-  if (under.length === 0 && unanswered.length === 0) return null;
-  const said = [under.length > 0 && `${t.under} ${under.join("; ")}.`, unanswered.length > 0 && `${t.unanswered} ${unansweredText(unanswered)}.`];
+  const said = [under.length > 0 ? `${t.under} ${under.join("; ")}.` : unanswered.length === 0 && t.unfiltered, unanswered.length > 0 && `${t.unanswered} ${unansweredText(unanswered)}.`];
   return (
     <p className="text-muted-foreground text-xs" data-slot="answer-card-filter">
       {said.filter(Boolean).join(" ")}
@@ -376,11 +407,13 @@ function FilterToRows(props: {
   relation: Relation;
   output: Required<AnswerOutput>;
   fields: readonly FieldStat[];
+  /** The page's context: the card's own selection is not what this filters. */
+  page: MosaicContextValue;
   t: AnswerCardTranslations;
 }) {
-  const { table, relation, output, fields, t } = props;
+  const { table, relation, output, fields, page, t } = props;
   const identity = relation.roots[0]!.variable!;
-  const { selection, crossfilter } = useMosaic();
+  const { selection, crossfilter } = page;
   // Its own source, so its chip retracts it and nothing else.
   const [source] = React.useState(() => ({ reset() {} }));
   const held = useClauses(selection).some((clause) => clause.source === source);

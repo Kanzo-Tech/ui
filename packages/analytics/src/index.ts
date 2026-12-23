@@ -121,8 +121,9 @@ export { TileView } from "./tile-views.js";
 export type { TileViewProps } from "./tile-views.js";
 export { autoDashboard, plotRelation } from "./dashboard-spec.js";
 // What a tile compiles with, for a reader of a tile that is not a dashboard's — `@kanzo-tech/ai/data`'s
-// answers: the closed sets the spec's schema picks from, and the one compiler of a tile to its queries.
-export { DASHBOARD_AGGREGATES, DASHBOARD_CHART_TYPES, TILE_ROWS, tileQuery } from "./dashboard-spec.js";
+// answers: the closed sets the spec's schema picks from, the one compiler of a tile to its queries,
+// and the words a measure is titled in, which Ask's questions read too.
+export { DASHBOARD_AGGREGATES, DASHBOARD_CHART_TYPES, TILE_ROWS, measureLabel, tileQuery } from "./dashboard-spec.js";
 export type {
   DashboardSpec, Tile, TileKind, TileSpan, StatTile, ChartTile, TableTile, DashboardFilterSpec,
   DashboardMeasure, DashboardChartType, DashboardAggregate, Condition, ConditionValue, TileContext, TileQuery,

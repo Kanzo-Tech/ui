@@ -220,7 +220,9 @@ which is how Vega-Lite models it too. The domains are chosen over the **whole** 
 bars by the measure, the top series and panels by count — so a filter never reorders a bar or
 repaints a survivor.
 
-Without a series the whole relation stays drawn in grey behind the selection. A card naming a field
+Without a series the whole relation stays drawn in grey behind the selection, on a page that filters
+(`MosaicProvider`'s `crossfilter`); where nothing does, the chart draws only its rows, so a grey whole
+does not set the axis. A count's axis writes its ticks short from a thousand up (*10K*). A card naming a field
 the relation no longer has says so in place of the chart. `onEdit` puts a pencil in the header (in
 `Dashboard` it opens the [`TileEditor`](#tileeditor)), and `actions` puts the host's own icon
 buttons before it, as an [answer's](/docs/ai/data#the-answer-card) verbs are.

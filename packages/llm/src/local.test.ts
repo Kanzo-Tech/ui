@@ -71,6 +71,7 @@ const PREBUILT = [
   "SmolLM2-1.7B-Instruct-q4f16_1-MLC",
   "Phi-3.5-mini-instruct-q4f16_1-MLC",
   "gemma-2-2b-it-q4f16_1-MLC",
+  "TinyLlama-1.1B-Chat-v1.0-q4f16_1-MLC",
 ];
 vi.mock("@mlc-ai/web-llm", () => ({
   prebuiltAppConfig: {
@@ -136,7 +137,7 @@ describe("localModel", () => {
   });
 
   it("hands WebLLM the worker, and reports the load in WebLLM's words to whoever watches it", async () => {
-    const worker = {} as Worker;
+    const worker = new EventTarget() as Worker;
     setLocalProvider(localProvider({ worker }));
     const id = "Hermes-3-Llama-3.2-3B-q4f16_1-MLC";
     const seen: unknown[] = [];
@@ -166,6 +167,20 @@ describe("localModel", () => {
       { state: "loading", progress: 1, text: "Warming up" },
       { state: "ready" },
     ]);
+  });
+
+  it("says what the worker said when the load fails there, not WebLLM's \"Unknown error\"", async () => {
+    const worker = new EventTarget() as Worker;
+    setLocalProvider(localProvider({ worker }));
+    const id = "TinyLlama-1.1B-Chat-v1.0-q4f16_1-MLC";
+    let fail = () => {};
+    gates.set(id, new Promise<void>((_, reject) => (fail = () => reject(new Error("Failed to initialize WebLLM engine: Unknown error")))));
+    const loading = loadLocalModel(id);
+    await vi.waitFor(() => expect(made.at(-1)?.id).toBe(id));
+    worker.dispatchEvent(new MessageEvent("message", { data: { kind: "throw", uuid: "1", content: "Error: Device was lost" } }));
+    fail();
+    await expect(loading).rejects.toThrow("The model did not load: Error: Device was lost");
+    expect(localModelLoad(id)).toMatchObject({ state: "failed", error: { message: "The model did not load: Error: Device was lost" } });
   });
 
   it("reports a load that cannot happen as failed, with what stopped it", async () => {
@@ -212,9 +227,19 @@ describe("localModel, honest about how a generation ended", () => {
   const model = () => localModel("Qwen3-4B-q4f16_1-MLC");
 
   it("rejects as llm/truncated a structured answer the context cut off, not as JSON that does not parse", async () => {
-    generating = finished('{"x": 1, "y": ', "length");
+    creating = async () => ({ choices: [{ message: { content: '{\n  "x": 1,\n  "y": ' }, finish_reason: "length" }] });
     const call = generateText({ model: model(), prompt: "?", output: Output.object({ schema: jsonSchema<{ x: number; y: number }>({ type: "object", properties: { x: { type: "number" }, y: { type: "number" } }, required: ["x", "y"] }) }), maxRetries: 0 });
     await expect(call).rejects.toMatchObject({ code: "llm/truncated" });
+  });
+
+  it("asks for JSON as the one layout JSON.stringify writes, never as WebLLM's json_object", async () => {
+    creating = async () => ({ choices: [{ message: { content: '{\n  "x": 1\n}' }, finish_reason: "stop" }] });
+    const schema = jsonSchema<{ x: number }>({ type: "object", properties: { x: { type: "number" } }, required: ["x"], additionalProperties: false });
+    const { output } = await generateText({ model: model(), prompt: "?", output: Output.object({ schema }), maxRetries: 0 });
+    expect(output).toEqual({ x: 1 });
+    const format = requests.at(-1)!.response_format as { type: string; grammar: string };
+    expect(format.type).toBe("grammar");
+    expect(format.grammar).toContain('"\\n  " "\\"x\\"" ": "');
   });
 
   it("rejects as llm/truncated a grammar-held answer the context cut off", async () => {
@@ -430,5 +455,28 @@ describe("localModel, when a test registered a provider for its id", () => {
     const before = made.length;
     await generateText({ model: localModel("gemma-2-2b-it-q4f16_1-MLC"), prompt: "?" });
     expect(made.length).toBe(before + 1);
+  });
+});
+
+describe("localModel, a structured call's deadline", () => {
+  // Models no earlier test asked: an engine is made once a page, with the deadline of its provider.
+  const serve = (id: string, deadline: number) => {
+    served.set(`https://keasy.example/${id}/app-config.json`, { model_list: [{ model: "m/", model_id: id, model_lib: "m.wasm" }] });
+    setLocalProvider(localProvider({ baseURL: `/${id}`, deadline }));
+    return localModel(id);
+  };
+
+  it("interrupts a call still writing when its deadline passes, and rejects as llm/silent", async () => {
+    const late = serve("late", 20);
+    creating = () => new Promise((resolve) => (interrupt = () => resolve({ choices: [{ message: { content: "{" }, finish_reason: "abort" }] })));
+    const call = generateText({ model: late, prompt: "?", providerOptions: { kanzo: { grammar: "root ::= x" } }, maxRetries: 0 });
+    await expect(call).rejects.toMatchObject({ code: "llm/silent", data: { after: 20, stage: "generating" } });
+    expect(interrupts).toHaveLength(1);
+  });
+
+  it("leaves a call that answers in time alone", async () => {
+    const { text } = await generateText({ model: serve("timely", 1_000), prompt: "?", providerOptions: { kanzo: { grammar: "root ::= x" } }, maxRetries: 0 });
+    expect(text).toBe("People : Person from User");
+    expect(interrupts).toEqual([]);
   });
 });

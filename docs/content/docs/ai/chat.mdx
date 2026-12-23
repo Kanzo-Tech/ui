@@ -123,13 +123,13 @@ from, `Suggestions` above the composer. Both go once the conversation starts.
 **Questions to start from are a Task's proposals**, `propose(task, input, { model, count })` from
 `@kanzo-tech/ai/task`, kept only when every oracle accepts them. **Pressing a pill sends its value,
 never its words**: a string as text, any other value through `message`. Ask's are
-[`askOffers`](/docs/ai/data#the-questions), sent with `askEdit`. There is no template fallback.
+[`askOffers`](/docs/ai/data#the-questions), read off the graph's schema, sent with `askEdit`. There is no template fallback.
 
 ```tsx
 const offered = await propose(questions, material, { model, count: 3, signal }); // Proposal<string>[]
 <Chat chat={chat} proposals={offered} proposing={false} />
 
-const offers = await askOffers({ model, engine, graph, types, selection, signal }); // Proposal<AskSpec>[]
+const offers = await askOffers({ engine, graph, selection }); // Proposal<AskSpec>[]
 <Chat chat={chat} message={askEdit} proposals={offers} />
 ```
 

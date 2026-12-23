@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { clauseLabel, patternKey, type Selection } from "@kanzo-tech/mosaic";
+import { clauseLabel, clausePoints, onRelation, patternKey, relationOver, type Selection } from "@kanzo-tech/mosaic";
 import { autoDashboard, MosaicProvider, useMosaic, type Dashboards, type DashboardSpec } from "@kanzo-tech/analytics";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -187,7 +187,7 @@ describe("AnswerCard", () => {
     expect(clauseLabel(ranked.clauses[0]!)).toBe(`Ask: person.gender ${String(first.rows![0]!["person.gender"])}`);
   });
 
-  it("offers no filter, nor a chart's pick or its hint, on a page where nothing follows one", async () => {
+  it("offers no filter on a page where nothing follows one, and its chart no pick or hint on any page", async () => {
     const dashboards: Dashboards = { byPattern: {} };
     render(<AnswerCard dashboards={dashboards} graph={SNB} onAdd={vi.fn()} answer={first} />, { wrapper: page(undefined, false) });
     await screen.findByRole("button", { name: "Add to the dashboard" });
@@ -196,7 +196,35 @@ describe("AnswerCard", () => {
     expect(said).toMatch(/values$/);
     cleanup();
     render(<AnswerCard graph={SNB} answer={first} />, { wrapper: page() });
-    await waitFor(() => expect(document.querySelector("[data-slot=card-description]")!.textContent).toMatch(/Click a bar to filter$/));
+    await screen.findByRole("button", { name: "Filter the page to these rows" });
+    // A pick on a chart nothing else reads would narrow only itself: the card is read as it was.
+    await waitFor(() => expect(document.querySelector("[data-slot=card-description]")!.textContent).toMatch(/values$/));
+  });
+
+  it("stays as it was read when the page's filter changes afterwards, and a card drawn after reads under it", async () => {
+    let crossfilter!: Selection;
+    render(<AnswerCard graph={SNB} answer={output} />, { wrapper: page((s) => (crossfilter = s)) });
+    await waitFor(() => expect(document.querySelector("[data-slot=stat-value]")?.textContent).toBe("5"));
+    const males = onRelation(clausePoints(["person.gender"], [["male"]], { source: {} }), relationOver(SNB, PERSON));
+    await act(async () => crossfilter.update(males));
+    await new Promise((settle) => setTimeout(settle, 100));
+    expect(document.querySelector("[data-slot=stat-value]")?.textContent).toBe("5");
+    cleanup();
+
+    render(<AnswerCard graph={SNB} answer={output} />, { wrapper: page((s) => (crossfilter = s)) });
+    await waitFor(() => expect(document.querySelector("[data-slot=stat-value]")?.textContent).toBe("5"));
+    cleanup();
+    let later!: Selection;
+    const { rerender } = render(<span />, { wrapper: page((s) => (later = s)) });
+    await act(async () => later.update(males));
+    rerender(<AnswerCard graph={SNB} answer={output} />);
+    await waitFor(() => expect(document.querySelector("[data-slot=stat-value]")?.textContent).toBe("0"));
+  });
+
+  it("draws no tile when no row answers: an empty frame reads as a result", async () => {
+    render(<AnswerCard graph={SNB} answer={{ ...everyone, rows: [], under: ["gender other"] }} />, { wrapper: page() });
+    await waitFor(() => expect(document.querySelector("[data-slot=answer-card-filter]")).not.toBeNull());
+    expect(document.querySelector("[data-slot=chart-card]")).toBeNull();
   });
 
   it("is disabled, and says why, when its clause would keep everything in view", async () => {
@@ -277,10 +305,10 @@ describe("AnswerCard", () => {
     );
   });
 
-  it("says nothing of the page's filter when the page had none", async () => {
+  it("says it was read over everything when the page had no filter", async () => {
     render(<AnswerCard graph={SNB} answer={output} />, { wrapper: page() });
     await waitFor(() => expect(document.querySelector("[data-slot=stat-value]")).not.toBeNull());
-    expect(document.querySelector("[data-slot=answer-card-filter]")).toBeNull();
+    expect(document.querySelector("[data-slot=answer-card-filter]")!.textContent).toBe("Read with no filter on the page.");
   });
 
   it("draws the figure the answer is, read under its conditions", async () => {
