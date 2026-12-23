@@ -41,6 +41,14 @@ import {
 The accepted files live on the machine. Read them with `useFileUpload` inside the
 `FileUpload` provider to render the list.
 
+## A list that takes a drop
+
+`variant="region"` makes the dropzone a panel: its children lay out from the start in the page's
+ink, the dashed edge stays, and it does not light up under the pointer. Give it `disableClick` and a
+`FileUploadTrigger` inside, since a click there belongs to what it holds. It still marks the drag.
+
+<ComponentPreview componentName="file-upload" fileName="example-region" />
+
 ## Anatomy
 
 ```text
@@ -100,7 +108,8 @@ machine's click handler.
 ### Other parts
 
 `FileUploadItem` takes the `file` it renders. `FileUploadItemDeleteTrigger` is a ghost
-`icon-sm` `Button`. The rest — `FileUploadLabel`, `FileUploadDropzone`, `FileUploadItemGroup`,
+`icon-sm` `Button`. `FileUploadDropzone` takes `variant`, `"prompt"` (the default) or `"region"`.
+The rest — `FileUploadLabel`, `FileUploadItemGroup`,
 `FileUploadItemPreview`, `FileUploadItemName`, `FileUploadItemSize` and
 `FileUploadHiddenInput` — take their Ark part's props and add none of their own.
 `useFileUpload` re-exports `useFileUploadContext`: `acceptedFiles`, `rejectedFiles` and the
