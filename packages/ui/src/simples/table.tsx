@@ -117,9 +117,15 @@ export const Table = (props: TableProps) => {
           // Connections lists, 2026-12-23. Only the sideways bar; the rows already say there is
           // more below. What would reverse it: a table that is meant to be read only in part.
           "[&>[data-slot=scroll-area-scrollbar][data-orientation=horizontal]]:opacity-100",
-          // The bar overlays the content's bottom edge, so the last row clears it (its height and
-          // margin), only while it is drawn.
-          "data-overflow-x:[&_[data-slot=scroll-area-content]]:pb-2.5",
+          // A bar is drawn over the area's edge, and over a table it covered what it scrolls: the
+          // last row in view under the sideways bar, the last column's text under the upright one
+          // (keasy's Query, 2026-12-23). So the area keeps a strip for each bar while it is drawn,
+          // the bar's width and its margin (`ScrollAreaScrollbar`'s `w-1.5 m-1`), and the rows end
+          // where the strip begins. The upright bar's strip only while the table is also too wide:
+          // over a table that fits, the bar lies on the last cell's own padding, and a strip there
+          // made a table that fitted by those few pixels scroll sideways by them (keasy's
+          // Connections, 4 px). What would reverse it: scrollbars that sit beside the content.
+          "data-overflow-x:pb-3.5 data-overflow-x:data-overflow-y:pe-3.5",
         )}
       >
         {table}
