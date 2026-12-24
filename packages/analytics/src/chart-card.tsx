@@ -1,5 +1,6 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { type TableExpr, column, count, desc, literal, Query, sql, type ExprNode, type ExprValue, type Relation } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "./mosaic-provider.js";
 import type React from "react";
@@ -20,7 +21,7 @@ import { ChartIntervalX, ChartIntervalXY, ChartHighlight, ChartToggleY } from ".
 import { ChartLegend } from "./chart-legend.js";
 import { ChartAreaY, ChartBarX, ChartDot, ChartLineY, ChartRectY, ChartRegressionY } from "./chart-marks.js";
 import { ChartRoot } from "./chart-root.js";
-import { MosaicClients, useMosaic } from "./mosaic-provider.js";
+import { MosaicClients } from "./mosaic-provider.js";
 import { chartTableKey } from "./chart-spec.js";
 import { EditTileButton } from "./edit-tile-button.js";
 import { BAR_LIMIT, type BarSort, type ChartTile, type DashboardChartType, type ValueFormat } from "./dashboard-spec.js";

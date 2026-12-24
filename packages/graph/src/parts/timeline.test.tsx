@@ -1,8 +1,9 @@
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { TimelineHarness } from "@kanzo-tech/testing";
 import { dom } from "@kanzo-tech/testing/dom";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { KanzoThemeProvider } from "@kanzo-tech/ui";
-import { ChartTimeline, FilterBar, MosaicProvider, useMosaic } from "@kanzo-tech/analytics";
+import { ChartTimeline, FilterBar } from "@kanzo-tech/analytics";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   MosaicClient,
@@ -57,10 +58,9 @@ function Timeline({ height = 44 }: { height?: number }) {
 }
 
 /** The graph on the page's selection, as a host roots it under its `MosaicProvider`. */
-function OnPage({ corpus, children }: { corpus: Attached; children: ReactNode }) {
-  const { selection } = useMosaic();
+function OnPage({ children }: { children: ReactNode }) {
   return (
-    <GraphRoot engine={corpus.engine} filterBy={selection} graph={corpus.graph} onFailure={() => {}}>
+    <GraphRoot>
       {children}
     </GraphRoot>
   );
@@ -74,7 +74,7 @@ async function mount(corpus: Attached, timeline: string) {
       storage={null}
     >
       <MosaicProvider engine={corpus.engine} graph={corpus.graph}>
-        <OnPage corpus={corpus}>
+        <OnPage>
           <Timeline />
         </OnPage>
       </MosaicProvider>
@@ -217,7 +217,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
   /** The page's selection, as the last `Page` rendered it. */
   let page: Selection | null = null;
 
-  function Page({ corpus, children }: { corpus: Attached; children: (height: number) => ReactNode }) {
+  function Page({ children }: { children: (height: number) => ReactNode }) {
     const [height, setHeight] = useState(44);
     const [, setTick] = useState(0);
     const [hidden, setHidden] = useState(false);
@@ -230,7 +230,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     const { selection } = useMosaic();
     page = selection;
     return (
-      <GraphRoot engine={corpus.engine} filterBy={selection} graph={corpus.graph} onFailure={() => {}}>
+      <GraphRoot>
         <FilterBar />
         {hidden ? null : children(height)}
       </GraphRoot>
@@ -241,7 +241,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     const { container } = render(
       <KanzoThemeProvider policy={{ graph: { "time-by": { pinned: "born" } } }} sections={[GRAPH_SECTION]} storage={null}>
         <MosaicProvider engine={corpus.engine} graph={corpus.graph}>
-          <Page corpus={corpus}>{(height) => <Timeline height={height} />}</Page>
+          <Page>{(height) => <Timeline height={height} />}</Page>
         </MosaicProvider>
       </KanzoThemeProvider>,
     );
@@ -490,7 +490,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     const { container } = render(
       <KanzoThemeProvider policy={{ graph: { "time-by": { pinned: "born" } } }} sections={[GRAPH_SECTION]} storage={null}>
         <MosaicProvider engine={corpus.engine} graph={corpus.graph}>
-          <OnPage corpus={corpus}>
+          <OnPage>
             <Status />
             <Drawn />
             <Timeline />
@@ -522,7 +522,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     const view = (column: string) => (
       <KanzoThemeProvider policy={{ graph: { "time-by": { pinned: column } } }} sections={[GRAPH_SECTION]} storage={null}>
         <MosaicProvider engine={corpus.engine} graph={corpus.graph}>
-          <OnPage corpus={corpus}>
+          <OnPage>
             <Status />
             <Drawn />
             <Timeline />

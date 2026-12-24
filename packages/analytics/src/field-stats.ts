@@ -1,10 +1,10 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { type Graph, type Numeric, type Pattern, type Property, type Stats, type Temporal, isNumeric, isTemporal } from "@kanzo-tech/graphar";
 import { patternProperties } from "@kanzo-tech/mosaic";
 import { useMemo } from "react";
 import { useKeyed } from "@kanzo-tech/ui";
-import { useMosaic } from "./mosaic-provider.js";
 
 /**
  * **What a pattern's columns can do in a dashboard**, from what the graph says of them — never from a

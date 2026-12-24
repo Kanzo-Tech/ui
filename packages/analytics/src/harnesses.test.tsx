@@ -1,3 +1,4 @@
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import type { Pattern } from "@kanzo-tech/graphar";
 import { ChartHarness, DashboardHarness, FilterBarHarness, RelationPickerHarness } from "@kanzo-tech/testing";
 import { dom } from "@kanzo-tech/testing/dom";
@@ -13,7 +14,6 @@ import { ChartRoot } from "./chart-root.js";
 import { Dashboard } from "./dashboard.js";
 import type { DashboardSpec } from "./dashboard-spec.js";
 import { FilterBar } from "./filter-bar.js";
-import { MosaicProvider, useMosaic } from "./mosaic-provider.js";
 import { RelationPicker } from "./relation-picker.js";
 
 /** The page's selection, which the provider owns: handed out from inside it. */

@@ -1,3 +1,4 @@
+import { Page } from "../../test/page";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanzoThemeProvider, PreferencesSections, usePref } from "@kanzo-tech/ui";
@@ -26,20 +27,22 @@ function Workspace({
   into = {},
   column = "graph.x-by",
 }: {
-  corpus: Attached | null;
+  corpus: Pick<Attached, "engine"> & { graph: Attached["graph"] | null };
   into?: { options?: unknown };
   column?: "graph.x-by" | "graph.time-by";
 }) {
   const { look, sim, placement } = useGraphPrefs();
   return (
-    <GraphRoot engine={corpus?.engine ?? null} graph={corpus?.graph ?? null} look={look} onFailure={() => {}} sim={sim} {...placement}>
-      <PreferencesSections namespace="graph" />
-      <Columns into={into} name={column} />
-    </GraphRoot>
+    <Page corpus={corpus}>
+      <GraphRoot look={look} sim={sim} {...placement}>
+        <PreferencesSections namespace="graph" />
+        <Columns into={into} name={column} />
+      </GraphRoot>
+    </Page>
   );
 }
 
-function page(corpus: Attached | null, into?: { options?: unknown }, column?: "graph.x-by" | "graph.time-by") {
+function page(corpus: Pick<Attached, "engine"> & { graph: Attached["graph"] | null }, into?: { options?: unknown }, column?: "graph.x-by" | "graph.time-by") {
   return (
     <KanzoThemeProvider sections={SECTIONS} storage={null}>
       <Workspace column={column} corpus={corpus} into={into} />
@@ -124,9 +127,10 @@ describe("the graph's settings, as its section", () => {
     expect(screen.queryByText("Additive links")).toBeNull();
   });
 
-  it("answers no columns before a corpus is attached, so no column is offered", () => {
+  it("answers no columns before a graph is attached, so no column is offered", async () => {
+    const corpus = await attach();
     const into: { options?: unknown } = {};
-    mount(null, into);
+    mount({ ...corpus, graph: null }, into);
     expect(into.options).toBeNull();
   });
 });

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { GraphCanvas, GraphRoot, GraphToolbar } from "@kanzo-tech/graph";
 import { Show } from "@kanzo-tech/ui";
-import { ARCHIVE_KINDS, said, useArchive } from "./archive";
+import { ARCHIVE_KINDS, said } from "./archive";
+import { ArchivePage } from "./archive-page";
 
 /**
  * The toolbar is the commands, drawn: arm the marquee or the lasso and drag, and a count of what
@@ -14,17 +15,18 @@ import { ARCHIVE_KINDS, said, useArchive } from "./archive";
  */
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);
-  const archive = useArchive(setFailure);
   return (
     <div className="h-96 w-full">
-      <GraphRoot categories={ARCHIVE_KINDS} {...archive} fill="kind" onFailure={setFailure} r="degree" title="label">
-        <GraphCanvas className="rounded-lg border">
-          <GraphToolbar className="absolute end-2 top-2" />
-          <Show when={failure !== null}>
-            <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
-          </Show>
-        </GraphCanvas>
-      </GraphRoot>
+      <ArchivePage onFailure={setFailure}>
+        <GraphRoot categories={ARCHIVE_KINDS} fill="kind" r="degree" title="label">
+          <GraphCanvas className="rounded-lg border">
+            <GraphToolbar className="absolute end-2 top-2" />
+            <Show when={failure !== null}>
+              <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
+            </Show>
+          </GraphCanvas>
+        </GraphRoot>
+      </ArchivePage>
     </div>
   );
 }

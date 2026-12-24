@@ -1,3 +1,4 @@
+import { Page } from "../../test/page";
 import { act, render, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { attach, settle } from "../../test/corpus";
@@ -24,22 +25,27 @@ describe("GraphRoot and GraphCanvas", () => {
     }
     const corpus = await attach();
     render(
-      <GraphRoot engine={corpus.engine} graph={corpus.graph} onFailure={onFailure}>
-        <GraphCanvas />
-        <Status />
-      </GraphRoot>,
+      <Page corpus={corpus} onFailure={onFailure}>
+        <GraphRoot>
+          <GraphCanvas />
+          <Status />
+        </GraphRoot>
+      </Page>,
     );
     expect(statuses.at(-1)).toBe("failed");
     expect(onFailure).toHaveBeenCalledTimes(1);
     expect(isProblem(onFailure.mock.calls[0]?.[0], "graph/no-webgl")).toBe(true);
   });
 
-  it("does not rebuild the renderer because a callback changed identity", () => {
+  it("does not rebuild the renderer because a callback changed identity", async () => {
+    const corpus = await attach();
     const calls: string[] = [];
     const tree = (tag: string) => (
-      <GraphRoot engine={null} graph={null} onFailure={(error) => calls.push(`${tag}:${String(error)}`)}>
-        <GraphCanvas />
-      </GraphRoot>
+      <Page corpus={corpus} onFailure={(error) => calls.push(`${tag}:${String(error)}`)}>
+        <GraphRoot>
+          <GraphCanvas />
+        </GraphRoot>
+      </Page>
     );
     const { rerender } = render(tree("a"));
     rerender(tree("b"));
@@ -55,9 +61,11 @@ describe("GraphRoot and GraphCanvas", () => {
     }
     const corpus = await attach();
     render(
-      <GraphRoot engine={corpus.engine} graph={corpus.graph} onFailure={() => {}}>
-        <Part />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <Part />
+        </GraphRoot>
+      </Page>,
     );
     await act(() => settle(corpus));
     expect(seen.at(-1)).toBe(20);
@@ -91,12 +99,14 @@ describe("useGraphState", () => {
       return null;
     }
     render(
-      <GraphRoot engine={corpus.engine} graph={corpus.graph} onFailure={() => {}}>
-        <Host />
-        <ToolPart />
-        <HoverPart />
-        <Hold />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <Host />
+          <ToolPart />
+          <HoverPart />
+          <Hold />
+        </GraphRoot>
+      </Page>,
     );
     const [tools, hovers] = [toolRenders, hoverRenders];
     act(() => held.store?.hover(3));
@@ -111,11 +121,15 @@ describe("useGraph", () => {
   it("does not reach setOptions on a render that changed no prop", async () => {
     const corpus = await attach();
     const look = { vignette: true };
-    const { rerender, result } = renderHook(
-      ({ tag }: { tag: string }) =>
-        useGraph({ engine: corpus.engine, graph: corpus.graph, fill: "team", look, onFailure: () => void tag }),
-      { initialProps: { tag: "a" } },
-    );
+    // The page's `onFailure` is a new function on every render of the wrapper, as a host's inline one is.
+    const { rerender, result } = renderHook(({ tag }: { tag: string }) => useGraph({ fill: "team", look, title: tag === "" ? "never" : undefined }), {
+      initialProps: { tag: "a" },
+      wrapper: ({ children }) => (
+        <Page corpus={corpus}>
+          {children}
+        </Page>
+      ),
+    });
     const options = result.current.getState().options;
     rerender({ tag: "b" });
     rerender({ tag: "c" });
@@ -125,8 +139,8 @@ describe("useGraph", () => {
   it("hands the store a new binding when a prop moves", async () => {
     const corpus = await attach();
     const { rerender } = renderHook(
-      ({ fill }: { fill: string }) => useGraph({ engine: corpus.engine, graph: corpus.graph, fill, onFailure: () => {} }),
-      { initialProps: { fill: "team" } },
+      ({ fill }: { fill: string }) => useGraph({ fill }),
+      { initialProps: { fill: "team" }, wrapper: ({ children }) => <Page corpus={corpus}>{children}</Page> },
     );
     await act(() => settle(corpus));
     rerender({ fill: "score" });

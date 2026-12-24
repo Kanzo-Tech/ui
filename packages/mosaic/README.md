@@ -1,6 +1,6 @@
-`@kanzo-tech/mosaic` is the Mosaic conversation, without React: the page's one DuckDB-WASM engine,
-the coordinator inside it, and the one crossfilter every chart, graph and answer filters by and
-publishes into.
+`@kanzo-tech/mosaic` is the Mosaic conversation: the page's one DuckDB-WASM engine, the coordinator
+inside it, the one crossfilter every chart, graph and answer filters by and publishes into, and, in
+`@kanzo-tech/mosaic/react`, the provider that holds them for the page. Only that entry has React.
 
 ## In the chain
 
@@ -26,7 +26,8 @@ pnpm add @kanzo-tech/mosaic @uwdata/mosaic-core @uwdata/mosaic-sql
 ```
 
 Both peers are required, and installed once: two copies of Mosaic are two coordinators, and two
-coordinators are two crossfilters that never hear each other. DuckDB-WASM is a dependency.
+coordinators are two crossfilters that never hear each other. DuckDB-WASM is a dependency. `react`
+is an optional peer, for `@kanzo-tech/mosaic/react` alone.
 
 ## Example
 

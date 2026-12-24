@@ -541,6 +541,9 @@ importers:
       '@kanzo-tech/testing':
         specifier: workspace:*
         version: link:../testing
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.17
       '@uwdata/flechette':
         specifier: ^2.5.0
         version: 2.5.0
@@ -550,6 +553,9 @@ importers:
       '@uwdata/mosaic-sql':
         specifier: ^0.35.1
         version: 0.35.1
+      react:
+        specifier: ^19.0.0
+        version: 19.2.7
 
   packages/navigation:
     devDependencies:

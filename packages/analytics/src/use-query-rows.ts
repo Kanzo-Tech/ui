@@ -1,9 +1,9 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { rowsOf, type Query } from "@kanzo-tech/mosaic";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import { use } from "react";
-import { useMosaic } from "./mosaic-provider.js";
 
 /**
  * How many answers an engine keeps for `useQueryRows`, oldest dropped first. A component still
