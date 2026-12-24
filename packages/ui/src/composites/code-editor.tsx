@@ -279,7 +279,10 @@ const baseTheme = EditorView.theme({
     color: "var(--foreground)",
   },
   ".cm-foldGutter .cm-gutterElement:hover": { color: "var(--foreground)" },
-  ".cm-placeholder": { color: "var(--muted-foreground)" },
+  // CodeMirror draws the placeholder as an inline-block, which inherits the line's hanging
+  // `textIndent` as a box of its own: its first row went 1.25rem left, under the gutter, and its
+  // wrapped rows started where the box did. Inline, it is text of the line, and wraps as code does.
+  ".cm-placeholder": { color: "var(--muted-foreground)", display: "inline" },
   // `highlightSpecialChars` ships its own `&light`/`&dark` rule at a raw `red` / `#f78`. Whichever
   // half the appearance selects is a raw hue nobody chose. Tokenised here, at equal specificity and
   // later in the sheet, so ours wins in both.
