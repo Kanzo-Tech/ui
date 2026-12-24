@@ -300,10 +300,27 @@ describe("AnswerCard", () => {
   it("says which of the page's clauses the answer was read under, and which its relation could not answer", async () => {
     const kept = { ...output, under: ["gender female"], unanswered: [{ clause: "City.name Madrid", missing: ["City.name"] }] };
     render(<AnswerCard graph={SNB} answer={kept} />, { wrapper: page() });
-    await waitFor(() => expect(document.querySelector("[data-slot=answer-card-filter]")).not.toBeNull());
-    expect(document.querySelector("[data-slot=answer-card-filter]")!.textContent).toBe(
-      "Read under the page's filter: gender female. Keeps none of this relation's rows, which lack the fields they filter: City.name Madrid (City.name).",
+    // The page here holds none of them, so the count keeps every person.
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=answer-card-filter]")?.textContent).toBe(
+        "Read from 12 of 12 persons, under the page's filter: gender female. Keeps none of this relation's rows, which lack the fields they filter: City.name Madrid (City.name).",
+      ),
     );
+  });
+
+  it("says how many of the pattern's first vertices the page's filter kept, of all of them, as it was read", async () => {
+    let crossfilter!: Selection;
+    const { rerender } = render(<span />, { wrapper: page((s) => (crossfilter = s)) });
+    const males = onRelation(clausePoints(["person.gender"], [["male"]], { source: {} }), relationOver(SNB, PERSON));
+    await act(async () => crossfilter.update(males));
+    // Across an edge the first vertex repeats, and is counted once, of the 11 people the pattern holds.
+    const read = { ...knowing, under: [clauseLabel(males)] };
+    rerender(<AnswerCard graph={SNB} answer={read} />);
+    await waitFor(() => expect(document.querySelector("[data-slot=answer-card-filter]")?.textContent).toMatch(/^Read from 7 of 11 persons, under the page's filter: /));
+    const said = document.querySelector("[data-slot=answer-card-filter]")!.textContent!;
+    await act(async () => crossfilter.update(onRelation(clausePoints(["person.gender"], null, { source: males.source }), relationOver(SNB, PERSON))));
+    await new Promise((settle) => setTimeout(settle, 100));
+    expect(document.querySelector("[data-slot=answer-card-filter]")!.textContent).toBe(said);
   });
 
   it("says it was read over everything when the page had no filter", async () => {

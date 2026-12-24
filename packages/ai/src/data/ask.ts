@@ -206,6 +206,9 @@ const spaced = (name: string) =>
 /** English's regular plural, of the last word: `country`, `countries`; `class`, `classes`. */
 const plural = (words: string) => (/[^aeiou]y$/.test(words) ? `${words.slice(0, -1)}ies` : /(s|x|z|ch|sh)$/.test(words) ? `${words}es` : `${words}s`);
 
+/** A vertex type's name as its things are counted: `Laureate`, `laureates`; `LaureateAward`, `laureate awards`. */
+export const typeWords = (type: string) => plural(spaced(type));
+
 /**
  * **The words of a spec, as a reader would ask it** — what the pills show and the reply opens with:
  * *How many countries are there?*, *Laureates by gender*, *Mean age of laureates*. Types and
@@ -216,7 +219,7 @@ const plural = (words: string) => (/[^aeiou]y$/.test(words) ? `${words.slice(0, 
 export function questionOf(spec: AskSpec): string {
   const types = new Map(spec.match.flatMap((e) => ("type" in e && e.as !== undefined ? [[e.as, e.type] as const] : [])));
   const first = spec.match[0] as VertexPattern | undefined;
-  const things = (variable?: string) => plural(spaced((variable && types.get(variable)) ?? first?.type ?? ""));
+  const things = (variable?: string) => typeWords((variable && types.get(variable)) ?? first?.type ?? "");
   const field = (path: string) => {
     const [variable = "", ...rest] = path.split(".");
     const property = spaced(rest.join(" "));
