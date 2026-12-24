@@ -7,7 +7,7 @@ import { createContext, useContext, useDeferredValue, useEffect, useMemo, useRef
 import type React from "react";
 import { ark } from "@ark-ui/react/factory";
 import * as vg from "@uwdata/vgplot";
-import { cn, useKeyed, useLocale, Show, resolveTokenColor } from "@kanzo-tech/ui";
+import { cn, useKeyed, useLocale, Show, Skeleton, resolveTokenColor } from "@kanzo-tech/ui";
 import { chartColorScale, chartSeriesColor, colorTokenName, isColorToken, type ChartConfig } from "./chart-config.js";
 import {
   buildChartSpec,
@@ -351,6 +351,10 @@ export function ChartRoot(props: ChartRootProps) {
   // Busy until the first render, so a chart that has not measured its width yet is not read as
   // drawn; where it never can, as under jsdom, it stays busy, which is what it is.
   const [busy, setBusy] = useState(true);
+  // Waiting on its first answer since the plot was built: a plot whose marks have not answered draws
+  // nothing at all, which on a slow page read as a chart that came back empty. A query a brush starts
+  // after that keeps the drawn chart on screen, as `busy` alone.
+  const [waiting, setWaiting] = useState(true);
   // What the plot drew, as rows. Read on the settled answer, so a brush at thirty updates a second
   // does not rewrite a table nobody is reading.
   const [answer, setAnswer] = useState<Alternative[]>([]);
@@ -424,7 +428,7 @@ export function ChartRoot(props: ChartRootProps) {
     <ChartContext.Provider value={context}>
       <ark.div
         aria-busy={busy || undefined}
-        className={cn("flex w-full flex-col gap-2", className)}
+        className={cn("relative flex w-full flex-col gap-2", className)}
         role="figure"
         ref={(node: HTMLDivElement | null) => {
           host.current = node;
@@ -482,6 +486,7 @@ export function ChartRoot(props: ChartRootProps) {
             // answer: `pending` and `render` are the two moments vgplot's `Plot` has, and neither has
             // a listener.
             setBusy(true);
+            setWaiting(true);
             const pending = plot.pending.bind(plot);
             plot.pending = (mark) => {
               setBusy(true);
@@ -494,6 +499,7 @@ export function ChartRoot(props: ChartRootProps) {
               handed = null;
               setAnswer(readAlternatives(plot.marks as unknown as AlternativeMark[], config));
               setBusy(false);
+              setWaiting(false);
             };
             for (const mark of marks.current) {
               mark.enabled = enabled;
@@ -504,6 +510,7 @@ export function ChartRoot(props: ChartRootProps) {
                 const thrown = queryFailure(error);
                 setFailure(() => thrown);
                 setBusy(false);
+                setWaiting(false);
                 onFailure(thrown);
                 return own(error);
               };
@@ -511,6 +518,9 @@ export function ChartRoot(props: ChartRootProps) {
             return element;
           }}
         />
+        <Show when={waiting && failure === undefined}>
+          <Skeleton aria-hidden className="absolute inset-x-0 top-0" style={{ height }} />
+        </Show>
         <Show when={failure !== undefined}>
           <p
             className="grid place-items-center text-muted-foreground text-xs"
