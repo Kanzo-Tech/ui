@@ -303,7 +303,7 @@ describe("AnswerCard", () => {
     // The page here holds none of them, so the count keeps every person.
     await waitFor(() =>
       expect(document.querySelector("[data-slot=answer-card-filter]")?.textContent).toBe(
-        "Read from 12 of 12 persons, under the page's filter: gender female. Keeps none of this relation's rows, which lack the fields they filter: City.name Madrid (City.name).",
+        "Read from 12 of 12 persons, filtered by gender female when asked. Keeps none of this relation's rows, which lack the fields they filter: City.name Madrid (City.name).",
       ),
     );
   });
@@ -316,17 +316,54 @@ describe("AnswerCard", () => {
     // Across an edge the first vertex repeats, and is counted once, of the 11 people the pattern holds.
     const read = { ...knowing, under: [clauseLabel(males)] };
     rerender(<AnswerCard graph={SNB} answer={read} />);
-    await waitFor(() => expect(document.querySelector("[data-slot=answer-card-filter]")?.textContent).toMatch(/^Read from 7 of 11 persons, under the page's filter: /));
+    await waitFor(() => expect(document.querySelector("[data-slot=answer-card-filter]")?.textContent).toMatch(/^Read from 7 of 11 persons, filtered by .* when asked\.$/));
     const said = document.querySelector("[data-slot=answer-card-filter]")!.textContent!;
     await act(async () => crossfilter.update(onRelation(clausePoints(["person.gender"], null, { source: males.source }), relationOver(SNB, PERSON))));
     await new Promise((settle) => setTimeout(settle, 100));
     expect(document.querySelector("[data-slot=answer-card-filter]")!.textContent).toBe(said);
   });
 
+  it("keeps each answer's filter when the page's changes between questions, and a question after it is cleared reads everything", async () => {
+    let crossfilter!: Selection;
+    const people = relationOver(SNB, PERSON);
+    const gender = (value: string | null, source: object) => onRelation(clausePoints(["person.gender"], value === null ? null : [[value]], { source }), people);
+    const source = {};
+    const cards = (answers: AnswerOutput[]) => (
+      <>
+        {answers.map((answer, i) => (
+          <div data-testid={`card-${i}`} key={i}>
+            <AnswerCard graph={SNB} answer={answer} />
+          </div>
+        ))}
+      </>
+    );
+    const said = (i: number) => screen.getByTestId(`card-${i}`).querySelector("[data-slot=answer-card-filter]")?.textContent;
+    const { rerender } = render(<span />, { wrapper: page((s) => (crossfilter = s)) });
+    // Asked under one lasso…
+    const males = gender("male", source);
+    await act(async () => crossfilter.update(males));
+    const first = { ...knowing, under: [clauseLabel(males)] };
+    rerender(cards([first]));
+    await waitFor(() => expect(said(0)).toBe(`Read from 7 of 11 persons, filtered by ${clauseLabel(males)} when asked.`));
+    // …changed, and asked again: the first answer keeps its own, the second reads the new one.
+    const females = gender("female", source);
+    await act(async () => crossfilter.update(females));
+    const second = { ...knowing, under: [clauseLabel(females)] };
+    rerender(cards([first, second]));
+    await waitFor(() => expect(said(1)).toBe(`Read from 4 of 11 persons, filtered by ${clauseLabel(females)} when asked.`));
+    expect(said(0)).toBe(`Read from 7 of 11 persons, filtered by ${clauseLabel(males)} when asked.`);
+    // …cleared, and asked again: both keep theirs, and the third says it had none.
+    await act(async () => crossfilter.update(gender(null, source)));
+    rerender(cards([first, second, { ...knowing, under: [] }]));
+    await waitFor(() => expect(said(2)).toBe("Read with no filter when asked."));
+    expect(said(0)).toBe(`Read from 7 of 11 persons, filtered by ${clauseLabel(males)} when asked.`);
+    expect(said(1)).toBe(`Read from 4 of 11 persons, filtered by ${clauseLabel(females)} when asked.`);
+  });
+
   it("says it was read over everything when the page had no filter", async () => {
     render(<AnswerCard graph={SNB} answer={output} />, { wrapper: page() });
     await waitFor(() => expect(document.querySelector("[data-slot=stat-value]")).not.toBeNull());
-    expect(document.querySelector("[data-slot=answer-card-filter]")!.textContent).toBe("Read with no filter on the page.");
+    expect(document.querySelector("[data-slot=answer-card-filter]")!.textContent).toBe("Read with no filter when asked.");
   });
 
   it("draws the figure the answer is, read under its conditions", async () => {
