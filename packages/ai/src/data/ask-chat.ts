@@ -156,7 +156,8 @@ const TABLE_ROWS = 20;
 const tableOf = (rows: readonly QueryRow[]) => {
   if (rows.length === 0) return "";
   const columns = Object.keys(rows[0]!);
-  const cell = (value: unknown) => String(value ?? "").replace(/\|/g, "\\|");
+  // A cell holds one line, its backslashes and its bars escaped, so a value cannot close or break the table.
+  const cell = (value: unknown) => String(value ?? "").replace(/[\\|]/g, "\\$&").replace(/\s*\n\s*/g, " ");
   return [
     `| ${columns.map(cell).join(" | ")} |`,
     `| ${columns.map(() => "---").join(" | ")} |`,
