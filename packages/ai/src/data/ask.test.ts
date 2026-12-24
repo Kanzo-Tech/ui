@@ -37,15 +37,17 @@ describe("found", () => {
     expect(values).toContainEqual({ type: "Country", property: "name", value: "Japan", words: "japan", how: "whole" });
   });
 
-  it("finds a value by a run of words, a word inside a longer value, and a misspelling", async () => {
+  it("finds a value by a run of words, split as the value is, and a misspelling", async () => {
     const atoms = (vs: Awaited<ReturnType<typeof found>>) => vs.map((f) => `${f.type}.${f.property}=${f.value}:${f.how}`);
     expect(atoms(await found(input("Who won Economic Sciences?")))).toContain("Category.name=Economic Sciences:whole");
     expect(atoms(await found(input("Prizes in Chemestry")))).toContain("Category.name=Chemistry:alike");
-    expect(atoms(await found(input("Laureates from Stanford")))).toEqual(expect.arrayContaining([expect.stringMatching(/^University\.name=.*Stanford.*:word$/)]));
+    expect(atoms(await found(input("Laureates of Associated Universities Inc")))).toContain("University.name=Associated Universities Inc.:whole");
   });
 
-  it("does not look inside values for a word that names a type", async () => {
-    expect((await found(input("Which university?"))).filter((f) => f.how === "word")).toEqual([]);
+  it("never finds a value the question names only in part", async () => {
+    // *Universities* is a word of *Associated Universities Inc.*, and a word is not the value.
+    expect((await found(input("Universities in Zurich"))).map((f) => f.value)).not.toContain("Associated Universities Inc.");
+    expect((await found(input("Laureates from Stanford"))).filter((f) => f.type === "University")).toEqual([]);
   });
 
   it("offers what it found beside the types, so the model reads it", async () => {

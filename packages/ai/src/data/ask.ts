@@ -77,7 +77,7 @@ export interface AskFound {
   readonly property: string;
   readonly value: string;
   readonly words: string;
-  readonly how: "whole" | "word" | "alike";
+  readonly how: "whole" | "alike";
 }
 
 /** How far a pattern may go from what is measured: a question three edges away is rare, four a guess. */
@@ -229,10 +229,21 @@ const quoted = (text: string) => `'${text.replace(/'/g, "''")}'`;
 /**
  * **The values the question names, searched for in all of the data**, not among a sample of each
  * property's commonest: every distinct value of every text property, up to {@link SHORT} characters, against
- * the question's words — run of words whole, a word inside a longer value, or a one-word value spelt
- * alike. One query, run on the page's engine: the graph hands each property's values (`Graph.values`),
- * and DuckDB compares (`strip_accents`, `jaro_winkler_similarity`). A word that names a type or a
- * property is not looked for inside values, which would all echo it (*Airport* in every airport's name).
+ * the question's words. A value is found only where the question names it whole — a run of the
+ * question's words equal to the value's, both read the same way, lowercase and unaccented, split on
+ * anything but a letter or a digit (*Europe/Lisbon* is *europe lisbon* on both sides) — or, for a
+ * one-word value, spelt alike (a typo). One query, run on the page's engine: the graph hands each
+ * property's values (`Graph.values`), and DuckDB compares (`strip_accents`, `jaro_winkler_similarity`).
+ *
+ * **Never a word inside a longer value.** It is the value retrieval of text-to-SQL's linkers — BRIDGE
+ * (Lin et al., 2020) and CodeS (Li et al., 2024) keep a value the question matches as a whole — and
+ * not a guess at which part of a value a word is. A word inside a value was the third way here once,
+ * and was measured out: over the 60 held-out questions it added 135 candidates and found 2 values
+ * (both `Europe/Lisbon`-like, which the shared splitting finds whole), and in the full Nobel graph it
+ * read *Laureates born in Germany* as *Max Born*. So a value named only in part — *Curie* for *Marie
+ * Curie* — is not found, and the model writes the question without it, for the second reading to check.
+ * What would reverse it: a way to tell which part of a value a word names that is not a list of words —
+ * an index of the data's names with their parts, as entity linkers keep aliases.
  *
  * Why every value: in the bench (`packages/ai/bench` at 4978027, out of the tree since), the six commonest values of each few-valued
  * property held 9 of the 17 values thirty unseen questions needed; every value holds them all. What
@@ -242,7 +253,6 @@ const quoted = (text: string) => `'${text.replace(/'/g, "''")}'`;
 export async function found(input: Pick<AskInput, "question" | "graph" | "engine">, signal?: AbortSignal): Promise<AskFound[]> {
   const { graph, engine } = input;
   const tokens = plain(input.question);
-  const names = new Set(graph.vertexTypes.flatMap((t) => [t.type, ...t.properties.map((p) => p.name)]).flatMap((n) => plain(spaced(n))));
   const terms = new Map<string, { how: AskFound["how"]; words: string }>();
   for (let n = Math.min(4, tokens.length); n >= 1; n--) {
     for (let i = 0; i + n <= tokens.length; i++) {
@@ -253,10 +263,7 @@ export async function found(input: Pick<AskInput, "question" | "graph" | "engine
   }
   const rows: string[] = [];
   for (const [term, { words: said }] of terms) rows.push(`(${quoted(term)}, 'whole', ${quoted(said)})`);
-  for (const token of new Set(tokens)) {
-    if (token.length > 3 && !names.has(token)) rows.push(`(${quoted(token)}, 'word', ${quoted(token)})`);
-    if (token.length >= 5) rows.push(`(${quoted(token)}, 'alike', ${quoted(token)})`);
-  }
+  for (const token of new Set(tokens)) if (token.length >= 5) rows.push(`(${quoted(token)}, 'alike', ${quoted(token)})`);
   const properties = graph.vertexTypes.flatMap((t) =>
     fieldsOf(graph, t.type)
       .filter((f) => f.kind === "categorical" && f.dataType === "string")
@@ -264,14 +271,13 @@ export async function found(input: Pick<AskInput, "question" | "graph" | "engine
   );
   if (rows.length === 0 || properties.length === 0) return [];
   const sql = `WITH terms(term, how, said) AS (VALUES ${rows.join(", ")}),
-    v AS (SELECT type, property, value, lower(strip_accents(value)) AS low FROM (${properties.join(" UNION ALL ")}) WHERE length(value) <= ${SHORT})
+    v AS (SELECT type, property, value, trim(regexp_replace(lower(strip_accents(value)), '[^\\p{L}\\p{N}]+', ' ', 'g')) AS low FROM (${properties.join(" UNION ALL ")}) WHERE length(value) <= ${SHORT})
     SELECT type, property, value, how, said FROM v JOIN terms ON
       (how = 'whole' AND low = term)
-      OR (how = 'word' AND list_contains(regexp_split_to_array(low, '[^a-z0-9]+'), term) AND low <> term)
       OR (how = 'alike' AND NOT contains(low, ' ') AND low <> term AND jaro_winkler_similarity(low, term) >= ${ALIKE})`;
   const answer = await engine.query(sql, { signal: signal ?? new AbortController().signal });
   const column = (name: string) => answer.getChild(name);
-  const rank = { whole: 0, alike: 1, word: 2 } as const;
+  const rank = { whole: 0, alike: 1 } as const;
   const best = new Map<string, AskFound>();
   for (let i = 0; i < answer.numRows; i++) {
     const f: AskFound = {
@@ -573,7 +579,7 @@ export const foundLines = (context: AskContext) =>
   context.found.length
     ? [
         "Values the question names, found in the data — a condition keeps one as it is written here:",
-        ...context.found.map((f) => `- ${f.type}.${f.property} = ${JSON.stringify(f.value)} (${f.how === "whole" ? "named" : f.how === "word" ? "holds the word" : "spelt like"} «${f.words}»)`),
+        ...context.found.map((f) => `- ${f.type}.${f.property} = ${JSON.stringify(f.value)} (${f.how === "whole" ? "named" : "spelt like"} «${f.words}»)`),
       ]
     : [];
 
