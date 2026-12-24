@@ -3,7 +3,7 @@ import type { Finding } from "@kanzo-tech/ui";
 import type { Condition } from "@kanzo-tech/analytics";
 import { jsonSchema, type JSONSchema7 } from "ai";
 import { defineTask, type Decision, type Oracle } from "../task/index.js";
-import { fieldsOf, foundLines, linked, questionOf, reachedOf, type AskContext, type AskInput, type AskSpec } from "./ask.js";
+import { fieldsOf, foundLines, linked, previousLine, questionOf, reachedOf, type AskContext, type AskInput, type AskSpec } from "./ask.js";
 
 /**
  * **What the model writes for Ask: a short reading of the question, never a join.** What is counted
@@ -298,11 +298,7 @@ function prompt(input: AskInput, context: AskContext): string {
   const reached = reachedOf(graph, context);
   return [
     `Question: ${input.question}`,
-    // The previous answer is context, not the reading: a question that only adds or changes a condition,
-    // a grouping or a ranking (*and in Germany?*, *by year instead*) continues it; any other is read on its own.
-    input.previous
-      ? `The previous question was read as: "${questionOf(input.previous)}". If this question only adds or changes a condition, a grouping or a ranking of it, change that reading; otherwise read this question on its own.`
-      : "",
+    previousLine(input),
     "Types and their properties:",
     ...graph.vertexTypes
       .filter((t) => reached.has(t.type))

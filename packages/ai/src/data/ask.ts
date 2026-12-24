@@ -335,6 +335,18 @@ export const typeWords = (type: string) => plural(spaced(type));
  * variable and any other's after its type's (*laureate gender*); a measure is worded as the tile's
  * title words it (`measureLabel`). English, as the graph's names are.
  */
+/**
+ * The previous answer as every reading is told it — context, not the reading: a question that only adds
+ * or changes a condition, a grouping or a ranking of it (*and in Germany?*, *by year instead*) continues
+ * it, and any other is read on its own. Put as the reading to change, every question came back as a
+ * follow-up: *Awards per year* after *How many women?* read as the women again.
+ */
+export function previousLine(input: AskInput): string {
+  return input.previous
+    ? `The previous question was read as: "${questionOf(input.previous)}". If this question only adds or changes a condition, a grouping or a ranking of it, change that reading; otherwise read this question on its own.`
+    : "";
+}
+
 export function questionOf(spec: AskSpec): string {
   const types = new Map(spec.match.flatMap((e) => ("type" in e && e.as !== undefined ? [[e.as, e.type] as const] : [])));
   const first = spec.match[0] as VertexPattern | undefined;
@@ -595,7 +607,8 @@ export const ask = defineTask<AskInput, AskSpec, AskContext>({
     const reached = reachedOf(graph, context);
     return [
       `Question: ${input.question}`,
-      input.previous ? `It follows the previous answer: ${JSON.stringify(input.previous)}. Answer with that spec, changed only as the question asks.` : "",
+      previousLine(input),
+      input.previous ? `The previous answer's spec, for a question that continues it: ${JSON.stringify(input.previous)}.` : "",
       "Types and their properties:",
       ...graph.vertexTypes
         .filter((t) => reached.has(t.type))

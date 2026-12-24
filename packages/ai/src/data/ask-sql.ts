@@ -2,7 +2,7 @@ import { rowsOf } from "@kanzo-tech/mosaic";
 import type { Finding } from "@kanzo-tech/ui";
 import { jsonSchema } from "ai";
 import { defineTask, type Oracle } from "../task/index.js";
-import { fieldsOf, foundLines, linked, reachedOf, type AskContext, type AskInput } from "./ask.js";
+import { fieldsOf, foundLines, linked, previousLine, reachedOf, type AskContext, type AskInput } from "./ask.js";
 import type { QueryRow } from "./read.js";
 
 /**
@@ -115,6 +115,7 @@ function prompt(input: AskInput, context: AskContext): string {
   const reached = reachedOf(graph, context);
   return [
     `Question: ${input.question}`,
+    previousLine(input),
     "Vertex tables:",
     ...graph.vertexTypes
       .filter((t) => reached.has(t.type))
