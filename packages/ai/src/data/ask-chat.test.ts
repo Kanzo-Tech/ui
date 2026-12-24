@@ -9,6 +9,8 @@ import { testDatabase, type TestDatabase } from "../testing/duckdb.js";
 import { answering, asking } from "../testing/nobel.js";
 import { PERSON, SNB } from "../testing/snb.js";
 import { askEdit, askKeep, askTransport, readKept, type AskChatOptions, type AskMessage, type AskOutput, type AskWork } from "./ask-chat.js";
+import { safeValidateUIMessages } from "ai";
+import { ASK_PARTS } from "./ask-parts.js";
 import { ask, type AskSpec } from "./ask.js";
 import type { AskReading } from "./ask-reading.js";
 import type { Oracle } from "../task/index.js";
@@ -158,6 +160,23 @@ describe("askTransport", () => {
     const neither = await turn(options, [user("1", "How many men?"), { id: "2", role: "user", ...askEdit(men, { check: "neither" }) }]);
     expect(neither.some((c) => c.type === "data-answer")).toBe(false);
     expect(textOf(neither)).toMatch(/another way/);
+  });
+
+  it("writes only parts the chat reads back, every chunk of a turn that answers and of one that asks", async () => {
+    const agreeing = answering(MEN_READ, { sql: `SELECT count(*) FROM ${table("Person")} WHERE gender = 'male'` }) as LanguageModel;
+    const differing = answering(MEN_READ, { sql: `SELECT count(*) FROM ${table("Person")}` }) as LanguageModel;
+    for (const model of [agreeing, differing]) {
+      const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "How many men?")]);
+      // Each data chunk as the chat holds it, one assistant message apiece: what useChat validates as it streams.
+      const parts = chunks.flatMap((c) => (c.type.startsWith("data-") ? [c as unknown as Record<string, unknown>] : []));
+      expect(parts.some((p) => p.type === "data-steps" && JSON.stringify(p.data).includes('"check"'))).toBe(true);
+      for (const part of parts) {
+        const { type, id, data } = part;
+        const messages = [user("1", "How many men?"), { id: "2", role: "assistant", parts: [{ type, ...(id === undefined ? {} : { id }), data }] }];
+        const read = await safeValidateUIMessages<AskMessage>({ messages, dataSchemas: ASK_PARTS });
+        expect(read.success ? true : String(read.error)).toBe(true);
+      }
+    }
   });
 
   it("never runs a second statement or a table function the second reading writes, and asks instead", async () => {

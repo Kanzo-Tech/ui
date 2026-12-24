@@ -104,7 +104,12 @@ function answerPart(value: unknown): AskOutput {
   return { ...output, spec: spec(value.spec, "spec") };
 }
 
-const STEPS = new Set<AskStep["id"]>(["read", "write", "run", "answer"]);
+/**
+ * Every step a turn writes. A record over `AskStep["id"]`, not a list: a step added to the type and
+ * not here fails to typecheck, where the list it replaces refused the `check` step on every turn.
+ */
+const STEP_IDS: Record<AskStep["id"], true> = { read: true, write: true, check: true, run: true, answer: true };
+const STEPS = new Set(Object.keys(STEP_IDS));
 
 /** A `steps` part: each step's id, status, and its words and SQL when it has them; how long the turn took. */
 function stepsPart(value: unknown): AskWork {
