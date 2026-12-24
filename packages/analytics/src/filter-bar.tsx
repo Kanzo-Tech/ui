@@ -1,5 +1,6 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import type React from "react";
 import { ark } from "@ark-ui/react/factory";
@@ -7,7 +8,7 @@ import { clauseField, clauseLabel, type TableExpr, count, Query, relationOf, typ
 import { FunnelXIcon, XIcon } from "lucide-react";
 import { cn, Badge, Button, useLocale, ScrollArea, Separator, Tooltip, TooltipContent, TooltipTrigger } from "@kanzo-tech/ui";
 import { chartTableKey } from "./chart-spec.js";
-import { useBarSlot, useMosaic, useRelation, type BarHeld, type RelationExpr } from "./mosaic-provider.js";
+import { useBarSlot, useRelation, type BarHeld, type RelationExpr } from "./mosaic-provider.js";
 import { useChartQuery } from "./use-chart-query.js";
 
 /**

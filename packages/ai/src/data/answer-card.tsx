@@ -1,5 +1,6 @@
 "use client";
 
+import { MosaicProvider, useMosaic, type MosaicContextValue } from "@kanzo-tech/mosaic/react";
 import { ark } from "@ark-ui/react/factory";
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { clauseLabel, clausePoints, clauseSemiJoin, onRelation, patternKey, Query, relationOver, type Relation, type SelectionClause, type TableExpr } from "@kanzo-tech/mosaic";
@@ -16,20 +17,7 @@ import {
   TooltipTrigger,
   type ProblemProps,
 } from "@kanzo-tech/ui";
-import {
-  autoDashboard,
-  MosaicClients,
-  MosaicProvider,
-  plotRelation,
-  TileView,
-  tileQuery,
-  useClauses,
-  useMosaic,
-  type Condition,
-  type Dashboards,
-  type FieldStat,
-  type MosaicContextValue,
-} from "@kanzo-tech/analytics";
+import { autoDashboard, MosaicClients, plotRelation, TileView, tileQuery, useClauses, type Condition, type Dashboards, type FieldStat } from "@kanzo-tech/analytics";
 import type { AnswerOutput } from "./read.js";
 import { unansweredText } from "./answer.js";
 import { answerRelation } from "./ask.js";

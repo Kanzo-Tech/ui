@@ -1,12 +1,12 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayIcon, SquareIcon } from "lucide-react";
 import { Button, ScrollArea, Skeleton, Textarea } from "@kanzo-tech/ui";
 import { DataTableContent, DataTablePagination, DataTableRoot, useDataTable } from "@kanzo-tech/ui/table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { clauseSemiJoin, column, literal, onRelation, Query, sql, verbatim, type ClauseSource } from "@kanzo-tech/mosaic";
-import { useMosaic } from "@kanzo-tech/analytics";
 import { verticesOf } from "@kanzo-tech/graph";
 import { useArchive, type Archive } from "./graph-view";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { type Selection, type TableExpr } from "@kanzo-tech/mosaic";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type React from "react";
@@ -8,7 +9,7 @@ import { useListCollection } from "@ark-ui/react/collection";
 import { useFilter } from "@ark-ui/react/locale";
 import { cn, useDebouncedCommit, useKeyed, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, FacetFilter, type FacetFilterItem, Field, FieldLabel, Input, Skeleton, Slider, SliderLabel, SliderValue } from "@kanzo-tech/ui";
 import { chartTableKey } from "./chart-spec.js";
-import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
+import { useRelation, type RelationExpr } from "./mosaic-provider.js";
 import type { ChartQueryRow as QueryRow } from "./use-chart-query.js";
 import { facetInput, searchInput, sliderInput, useMosaicInput, type SliderInputValue } from "./use-mosaic-input.js";
 

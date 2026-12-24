@@ -4,7 +4,8 @@ import { useState } from "react";
 import { GraphCanvas, GraphInspector, GraphRoot, type VertexDetail } from "@kanzo-tech/graph";
 import { DataListItem, DataListItemLabel, DataListItemValue, Show } from "@kanzo-tech/ui";
 import { HALLS } from "@/example/world";
-import { ARCHIVE_KINDS, said, useArchive } from "./archive";
+import { ARCHIVE_KINDS, said } from "./archive";
+import { ArchivePage } from "./archive-page";
 
 /** A field the corpus does not carry: the hall's name, where the relation stores its id. */
 function HallName({ detail }: { detail: VertexDetail }) {
@@ -27,19 +28,20 @@ function HallName({ detail }: { detail: VertexDetail }) {
  */
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);
-  const archive = useArchive(setFailure);
   return (
     <div className="flex h-96 w-full gap-3">
-      <GraphRoot categories={ARCHIVE_KINDS} {...archive} fill="kind" onFailure={setFailure} r="degree" title="label">
-        <GraphCanvas className="flex-1 rounded-lg border">
-          <Show when={failure !== null}>
-            <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
-          </Show>
-        </GraphCanvas>
-        <GraphInspector className="w-72 shrink-0 overflow-y-auto">
-          {(detail) => <HallName detail={detail} />}
-        </GraphInspector>
-      </GraphRoot>
+      <ArchivePage onFailure={setFailure}>
+        <GraphRoot categories={ARCHIVE_KINDS} fill="kind" r="degree" title="label">
+          <GraphCanvas className="flex-1 rounded-lg border">
+            <Show when={failure !== null}>
+              <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
+            </Show>
+          </GraphCanvas>
+          <GraphInspector className="w-72 shrink-0 overflow-y-auto">
+            {(detail) => <HallName detail={detail} />}
+          </GraphInspector>
+        </GraphRoot>
+      </ArchivePage>
     </div>
   );
 }

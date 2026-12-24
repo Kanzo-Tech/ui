@@ -1,115 +1,19 @@
 "use client";
 
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
-import { crossfilterOver, preaggregateOwnRelation, relationOver, type GraphResolver, type Relation, type Selection, type TableExpr } from "@kanzo-tech/mosaic";
-import { internalCoordinatorOf, type Engine } from "@kanzo-tech/mosaic/engine";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { relationOver, type Relation, type TableExpr } from "@kanzo-tech/mosaic";
+import { useMosaic } from "@kanzo-tech/mosaic/react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ark } from "@ark-ui/react/factory";
 import { cn, useKeyed } from "@kanzo-tech/ui";
-import { coordinator as setActiveCoordinator } from "@uwdata/vgplot";
 
 /**
- * MosaicProvider — the page's engine, its graph, and the one selection every part in this package
- * filters by and publishes into.
- *
- * **Bring-your-own engine**, the way CodeEditor is bring-your-own-language. The provider never
- * boots one: the consumer passes `engine()`'s, the page's one DuckDB-WASM database, the same one it
- * hands the graph and Ask. That keeps the boot out of any React Server Component — it lives in the
- * consumer's `"use client"` island. **No host holds a coordinator** (`design/engine`, *One
- * door*): the Mosaic `Coordinator` is the engine's, its cache and consolidator, and a host on a
- * socket or REST connector of its own is not served.
- *
- * The provider registers the engine's coordinator as vgplot's active one, so `vg.plot(...)` marks
- * resolve their queries through it, and **owns the page's selection**: one Mosaic crossfilter, built
- * over `graph` (`@kanzo-tech/mosaic`'s `crossfilterOver`), so a clause published on one relation
- * reaches a part reading another — carried along the graph to a vertex the other relation holds, or
- * keeping none of it where there is no way across. Nobody passes a selection; every part publishes into this one, and a clause is
- * retracted where it is held — `selection.reset([clause])`, which calls its source back.
+ * What the charts add to the page `@kanzo-tech/mosaic/react`'s `MosaicProvider` holds: where the
+ * page's `FilterBar` and `TileEditorAside` draw what a dashboard puts in them, whether a client
+ * queries (`MosaicClients`), and what relation it reads. The page itself — engine, graph, selection —
+ * is the provider's, read with `useMosaic`, so the graph reads it too without importing vgplot.
  */
-
-export interface MosaicContextValue {
-  /** The caller-supplied engine. Its coordinator is registered as vgplot's active one. */
-  engine: Engine;
-  /**
-   * The page's one selection: what every part filters by and publishes into. A chip's × is
-   * `selection.reset([clause])`, *Clear* is `selection.reset()`.
-   */
-  selection: Selection;
-  /** The graph the page's patterns are read over, or `null` for a page of plain tables. */
-  graph: Graph | null;
-  /** Reports a failed query to the provider's `onFailure`. Every chart part in this package calls it. */
-  onFailure: (error: unknown) => void;
-  /** Whether a part offers a gesture that filters the page: the provider's `crossfilter`. */
-  crossfilter: boolean;
-}
-
-const MosaicContext = createContext<MosaicContextValue | null>(null);
-
-export interface MosaicProviderProps {
-  /** The page's engine, `engine()`'s — the package never boots one; see the module note. */
-  engine: Engine;
-  /**
-   * The graph the page's patterns are read over — `@kanzo-tech/graphar`'s `attach` on
-   * `engine`. A part's `relation` may be a `Pattern` of it, and a clause on one relation reaches a part
-   * on another through it. Without it every relation is a table of its own, and a clause crosses to no
-   * other. A new graph is read by the page's selection from then on; the selection itself stays.
-   */
-  graph?: Graph | null;
-  /**
-   * Called with the thrown value whenever a chart, a stat or an input under this provider fails to
-   * read — the one path a failed query takes to the host. The part also shows the failure in its
-   * own frame, so a failed chart is never a blank one.
-   */
-  onFailure?: (error: unknown) => void;
-  /**
-   * Whether a part offers a gesture that filters the page — a chart's pick or brush, and the hint
-   * under its title that names it; an answer's *Filter the page*. Default `true`. `false` for a page
-   * where nothing follows a filter, such as answers shown on their own: a pick there would narrow
-   * only the chart it was made on. The page's filters still reach every part. A part that can tell
-   * by itself whether anything follows its filter would reverse it.
-   */
-  crossfilter?: boolean;
-  children: ReactNode;
-}
-
-export function MosaicProvider({ engine, graph = null, onFailure, crossfilter = true, children }: MosaicProviderProps) {
-  // Read through a ref, so a host's inline `onFailure` is never a change of context.
-  const latest = useRef(onFailure);
-  latest.current = onFailure;
-
-  // One selection per engine: a new graph is read by the selection's resolver, not a new selection,
-  // which would orphan every clause and every client attached to the old one.
-  const selection = useKeyed(() => crossfilterOver(graph), engine);
-  // Before any child's own effect asks a query, and outside render: the two process-wide things this
-  // provider sets are vgplot's active coordinator (`coordinator(instance)` is mosaic-core's global
-  // setter, the same call a host's boot makes) and that a clause crossed in from another relation is
-  // never pre-aggregated against the client's table.
-  useLayoutEffect(() => {
-    const coordinator = internalCoordinatorOf(engine);
-    setActiveCoordinator(coordinator);
-    preaggregateOwnRelation(coordinator);
-  }, [engine]);
-  useLayoutEffect(() => {
-    (selection.resolver as GraphResolver).graph = graph;
-  }, [selection, graph]);
-  const value = useMemo<MosaicContextValue>(
-    () => ({ engine, selection, graph, onFailure: (error) => latest.current?.(error), crossfilter }),
-    [engine, selection, graph, crossfilter],
-  );
-
-  // The page's slots are the outermost provider's: a provider nested for another relation draws in
-  // them too.
-  const outer = useContext(Slots);
-  const [slot, setSlot] = useState<PageSlots>(EMPTY_SLOTS);
-  const slots = useMemo(() => outer ?? { slot, set: setSlot }, [outer, slot]);
-
-  return (
-    <MosaicContext.Provider value={value}>
-      <Slots.Provider value={slots}>{children}</Slots.Provider>
-    </MosaicContext.Provider>
-  );
-}
 
 /** Clauses a part draws in the bar itself — those on `relation` over one of `fields` — so `FilterBar` does not. */
 export interface BarHeld {
@@ -132,12 +36,53 @@ interface PageSlots {
 }
 
 const EMPTY_SLOTS: PageSlots = { bar: null, barActions: null, enabled: true, held: [], aside: null, editing: false };
-const Slots = createContext<{ slot: PageSlots; set: (next: (slot: PageSlots) => PageSlots) => void } | null>(null);
+
+interface SlotStore {
+  slot: PageSlots;
+  set(next: (slot: PageSlots) => PageSlots): void;
+  subscribe(listener: () => void): () => void;
+}
+
+/**
+ * The slots are the page's, so they are kept per `page` — the outermost provider's identity — and a
+ * provider nested for another relation draws in the same bar. A store rather than a context of its
+ * own, so a host mounts one provider and nothing else.
+ */
+const STORES = new WeakMap<object, SlotStore>();
+
+function storeOf(page: object): SlotStore {
+  let store = STORES.get(page);
+  if (store) return store;
+  const listeners = new Set<() => void>();
+  const made: SlotStore = {
+    slot: EMPTY_SLOTS,
+    set(next) {
+      const slot = next(made.slot);
+      if (slot === made.slot) return;
+      made.slot = slot;
+      for (const listener of listeners) listener();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  STORES.set(page, made);
+  store = made;
+  return store;
+}
+
+/** The page's slot store and its current slots. */
+function useSlots(): { slot: PageSlots; set: SlotStore["set"] } {
+  const store = storeOf(useMosaic().page);
+  const slot = useSyncExternalStore(store.subscribe, () => store.slot, () => store.slot);
+  return useMemo(() => ({ slot, set: store.set }), [slot, store]);
+}
 
 /** Sets one of the page's slots, leaving the state alone when it already holds `value`. */
 function useSlot<K extends "bar" | "barActions" | "enabled" | "aside" | "editing">(key: K) {
-  const set = useContext(Slots)?.set;
-  return useCallback((value: PageSlots[K]) => set?.((s) => (s[key] === value ? s : { ...s, [key]: value })), [set, key]);
+  const { set } = useSlots();
+  return useCallback((value: PageSlots[K]) => set((s) => (s[key] === value ? s : { ...s, [key]: value })), [set, key]);
 }
 
 /** The bar's side: its two slots — among its chips and among its actions — and the callback refs that place them. */
@@ -145,7 +90,7 @@ export function useBarSlot() {
   const enabled = useContext(Enabled);
   const setEnabled = useSlot("enabled");
   useEffect(() => setEnabled(enabled), [setEnabled, enabled]);
-  return { held: useContext(Slots)?.slot.held ?? [], place: useSlot("bar"), placeActions: useSlot("barActions") };
+  return { held: useSlots().slot.held, place: useSlot("bar"), placeActions: useSlot("barActions") };
 }
 
 /**
@@ -156,12 +101,10 @@ export function useBarSlot() {
  * filters reach the page whichever view the reader is in. Nothing is drawn while the page has no bar.
  */
 export function InFilterBar({ held, children }: { held: BarHeld; children: ReactNode }) {
-  const slots = useContext(Slots);
-  const set = slots?.set;
+  const { set } = useSlots();
   // By value, so a host's inline relation or array is not a change.
   const key = JSON.stringify(held);
   useEffect(() => {
-    if (!set) return;
     const entry = JSON.parse(key) as BarHeld;
     set((s) => ({ ...s, held: [...s.held, entry] }));
     return () => set((s) => ({ ...s, held: s.held.filter((h) => h !== entry) }));
@@ -179,11 +122,9 @@ export function InFilterBarActions({ children }: { children: ReactNode }) {
 }
 
 function InBar({ at, children }: { at: "bar" | "barActions"; children: ReactNode }) {
-  const slots = useContext(Slots);
-  const element = slots?.slot[at];
-  return element
-    ? createPortal(<Enabled.Provider value={slots.slot.enabled}>{children}</Enabled.Provider>, element)
-    : null;
+  const { slot } = useSlots();
+  const element = slot[at];
+  return element ? createPortal(<Enabled.Provider value={slot.enabled}>{children}</Enabled.Provider>, element) : null;
 }
 
 /**
@@ -200,12 +141,12 @@ export function TileEditorAside(props: ComponentProps<typeof ark.div>) {
 
 /** Whether a dashboard on this page is editing a tile — when the host shows its `TileEditorAside`. */
 export function useTileEditorOpen(): boolean {
-  return useContext(Slots)?.slot.editing ?? false;
+  return useSlots().slot.editing;
 }
 
 /** The dashboard's side of the aside: the element to draw the editor in, and the call that says a tile is edited. */
 export function useEditorAside() {
-  return { element: useContext(Slots)?.slot.aside ?? null, edit: useSlot("editing") };
+  return { element: useSlots().slot.aside, edit: useSlot("editing") };
 }
 
 const Enabled = createContext(true);
@@ -297,11 +238,4 @@ export function useRelation(expr: RelationExpr | undefined): { table: TableExpr 
 /** The relation the clients here read, by the nearest `MosaicClients`; `null` outside one. */
 export function useReading(): Relation | null {
   return useContext(Reading);
-}
-
-/** The page's Mosaic context — its engine, its one selection and its graph. */
-export function useMosaic(): MosaicContextValue {
-  const ctx = useContext(MosaicContext);
-  if (!ctx) throw new Error("useMosaic must be used within a <MosaicProvider>.");
-  return ctx;
 }

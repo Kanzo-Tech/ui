@@ -1,11 +1,17 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createGraph, type GraphOptions, type GraphState, type GraphStore } from "../core/store";
 import type { GraphCommands, Tool, VertexId } from "../core/types";
 import { createRenderer, type Renderer, type RendererEvents } from "../render/renderer";
 
-export type UseGraphProps = GraphOptions;
+/**
+ * What a host says about the view. The page — its engine, its graph, the selection the canvas filters
+ * by and publishes into, and where a failure goes — is `@kanzo-tech/mosaic/react`'s `MosaicProvider`,
+ * read here, so a host mounts that once and hands the root nothing it already gave the page.
+ */
+export type UseGraphProps = Omit<GraphOptions, "engine" | "graph" | "filterBy" | "onFailure">;
 
 /**
  * **The commands, and the door to the state — stable for the life of the root.** Zag's split of an
@@ -45,11 +51,13 @@ export function internalsOf(api: GraphApi): Internals {
  * changed none does not reach it — and read through `useSyncExternalStore`, in `useGraphState`.
  * Callbacks are read through a ref, so a host's inline `onFailure` is never a change of options.
  */
-export function useGraph(props: UseGraphProps): GraphApi {
+export function useGraph(view: UseGraphProps): GraphApi {
+  const { engine, graph, selection: filterBy, onFailure } = useMosaic();
+  const props: GraphOptions = { ...view, engine, graph, filterBy, onFailure };
   const latest = useRef(props);
   latest.current = props;
   const forward = useCallback(
-    (options: UseGraphProps): UseGraphProps => ({
+    (options: GraphOptions): GraphOptions => ({
       ...options,
       onFailure: (error) => latest.current.onFailure(error),
       onSelect: (selection) => latest.current.onSelect?.(selection),
@@ -60,7 +68,7 @@ export function useGraph(props: UseGraphProps): GraphApi {
   const [api] = useState<GraphApi>(() => build(createGraph(forward(props))));
   const { store } = internalsOf(api);
 
-  const { categories, cluster, engine, fill, filterBy, graph, look, r, sim, simulate, stroke, symbol, title, x, y } = props;
+  const { categories, cluster, fill, look, r, sim, simulate, stroke, symbol, title, x, y } = view;
   useEffect(() => {
     store.setOptions(forward(latest.current));
   }, [store, forward, categories, cluster, engine, fill, filterBy, graph, look, r, sim, simulate, stroke, symbol, title, x, y]);

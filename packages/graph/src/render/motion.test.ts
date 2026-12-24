@@ -1,3 +1,4 @@
+import { crossfilterOver } from "@kanzo-tech/mosaic";
 import type { Graph } from "@kanzo-tech/graphar";
 import { describe, expect, it } from "vitest";
 import { keptLinksOf, keptOf } from "../core/kept";
@@ -33,7 +34,7 @@ describe("the layout's rules", () => {
   });
 
   it("runs when the positions are a start unless simulate says not, and never when they are data", () => {
-    const options = { graph: null, engine: null, onFailure: () => {} };
+    const options = { graph: null, engine: null, filterBy: crossfilterOver(), onFailure: () => {} };
     expect(simulating(options, path)).toBe(true);
     expect(simulating(options, { ...path, bound: true })).toBe(false);
     expect(simulating({ ...options, simulate: false }, path)).toBe(false);

@@ -32,8 +32,9 @@ export const said = (error: unknown): string => (error instanceof Error ? error.
  * until it is, and on the server. One attach for the page: every preview reads the same graph
  * through the same engine. A failed attach goes to `onFailure`, beside the root's own failures.
  */
-export function useArchive(onFailure: (error: unknown) => void): { graph: Graph | null; engine: Engine | null } {
+export function useArchive(onFailure: (error: unknown) => void): { graph: Graph | null; engine: Engine | null; failure: unknown } {
   const [attached, setAttached] = useState<Attached | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   useEffect(() => {
     if (!attaching) {
       const started = engine().then(async (e) => {
@@ -50,11 +51,15 @@ export function useArchive(onFailure: (error: unknown) => void): { graph: Graph 
     let live = true;
     attaching.then(
       (a) => live && setAttached(a),
-      (error) => live && onFailure(error),
+      (error) => {
+        if (!live) return;
+        setFailure(error);
+        onFailure(error);
+      },
     );
     return () => {
       live = false;
     };
   }, [onFailure]);
-  return { graph: attached?.graph ?? null, engine: attached?.engine ?? null };
+  return { graph: attached?.graph ?? null, engine: attached?.engine ?? null, failure };
 }

@@ -1,3 +1,4 @@
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { stubCoordinator } from "../test/coordinator";
 import { engineOver } from "../test/engine";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -7,7 +8,7 @@ import { clauseInterval, clausePoint, clausePoints, type Coordinator, type Selec
 import { describe, expect, it, vi } from "vitest";
 import { FilterBar } from "./filter-bar.js";
 import { useEffect } from "react";
-import { InFilterBar, InFilterBarActions, MosaicClients, MosaicProvider, useClientsEnabled, useMosaic } from "./mosaic-provider.js";
+import { InFilterBar, InFilterBarActions, MosaicClients, useClientsEnabled } from "./mosaic-provider.js";
 
 const coordinator = {} as Coordinator;
 

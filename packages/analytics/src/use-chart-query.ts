@@ -1,10 +1,11 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { queryFailure, makeClient, type MosaicClient, type Relation, type RelationClient, type Selection, Query, type FilterExpr } from "@kanzo-tech/mosaic";
 import { internalCoordinatorOf } from "@kanzo-tech/mosaic/engine";
 import { useEffect, useRef, useState } from "react";
 import { useKeyed } from "@kanzo-tech/ui";
-import { useClientsEnabled, useMosaic, useReading } from "./mosaic-provider.js";
+import { useClientsEnabled, useReading } from "./mosaic-provider.js";
 
 /**
  * Read a relation from the same coordinator the charts use, and follow the same crossfilter.

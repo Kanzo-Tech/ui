@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { GraphCanvas, GraphRoot, useGraphPrefs } from "@kanzo-tech/graph";
 import { PreferencesSections, Show } from "@kanzo-tech/ui";
-import { ARCHIVE_KINDS, said, useArchive } from "./archive";
+import { ARCHIVE_KINDS, said } from "./archive";
+import { ArchivePage } from "./archive-page";
 
 /**
  * The graph's settings are its section, drawn whole: `PreferencesSections` writes `GRAPH_SECTION`,
@@ -14,31 +15,30 @@ import { ARCHIVE_KINDS, said, useArchive } from "./archive";
  */
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);
-  const archive = useArchive(setFailure);
   const { look, sim, placement } = useGraphPrefs();
   return (
     <div className="flex h-[32rem] w-full gap-3">
-      <GraphRoot
-        categories={ARCHIVE_KINDS}
-        {...archive}
-        fill="kind"
-        look={look}
-        onFailure={setFailure}
-        r="degree"
-        sim={sim}
-        stroke="var(--muted-foreground)"
-        title="label"
-        {...placement}
-      >
-        <GraphCanvas className="flex-1 rounded-lg border">
-          <Show when={failure !== null}>
-            <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
-          </Show>
-        </GraphCanvas>
-        <div className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-lg border p-3">
-          <PreferencesSections namespace="graph" />
-        </div>
-      </GraphRoot>
+      <ArchivePage onFailure={setFailure}>
+        <GraphRoot
+          categories={ARCHIVE_KINDS}
+          fill="kind"
+          look={look}
+          r="degree"
+          sim={sim}
+          stroke="var(--muted-foreground)"
+          title="label"
+          {...placement}
+        >
+          <GraphCanvas className="flex-1 rounded-lg border">
+            <Show when={failure !== null}>
+              <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
+            </Show>
+          </GraphCanvas>
+          <div className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-lg border p-3">
+            <PreferencesSections namespace="graph" />
+          </div>
+        </GraphRoot>
+      </ArchivePage>
     </div>
   );
 }

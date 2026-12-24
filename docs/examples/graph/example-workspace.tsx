@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { GraphCanvas, GraphCounts, GraphInspector, GraphLegend, GraphRoot, GraphSearch, GraphStatus, GraphToolbar, useGraphPrefs } from "@kanzo-tech/graph";
 import { Kbd, KbdGroup, PreferencesSections, ScrollArea, Show, Tabs, TabsContent, TabsList, TabsTrigger } from "@kanzo-tech/ui";
-import { ARCHIVE_KINDS, said, useArchive } from "./archive";
+import { ARCHIVE_KINDS, said } from "./archive";
+import { ArchivePage } from "./archive-page";
 
 /** What each gesture does — the canvas's, written down once by the host. */
 const GESTURES: { keys: ReactNode; what: string }[] = [
@@ -32,64 +33,63 @@ const GESTURES: { keys: ReactNode; what: string }[] = [
  */
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);
-  const archive = useArchive(setFailure);
   const { look, sim, placement, title } = useGraphPrefs();
   return (
     <div className="flex h-[34rem] w-full flex-col overflow-hidden rounded-lg border">
-      <GraphRoot
-        categories={ARCHIVE_KINDS}
-        {...archive}
-        fill="kind"
-        look={look}
-        onFailure={setFailure}
-        r="degree"
-        sim={sim}
-        stroke="var(--muted-foreground)"
-        title={title}
-        {...placement}
-      >
-        <div className="flex min-h-0 flex-1">
-          <GraphCanvas className="min-w-0 flex-1">
-            <GraphToolbar className="absolute end-2 top-2 z-10" orientation="vertical" />
-            <GraphLegend className="absolute start-2 bottom-2 z-10" />
-            <Show when={failure !== null}>
-              <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
-            </Show>
-          </GraphCanvas>
-          <Tabs className="flex w-64 shrink-0 flex-col gap-0 border-s bg-card" defaultValue="info">
-            <TabsList className="m-2">
-              <TabsTrigger value="info">Info</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
-            </TabsList>
-            <TabsContent className="flex min-h-0 flex-1 flex-col gap-3 px-3 pb-3" value="info">
-              <GraphSearch />
-              <ScrollArea className="min-h-0 flex-1">
-                <GraphInspector />
-              </ScrollArea>
-            </TabsContent>
-            <TabsContent className="min-h-0 flex-1" value="settings">
-              <ScrollArea className="h-full">
-                <div className="px-3 pb-3">
-                <PreferencesSections namespace="graph" />
-                <p className="mt-4 mb-2 font-medium text-muted-foreground text-xs">Gestures</p>
-                <dl className="space-y-1.5">
-                  {GESTURES.map((gesture) => (
-                    <div className="flex items-baseline gap-2" key={gesture.what}>
-                      <dt className="shrink-0">{gesture.keys}</dt>
-                      <dd className="text-[11px] text-muted-foreground leading-snug">{gesture.what}</dd>
-                    </div>
-                  ))}
-                </dl>
-                </div>
-              </ScrollArea>
-            </TabsContent>
-          </Tabs>
-        </div>
-        <footer className="flex items-center gap-2 border-t px-3 py-1.5">
-          <GraphStatus />
-          <GraphCounts />
-        </footer>
-      </GraphRoot>
+      <ArchivePage onFailure={setFailure}>
+        <GraphRoot
+          categories={ARCHIVE_KINDS}
+          fill="kind"
+          look={look}
+          r="degree"
+          sim={sim}
+          stroke="var(--muted-foreground)"
+          title={title}
+          {...placement}
+        >
+          <div className="flex min-h-0 flex-1">
+            <GraphCanvas className="min-w-0 flex-1">
+              <GraphToolbar className="absolute end-2 top-2 z-10" orientation="vertical" />
+              <GraphLegend className="absolute start-2 bottom-2 z-10" />
+              <Show when={failure !== null}>
+                <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
+              </Show>
+            </GraphCanvas>
+            <Tabs className="flex w-64 shrink-0 flex-col gap-0 border-s bg-card" defaultValue="info">
+              <TabsList className="m-2">
+                <TabsTrigger value="info">Info</TabsTrigger>
+                <TabsTrigger value="settings">Settings</TabsTrigger>
+              </TabsList>
+              <TabsContent className="flex min-h-0 flex-1 flex-col gap-3 px-3 pb-3" value="info">
+                <GraphSearch />
+                <ScrollArea className="min-h-0 flex-1">
+                  <GraphInspector />
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent className="min-h-0 flex-1" value="settings">
+                <ScrollArea className="h-full">
+                  <div className="px-3 pb-3">
+                  <PreferencesSections namespace="graph" />
+                  <p className="mt-4 mb-2 font-medium text-muted-foreground text-xs">Gestures</p>
+                  <dl className="space-y-1.5">
+                    {GESTURES.map((gesture) => (
+                      <div className="flex items-baseline gap-2" key={gesture.what}>
+                        <dt className="shrink-0">{gesture.keys}</dt>
+                        <dd className="text-[11px] text-muted-foreground leading-snug">{gesture.what}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  </div>
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
+          </div>
+          <footer className="flex items-center gap-2 border-t px-3 py-1.5">
+            <GraphStatus />
+            <GraphCounts />
+          </footer>
+        </GraphRoot>
+      </ArchivePage>
     </div>
   );
 }

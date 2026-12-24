@@ -534,12 +534,8 @@ for `aria-busy` to clear, and brushes and picks in data units through the chart'
 
 ### MosaicProvider
 
-| Prop | Type | Default |
-| --- | --- | --- |
-| `engine` | `Engine` — `engine()`'s | — |
-| `graph` | `Graph \| null` — graphar's, what a part's `Pattern` is read over and a clause crosses relations along | `null` |
-| `onFailure` | `(error: unknown) => void` | — |
-| `crossfilter` | `boolean` — whether a part offers a gesture that filters the page | `true` |
+From `@kanzo-tech/mosaic/react`, where [its props](/docs/mosaic#the-page) are: the page every chart
+here reads, and the graph and Ask with them.
 
 `onFailure` receives what a failed query threw, whole — DuckDB's error, or `engine()`'s `Problem`
 with its `code` — from every chart, `ChartStat` and input beneath the provider. The part also says it
@@ -552,7 +548,7 @@ bar to filter* under its title, and an Ask answer offers no *Filter the page*. T
 still reaches every part.
 
 The provider owns the page's one selection; nobody passes one. `useMosaic()` returns
-`{ engine, selection, graph, onFailure, crossfilter }` — `selection.reset()` clears every clause on the page,
+`{ engine, selection, graph, onFailure, crossfilter, page }` — `selection.reset()` clears every clause on the page,
 `selection.reset([clause])` that clause, which is what a chip's remove button does, and `onFailure`
 reports a failure of your own part the way the library's do. It throws outside a `MosaicProvider`.
 
@@ -701,7 +697,8 @@ directions its `.orderby()` takes; the page's crossfilter over a graph (`crossfi
 ```tsx
 import { count, Query } from "@kanzo-tech/mosaic";
 import { engine } from "@kanzo-tech/mosaic/engine";
-import { ChartBarY, ChartRoot, MosaicProvider } from "@kanzo-tech/analytics";
+import { ChartBarY, ChartRoot } from "@kanzo-tech/analytics";
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 ```
 
 ### `@kanzo-tech/mosaic`
@@ -728,5 +725,5 @@ plain data (`{ kind: "mark", mark: "barY", source, options }`), never a `vg.*` c
 Every part's props are exported as an interface — `ChartAxisXProps`, `ChartAxisYProps`,
 `ChartColorLegendProps`, `ChartFacetXProps`, `ChartFacetYProps`, `ChartFilterProps`,
 `ChartHighlightProps`, `ChartLegendProps`, `ChartPanZoomProps`, `ChartRawProps`, `ChartRootProps`,
-`ChartSearchProps`, `ChartSliderProps`, `ChartStatProps`, `ChartTimelineProps` and `MosaicProviderProps` — so a wrapper
+`ChartSearchProps`, `ChartSliderProps`, `ChartStatProps` and `ChartTimelineProps` — so a wrapper
 can take the same props without restating them.

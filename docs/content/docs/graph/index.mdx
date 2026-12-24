@@ -9,9 +9,12 @@ description: The graph view over an Apache GraphAr graph — attached to the pag
 
 <ComponentPreview componentName="graph" hasMaxHeight />
 
-**Attaching is the host's**, and so is detaching: `attach` answers the `Graph`, whose `detach()`
-gives the attachment back. `graph={null}` is no graph yet; the canvas is mounted either way, because a
-canvas gated on its first answer has no camera to ask with.
+**The page is the provider's.** `GraphRoot` takes no engine, graph or selection: it reads them from
+the [`MosaicProvider`](/docs/mosaic#the-page) above it, the one the charts, the dashboard and Ask read,
+so a host mounts it once and hands the root nothing it already gave the page. **Attaching is the
+host's**, and so is detaching: `attach` answers the `Graph`, whose `detach()` gives the attachment
+back. A provider with no `graph` is no graph yet; the canvas is mounted either way, because a canvas
+gated on its first answer has no camera to ask with.
 
 <ComponentPreview componentName="graph" fileName="example-workspace" hasMaxHeight />
 
@@ -63,9 +66,9 @@ the state without subscribing.
 ### Policy stays with the host, through the root's callbacks
 
 A click selects a vertex and its neighbours and focuses it; a lasso selects what it encloses; a
-failure is reported. What the host does with each is `onSelect`, `onFocus` and `onFailure`, and **no
-part takes a callback of its own** — the package's barrel test holds that. `onFailure` is the one required prop;
-[Failures](#failures) says why.
+failure is reported. What the host does with the first two is `onSelect` and `onFocus`, and **no
+part takes a callback of its own** — the package's barrel test holds that. A failure goes to the
+page's `onFailure`, the provider's; [Failures](#failures) says why it matters.
 
 ### Ark's four: `useGraph` and `GraphRootProvider`
 
@@ -236,7 +239,7 @@ const SECTIONS = [GRAPH_SECTION]; // module scope: a new array re-resolves every
 
 // under it
 const { look, sim, placement } = useGraphPrefs(); // placement: {} | { x, y } | { cluster }; timeline: the column, or ""
-<GraphRoot graph={graph} engine={e} fill="kind" look={look} sim={sim} {...placement} onFailure={setFailure}>
+<GraphRoot fill="kind" look={look} sim={sim} {...placement}>
   <GraphCanvas />
   <PreferencesSections namespace="graph" />
 </GraphRoot>
@@ -287,7 +290,7 @@ the `Graph`'s properties, answered by the root — numeric ones for Map, any for
 clearing it unbinds it.
 
 ```tsx
-<GraphRoot graph={graph} engine={e} {...placement} onFailure={setFailure}>
+<GraphRoot {...placement}>
   <Pref name="graph.placement" />
   <Pref name="graph.x-by" /> {/* only under Map */}
   <Pref name="graph.y-by" />
@@ -315,7 +318,7 @@ What a point wears is **bound on the root**, under the names Plot gives a point 
 `symbol`, `r`, `stroke` and `title`.
 
 ```tsx
-<GraphRoot graph={graph} engine={e} fill="kind" r="degree" onFailure={setFailure}>
+<GraphRoot fill="kind" r="degree">
 ```
 
 **Unbound, colour is the vertex type**, so a graph with several types reads as several colours with
@@ -323,7 +326,7 @@ nothing passed. **A CSS colour is a constant; anything else is a column.** That 
 it is what makes the monochrome picture a binding rather than a theme:
 
 ```tsx
-<GraphRoot graph={graph} engine={e} fill="var(--foreground)" symbol="kind" r="degree" onFailure={setFailure}>
+<GraphRoot fill="var(--foreground)" symbol="kind" r="degree">
 ```
 
 Identity has moved to shape, colour is free to mean the selection, and nothing had to know which of
@@ -344,7 +347,7 @@ the data's values and nothing simulates; unbound, a GPU force layout places them
 column a running layout pulls together by. [Layout and camera](/docs/graph/layout#when-the-layout-runs)
 has the rule.
 
-**`filterBy` is the page's selection**, `useMosaic().selection`. The graph is one more client of
+**The graph filters by the page's selection**, `useMosaic().selection`. It is one more client of
 it, reading `verticesOf(graph)`: a chart's clause greys out what it drops, and the reader's lasso or
 click is published back as a semi-join on the vertex key. A clause is column predicates, or a
 semi-join on the global id that filters every vertex type:
@@ -373,8 +376,8 @@ dashboard beside the graph reads a `Pattern` over the same `Graph`:
 ```tsx
 import { verticesOf } from "@kanzo-tech/graph";
 
-<MosaicProvider engine={e} graph={graph}>
-  <GraphRoot graph={graph} engine={e} filterBy={useMosaic().selection} onFailure={setFailure}>…</GraphRoot>
+<MosaicProvider engine={e} graph={graph} onFailure={setFailure}>
+  <GraphRoot>…</GraphRoot>
   <ChartTimeline field="birthday" relation={verticesOf(graph)} />
   <Dashboard relation={[{ as: "person", type: "Person" }]} />
 </MosaicProvider>
@@ -392,7 +395,7 @@ reads, writes none in a string, names no GraphAr column, and takes from graphar 
 
 <ComponentPreview componentName="graph" fileName="example-failure" hasMaxHeight />
 
-**`onFailure` is required**, because unhandled, a browser with no WebGL context shows an empty box.
+**Give the provider an `onFailure`**, because unhandled, a browser with no WebGL context shows an empty box.
 It receives every failure **as it was thrown**, and the graph's own are a `Problem`. The root
 reports `status: "failed"` beside it, so a part can render the failed state without holding the
 error. A failed `attach` is the host's own — above, a coded refusal, routed to the
@@ -408,7 +411,7 @@ was thrown and takes the host's words for it.
 | `graph/too-large` | The graph has more than 2²⁴ = 16,777,216 vertices, past which an id no longer fits a `Float32` link exactly. `data.count` and `data.limit`. Refused from the `Graph`'s counts, before one link is read. |
 
 A part that reads on its own — the search's names, the inspector's row, a label's text — hands its
-failure to the same `onFailure` and shows it in place. A host keys its message on `code` and falls
+failure to the same `onFailure`, the provider's, and shows it in place. A host keys its message on `code` and falls
 back to the message.
 
 ## Pitfalls
@@ -459,13 +462,12 @@ writes it in.
 
 ### GraphRoot
 
-`useGraph` plus the context. Renders no element.
+`useGraph` plus the context. Renders no element. The engine, the graph, the selection it filters by
+and where a failure goes are the page's: `MosaicProvider`'s `engine`, `graph` and `onFailure`, and its
+one selection. Outside a provider it throws.
 
 | Prop | Type | Default |
 | --- | --- | --- |
-| `graph` | `Graph \| null` — what `attach` answered | required |
-| `engine` | `Engine \| null` — the page's engine, `engine()`'s | required |
-| `onFailure` | `(error: unknown) => void` | required |
 | `fill` | `string` — a column, or a CSS colour every point wears | the vertex type |
 | `symbol` | `string` — the column a point's shape carries | — |
 | `stroke` | `string` — what tints a link | the colour of the vertex it leaves |
@@ -474,7 +476,6 @@ writes it in.
 | `cluster` | `string` — the column a running layout pulls together by | — |
 | `title` | `string` — the column a label, the hover card and the search read | each type's primary key |
 | `categories` | `Readonly<Record<string, string>>` — names by value; key order is the rank | — |
-| `filterBy` | Mosaic `Selection` — the page's crossfilter | — |
 | `look` | `LookPatch` — form, over the package's own | `lookFrom()` |
 | `sim` | `Partial<Sim>` — forces, over the package's own | `simFrom()` |
 | `simulate` | `boolean` — runs the layout while true; never while `x` and `y` place the points | `true` |

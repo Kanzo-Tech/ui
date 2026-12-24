@@ -1,20 +1,10 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { useState } from "react";
 import { SegmentGroup } from "@kanzo-tech/ui";
 import { count } from "@kanzo-tech/mosaic";
-import {
-  ChartAreaY,
-  ChartAxisX,
-  ChartAxisY,
-  ChartDot,
-  ChartHighlight,
-  ChartIntervalX,
-  ChartLineY,
-  ChartRoot,
-  ChartToggleX,
-  useMosaic,
-} from "@kanzo-tech/analytics";
+import { ChartAreaY, ChartAxisX, ChartAxisY, ChartDot, ChartHighlight, ChartIntervalX, ChartLineY, ChartRoot, ChartToggleX } from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // The interactor is a child, not a hardcoded line inside a preset: swapping click-to-toggle for

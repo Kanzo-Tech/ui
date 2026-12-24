@@ -1,3 +1,4 @@
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import type { DataType, Property, Stats } from "@kanzo-tech/graphar";
 import { renderHook } from "@testing-library/react";
 import type { Coordinator } from "@uwdata/mosaic-core";
@@ -6,7 +7,6 @@ import { describe, expect, it, vi } from "vitest";
 import { engineOver } from "../test/engine";
 import { graphOf } from "../test/graph";
 import { fieldStats, patternColumns, useFieldStats, type FieldColumn } from "./field-stats.js";
-import { MosaicProvider } from "./mosaic-provider.js";
 
 const exact = (distinct: number, more: Partial<Stats> = {}): Stats => ({ nulls: 0, distinct: { exact: distinct }, ...more });
 const column = (name: string, dataType: DataType, more: Partial<Property> = {}): FieldColumn => ({
