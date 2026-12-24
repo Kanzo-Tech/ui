@@ -217,7 +217,7 @@ const quoted = (text: string) => `'${text.replace(/'/g, "''")}'`;
  * and DuckDB compares (`strip_accents`, `jaro_winkler_similarity`). A word that names a type or a
  * property is not looked for inside values, which would all echo it (*Airport* in every airport's name).
  *
- * Why every value: in the bench (`packages/ai/bench`), the six commonest values of each few-valued
+ * Why every value: in the bench (`packages/ai/bench` at 4978027, out of the tree since), the six commonest values of each few-valued
  * property held 9 of the 17 values thirty unseen questions needed; every value holds them all. What
  * would reverse it is a graph whose text columns make this query slower than the model's answer — then
  * the values are indexed once per graph rather than read per question.
