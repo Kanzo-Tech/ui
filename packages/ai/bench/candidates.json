@@ -14708,5 +14708,7034 @@
 "score": 0.2,
 "evidence": "an edge of \u00abAirport\u00bb"
 }
+],
+"h2-nobel-men": [
+{
+"span": [
+2,
+3
+],
+"atom": "Laureate.gender=male",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abmale\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abLaureate\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 1.0,
+"evidence": "edge \u00ablaureate\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.47,
+"evidence": "type \u00ablaureate award\u00bb means much the same as \u00ablaureate\u00bb (0.94)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Laureate.gender",
+"kind": "property",
+"score": 0.437,
+"evidence": "property \u00abgender\u00bb means much the same as \u00abmale\u00bb (0.87)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Laureate.gender=female",
+"kind": "value",
+"score": 0.431,
+"evidence": "value \u00abfemale\u00bb means much the same as \u00abmale\u00bb (0.86)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-nobel-peace-count": [
+{
+"span": [
+2,
+3
+],
+"atom": "Category.name=Peace",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abPeace\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.419,
+"evidence": "type \u00ablaureate award\u00bb means much the same as \u00abawarded\u00bb (0.84)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abCategory\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-nobel-by-year": [
+{
+"span": [
+0,
+1
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.6,
+"evidence": "type \u00abLaureateAward\u00bb holds the word"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-nobel-germany": [
+{
+"span": [
+0,
+1
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abLaureate\u00bb named whole"
+},
+{
+"span": [
+0,
+1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 1.0,
+"evidence": "edge \u00ablaureate\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Country.name=Germany",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abGermany\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.47,
+"evidence": "type \u00ablaureate award\u00bb means much the same as \u00ablaureate\u00bb (0.94)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abCountry\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-nobel-universities": [
+{
+"span": [
+2,
+3
+],
+"atom": "University",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abUniversity\u00bb named whole"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 1.0,
+"evidence": "edge \u00abuniversity\u00bb named whole"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressLocality",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-nobel-uk-universities": [
+{
+"span": [
+0,
+1
+],
+"atom": "University",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abUniversity\u00bb named whole"
+},
+{
+"span": [
+0,
+1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 1.0,
+"evidence": "edge \u00abuniversity\u00bb named whole"
+},
+{
+"span": [
+3,
+5
+],
+"atom": "Country.name=United Kingdom",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abUnited Kingdom\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Laureate.name=United Nations",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abUnited Nations\u00bb holds the word"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressLocality",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abCountry\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-nobel-economics-2001": [
+{
+"span": [
+2,
+4
+],
+"atom": "Category.name=Economic Sciences",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abEconomic Sciences\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "University.name=The Molecular Sciences Institute",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abThe Molecular Sciences Institute\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.6,
+"evidence": "type \u00abLaureateAward\u00bb holds the word"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Laureate.birthday",
+"kind": "property",
+"score": 0.5,
+"evidence": "a year, and \u00abLaureate.birthday\u00bb is a date"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Category.name=Physics",
+"kind": "value",
+"score": 0.414,
+"evidence": "value \u00abphysics\u00bb means much the same as \u00abscience\u00bb (0.83)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Category.name=Chemistry",
+"kind": "value",
+"score": 0.41,
+"evidence": "value \u00abchemistry\u00bb means much the same as \u00abscience\u00bb (0.82)"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.4,
+"evidence": "a number, and \u00abLaureateAward.date\u00bb is one"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.4,
+"evidence": "a number, and \u00abLaureateAward.share\u00bb is one"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.4,
+"evidence": "a number, and \u00abLaureateAward.lat\u00bb is one"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.4,
+"evidence": "a number, and \u00abLaureateAward.long\u00bb is one"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "University.lat",
+"kind": "property",
+"score": 0.4,
+"evidence": "a number, and \u00abUniversity.lat\u00bb is one"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "University.long",
+"kind": "property",
+"score": 0.4,
+"evidence": "a number, and \u00abUniversity.long\u00bb is one"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressLocality",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abCategory\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-flights-madrid-routes": [
+{
+"span": [
+6,
+7
+],
+"atom": "Airport.city=Madrid",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abMadrid\u00bb named whole"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.6,
+"evidence": "edge \u00abrouteTo\u00bb holds the word"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Airport.name=Adolfo Su\u00e1rez Madrid\u2013Barajas Airport",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAdolfo Su\u00e1rez Madrid\u2013Barajas Airport\u00bb holds the word"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Airport.timezone=Europe/Madrid",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abEurope/Madrid\u00bb holds the word"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+}
+],
+"h2-flights-max-altitude": [
+{
+"span": [
+1,
+2
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00abaltitude\u00bb named whole"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Airport",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abAirport\u00bb named whole"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-flights-lisbon-tz": [
+{
+"span": [
+0,
+1
+],
+"atom": "Airport",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abAirport\u00bb named whole"
+},
+{
+"span": [
+3,
+5
+],
+"atom": "Airport.timezone=Europe/Lisbon",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abEurope/Lisbon\u00bb named whole"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Airport.city=Lisbon",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abLisbon\u00bb named whole"
+},
+{
+"span": [
+5,
+6
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00abtimezone\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Airport.timezone=Europe/Madrid",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abEurope/Madrid\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Airport.name=Humberto Delgado Airport (Lisbon Portela Airport)",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abHumberto Delgado Airport (Lisbon Portela Airport)\u00bb holds the word"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Airport.country=Portugal",
+"kind": "value",
+"score": 0.419,
+"evidence": "value \u00abportugal\u00bb means much the same as \u00abeurope lisbon\u00bb (0.84)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-flights-avg-altitude-country": [
+{
+"span": [
+1,
+2
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00abaltitude\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00abcountry\u00bb named whole"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-flights-ibiza": [
+{
+"span": [
+3,
+5
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00abicaoCode\u00bb named whole"
+},
+{
+"span": [
+7,
+8
+],
+"atom": "Airport.city=Ibiza",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abIbiza\u00bb named whole"
+},
+{
+"span": [
+7,
+9
+],
+"atom": "Airport.name=Ibiza Airport",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abIbiza Airport\u00bb named whole"
+},
+{
+"span": [
+8,
+9
+],
+"atom": "Airport",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abAirport\u00bb named whole"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.6,
+"evidence": "property \u00abiataCode\u00bb holds the word"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-flights-canary": [
+{
+"span": [
+2,
+3
+],
+"atom": "Airport",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abAirport\u00bb named whole"
+},
+{
+"span": [
+6,
+8
+],
+"atom": "Airport.timezone=Atlantic/Canary",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abAtlantic/Canary\u00bb named whole"
+},
+{
+"span": [
+8,
+9
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00abtimezone\u00bb named whole"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Airport.timezone=Atlantic/Azores",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAtlantic/Azores\u00bb holds the word"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-snb-ie-posts": [
+{
+"span": [
+2,
+3
+],
+"atom": "Post",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abPost\u00bb named whole"
+},
+{
+"span": [
+6,
+8
+],
+"atom": "Person.browserUsed=Internet Explorer",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abInternet Explorer\u00bb named whole"
+},
+{
+"span": [
+6,
+8
+],
+"atom": "Post.browserUsed=Internet Explorer",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abInternet Explorer\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.439,
+"evidence": "edge \u00abreply of post\u00bb means much the same as \u00abpost written\u00bb (0.88)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "TagClass.name=Writer",
+"kind": "value",
+"score": 0.407,
+"evidence": "value \u00abwriter\u00bb means much the same as \u00abwritten\u00bb (0.81)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.401,
+"evidence": "property \u00abbrowser used\u00bb means much the same as \u00abinternet explorer\u00bb (0.80)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Person.browserUsed",
+"kind": "property",
+"score": 0.401,
+"evidence": "property \u00abbrowser used\u00bb means much the same as \u00abinternet explorer\u00bb (0.80)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Post.browserUsed",
+"kind": "property",
+"score": 0.401,
+"evidence": "property \u00abbrowser used\u00bb means much the same as \u00abinternet explorer\u00bb (0.80)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.imageFile",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.firstName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.lastName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.email",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.isSubclassOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag.hasType",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-snb-forums": [
+{
+"span": [
+2,
+3
+],
+"atom": "Forum",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abForum\u00bb named whole"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.title",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abForum\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abForum\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abForum\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-snb-continents": [
+{
+"span": [
+1,
+2
+],
+"atom": "Place",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abPlace\u00bb named whole"
+},
+{
+"span": [
+1,
+2
+],
+"atom": "TagClass.name=Place",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abPlace\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Place.type=continent",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abcontinent\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.7,
+"evidence": "property \u00abcontent\u00bb spelt alike"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Post.content",
+"kind": "property",
+"score": 0.7,
+"evidence": "property \u00abcontent\u00bb spelt alike"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.407,
+"evidence": "edge \u00abis located in\u00bb means much the same as \u00abplace\u00bb (0.81)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.407,
+"evidence": "edge \u00abis located in\u00bb means much the same as \u00abplace\u00bb (0.81)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.407,
+"evidence": "edge \u00abis located in\u00bb means much the same as \u00abplace\u00bb (0.81)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.407,
+"evidence": "edge \u00abis located in\u00bb means much the same as \u00abplace\u00bb (0.81)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Place.name=Africa",
+"kind": "value",
+"score": 0.406,
+"evidence": "value \u00abafrica\u00bb means much the same as \u00abcontinent\u00bb (0.81)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Place.name=Asia",
+"kind": "value",
+"score": 0.403,
+"evidence": "value \u00abasia\u00bb means much the same as \u00abcontinent\u00bb (0.81)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abOrganisation\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abOrganisation\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.type",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abOrganisation\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPlace\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPlace\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.type",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPlace\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.firstName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.lastName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.email",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.imageFile",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.isSubclassOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag.hasType",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-snb-people-gender": [
+{
+"span": [
+0,
+1
+],
+"atom": "Person",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abPerson\u00bb named whole"
+},
+{
+"span": [
+0,
+1
+],
+"atom": "TagClass.name=Person",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abPerson\u00bb named whole"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "Person.gender",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00abgender\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Person.gender=male",
+"kind": "value",
+"score": 0.437,
+"evidence": "value \u00abmale\u00bb means much the same as \u00abgender\u00bb (0.87)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Person.gender=female",
+"kind": "value",
+"score": 0.433,
+"evidence": "value \u00abfemale\u00bb means much the same as \u00abperson gender\u00bb (0.87)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "TagClass.name=MilitaryPerson",
+"kind": "value",
+"score": 0.403,
+"evidence": "value \u00abmilitary person\u00bb means much the same as \u00abperson\u00bb (0.81)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.firstName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.lastName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.email",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.isSubclassOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag.hasType",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-snb-post-length": [
+{
+"span": [
+1,
+2
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00ablength\u00bb named whole"
+},
+{
+"span": [
+1,
+2
+],
+"atom": "Post.length",
+"kind": "property",
+"score": 1.0,
+"evidence": "property \u00ablength\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Post",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abPost\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.435,
+"evidence": "edge \u00abreply of post\u00bb means much the same as \u00abpost\u00bb (0.87)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.imageFile",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-snb-opera-posts": [
+{
+"span": [
+2,
+3
+],
+"atom": "Post",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abPost\u00bb named whole"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Person.browserUsed=Opera",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abOpera\u00bb named whole"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Post.browserUsed=Opera",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abOpera\u00bb named whole"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Organisation.name=OPERA_JET",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abOPERA_JET\u00bb holds the word"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "Organisation.url=http://dbpedia.org/resource/OPERA_JET",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abhttp://dbpedia.org/resource/OPERA_JET\u00bb holds the word"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.439,
+"evidence": "edge \u00abreply of post\u00bb means much the same as \u00abpost written\u00bb (0.88)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "TagClass.name=Writer",
+"kind": "value",
+"score": 0.407,
+"evidence": "value \u00abwriter\u00bb means much the same as \u00abwritten\u00bb (0.81)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abOrganisation\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abOrganisation\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.type",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abOrganisation\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.firstName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.lastName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.email",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.imageFile",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abOrganisation\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.isSubclassOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag.hasType",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-snb-abraham-posts": [
+{
+"span": [
+2,
+3
+],
+"atom": "Post",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abPost\u00bb named whole"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Person.firstName=Abraham",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abAbraham\u00bb named whole"
+},
+{
+"span": [
+5,
+6
+],
+"atom": "TagClass.name=Writer",
+"kind": "value",
+"score": 0.7,
+"evidence": "value \u00abWriter\u00bb spelt alike"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Forum.title=Wall of Abraham Townsend",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abWall of Abraham Townsend\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Forum.title=Album 13 of Abraham Townsend",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAlbum 13 of Abraham Townsend\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Forum.title=Album 11 of Abraham Townsend",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAlbum 11 of Abraham Townsend\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Forum.title=Album 29 of Abraham Townsend",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAlbum 29 of Abraham Townsend\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Forum.title=Album 2 of Abraham Townsend",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAlbum 2 of Abraham Townsend\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Forum.title=Album 4 of Abraham Townsend",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAlbum 4 of Abraham Townsend\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Tag.name=Abraham_Lincoln",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abAbraham_Lincoln\u00bb holds the word"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Tag.url=http://dbpedia.org/resource/Abraham_Lincoln",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abhttp://dbpedia.org/resource/Abraham_Lincoln\u00bb holds the word"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.435,
+"evidence": "edge \u00abreply of post\u00bb means much the same as \u00abpost\u00bb (0.87)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTag\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTag\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.url",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abTagClass\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.title",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abForum\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abForum\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.firstName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.lastName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.email",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.imageFile",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abForum\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "TagClass.isSubclassOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTagClass\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Tag.hasType",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abTag\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-ask-laureates-country": [
+{
+"span": [
+0,
+1
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abLaureate\u00bb named whole"
+},
+{
+"span": [
+0,
+1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 1.0,
+"evidence": "edge \u00ablaureate\u00bb named whole"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "Country",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abCountry\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.47,
+"evidence": "type \u00ablaureate award\u00bb means much the same as \u00ablaureate\u00bb (0.94)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.406,
+"evidence": "edge \u00abaddress country\u00bb means much the same as \u00abcountry\u00bb (0.81)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressLocality",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abCountry\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-ask-top-airports": [
+{
+"span": [
+1,
+2
+],
+"atom": "Airport",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abAirport\u00bb named whole"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-ask-chrome": [
+{
+"span": [
+3,
+4
+],
+"atom": "Comment.browserUsed=Chrome",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abChrome\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Person.browserUsed=Chrome",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abChrome\u00bb named whole"
+},
+{
+"span": [
+3,
+4
+],
+"atom": "Post.browserUsed=Chrome",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abChrome\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.402,
+"evidence": "property \u00abbrowser used\u00bb means much the same as \u00abchrome\u00bb (0.80)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Person.browserUsed",
+"kind": "property",
+"score": 0.402,
+"evidence": "property \u00abbrowser used\u00bb means much the same as \u00abchrome\u00bb (0.80)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Post.browserUsed",
+"kind": "property",
+"score": 0.402,
+"evidence": "property \u00abbrowser used\u00bb means much the same as \u00abchrome\u00bb (0.80)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.firstName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.lastName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.email",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.imageFile",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-ask-by-date": [
+{
+"span": [
+2,
+3
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.6,
+"evidence": "property \u00abcreationDate\u00bb holds the word"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "Forum.creationDate",
+"kind": "property",
+"score": 0.6,
+"evidence": "property \u00abcreationDate\u00bb holds the word"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "Knowing.creationDate",
+"kind": "property",
+"score": 0.6,
+"evidence": "property \u00abcreationDate\u00bb holds the word"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "Person.creationDate",
+"kind": "property",
+"score": 0.6,
+"evidence": "property \u00abcreationDate\u00bb holds the word"
+},
+{
+"span": [
+2,
+3
+],
+"atom": "Post.creationDate",
+"kind": "property",
+"score": 0.6,
+"evidence": "property \u00abcreationDate\u00bb holds the word"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.imageFile",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPost\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.title",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abForum\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.firstName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.lastName",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.language",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.email",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abPerson\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abForum\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-ask-recent": [
+{
+"span": [
+-2,
+-2
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.402,
+"evidence": "type \u00ablaureate award\u00bb means much the same as \u00abprize\u00bb (0.80)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-none-age": [
+{
+"span": [
+6,
+7
+],
+"atom": "Laureate",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abLaureate\u00bb named whole"
+},
+{
+"span": [
+6,
+7
+],
+"atom": "LaureateAward.laureate",
+"kind": "edge",
+"score": 1.0,
+"evidence": "edge \u00ablaureate\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "LaureateAward",
+"kind": "type",
+"score": 0.47,
+"evidence": "type \u00ablaureate award\u00bb means much the same as \u00ablaureate\u00bb (0.94)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "University.addressLocality=Seattle, WA",
+"kind": "value",
+"score": 0.422,
+"evidence": "value \u00abseattle wa\u00bb means much the same as \u00abwa\u00bb (0.84)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressLocality",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abUniversity\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.gender",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthday",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureate\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.date",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.share",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.motivation",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abLaureateAward\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.category",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "LaureateAward.university",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureateAward\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Laureate.birthPlace",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abLaureate\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "University.addressCountry",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abUniversity\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Country",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Category",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
+],
+"h2-none-delays": [
+{
+"span": [
+1,
+2
+],
+"atom": "Airport",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abAirport\u00bb named whole"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-none-followers": [],
+"h2-none-runways": [
+{
+"span": [
+4,
+5
+],
+"atom": "Airport.city=Barcelona",
+"kind": "value",
+"score": 1.0,
+"evidence": "value \u00abBarcelona\u00bb named whole"
+},
+{
+"span": [
+5,
+6
+],
+"atom": "Airport",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abAirport\u00bb named whole"
+},
+{
+"span": [
+4,
+5
+],
+"atom": "Airport.name=Barcelona International Airport",
+"kind": "value",
+"score": 0.6,
+"evidence": "value \u00abBarcelona International Airport\u00bb holds the word"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.name",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.iataCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.icaoCode",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.lat",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.long",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.altitude",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.city",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.country",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.timezone",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abAirport\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Airport.routeTo",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abAirport\u00bb"
+}
+],
+"h2-none-sentiment": [
+{
+"span": [
+2,
+3
+],
+"atom": "Comment",
+"kind": "type",
+"score": 1.0,
+"evidence": "type \u00abComment\u00bb named whole"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.replyOfComment",
+"kind": "edge",
+"score": 0.457,
+"evidence": "edge \u00abreply of comment\u00bb means much the same as \u00abcomment\u00bb (0.91)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.content=good",
+"kind": "value",
+"score": 0.423,
+"evidence": "value \u00abgood\u00bb means much the same as \u00abpositive\u00bb (0.85)"
+},
+{
+"span": [
+-2,
+-2
+],
+"atom": "Comment.replyOfPost",
+"kind": "edge",
+"score": 0.416,
+"evidence": "edge \u00abreply of post\u00bb means much the same as \u00abcomment\u00bb (0.83)"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.creationDate",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.locationIP",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.browserUsed",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.content",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.length",
+"kind": "property",
+"score": 0.3,
+"evidence": "a property of \u00abComment\u00bb, which the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Comment.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abComment\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum.hasModerator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.knower",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing.known",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abKnowing\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPerson\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place.isPartOf",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPlace\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.hasCreator",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post.isLocatedIn",
+"kind": "edge",
+"score": 0.2,
+"evidence": "an edge of \u00abPost\u00bb"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Organisation",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Forum",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Place",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Person",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Post",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+},
+{
+"span": [
+-1,
+-1
+],
+"atom": "Knowing",
+"kind": "type",
+"score": 0.2,
+"evidence": "a type near one the question names"
+}
 ]
 }
