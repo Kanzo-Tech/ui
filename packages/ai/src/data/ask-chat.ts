@@ -56,6 +56,8 @@ export interface AskChatTranslations {
   differ: string;
   /** The option that answers neither reading: the person will ask it another way. */
   neither: string;
+  /** The question when both readings find nothing: the person says whether that is what they asked. */
+  nothing: string;
   /** The reply when the model reads the question two ways: the person says which. */
   unclear: string;
   /** The option that takes the second reading, the question read as SQL. */
@@ -74,6 +76,7 @@ const ENGLISH: AskChatTranslations = {
   again: "Took a second try",
   same: "Same rows",
   differ: "I read this question two ways and they give different answers. Which did you mean?",
+  nothing: "Both ways I read this question find nothing, which may mean I misread it. Is one of these what you asked?",
   neither: "Neither: I'll ask it another way",
   unclear: "I can read this question more than one way. Could you say a little more about what you want to know?",
   asSql: "As the SQL in the steps reads it",
@@ -142,6 +145,9 @@ export function askEdit(spec: AskSpec, decided?: Readonly<Record<string, string>
 const CHECK = "check";
 const NEITHER = "neither";
 const SQL_OPTION = "sql:";
+
+/** Whether rows read nothing: none at all, or every value in them empty or zero — a count of nothing. */
+const isNothing = (rows: readonly QueryRow[]) => rows.every((row) => Object.values(row).every((v) => v === null || v === undefined || Number(v) === 0 || v === ""));
 
 /** What a reading read, in a few words: a figure itself, or how many rows. */
 const saidOf = (rows: readonly QueryRow[], t: AskChatTranslations) => {
@@ -374,13 +380,17 @@ export function askTransport(
             const read = other?.verdict.ok ? askSqlRows(input) : undefined;
             const mine = await readAnswer(answer, about, { engine, graph, signal: abortSignal });
             const agree = read !== undefined && !mine.truncated && sameRows(mine.rows ?? [], read.rows);
+            // Two readings that both find nothing agree by default, not by evidence: any two wrong
+            // conditions read nothing alike. *Economic Sciences awards in 2001* read 0 both ways, one
+            // with a filter nobody asked for and one joining the wrong tables, where the answer was 3.
+            const nothing = agree && isNothing(mine.rows ?? []);
             step({ id: "check", status: "complete", ...(read ? { sql: read.sql, detail: agree ? t.same : t.rows(read.rows.length) } : { detail: t.failed }) });
-            if (!agree) {
+            if (!agree || nothing) {
               // Both readings, each with what it read, so the person sees how they differ: the
               // first answered as its card, the second as its rows.
               const decision: Decision = {
                 id: CHECK,
-                question: t.differ,
+                question: nothing ? t.nothing : t.differ,
                 options: [
                   { id: "reading", label: questionOf(spec), detail: saidOf(mine.rows ?? [], t) },
                   ...(read && other ? [{ id: `${SQL_OPTION}${other.value.sql}`, label: t.asSql, detail: saidOf(read.rows, t) }] : []),

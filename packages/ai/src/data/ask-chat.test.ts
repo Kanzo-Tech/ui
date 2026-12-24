@@ -165,6 +165,14 @@ describe("askTransport", () => {
     expect(textOf(neither)).toMatch(/another way/);
   });
 
+  it("asks, and answers nothing, when both readings agree on finding nothing", async () => {
+    const never = reading({ filters: [{ field: "Person.birthday", op: ">=", value: "2100" }] });
+    const sql = `SELECT count(*) FROM ${table("Person")} WHERE birthday >= DATE '2100-01-01'`;
+    const chunks = await turn({ model: answering(never, { answer: "sql", sql }) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "How many people born after 2100?")]);
+    expect(chunks.some((c) => c.type === "data-answer")).toBe(false);
+    expect(chunks.find((c) => c.type === "data-ask")).toMatchObject({ data: { decision: { id: "check", question: expect.stringMatching(/find nothing/), options: [{ id: "reading", detail: "0" }, { detail: "0" }, { id: "neither" }] } } });
+  });
+
   it("says the data cannot answer, or that the question reads two ways, when the second reading says so, and answers nothing", async () => {
     for (const [answer, said] of [["none", /couldn't/i], ["ask", /more than one way/]] as const) {
       const chunks = await turn({ model: answering(MEN_READ, { answer, sql: "" }) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "Why are there more men?")]);
