@@ -3,7 +3,7 @@
 import { MosaicProvider, useMosaic, type MosaicContextValue } from "@kanzo-tech/mosaic/react";
 import { ark } from "@ark-ui/react/factory";
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
-import { clauseLabel, clausePoints, clauseSemiJoin, onRelation, patternKey, Query, relationOver, type Relation, type SelectionClause, type TableExpr } from "@kanzo-tech/mosaic";
+import { clauseLabel, clausePoints, clauseSemiJoin, count, onRelation, patternKey, Query, relationOver, type FilterExpr, type Relation, type SelectionClause, type TableExpr } from "@kanzo-tech/mosaic";
 import { CheckIcon, LayoutDashboardIcon, ListFilterIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 import * as React from "react";
 import {
@@ -17,10 +17,10 @@ import {
   TooltipTrigger,
   type ProblemProps,
 } from "@kanzo-tech/ui";
-import { autoDashboard, MosaicClients, plotRelation, TileView, tileQuery, useClauses, type Condition, type Dashboards, type FieldStat } from "@kanzo-tech/analytics";
+import { autoDashboard, MosaicClients, plotRelation, TileView, tileQuery, useChartQuery, useClauses, type Condition, type Dashboards, type FieldStat } from "@kanzo-tech/analytics";
 import type { AnswerOutput } from "./read.js";
 import { unansweredText } from "./answer.js";
-import { answerRelation } from "./ask.js";
+import { answerRelation, typeWords } from "./ask.js";
 
 /** Every word `AnswerCard` draws. English by default. */
 export interface AnswerCardTranslations {
@@ -39,8 +39,11 @@ export interface AnswerCardTranslations {
   open: string;
   /** The failure's title, over its words. */
   failed: string;
-  /** Before the page's clauses the answer was read under. */
-  under: string;
+  /**
+   * The page's clauses the answer was read under, joined, and — once counted — how many of its
+   * pattern's first vertices they kept of all the graph has, with those vertices' type in words.
+   */
+  under: (clauses: string, subset?: AnswerSubset) => string;
   /** In their place when the page had none: a filter put on afterwards does not reach the card, so it says what it was read over. */
   unfiltered: string;
   /** Before the page's clauses its relation cannot answer, which keep none of its rows, each with the fields it lacks. */
@@ -60,12 +63,26 @@ const ENGLISH: AnswerCardTranslations = {
   added: "On the dashboard",
   open: "Open on the dashboard",
   failed: "The answer failed",
-  under: "Read under the page's filter:",
-  unfiltered: "Read with no filter on the page.",
+  under: (clauses, subset) =>
+    subset
+      ? `Read from ${number(subset.kept)} of ${number(subset.total)} ${subset.things}, filtered by ${clauses} when asked.`
+      : `Filtered by ${clauses} when asked.`,
+  unfiltered: "Read with no filter when asked.",
   unanswered: "Keeps none of this relation's rows, which lack the fields they filter:",
   data: "The rows the answer was read from",
   truncated: "the first, cut short by the cap",
 };
+
+/** How much of the graph the page's filter left the answer: its pattern's first vertices, kept and in all. */
+export interface AnswerSubset {
+  kept: number;
+  total: number;
+  /** Their type in words, counted: `laureates`. */
+  things: string;
+}
+
+const number = (value: number) =>
+  new Intl.NumberFormat(typeof document === "undefined" ? undefined : document.documentElement.lang || undefined).format(value);
 
 export type AnswerCardProps = Omit<React.ComponentProps<typeof ark.div>, "children"> & {
   /** The answer, as a `data-answer` part holds it — `Chat`'s `data` renderers hand it over — read or still being read. */
@@ -232,25 +249,21 @@ function Drawn(props: {
     </>
   );
   return (
-    <>
-      {output.rows.length > 0 && (
-        // The page's filter as the answer was read under it, in a selection of the card's own.
-        <MosaicProvider crossfilter={false} engine={page.engine} graph={page.graph} onFailure={page.onFailure}>
-          <AsRead clauses={page.selection.clauses}>
-            <MosaicClients relation={relation}>
-              <TileView actions={actions} fields={readable.fields} relation={readable.table} tile={tile} />
-            </MosaicClients>
-          </AsRead>
-        </MosaicProvider>
-      )}
-      {write?.status.state === "failed" && (
-        <DiagnosticList>
-          <Problem describe={adding?.describe} error={write.status.error} />
-        </DiagnosticList>
-      )}
-      <AnswerData output={output} t={t} />
-      <PageFilter output={output} t={t} />
-    </>
+    // The page's filter as the answer was read under it, in a selection of the card's own.
+    <MosaicProvider crossfilter={false} engine={page.engine} graph={page.graph} onFailure={page.onFailure}>
+      <AsRead clauses={page.selection.clauses}>
+        <MosaicClients relation={relation}>
+          {output.rows.length > 0 && <TileView actions={actions} fields={readable.fields} relation={readable.table} tile={tile} />}
+          {write?.status.state === "failed" && (
+            <DiagnosticList>
+              <Problem describe={adding?.describe} error={write.status.error} />
+            </DiagnosticList>
+          )}
+          <AnswerData output={output} t={t} />
+          <PageFilter output={output} relation={relation} t={t} />
+        </MosaicClients>
+      </AsRead>
+    </MosaicProvider>
   );
 }
 
@@ -342,14 +355,33 @@ function AnswerData({ output, t }: { output: Required<AnswerOutput>; t: AnswerCa
  * page had no filter too: a filter put on afterwards does not reach the card, which would otherwise
  * not say what data it is.
  */
-function PageFilter({ output, t }: { output: Required<AnswerOutput>; t: AnswerCardTranslations }) {
+function PageFilter({ output, relation, t }: { output: Required<AnswerOutput>; relation: Relation; t: AnswerCardTranslations }) {
   const { under, unanswered } = output;
-  const said = [under.length > 0 ? `${t.under} ${under.join("; ")}.` : unanswered.length === 0 && t.unfiltered, unanswered.length > 0 && `${t.unanswered} ${unansweredText(unanswered)}.`];
+  const subset = useSubset(relation, under.length > 0);
+  const said = [under.length > 0 ? t.under(under.join("; "), subset) : unanswered.length === 0 && t.unfiltered, unanswered.length > 0 && `${t.unanswered} ${unansweredText(unanswered)}.`];
   return (
     <p className="text-muted-foreground text-xs" data-slot="answer-card-filter">
       {said.filter(Boolean).join(" ")}
     </p>
   );
+}
+
+/**
+ * **How many of the pattern's first vertices the page's filter kept, of all of them** — counted in
+ * the card's own selection, which holds the page's clauses as the answer was read, so the figure is
+ * the read's as the tile is. Distinct, since a pattern across an edge repeats its first vertex. Two
+ * counts of one column, asked only when the page had a filter: without one there is no subset to name.
+ */
+function useSubset(relation: Relation, asked: boolean): AnswerSubset | undefined {
+  const root = relation.roots[0]!;
+  const query = React.useCallback(
+    (filter: FilterExpr) => (asked ? Query.select({ n: count(root.index).distinct() }).from(relation.table).where(filter) : null),
+    [asked, relation, root],
+  );
+  const kept = useChartQuery({ query, deps: [query] });
+  const total = useChartQuery({ query, filterBy: null, deps: [query] });
+  if (kept.row === undefined || total.row === undefined) return undefined;
+  return { kept: Number(kept.row.n), total: Number(total.row.n), things: typeWords(root.type) };
 }
 
 /**

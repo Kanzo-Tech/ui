@@ -8,6 +8,7 @@ import {
   isInDistinct,
   literal,
   not,
+  sql,
   walk,
   type ExprNode,
   type FilterExpr,
@@ -57,10 +58,33 @@ export interface SemiJoinOptions {
 export function clauseSemiJoin(key: string, members: SemiJoinMembers | null, options: SemiJoinOptions): SelectionClause {
   const field = column(key);
   return identity("semijoin", members, options, () =>
-    members instanceof Query
-      ? new InOpNode(field, new ScalarSubqueryNode(members))
-      : isInDistinct(field, (members as readonly (string | number)[]).map((m) => literal(m))),
+    members instanceof Query ? new InOpNode(field, new ScalarSubqueryNode(members)) : keysIn(field, members as readonly (string | number)[]),
   field);
+}
+
+/**
+ * **A long list of integer keys is one string, split by the engine.** `key IN (k₁, …, kₙ)` is a
+ * constant expression per key for DuckDB to parse and bind, on every statement the clause reaches —
+ * and a lasso on a large graph reaches every client of the page. Measured in DuckDB-WASM (the
+ * node build, a count over 341,661 rows, 173,683 random keys): the literal list took 1.9–2.3 s a
+ * statement, `IN (SELECT unnest([…]))` and `list_contains([…], key)` 1.5 s, the same keys as one
+ * string literal split in a subquery 90–170 ms, and a temporary table 28 ms. Crossed into another
+ * relation it is written once per path: LDBC SNB SF0.1 whole (341,661 vertices, 173,683 picked,
+ * `Comment` counted by `browserUsed`) took 29 s a statement as a list and 0.9 s split, the same counts. A table is faster still
+ * but has a lifetime — registered before the clause can be published, dropped only once no pinned
+ * answer holds it — and the string has none: the clause stays a value. Below `LONG` keys the list is
+ * kept, since it costs nothing there and reads as itself in a chip's SQL and a failure's statement.
+ * Strings are never split, since a key may hold the comma.
+ *
+ * What would reverse it: a page whose statements still wait on the split (a table of keys is then
+ * the next step, at the lifetime cost above), or DuckDB parsing a literal list as cheaply.
+ */
+const LONG = 1024;
+
+function keysIn(field: ExprNode, keys: readonly (string | number)[]): ExprNode {
+  if (keys.length < LONG || !keys.every((k) => Number.isInteger(k))) return isInDistinct(field, keys.map((k) => literal(k)));
+  const split = Query.select({ key: sql`unnest(string_split(${literal(keys.join(","))}, ','))::BIGINT` });
+  return new InOpNode(field, new ScalarSubqueryNode(split));
 }
 
 /** A clause on identity: its source, the clients it does not filter, its chip's name, and `null` members clearing it. */
@@ -98,7 +122,7 @@ export interface AntiJoinMetadata extends ClauseMetadata {
  */
 export function clauseAntiJoin(key: string, members: readonly (string | number)[] | null, options: SemiJoinOptions): SelectionClause {
   const field = column(key);
-  return identity("antijoin", members, options, () => not(isInDistinct(field, members!.map((m) => literal(m)))), field);
+  return identity("antijoin", members, options, () => not(keysIn(field, members!)), field);
 }
 
 /**
