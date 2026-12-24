@@ -1,3 +1,4 @@
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { stubCoordinator, type Row } from "../test/coordinator";
 import { engineOver } from "../test/engine";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -6,7 +7,6 @@ import { describe, expect, it, vi } from "vitest";
 import { clausePoint, Selection } from "@uwdata/mosaic-core";
 import { asTableRef } from "@uwdata/mosaic-sql";
 import { ChartFilter, ChartSearch, ChartSlider } from "./chart-inputs.js";
-import { MosaicProvider, useMosaic } from "./mosaic-provider.js";
 
 /** The page's selection, which the provider owns: handed out from inside it. */
 function Page({ into }: { into: (selection: Selection) => void }) {

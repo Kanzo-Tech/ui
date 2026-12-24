@@ -1,4 +1,4 @@
-import { Query, Selection, clauseInterval, clauseMatch, clausePoint, clauseSemiJoin, isIn, literal, verbatim } from "@kanzo-tech/mosaic";
+import { Query, Selection, clauseInterval, clauseMatch, clausePoint, clauseSemiJoin, isIn, literal, verbatim, crossfilterOver } from "@kanzo-tech/mosaic";
 import { describe, expect, it, vi } from "vitest";
 import type { Graph } from "@kanzo-tech/graphar";
 import { attach, refusal, settle, type Attached } from "../../test/corpus";
@@ -25,7 +25,7 @@ const counted = (graph: Graph, type: string, count: number): Graph => ({
 async function graph(over: Partial<GraphOptions> = {}, attached?: Attached) {
   const corpus = attached ?? (await attach());
   const onFailure = vi.fn();
-  const store = createGraph({ graph: corpus.graph, engine: corpus.engine, onFailure, ...over });
+  const store = createGraph({ graph: corpus.graph, engine: corpus.engine, filterBy: crossfilterOver(), onFailure, ...over });
   const heard = vi.fn();
   const unsubscribe = store.subscribe(heard);
   return { corpus, heard, onFailure, store, unsubscribe };
@@ -151,7 +151,7 @@ describe("the graph store", () => {
 
   it("fixes the categorical domain before the graph loads", async () => {
     const corpus = await attach();
-    const store = createGraph({ graph: corpus.graph, engine: corpus.engine, fill: "kind", categories: { beast: "Beast" }, onFailure: () => {} });
+    const store = createGraph({ graph: corpus.graph, engine: corpus.engine, filterBy: crossfilterOver(), fill: "kind", categories: { beast: "Beast" }, onFailure: () => {} });
     expect(store.getSnapshot().domain).toEqual(["beast"]);
   });
 

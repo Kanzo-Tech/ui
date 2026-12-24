@@ -1,17 +1,9 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@kanzo-tech/ui";
 import { count } from "@kanzo-tech/mosaic";
-import {
-  ChartAxisX,
-  ChartAxisY,
-  ChartBarX,
-  ChartColorLegend,
-  ChartLegend,
-  ChartRoot,
-  type ChartConfig,
-  useMosaic,
-} from "@kanzo-tech/analytics";
+import { ChartAxisX, ChartAxisY, ChartBarX, ChartColorLegend, ChartLegend, ChartRoot, type ChartConfig } from "@kanzo-tech/analytics";
 import { MosaicDemo } from "./mosaic-demo";
 
 // Two legends over one series vocabulary. The left one is a key; the right one is a control.

@@ -1,4 +1,5 @@
-import { clauseInterval, Selection } from "@kanzo-tech/mosaic";
+import { Page, pageSelection, type PageSelection } from "../../test/page";
+import { clauseInterval } from "@kanzo-tech/mosaic";
 import { LocaleProvider } from "@kanzo-tech/ui";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -33,16 +34,17 @@ function Hold({ into }: { into: { api: GraphApi | null } }) {
 }
 
 /** The root's two source props, for an attached corpus. */
-const over = (corpus: Attached) => ({ graph: corpus.graph, engine: corpus.engine });
 const ready = (corpus: Attached) => act(() => settle(corpus));
 
 describe("GraphLegend", () => {
   it("draws the domain before the graph has loaded, named by the root", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot categories={{ 0: "Amber", 3: "Salt" }} {...over(corpus)} fill="team" onFailure={() => {}}>
-        <GraphLegend />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot categories={{ 0: "Amber", 3: "Salt" }} fill="team">
+          <GraphLegend />
+        </GraphRoot>
+      </Page>,
     );
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Amber", "Salt"]);
   });
@@ -50,9 +52,11 @@ describe("GraphLegend", () => {
   it("draws the vertex types when nothing is bound, a key with no count", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphLegend />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphLegend />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Person", "Place", "Tag"]);
@@ -60,11 +64,13 @@ describe("GraphLegend", () => {
 
   it("keys the categories under the page's filter, and leaves the count to the FilterBar readout", async () => {
     const corpus = await attach();
-    const crossfilter = Selection.crossfilter();
+    const crossfilter = pageSelection();
     render(
-      <GraphRoot {...over(corpus)} filterBy={crossfilter} onFailure={() => {}}>
-        <GraphLegend />
-      </GraphRoot>,
+      <Page corpus={corpus} selection={crossfilter}>
+        <GraphRoot>
+          <GraphLegend />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     await act(async () => {
@@ -77,9 +83,11 @@ describe("GraphLegend", () => {
   it("keeps a type with no position apart, under No position", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}} x="lon" y="lat">
-        <GraphLegend />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot x="lon" y="lat">
+          <GraphLegend />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Person", "Place", "Tag"]);
@@ -89,11 +97,13 @@ describe("GraphLegend", () => {
 
   it("keeps a type with no position apart under the page's filter too", async () => {
     const corpus = await attach();
-    const crossfilter = Selection.crossfilter();
+    const crossfilter = pageSelection();
     render(
-      <GraphRoot {...over(corpus)} filterBy={crossfilter} onFailure={() => {}} x="lon" y="lat">
-        <GraphLegend />
-      </GraphRoot>,
+      <Page corpus={corpus} selection={crossfilter}>
+        <GraphRoot x="lon" y="lat">
+          <GraphLegend />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     await act(async () => {
@@ -113,9 +123,11 @@ describe("GraphLegend", () => {
        CREATE VIEW ${person} AS SELECT * REPLACE (NULL::DOUBLE AS lat) FROM ${written};`,
     );
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}} x="lon" y="lat">
-        <GraphLegend />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot x="lon" y="lat">
+          <GraphLegend />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Place", "Person", "Tag"]);
@@ -125,9 +137,11 @@ describe("GraphLegend", () => {
   it("draws nothing when colour is a constant and nothing carries a category", async () => {
     const corpus = await attach();
     const { container } = render(
-      <GraphRoot {...over(corpus)} fill="var(--foreground)" onFailure={() => {}}>
-        <GraphLegend />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot fill="var(--foreground)">
+          <GraphLegend />
+        </GraphRoot>
+      </Page>,
     );
     expect(container.innerHTML).toBe("");
   });
@@ -139,9 +153,11 @@ describe("GraphCounts", () => {
   it("says what it does not know yet as a dash, and is busy while it loads", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphCounts />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphCounts />
+        </GraphRoot>
+      </Page>,
     );
     // The nodes are the Graph's counts, known before anything is read; the edges are not.
     expect(counts()?.textContent).toBe("20 nodes · — edges");
@@ -151,9 +167,11 @@ describe("GraphCounts", () => {
   it("counts the corpus with no filter, and the edges whose two ends are drawn", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphCounts />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphCounts />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     expect(counts()?.textContent).toBe("20 nodes · 20 edges");
@@ -162,9 +180,11 @@ describe("GraphCounts", () => {
   it("says how many of the corpus the map places, and how many edges it draws of all of them", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}} x="lon" y="lat">
-        <GraphCounts />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot x="lon" y="lat">
+          <GraphCounts />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     // Bound to lon/lat, Tag has no position: it is hidden, not greyed, so the verb is "placed".
@@ -174,11 +194,13 @@ describe("GraphCounts", () => {
 
   it("says what the map places and what it draws under the page's filter, and not what matches", async () => {
     const corpus = await attach();
-    const crossfilter = Selection.crossfilter();
+    const crossfilter = pageSelection();
     render(
-      <GraphRoot {...over(corpus)} filterBy={crossfilter} onFailure={() => {}} x="lon" y="lat">
-        <GraphCounts />
-      </GraphRoot>,
+      <Page corpus={corpus} selection={crossfilter}>
+        <GraphRoot x="lon" y="lat">
+          <GraphCounts />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     await act(async () => {
@@ -192,11 +214,13 @@ describe("GraphCounts", () => {
 
   it("leaves what the page's filter keeps to the FilterBar readout, and says what it draws", async () => {
     const corpus = await attach();
-    const crossfilter = Selection.crossfilter();
+    const crossfilter = pageSelection();
     render(
-      <GraphRoot {...over(corpus)} filterBy={crossfilter} onFailure={() => {}}>
-        <GraphCounts />
-      </GraphRoot>,
+      <Page corpus={corpus} selection={crossfilter}>
+        <GraphRoot>
+          <GraphCounts />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     await act(async () => {
@@ -214,10 +238,12 @@ describe("GraphStatus", () => {
     const held: { api: GraphApi | null } = { api: null };
     const onFailure = vi.fn();
     render(
-      <GraphRoot {...over(corpus)} onFailure={onFailure}>
-        <GraphStatus />
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus} onFailure={onFailure}>
+        <GraphRoot>
+          <GraphStatus />
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     const badge = () => document.querySelector('[data-slot="graph-status"]');
     return { corpus, held, badge };
@@ -258,15 +284,17 @@ describe("GraphStatus", () => {
 });
 
 describe("GraphToolbar", () => {
-  async function toolbar(crossfilter?: Selection, placed: { x?: string; y?: string } = {}) {
+  async function toolbar(crossfilter?: PageSelection, placed: { x?: string; y?: string } = {}) {
     const corpus = await attach();
     const held: { api: GraphApi | null } = { api: null };
     render(
-      <GraphRoot {...over(corpus)} {...placed} filterBy={crossfilter} onFailure={() => {}}>
-        <GraphToolbar />
-        <GraphCounts />
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus} selection={crossfilter}>
+        <GraphRoot {...placed}>
+          <GraphToolbar />
+          <GraphCounts />
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     return { corpus, held };
@@ -294,7 +322,7 @@ describe("GraphToolbar", () => {
   });
 
   it("frames what the filters keep, and GraphCounts says how many other filters hide", async () => {
-    const crossfilter = Selection.crossfilter();
+    const crossfilter = pageSelection();
     const { corpus, held } = await toolbar(crossfilter);
     await act(async () => {
       crossfilter.update(clauseInterval("score", [2, 5], { source: { reset() {} } }));
@@ -342,10 +370,12 @@ describe("GraphInspector", () => {
     const held: { api: GraphApi | null } = { api: null };
     const onFailure = vi.fn();
     render(
-      <GraphRoot {...over(corpus)} fill="team" onFailure={onFailure} title="name">
-        <GraphInspector>{children}</GraphInspector>
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus} onFailure={onFailure}>
+        <GraphRoot fill="team" title="name">
+          <GraphInspector>{children}</GraphInspector>
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     return { corpus, held, onFailure, vertex };
@@ -386,10 +416,12 @@ describe("GraphInspector", () => {
     const held: { api: GraphApi | null } = { api: null };
     render(
       <LocaleProvider locale="de-DE">
-        <GraphRoot {...over(corpus)} onFailure={() => {}} title="name">
-          <GraphInspector />
-          <Hold into={held} />
-        </GraphRoot>
+        <Page corpus={corpus}>
+          <GraphRoot title="name">
+            <GraphInspector />
+            <Hold into={held} />
+          </GraphRoot>
+        </Page>
       </LocaleProvider>,
     );
     await ready(corpus);
@@ -438,10 +470,12 @@ describe("GraphInspector", () => {
     const corpus = await attach();
     const held: { api: GraphApi | null } = { api: null };
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphInspector />
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphInspector />
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     act(() => held.api?.setFocus(6));
@@ -486,10 +520,12 @@ describe("GraphSearch", () => {
     const corpus = await attach();
     const held: { api: GraphApi | null } = { api: null };
     render(
-      <GraphRoot categories={{ Person: "People", Place: "Places" }} {...over(corpus)} onFailure={onFailure} title="name">
-        <GraphSearch limit={3} />
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus} onFailure={onFailure}>
+        <GraphRoot categories={{ Person: "People", Place: "Places" }} title="name">
+          <GraphSearch limit={3} />
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     const cue = screen.getByRole("button", { name: /Find a node/ });
@@ -515,9 +551,11 @@ describe("GraphSearch", () => {
   it("opens and closes the palette on ⌘K or Ctrl+K", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphSearch />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphSearch />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -668,9 +706,11 @@ describe("GraphCanvas", () => {
     corpus.refuse(TITLE_READ, refused);
     const onFailure = vi.fn();
     render(
-      <GraphRoot {...over(corpus)} onFailure={onFailure}>
-        <GraphCanvas />
-      </GraphRoot>,
+      <Page corpus={corpus} onFailure={onFailure}>
+        <GraphRoot>
+          <GraphCanvas />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     await waitFor(() => expect(onFailure.mock.calls.map(([error]) => error)).toContain(refused));
@@ -682,9 +722,11 @@ describe("GraphCanvas", () => {
   it("draws the grid under the surface, so no dot lands on a point", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphCanvas />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphCanvas />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     const surface = document.querySelector("[data-slot=graph-canvas-surface]");
@@ -700,9 +742,11 @@ describe("GraphCanvas", () => {
   it("mounts no grid layer at all when look.grid is off", async () => {
     const corpus = await attach();
     render(
-      <GraphRoot {...over(corpus)} look={{ grid: false }} onFailure={() => {}}>
-        <GraphCanvas />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot look={{ grid: false }}>
+          <GraphCanvas />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     expect(document.querySelector("[data-slot=graph-canvas-surface]")).not.toBeNull();
@@ -714,10 +758,12 @@ describe("GraphCanvas", () => {
       const corpus = await attach();
       const held: { api: GraphApi | null } = { api: null };
       render(
-        <GraphRoot {...over(corpus)} onFailure={() => {}}>
-          <GraphCanvas {...props} />
-          <Hold into={held} />
-        </GraphRoot>,
+        <Page corpus={corpus}>
+          <GraphRoot>
+            <GraphCanvas {...props} />
+            <Hold into={held} />
+          </GraphRoot>
+        </Page>,
       );
       await ready(corpus);
       if (!held.api) throw new Error("no api");
@@ -737,9 +783,11 @@ describe("GraphCanvas", () => {
       const corpus = await attach();
       render(
         <LocaleProvider locale="ar-EG">
-          <GraphRoot {...over(corpus)} onFailure={() => {}}>
-            <GraphCanvas />
-          </GraphRoot>
+          <Page corpus={corpus}>
+            <GraphRoot>
+              <GraphCanvas />
+            </GraphRoot>
+          </Page>
         </LocaleProvider>,
       );
       await ready(corpus);
@@ -790,10 +838,12 @@ describe("GraphCanvas", () => {
       const corpus = await attach();
       const held: { api: GraphApi | null } = { api: null };
       render(
-        <GraphRoot {...over(corpus)} look={{ labels: labelled }} onFailure={() => {}} title="name">
-          <GraphCanvas />
-          <Hold into={held} />
-        </GraphRoot>,
+        <Page corpus={corpus}>
+          <GraphRoot look={{ labels: labelled }} title="name">
+            <GraphCanvas />
+            <Hold into={held} />
+          </GraphRoot>
+        </Page>,
       );
       await ready(corpus);
       if (!held.api) throw new Error("no api");
@@ -829,11 +879,13 @@ describe("GraphCanvas", () => {
     const corpus = await attach();
     const held: { api: GraphApi | null } = { api: null };
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphCanvas />
-        <GraphToolbar />
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphCanvas />
+          <GraphToolbar />
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     if (!held.api) throw new Error("no api");
@@ -855,10 +907,12 @@ describe("GraphCanvas", () => {
     const corpus = await attach();
     const held: { api: GraphApi | null } = { api: null };
     render(
-      <GraphRoot {...over(corpus)} onFailure={() => {}}>
-        <GraphCanvas />
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphCanvas />
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     if (!held.api) throw new Error("no api");
     const { store } = internalsOf(held.api);
@@ -881,14 +935,16 @@ describe("usePick", () => {
     const corpus = await attach();
     const held: { api: GraphApi | null } = { api: null };
     const places: Record<string, ReturnType<typeof usePick>> = {};
-    const filterBy = Selection.crossfilter();
+    const filterBy = pageSelection();
     render(
-      <GraphRoot {...over(corpus)} filterBy={filterBy} onFailure={() => {}}>
-        {ids.map((id) => (
-          <Place id={id} into={places} key={id} />
-        ))}
-        <Hold into={held} />
-      </GraphRoot>,
+      <Page corpus={corpus} selection={filterBy}>
+        <GraphRoot>
+          {ids.map((id) => (
+            <Place id={id} into={places} key={id} />
+          ))}
+          <Hold into={held} />
+        </GraphRoot>
+      </Page>,
     );
     await ready(corpus);
     const of = (id: string) => filterBy.clauses.filter((c) => c.source === internalsOf(held.api!).store.source(id));
@@ -935,12 +991,14 @@ describe("usePick", () => {
 
   it("is still the publisher of its clause after its holder mounts again, so picking replaces it", async () => {
     const corpus = await attach();
-    const filterBy = Selection.crossfilter();
+    const filterBy = pageSelection();
     const places: Record<string, ReturnType<typeof usePick>> = {};
     const tree = (shown: boolean) => (
-      <GraphRoot {...over(corpus)} filterBy={filterBy} onFailure={() => {}}>
-        {shown ? <Place id="rules" into={places} /> : null}
-      </GraphRoot>
+      <Page corpus={corpus} selection={filterBy}>
+        <GraphRoot>
+          {shown ? <Place id="rules" into={places} /> : null}
+        </GraphRoot>
+      </Page>
     );
     const view = render(tree(true));
     await ready(corpus);

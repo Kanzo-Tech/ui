@@ -1,3 +1,4 @@
+import { Page } from "../../test/page";
 import { GraphCanvasHarness } from "@kanzo-tech/testing";
 import { dom } from "@kanzo-tech/testing/dom";
 import { act, render } from "@testing-library/react";
@@ -18,9 +19,11 @@ describe("GraphCanvas, as a test reads it", () => {
   it("says where it draws on its element, in every page, and takes it off when it unmounts", async () => {
     const corpus = await attach();
     const { container, unmount } = render(
-      <GraphRoot graph={corpus.graph} engine={corpus.engine} onFailure={() => {}}>
-        <GraphCanvas id="archive" />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphCanvas id="archive" />
+        </GraphRoot>
+      </Page>,
     );
     const canvas = container.querySelector("[data-frame]") as Element & { screenOf?(vertex: number): [number, number] };
     // No environment was made: nothing looks for a test. jsdom draws nothing, so nowhere yet.
@@ -33,9 +36,11 @@ describe("GraphCanvas, as a test reads it", () => {
     const env = dom();
     const corpus = await attach();
     render(
-      <GraphRoot graph={corpus.graph} engine={corpus.engine} onFailure={() => {}}>
-        <GraphCanvas />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot>
+          <GraphCanvas />
+        </GraphRoot>
+      </Page>,
     );
     const graph = await env.getHarness(GraphCanvasHarness);
     await act(() => settle(corpus));
@@ -47,11 +52,13 @@ describe("GraphCanvas, as a test reads it", () => {
     const env = dom();
     const corpus = await attach();
     render(
-      <GraphRoot graph={corpus.graph} engine={corpus.engine} onFailure={() => {}} x="lon" y="lat">
-        <GraphCanvas>
-          <GraphCounts />
-        </GraphCanvas>
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot x="lon" y="lat">
+          <GraphCanvas>
+            <GraphCounts />
+          </GraphCanvas>
+        </GraphRoot>
+      </Page>,
     );
     const graph = await env.getHarness(GraphCanvasHarness);
     await act(() => settle(corpus));

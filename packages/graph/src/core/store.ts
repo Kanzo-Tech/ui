@@ -1,4 +1,4 @@
-import { MosaicClient, Selection, crossfilterOver, type Coordinator } from "@kanzo-tech/mosaic";
+import { MosaicClient, Selection, type Coordinator } from "@kanzo-tech/mosaic";
 import { internalCoordinatorOf } from "@kanzo-tech/mosaic/engine";
 import { domainOf } from "./categories";
 import { bindingOf } from "./channels";
@@ -48,9 +48,7 @@ export function createGraph(initial: GraphOptions): GraphStore {
   /** Where the client's pick is published, so a reconnect withdraws it from there. */
   let published: Selection | null = null;
   let active = false;
-  /** The root's own crossfilter, for a graph no page hands one to: the page's kind, which crosses the search's clauses into the canvas. */
-  const own = crossfilterOver();
-  const scope = () => options.filterBy ?? own;
+  const scope = () => options.filterBy;
   /** Every place a `usePick` picks from, by name: an unconnected client its clause names in `clients`, so the place reads the subset without its own pick. */
   const sources = new Map<string, PickSource>();
 
@@ -295,7 +293,7 @@ export function createGraph(initial: GraphOptions): GraphStore {
         if (active && next.engine !== previous.engine) connect();
         return reset();
       }
-      if (active && scope() !== (previous.filterBy ?? own)) connect();
+      if (active && scope() !== previous.filterBy) connect();
       if (binding.x !== before.x || binding.y !== before.y) loadPositions();
       else if (
         binding.category !== before.category ||

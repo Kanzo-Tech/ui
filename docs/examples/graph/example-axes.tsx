@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { GraphCanvas, GraphRoot, lookFrom, simFrom } from "@kanzo-tech/graph";
 import { Alert, AlertDescription, Badge, Show, Switch, ToggleGroup, ToggleGroupItem } from "@kanzo-tech/ui";
-import { said, useArchive } from "./archive";
+import { said } from "./archive";
+import { ArchivePage } from "./archive-page";
 
 /**
  * The picture as **declared axes** rather than as props. `lookFrom` and `simFrom` read the same
@@ -13,7 +14,6 @@ import { said, useArchive } from "./archive";
  */
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);
-  const archive = useArchive(setFailure);
   const [marks, setMarks] = useState("dense");
   const [curved, setCurved] = useState(true);
   const [simulate, setSimulate] = useState(true);
@@ -57,17 +57,17 @@ export default function Example() {
         }
         when={failure === null}
       >
-        <GraphRoot
-          {...archive}
-          fill="kind"
-          look={look}
-          onFailure={setFailure}
-          r="degree"
-          sim={sim}
-          simulate={simulate}
-        >
-          <GraphCanvas className="flex-1 rounded-lg border" />
-        </GraphRoot>
+        <ArchivePage onFailure={setFailure}>
+          <GraphRoot
+            fill="kind"
+            look={look}
+            r="degree"
+            sim={sim}
+            simulate={simulate}
+          >
+            <GraphCanvas className="flex-1 rounded-lg border" />
+          </GraphRoot>
+        </ArchivePage>
       </Show>
     </div>
   );

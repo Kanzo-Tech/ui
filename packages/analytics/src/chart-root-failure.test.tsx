@@ -1,10 +1,10 @@
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { engineOver } from "../test/engine";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryError, type Coordinator, type MosaicClient } from "@uwdata/mosaic-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChartBarY } from "./chart-marks.js";
 import { ChartRoot } from "./chart-root.js";
-import { MosaicProvider } from "./mosaic-provider.js";
 
 /**
  * The plot is built here, unlike in `chart-root.test.tsx`: the container is given a width, and the

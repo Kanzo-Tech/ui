@@ -52,7 +52,7 @@ is a pull request to it, never a copy of ours and never a patch.
 | **L0** | `@kanzo-tech/shared` | nothing |
 | **L1** | `theme`, the `@uwdata/*` door (`@kanzo-tech/mosaic`), `llm`, `auth`, `navigation` | L0 |
 | **L2** | the engine (`@kanzo-tech/mosaic/engine`) | L0, L1 |
-| **L3** | `ui` (its root, `/table`, `/editor`) | L0, L1, L2 |
+| **L3** | `ui` (its root, `/table`, `/editor`), the page (`@kanzo-tech/mosaic/react`) | L0, L1, L2 |
 | **L4** | `ai`, `graph`, `analytics` | L0 to L3, and the edges named below |
 
 **A package imports only from a lower layer.** The same layer is a sibling, and a sibling edge exists
@@ -266,6 +266,8 @@ rows are not comparable with the gauges above them.
 | 2026-12-23 | ai `./data` | 9.7 → 12.6 kB, approved by the owner (2026-12-11, standing: "raise the limits whenever needed") | 9.61 → 12.49 kB (12.50 on CI) | Ask answers in words and shows its steps, `askOffers` reads its questions off the schema with no model (about 0.4 kB), `questionOf` words a spec in English (about 0.2 kB), and a pattern that does not alternate is said at its place and never written into the transcript, and the `whole` oracle (a few rows told whole): the `explain` Task and its `cites` oracle (reading a figure with either separator), the `data-steps` part and `AskSteps` over `Reasoning` and `ChainOfThought`; the root went 14.45 → 14.5 kB under its 20 kB |
 | 2026-12-23 | analytics root | 37.4 → 37.5 kB, approved by the owner (2026-12-11, standing: "raise the limits whenever needed") | 37.20 → 37.48 kB, with #366 and #370 merged | A count's axis ticks written short from a thousand up, a bar chart's value axis held to a few ticks, a tile's title read whole, and no grey whole behind a chart on a page that does not crossfilter: an Ask answer read under a filter drew its rows as a sliver under the whole |
 | 2026-12-23 | ai `./data` | 12.6 → 12.8 kB, approved by the owner (2026-12-11, standing: "raise the limits whenever needed") | 12.50 → 12.71 kB | An answer's card read under the page's filter as it stood, in a selection of its own, and the questions to start from spread one per type |
-| 2026-12-24 | analytics `{ Dashboard }` | 34.35 → 34.5 kB, approved by the owner (2026-12-11, standing: "raise the limits whenever needed") | 34.33 → 34.42 kB | A chart shows a skeleton until its marks first answer: under a lasso of 173,683 vertices an Ask card's chart drew nothing for its own query's length, which read as an empty chart; the root went 37.48 → 37.49 kB under its 37.5 kB |
+| 2026-12-24 | mosaic `./react` | 0.75 kB (new) | 694 B over the root | the page's provider left `@kanzo-tech/analytics` for its own entry, so `GraphRoot` reads the engine, the graph and the selection from it instead of from its props, and a host mounts one provider. `react` is an optional peer of `@kanzo-tech/mosaic` for it alone |
+| 2026-12-24 | analytics `{ Dashboard }` | 34.35 → 34.55 kB, approved by the owner (2026-12-11, standing: "raise the limits whenever needed") | 34.33 → 34.50 kB | the filter bar's and tile editor's slots moved from the provider's context to a store kept per page, read with `useSyncExternalStore`, so they need no provider of their own; the root went 37.48 → 37.39 kB with the provider gone |
+| 2026-12-24 | analytics `{ Dashboard }` | 34.55 → 34.6 kB, approved by the owner (2026-12-11, standing: "raise the limits whenever needed") | 34.50 → 34.57 kB | A chart shows a skeleton until its marks first answer: under a lasso of 173,683 vertices an Ask card's chart drew nothing for its own query's length, which read as an empty chart; the root went 37.39 → 37.40 kB under its 37.5 kB |
 
 A difference of a few bytes on a package the change did not touch is the measurement, not the code.

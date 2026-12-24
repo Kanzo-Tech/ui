@@ -1,9 +1,9 @@
 "use client";
 
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { loadObjects } from "@kanzo-tech/mosaic";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
-import { MosaicProvider } from "@kanzo-tech/analytics";
 import { Skeleton } from "@kanzo-tech/ui";
 import { SIGHTINGS_TABLE, sightingRows } from "@/example/sightings";
 

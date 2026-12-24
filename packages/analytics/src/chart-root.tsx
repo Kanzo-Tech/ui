@@ -1,5 +1,6 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { onRelation, queryFailure, type Relation, type TableExpr, Selection, type SelectionClause } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 import { createContext, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
@@ -21,7 +22,7 @@ import {
   type ChartSpecContext,
 } from "./chart-spec.js";
 import { claimPlace, heldClause, releasePlace, type ClausePlace } from "./clause-place.js";
-import { useClientsEnabled, useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
+import { useClientsEnabled, useRelation, type RelationExpr } from "./mosaic-provider.js";
 import { ChartAlternative, readAlternatives, type Alternative, type AlternativeMark } from "./chart-alternative.js";
 import { TokenizedPlot } from "./tokenized-plot.js";
 import { DenseStackMark } from "./dense-stack.js";

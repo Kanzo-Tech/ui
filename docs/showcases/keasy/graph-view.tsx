@@ -1,5 +1,6 @@
 "use client";
 
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { parseDate, type DateValue } from "@internationalized/date";
 import {
@@ -60,7 +61,7 @@ import { promptOf } from "@kanzo-tech/testing";
 import { Query, Selection as MosaicSelection, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
-import { MosaicProvider, useChartQuery, useMosaic } from "@kanzo-tech/analytics";
+import { useChartQuery } from "@kanzo-tech/analytics";
 import {
   SparklesIcon,
   PlusIcon,
@@ -178,50 +179,18 @@ function announce(error: unknown): void {
  * **The graph, whole.** The provider arrives with the archive's engine and owns the page's one
  * selection; the root draws the attached graph and reads it through that engine, one Mosaic
  * client of that selection beside the charts, and the panels under it query the node relation the
- * orders are written against.
+ * orders are written against. Until the archive is attached there is no page to draw.
  */
 export function ArchiveGraph({ children }: { children: ReactNode }) {
   const archive = useArchive();
-  return (
-    <Show fallback={<ArchiveRoot archive={null}>{children}</ArchiveRoot>} when={archive !== null}>
-      {archive && (
-        <MosaicProvider engine={archive.engine} graph={archive.graph}>
-          <OnPage archive={archive}>{children}</OnPage>
-        </MosaicProvider>
-      )}
-    </Show>
-  );
-}
-
-/** The root on the page's selection. */
-function OnPage({ archive, children }: { archive: Archive; children: ReactNode }) {
-  const { selection } = useMosaic();
-  return (
-    <ArchiveRoot archive={archive} filterBy={selection}>
-      {children}
-    </ArchiveRoot>
-  );
-}
-
-function ArchiveRoot({ archive, filterBy, children }: { archive: Archive | null; filterBy?: MosaicSelection; children: ReactNode }) {
   const { look, sim, placement, title } = useGraphPrefs();
+  if (!archive) return <Skeleton className="size-full" />;
   return (
-    <GraphRoot
-        categories={KINDS}
-        engine={archive?.engine ?? null}
-        fill="kind"
-        filterBy={filterBy}
-        graph={archive?.graph ?? null}
-        look={look}
-        onFailure={announce}
-        r="degree"
-        sim={sim}
-        stroke="var(--muted-foreground)"
-        title={title}
-        {...placement}
-      >
+    <MosaicProvider engine={archive.engine} graph={archive.graph} onFailure={announce}>
+      <GraphRoot categories={KINDS} fill="kind" look={look} r="degree" sim={sim} stroke="var(--muted-foreground)" title={title} {...placement}>
         {children}
       </GraphRoot>
+    </MosaicProvider>
   );
 }
 

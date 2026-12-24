@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { GraphCanvas, GraphRoot, GraphStatus, GraphToolbar, useGraphState } from "@kanzo-tech/graph";
 import { Badge, Progress, Show } from "@kanzo-tech/ui";
-import { ARCHIVE_KINDS, said, useArchive } from "./archive";
+import { ARCHIVE_KINDS, said } from "./archive";
+import { ArchivePage } from "./archive-page";
 
 /** The two axes, side by side: the data's `status` and the layout's `motion`, with `progress`. */
 function Readout() {
@@ -28,19 +29,20 @@ function Readout() {
  */
 export default function Example() {
   const [failure, setFailure] = useState<unknown>(null);
-  const archive = useArchive(setFailure);
   return (
     <div className="flex h-96 w-full flex-col gap-2">
-      <GraphRoot categories={ARCHIVE_KINDS} {...archive} fill="kind" onFailure={setFailure} r="degree" title="label">
-        <Readout />
-        <GraphCanvas className="flex-1 rounded-lg border">
-          <GraphToolbar className="absolute end-2 top-2" />
-          <Show when={failure !== null}>
-            <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
-          </Show>
-        </GraphCanvas>
-        <GraphStatus className="self-start" />
-      </GraphRoot>
+      <ArchivePage onFailure={setFailure}>
+        <GraphRoot categories={ARCHIVE_KINDS} fill="kind" r="degree" title="label">
+          <Readout />
+          <GraphCanvas className="flex-1 rounded-lg border">
+            <GraphToolbar className="absolute end-2 top-2" />
+            <Show when={failure !== null}>
+              <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted-foreground text-sm">{said(failure)}</p>
+            </Show>
+          </GraphCanvas>
+          <GraphStatus className="self-start" />
+        </GraphRoot>
+      </ArchivePage>
     </div>
   );
 }

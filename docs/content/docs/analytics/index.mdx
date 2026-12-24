@@ -25,7 +25,8 @@ them.
 ### One engine, one provider
 
 The **engine** is DuckDB and, inside it, the Mosaic coordinator. `engine()` boots it in the tab and
-you pass it to **`MosaicProvider`**, which never boots one, so DuckDB stays out of Server Components:
+you pass it to **`MosaicProvider`** (`@kanzo-tech/mosaic/react`, the page the graph and Ask read
+too), which never boots one, so DuckDB stays out of Server Components:
 
 ```tsx
 const e = await engine();
@@ -107,7 +108,7 @@ A dashboard reads a graph: `@kanzo-tech/graphar`'s `attach` answers the `Graph` 
 ```
 
 `@kanzo-tech/mosaic` is the one door to Mosaic (the engine, selections, clauses, `Query`,
-aggregates), and `@kanzo-tech/analytics` re-exports none of it; mosaic-core and mosaic-sql are its
+aggregates, and the page's provider), and `@kanzo-tech/analytics` re-exports none of it; mosaic-core and mosaic-sql are its
 peers, and [`engine()`](/docs/mosaic#engine) comes with it. A missing peer fails at import, which is
 the good failure.
 
@@ -119,6 +120,8 @@ Three hooks read the page's data beside the charts. Each needs a
 ### useMosaic
 
 ```tsx
+import { useMosaic } from "@kanzo-tech/mosaic/react";
+
 const { engine, selection, graph, onFailure } = useMosaic();
 ```
 

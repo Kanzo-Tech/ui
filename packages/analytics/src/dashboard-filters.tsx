@@ -1,5 +1,6 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { clauseField, clauseParts, relationOf, sameRelation, type SelectionClause } from "@kanzo-tech/mosaic";
 import { useEffect, useId, useState } from "react";
 import {
@@ -17,7 +18,7 @@ import { ChartTimeline } from "./chart-timeline.js";
 import { filterControl, type DashboardFilterControl, type DashboardFilterSpec } from "./dashboard-spec.js";
 import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
-import { InFilterBar, InFilterBarActions, useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
+import { InFilterBar, InFilterBarActions, useRelation, type RelationExpr } from "./mosaic-provider.js";
 
 export interface DashboardFiltersProps {
   /** The relation the filters read, as `ChartRoot` takes it. */

@@ -20,7 +20,8 @@ their query layer: every tile reads the one pattern, under one crossfilter.
 
 ```tsx
 import { ShellAside, ShellBody, ShellMain } from "@kanzo-tech/ui";
-import { Dashboard, FilterBar, MosaicProvider, TileEditorAside, useTileEditorOpen } from "@kanzo-tech/analytics";
+import { Dashboard, FilterBar, TileEditorAside, useTileEditorOpen } from "@kanzo-tech/analytics";
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 
 const SIGHTINGS: Pattern = [{ as: "sighting", type: "Sighting" }];
 
@@ -320,7 +321,8 @@ rows its edges make. A type on its own is a pattern of one vertex.
 ```tsx
 import type { Pattern } from "@kanzo-tech/graphar";
 import { patternKey } from "@kanzo-tech/mosaic";
-import { Dashboard, MosaicProvider, RelationPicker } from "@kanzo-tech/analytics";
+import { Dashboard, RelationPicker } from "@kanzo-tech/analytics";
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 
 const [pattern, setPattern] = useState<Pattern>([{ as: "person", type: "Person" }]);
 

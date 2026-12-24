@@ -1,3 +1,4 @@
+import { Page } from "../../test/page";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { attach, grow, settle } from "../../test/corpus";
@@ -66,9 +67,11 @@ describe("label levels over a large graph", () => {
   ] as [LabelLevel, number][])("mounts no more labels at %s than the view holds", async (level, bound) => {
     const corpus = grow(await attach(), PEOPLE);
     render(
-      <GraphRoot graph={corpus.graph} engine={corpus.engine} look={{ labels: level }} onFailure={() => {}} title="name">
-        <GraphCanvas />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot look={{ labels: level }} title="name">
+          <GraphCanvas />
+        </GraphRoot>
+      </Page>,
     );
     await act(() => settle(corpus));
     // Top is down, then the view's sample adds to it once the camera has rested.
@@ -90,10 +93,12 @@ describe("labels read what is kept", () => {
       return null;
     }
     render(
-      <GraphRoot graph={corpus.graph} engine={corpus.engine} look={{ labels: "all" }} onFailure={() => {}} title="name">
-        <GraphCanvas />
-        <Store />
-      </GraphRoot>,
+      <Page corpus={corpus}>
+        <GraphRoot look={{ labels: "all" }} title="name">
+          <GraphCanvas />
+          <Store />
+        </GraphRoot>
+      </Page>,
     );
     await act(() => settle(corpus));
     await waitFor(() => expect(vi.mocked(readTitles).mock.calls.length).toBeGreaterThan(0), { timeout: 5000 });

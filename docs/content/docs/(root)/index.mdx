@@ -29,31 +29,23 @@ those rows into JavaScript to do it.
 ```tsx
 import { attach } from "@kanzo-tech/graphar";
 import { engine } from "@kanzo-tech/mosaic/engine";
-import { ChartRoot, Dashboard, MosaicProvider, useMosaic } from "@kanzo-tech/analytics";
+import { Dashboard } from "@kanzo-tech/analytics";
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { GraphCanvas, GraphRoot } from "@kanzo-tech/graph";
 
 const e = await engine();
 const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
 
-function Workspace() {
-  const { engine, selection, graph } = useMosaic();
-  return (
-    <>
-      <GraphRoot graph={graph} engine={engine} filterBy={selection} onFailure={report}>
-        <GraphCanvas />
-      </GraphRoot>
-      <Dashboard relation={[{ as: "sighting", type: "Sighting" }]} />
-    </>
-  );
-}
-
 <MosaicProvider engine={e} graph={graph} onFailure={report}>
-  <Workspace />
+  <GraphRoot>
+    <GraphCanvas />
+  </GraphRoot>
+  <Dashboard relation={[{ as: "sighting", type: "Sighting" }]} />
 </MosaicProvider>;
 ```
 
 A brush on the dashboard greys out on the canvas the vertices it drops, and a lasso on the canvas
-narrows every chart. Neither knows the other is there.
+narrows every chart. Neither knows the other is there: both read the one page the provider holds.
 
 ## Three guides
 

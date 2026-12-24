@@ -1,3 +1,4 @@
+import { MosaicProvider, useMosaic, type MosaicContextValue } from "@kanzo-tech/mosaic/react";
 import { engineOver } from "../test/engine";
 import { graphOf } from "../test/graph";
 import { render, screen } from "@testing-library/react";
@@ -8,7 +9,6 @@ import { ChartLegend } from "./chart-legend.js";
 import { ChartToggleX } from "./chart-interactors.js";
 import { ChartBarY } from "./chart-marks.js";
 import { ChartRoot, useChartContext, type ChartContextValue } from "./chart-root.js";
-import { MosaicProvider, useMosaic, type MosaicContextValue } from "./mosaic-provider.js";
 
 /**
  * Render smoke only. vgplot needs a live coordinator to produce an SVG, and `TokenizedPlot`

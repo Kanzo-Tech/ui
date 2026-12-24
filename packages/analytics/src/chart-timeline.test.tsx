@@ -1,9 +1,9 @@
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { engineOver } from "../test/engine";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Coordinator } from "@uwdata/mosaic-core";
 import { ChartTimeline, edgesOf, rangeOf, readWindow, spansAll, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
-import { MosaicProvider } from "./mosaic-provider.js";
 
 /** Pixels are years here: an axis of 0 – 600 drawn as 60 bars of 10, the brushed mark's data. */
 const scale = { apply: (v: unknown) => Number(v), type: "linear" };

@@ -1,16 +1,51 @@
 ---
 title: Mosaic
-description: The page's one DuckDB-WASM engine, the Mosaic coordinator inside it, and the one crossfilter across relations — the conductor every chart, graph and answer is a client of. No React.
+description: The page's one DuckDB-WASM engine, the Mosaic coordinator inside it, the one crossfilter across relations, and the provider that holds them for the page — the conductor every chart, graph and answer is a client of. No React outside `/react`.
 ---
 
 <include>../../../../packages/mosaic/README.md</include>
 
+## The page
+
+`@kanzo-tech/mosaic/react` is the page every package reads: `MosaicProvider` holds the engine, the
+graph, the one selection and where a failure goes, and `useMosaic()` reads them. The charts, the
+dashboard, the graph and Ask all read this one provider, so a host mounts it once and passes none of
+it down — `GraphRoot` takes no engine, graph or selection, and neither does a chart.
+
+```tsx
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
+
+<MosaicProvider engine={e} graph={graph} onFailure={report}>
+  <GraphRoot>
+    <GraphCanvas />
+  </GraphRoot>
+  <Dashboard relation={[{ as: "sighting", type: "Sighting" }]} />
+</MosaicProvider>;
+
+const { engine, selection, graph, onFailure } = useMosaic(); // anywhere under it
+```
+
+It is here and not in `@kanzo-tech/analytics` because the graph reads it too, and the graph does not
+import vgplot. The rest of this package has no React: `react` is an optional peer, needed only by
+this entry.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `engine` | `Engine` — `engine()`'s | required |
+| `graph` | `Graph \| null` — what `attach` answered | `null` |
+| `onFailure` | `(error: unknown) => void` — every part's failure, as it was thrown | — |
+| `crossfilter` | `boolean` — whether a part offers a gesture that filters the page | `true` |
+| `children` | `ReactNode` | required |
+
+`useMosaic()` returns `{ engine, selection, graph, onFailure, crossfilter, page }` and throws outside
+a provider. `page` is the outermost provider's identity, what a package keys page-wide state on.
+
 ## `engine()`
 
 `engine()` is the page's DuckDB-WASM database: one per document, however many islands ask, with
-the Mosaic `Coordinator` inside it and the file registry beside it. Hand it to `MosaicProvider`,
-which registers its coordinator as vgplot's active one and owns the page's one
-`Selection`: every chart beneath it filters by it and publishes into it, and nobody passes one in.
+the Mosaic `Coordinator` inside it and the file registry beside it. Hand it to
+[`MosaicProvider`](#the-page), which registers its coordinator as Mosaic's active one (the one vgplot
+plots through) and owns the page's one `Selection`: every chart beneath it filters by it and publishes into it, and nobody passes one in.
 Hand it `graph` — the `Graph` `@kanzo-tech/graphar`'s `attach` answers — and a part may read
 a `Pattern` over it, and a clause published on one relation reaches a chart reading another
 ([across relations](/docs/analytics/charts#across-relations)). DuckDB-WASM is browser-only, so ask for it in a
@@ -23,7 +58,7 @@ chart hydrate:
 import { useEffect, useState } from "react";
 import { loadObjects } from "@kanzo-tech/mosaic";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
-import { MosaicProvider } from "@kanzo-tech/analytics";
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 
 export default function Analytics({ children }: { children: React.ReactNode }) {
   const [e, setEngine] = useState<Engine | null>(null);

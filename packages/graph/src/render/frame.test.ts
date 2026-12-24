@@ -1,3 +1,4 @@
+import { crossfilterOver } from "@kanzo-tech/mosaic";
 import type { Graph } from "@kanzo-tech/graphar";
 import { describe, expect, it } from "vitest";
 import type { Geometry } from "../core/load";
@@ -62,7 +63,7 @@ const structure = {
   edgeTypes: [],
 } as unknown as Graph;
 
-const options: GraphOptions = { graph: null, engine: null, onFailure: () => {} };
+const options: GraphOptions = { graph: null, engine: null, filterBy: crossfilterOver(), onFailure: () => {} };
 const start = geometry();
 function seen(snapshot: Partial<GraphSnapshot> = {}, over: Partial<GraphOptions> = {}): Seen {
   const base = { geometry: start, encoding: null, selection: null, focus: null, kept: null, structure, motion: "running" } as unknown as GraphSnapshot;

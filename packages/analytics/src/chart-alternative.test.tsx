@@ -1,3 +1,4 @@
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { engineOver } from "../test/engine";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { Coordinator, MosaicClient } from "@uwdata/mosaic-core";
@@ -7,7 +8,6 @@ import { ChartAlternative, readAlternatives, type AlternativeMark } from "./char
 import { ChartBarY } from "./chart-marks.js";
 import { ChartRoot } from "./chart-root.js";
 import { LocaleProvider } from "@kanzo-tech/ui";
-import { MosaicProvider } from "./mosaic-provider.js";
 
 const columns = (rows: Record<string, unknown>[]): AlternativeMark["data"] => ({
   numRows: rows.length,
