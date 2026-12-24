@@ -128,7 +128,9 @@ export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Pr
         .map((f) => [t.type, f.name] as const),
     );
     read = Promise.all(
-      wanted.map(async ([type, property]) => [`${type}.${property}`, await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal)] as const),
+      // A sentence is not a value a question names — the rule `found` holds to ({@link SHORT}): a
+      // motivation offered as a value is one the model pins a count to.
+      wanted.map(async ([type, property]) => [`${type}.${property}`, (await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal)).filter((v) => v.length <= SHORT)] as const),
     ).then(Object.fromEntries);
     asked.set(graph, read);
     read.catch(() => asked.delete(graph));
