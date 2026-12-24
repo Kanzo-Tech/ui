@@ -35,8 +35,9 @@ describe("ChartRoot", () => {
     const root = container.querySelector("[data-slot=chart-root]");
     expect(root).not.toBeNull();
     expect(root?.querySelector("[data-slot=chart]")).not.toBeNull();
-    // Marks, axes and interactors are inert: the plot host and nothing else.
-    expect(root?.children).toHaveLength(1);
+    // Marks, axes and interactors are inert: the plot host, and — until its marks first answer, which
+    // under jsdom they never do — a skeleton over it, so a slow page does not read as an empty chart.
+    expect([...(root?.children ?? [])].map((child) => child.getAttribute("data-slot"))).toEqual(["chart", "skeleton"]);
   });
 
   it("feeds ChartLegend the root's config, with the label as the accessible channel", () => {
