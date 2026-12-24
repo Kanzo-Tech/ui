@@ -17,7 +17,7 @@ const ONLY = process.env.BENCH_ONLY?.split(",");
 interface Case { corpus: string; id: string; question: string; kind: "figure" | "groups" | "list"; expected: unknown; tests: string }
 // A run is resumable: a case already in its results file is not asked again.
 const DONE = new Set(existsSync(OUT) ? readFileSync(OUT, "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as { id: string }).id) : []);
-const CASES = (JSON.parse(readFileSync(new globalThis.URL("./bench.json", import.meta.url), "utf8")) as Case[]).filter((c) => (!ONLY || ONLY.includes(c.id)) && !DONE.has(c.id));
+const CASES = (JSON.parse(readFileSync(new globalThis.URL(process.env.BENCH_FILE ?? "./bench.json", import.meta.url), "utf8")) as Case[]).filter((c) => (!ONLY || ONLY.includes(c.id)) && !DONE.has(c.id));
 
 /** The model, as WebLLM is asked: the call's JSON schema as `jsonGrammar`'s EBNF, every token held to it. */
 const model = {
