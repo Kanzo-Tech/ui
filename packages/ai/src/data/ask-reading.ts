@@ -298,7 +298,11 @@ function prompt(input: AskInput, context: AskContext): string {
   const reached = reachedOf(graph, context);
   return [
     `Question: ${input.question}`,
-    input.previous ? `It follows the previous answer, read as: "${questionOf(input.previous)}". Read it so, changed only as the question asks.` : "",
+    // The previous answer is context, not the reading: a question that only adds or changes a condition,
+    // a grouping or a ranking (*and in Germany?*, *by year instead*) continues it; any other is read on its own.
+    input.previous
+      ? `The previous question was read as: "${questionOf(input.previous)}". If this question only adds or changes a condition, a grouping or a ranking of it, change that reading; otherwise read this question on its own.`
+      : "",
     "Types and their properties:",
     ...graph.vertexTypes
       .filter((t) => reached.has(t.type))
