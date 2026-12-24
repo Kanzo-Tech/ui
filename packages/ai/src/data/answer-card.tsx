@@ -65,9 +65,9 @@ const ENGLISH: AnswerCardTranslations = {
   failed: "The answer failed",
   under: (clauses, subset) =>
     subset
-      ? `Read from ${number(subset.kept)} of ${number(subset.total)} ${subset.things}, under the page's filter: ${clauses}.`
-      : `Read under the page's filter: ${clauses}.`,
-  unfiltered: "Read with no filter on the page.",
+      ? `Read from ${number(subset.kept)} of ${number(subset.total)} ${subset.things}, filtered by ${clauses} when asked.`
+      : `Filtered by ${clauses} when asked.`,
+  unfiltered: "Read with no filter when asked.",
   unanswered: "Keeps none of this relation's rows, which lack the fields they filter:",
   data: "The rows the answer was read from",
   truncated: "the first, cut short by the cap",
