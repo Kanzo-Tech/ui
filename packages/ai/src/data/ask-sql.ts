@@ -24,13 +24,16 @@ import type { QueryRow } from "./read.js";
 
 /** What the second reading writes: one DuckDB `SELECT`. */
 export interface AskSql {
+  /** `sql` when the tables answer the question; `ask` when it reads two ways that answer differently; `none` when the data cannot answer it. */
+  readonly answer: "sql" | "ask" | "none";
   readonly sql: string;
 }
 
 /** As many rows as an answer's card reads, and one more, so a reading cut short is told from one that fits. */
 const ROWS = 1000;
 
-const SQL = `You write one DuckDB SELECT answering a question about a graph's data. Each vertex type is a table of its name, its key the column id and its properties the others; each edge type is a table of two columns, src and dst, the ids of its source and its destination. A figure is one row with one number; a breakdown is two columns, the label and the number; a list is one column. Use only the tables, columns and values listed. Answer { "sql": "…" }, the statement alone.
+const SQL = `You write one DuckDB SELECT answering a question about a graph's data. Each vertex type is a table of its name, its key the column id and its properties the others; each edge type is a table of two columns, src and dst, the ids of its source and its destination. A figure is one row with one number; a breakdown is two columns, the label and the number; a list is one column. Use only the tables, columns and values listed.
+Answer { "answer": "sql", "sql": "…" } whenever the tables can answer the question. Only if the question can be read two ways that give different answers, answer { "answer": "ask", "sql": "" }; if the data cannot answer it — a property it needs is not listed, or it asks why — answer { "answer": "none", "sql": "" }. A question that names its values plainly is not ambiguous.
 
 Examples, over Book (id, title, year), Author (id, name, country) and Book_writtenBy_Author (src, dst):
 "How many books by Italian authors?" → SELECT count(*) FROM Book b JOIN Book_writtenBy_Author w ON w.src = b.id JOIN Author a ON a.id = w.dst WHERE a.country = 'Italy'
@@ -88,6 +91,7 @@ const ran = new WeakMap<AskInput, { sql: string; rows: QueryRow[] }>();
  * names none that does but `getenv`, which the browser's engine does not have.
  */
 const runs: Oracle<AskInput, AskSql> = async (value, input) => {
+  if (value.answer !== "sql") return undefined;
   const refuse = (message: string): Finding<string> => ({ severity: "violation", rule: { id: "runs", label: "Runs" }, place: "/sql", message });
   const sql = value.sql.trim().replace(/;\s*$/, "");
   const words = bare(sql).toLowerCase();
@@ -138,16 +142,26 @@ export const askSql = defineTask<AskInput, AskSql, AskContext>({
   prompt,
   output: () =>
     jsonSchema<AskSql>(
-      { type: "object", properties: { sql: { type: "string" } }, required: ["sql"], additionalProperties: false },
+      { type: "object", properties: { answer: { type: "string", enum: ["sql", "ask", "none"] }, sql: { type: "string" } }, required: ["answer", "sql"], additionalProperties: false },
       {
         validate: (value) =>
-          typeof value === "object" && value !== null && typeof (value as AskSql).sql === "string"
+          typeof value === "object" && value !== null && typeof (value as AskSql).sql === "string" && ["sql", "ask", "none"].includes((value as AskSql).answer)
             ? { success: true, value: value as AskSql }
-            : { success: false, error: new TypeError('An answer is { "sql": "…" }: one SELECT.') },
+            : { success: false, error: new TypeError('An answer is { "answer": "sql" | "ask" | "none", "sql": "…" }.') },
       },
     ),
   verify: [runs],
 });
+
+/**
+ * A statement the person chose to read — the second reading's, picked when the two differed — run as
+ * its oracle runs one: one `SELECT`, no table function. Its rows, or what refused it.
+ */
+export async function readSql(sql: string, input: AskInput): Promise<{ sql: string; rows: QueryRow[] } | { refused: string }> {
+  const said = await runs({ answer: "sql", sql }, input);
+  const finding = [said].flat()[0] as Finding<string> | undefined;
+  return finding ? { refused: finding.message } : ran.get(input)!;
+}
 
 /** The statement the second reading ran — the tables it was written against, then its own — and the rows it read. */
 export const askSqlRows = (input: AskInput) => ran.get(input);

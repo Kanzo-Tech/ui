@@ -11,7 +11,7 @@ import type { KeepPart } from "../kept-chat.js";
 import { runTask, verify, type Decision, type Proposal, type Verdict } from "../task/index.js";
 import { ask, askAnswer, answerRelation, fieldsOf, questionOf, type AskInput, type AskShown, type AskSpec } from "./ask.js";
 import { answerSql, readAnswer, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
-import { askSql, askSqlRows, sameRows } from "./ask-sql.js";
+import { askSql, askSqlRows, readSql, sameRows } from "./ask-sql.js";
 import { askReading, specOf, WAY } from "./ask-reading.js";
 import { explain } from "./explain.js";
 import { ASK_PARTS } from "./ask-parts.js";
@@ -58,6 +58,8 @@ export interface AskChatTranslations {
   neither: string;
   /** The reply when the model reads the question two ways: the person says which. */
   unclear: string;
+  /** The option that takes the second reading, the question read as SQL. */
+  asSql: string;
 }
 
 const ENGLISH: AskChatTranslations = {
@@ -71,9 +73,10 @@ const ENGLISH: AskChatTranslations = {
   rows: (count) => `${new Intl.NumberFormat(lang()).format(count)} row${count === 1 ? "" : "s"}`,
   again: "Took a second try",
   same: "Same rows",
-  differ: "I read this question two ways and they don't agree. Did you mean this?",
+  differ: "I read this question two ways and they give different answers. Which did you mean?",
   neither: "Neither: I'll ask it another way",
   unclear: "I can read this question more than one way. Could you say a little more about what you want to know?",
+  asSql: "As the SQL in the steps reads it",
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -132,9 +135,35 @@ export function askEdit(spec: AskSpec, decided?: Readonly<Record<string, string>
   return { parts: [{ type: "text", text: questionOf(spec) }, { type: "data-ask", data: decided ? { spec, decided } : { spec } }] };
 }
 
-/** The decision the two readings raise when they differ, and its option that takes neither. */
+/**
+ * The decision the two readings raise when they differ, its option that takes neither, and the prefix
+ * of the option that takes the second reading — its id the statement itself, which the reply carries back.
+ */
 const CHECK = "check";
 const NEITHER = "neither";
+const SQL_OPTION = "sql:";
+
+/** What a reading read, in a few words: a figure itself, or how many rows. */
+const saidOf = (rows: readonly QueryRow[], t: AskChatTranslations) => {
+  const only = rows.length === 1 ? Object.values(rows[0]!) : [];
+  return only.length === 1 ? (typeof only[0] === "number" ? new Intl.NumberFormat(lang()).format(only[0]) : String(only[0])) : t.rows(rows.length);
+};
+
+/** How many of the second reading's rows its reply writes. */
+const TABLE_ROWS = 20;
+
+/** Rows as a Markdown table — the reply to the second reading, which has no card — its first {@link TABLE_ROWS}. */
+const tableOf = (rows: readonly QueryRow[]) => {
+  if (rows.length === 0) return "";
+  const columns = Object.keys(rows[0]!);
+  const cell = (value: unknown) => String(value ?? "").replace(/\|/g, "\\|");
+  return [
+    `| ${columns.map(cell).join(" | ")} |`,
+    `| ${columns.map(() => "---").join(" | ")} |`,
+    ...rows.slice(0, TABLE_ROWS).map((row) => `| ${columns.map((c) => cell(row[c])).join(" | ")} |`),
+    ...(rows.length > TABLE_ROWS ? [`\n…${rows.length - TABLE_ROWS} more`] : []),
+  ].join("\n");
+};
 
 /** The vertex types of each relation the page's chips are on: an answer must reach one of each. */
 const underOf = (selection?: Selection) => {
@@ -302,6 +331,24 @@ export function askTransport(
             return;
           }
 
+          // The person picked the second reading: its statement is read again, and its rows are the answer.
+          const picked = sent?.decided?.[CHECK];
+          if (picked?.startsWith(SQL_OPTION)) {
+            const statement = picked.slice(SQL_OPTION.length);
+            step({ id: "run", status: "active", sql: statement });
+            const read = await readSql(statement, input);
+            if ("refused" in read) {
+              step({ id: "run", status: "complete", sql: statement });
+              write(writer, t.failed);
+            } else {
+              step({ id: "run", status: "complete", sql: read.sql, detail: t.rows(read.rows.length) });
+              write(writer, tableOf(read.rows));
+            }
+            finish();
+            writer.write({ type: "finish" });
+            return;
+          }
+
           const id = `ask-${Math.random().toString(36).slice(2, 10)}`;
           const answer = askAnswer(spec, input, id)!;
           const about = answerRelation(answer.pattern, graph);
@@ -314,16 +361,28 @@ export function askTransport(
               if (abortSignal?.aborted) throw error;
               return undefined;
             });
+            // The second reading may say what the first did not: that the data cannot answer the
+            // question, or that it reads two ways. Either is said, and nothing is answered.
+            if (other?.verdict.ok && other.value.answer !== "sql") {
+              step({ id: "check", status: "complete" });
+              write(writer, other.value.answer === "ask" ? t.unclear : t.failed);
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
             const read = other?.verdict.ok ? askSqlRows(input) : undefined;
             const mine = await readAnswer(answer, about, { engine, graph, signal: abortSignal });
             const agree = read !== undefined && !mine.truncated && sameRows(mine.rows ?? [], read.rows);
             step({ id: "check", status: "complete", ...(read ? { sql: read.sql, detail: agree ? t.same : t.rows(read.rows.length) } : { detail: t.failed }) });
             if (!agree) {
+              // Both readings, each with what it read, so the person sees how they differ: the
+              // first answered as its card, the second as its rows.
               const decision: Decision = {
                 id: CHECK,
                 question: t.differ,
                 options: [
-                  { id: "reading", label: questionOf(spec), detail: t.rows(mine.rows?.length ?? 0) },
+                  { id: "reading", label: questionOf(spec), detail: saidOf(mine.rows ?? [], t) },
+                  ...(read && other ? [{ id: `${SQL_OPTION}${other.value.sql}`, label: t.asSql, detail: saidOf(read.rows, t) }] : []),
                   { id: NEITHER, label: t.neither },
                 ],
               };
@@ -333,6 +392,7 @@ export function askTransport(
               return;
             }
           }
+
           const sql = answerSql(answer, about, { graph, selection });
           step({ id: "run", status: "active", sql });
           // A figure is said by its card alone; any other answer is told in words above its card, their

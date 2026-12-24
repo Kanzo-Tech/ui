@@ -60,7 +60,7 @@ import { scriptedModel } from "@kanzo-tech/llm/testing";
 import { promptOf } from "@kanzo-tech/testing";
 import { Query, Selection as MosaicSelection, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
-import type { Graph, Pattern } from "@kanzo-tech/graphar";
+import type { Graph } from "@kanzo-tech/graphar";
 import { useChartQuery } from "@kanzo-tech/analytics";
 import {
   SparklesIcon,
@@ -117,7 +117,6 @@ const CORPUS = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/corpus/archive`;
 const TYPE = "Node";
 
 /** Every node, as Ask's answers read the archive: a field is `node.kind`, `node.hall`, … */
-const NODES: Pattern = [{ as: "node", type: TYPE }];
 
 /** The catalog the archive is attached under. */
 const CATALOG = "archive";
@@ -1020,7 +1019,7 @@ const recording = scriptedModel({
     const prompt = promptOf(call);
     const intent = match(/^Question: (.*)$/m.exec(prompt)?.[1] ?? "");
     if (!intent) return { fail: "That one is outside what this recording knows. Try one of the questions it starts with." };
-    return { object: prompt.includes("You write one DuckDB SELECT") ? { sql: intent.sql } : intent.reading };
+    return { object: prompt.includes("You write one DuckDB SELECT") ? { answer: "sql", sql: intent.sql } : intent.reading };
   },
 });
 
