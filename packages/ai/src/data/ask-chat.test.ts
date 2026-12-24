@@ -40,12 +40,16 @@ async function turn(
   return chunks;
 }
 
+/** The second reading as the scripted model writes it: one statement over a type's table. */
+const table = (type: string) => SNB.vertexTypes.find((t) => t.type === type)!.table;
+const BY_GENDER = { sql: `SELECT gender, count(*) FROM ${table("Person")} GROUP BY 1` };
+
 const textOf = (chunks: Chunk[]) => chunks.flatMap((c) => (c.type === "text-delta" ? [c.delta] : [])).join("");
 
 describe("askTransport", () => {
   it("answers with the tile the Task's spec is, read on the page's engine, and words written from its rows", async () => {
     const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
-    const model = answering({ spec: byGender }, { answer: "**7** men and **5** women." }) as LanguageModel;
+    const model = answering({ spec: byGender }, BY_GENDER, { answer: "**7** men and **5** women." }) as LanguageModel;
     const chunks = await turn({ model, engine: db.engine, graph: SNB, selection: Selection.crossfilter() }, [user("1", "Men and women?")]);
     // One data part, written twice under one id: the answer as asked, then as read.
     const answers = chunks.filter((c) => c.type === "data-answer");
@@ -62,23 +66,25 @@ describe("askTransport", () => {
 
   it("says a figure by its card alone, asking the model nothing more", async () => {
     const women: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } };
-    // Only the spec is scripted: a second call would be answered with it, and refused.
-    const chunks = await turn({ model: asking(women) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "How many women?")]);
+    // The spec and the second reading are scripted: a further call would be answered with the reading, and refused.
+    const model = answering({ spec: women }, { sql: `SELECT count(*) FROM ${table("Person")} WHERE gender = 'female'` }) as LanguageModel;
+    const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "How many women?")]);
     expect(chunks.filter((c) => c.type === "data-answer").at(-1)).toMatchObject({ data: { rows: [{ Count: 5 }] } });
     expect(chunks.some((c) => c.type === "text-start")).toBe(false);
     const steps = chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
-    expect(steps.steps.map((s) => s.id)).toEqual(["read", "write", "run"]);
+    expect(steps.steps.map((s) => s.id)).toEqual(["read", "write", "check", "run"]);
     expect(steps.ms).toEqual(expect.any(Number));
   });
 
   it("shows its steps as it goes — the question read, the query written and run with its SQL, the answer written", async () => {
     const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
-    const model = answering({ spec: byGender }, { answer: "**7** men and **5** women." }) as LanguageModel;
+    const model = answering({ spec: byGender }, BY_GENDER, { answer: "**7** men and **5** women." }) as LanguageModel;
     const steps = (await turn({ model, engine: db.engine, graph: SNB }, [user("1", "Men and women?")])).filter((c) => c.type === "data-steps");
     expect(new Set(steps.map((c) => c.id)).size).toBe(1);
     const last = steps.at(-1)!.data as AskWork;
-    expect(last.steps.map((s) => [s.id, s.status])).toEqual([["read", "complete"], ["write", "complete"], ["run", "complete"], ["answer", "complete"]]);
+    expect(last.steps.map((s) => [s.id, s.status])).toEqual([["read", "complete"], ["write", "complete"], ["check", "complete"], ["run", "complete"], ["answer", "complete"]]);
     expect(last.steps.find((s) => s.id === "run")).toMatchObject({ detail: "2 rows", sql: expect.stringMatching(/SELECT/i) });
+    expect(last.steps.find((s) => s.id === "check")).toMatchObject({ detail: "Same rows", sql: expect.stringContaining(BY_GENDER.sql) });
     expect(last.ms).toEqual(expect.any(Number));
     // Under way, the step in hand is active and the turn has no time yet.
     expect(steps.some((c) => (c.data as AskWork).ms === undefined && (c.data as AskWork).steps.some((s) => s.status === "active"))).toBe(true);
@@ -86,7 +92,7 @@ describe("askTransport", () => {
 
   it("writes the template's words when the model's cite a figure the rows do not hold", async () => {
     const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
-    const model = answering({ spec: byGender }, { answer: "There are **9** women." }) as LanguageModel;
+    const model = answering({ spec: byGender }, BY_GENDER, { answer: "There are **9** women." }) as LanguageModel;
     const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "Men and women?")]);
     expect(textOf(chunks)).toBe("Male leads with 7, then female with 5.");
     const last = chunks.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
@@ -95,11 +101,11 @@ describe("askTransport", () => {
 
   it("writes the template's words when the model fails on them, the card already read", async () => {
     const byGender: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.gender", y: { op: "count" } } };
-    const scripted = answering({ spec: byGender }) as Exclude<LanguageModel, string>;
+    const scripted = answering({ spec: byGender }, BY_GENDER) as Exclude<LanguageModel, string>;
     let calls = 0;
     const model = wrapLanguageModel({
       model: scripted as Parameters<typeof wrapLanguageModel>[0]["model"],
-      middleware: { specificationVersion: "v4", wrapGenerate: ({ doGenerate }) => (++calls > 1 ? Promise.reject(new Problem("llm/silent", "No answer", { after: 30_000 })) : doGenerate()) },
+      middleware: { specificationVersion: "v4", wrapGenerate: ({ doGenerate }) => (++calls > 2 ? Promise.reject(new Problem("llm/silent", "No answer", { after: 30_000 })) : doGenerate()) },
     });
     const chunks = await turn({ model, engine: db.engine, graph: SNB }, [user("1", "Men and women?")]);
     expect(textOf(chunks)).toBe("Male leads with 7, then female with 5.");
@@ -126,13 +132,44 @@ describe("askTransport", () => {
   it("words a bar chart's leading groups with Intl, ties named together, through its translations", async () => {
     const byBrowser: AskSpec = { match: PERSON, show: { kind: "chart", type: "bar", x: "person.browserUsed", y: { op: "count" } } };
     // The model's words cite a figure the rows do not hold, so the sentence is the template's.
-    const unheld = (spec: AskSpec) => answering({ spec }, { answer: "There are 99." }) as LanguageModel;
-    const options: AskChatOptions = { model: unheld(byBrowser), engine: db.engine, graph: SNB };
+    const unheld = (spec: AskSpec, sql: string) => answering({ spec }, { sql }, { answer: "There are 99." }) as LanguageModel;
+    const BY_BROWSER = `SELECT browserUsed, count(*) FROM ${table("Person")} GROUP BY 1`;
+    const options: AskChatOptions = { model: unheld(byBrowser, BY_BROWSER), engine: db.engine, graph: SNB };
     expect(textOf(await turn(options, [user("1", "People by browser?")]))).toBe("Firefox and Internet Explorer lead with 4, then Safari with 2.");
-    const terse: AskChatOptions = { ...options, model: unheld(byBrowser), translations: { leading: (groups) => groups.map((g) => `${g.names} = ${g.value}`).join(" | ") } };
+    const terse: AskChatOptions = { ...options, model: unheld(byBrowser, BY_BROWSER), translations: { leading: (groups) => groups.map((g) => `${g.names} = ${g.value}`).join(" | ") } };
     expect(textOf(await turn(terse, [user("1", "People by browser?")]))).toBe("Firefox and Internet Explorer = 4 | Safari = 2");
     const byLength: AskSpec = { match: [{ as: "post", type: "Post" }], show: { kind: "chart", type: "bar", x: "post.length", y: { op: "count" } }, where: [{ field: "post.length", between: [104, 106] }] };
-    expect(textOf(await turn({ ...options, model: unheld(byLength) }, [user("1", "?")]))).toBe("104 and 106 lead with 2.");
+    expect(textOf(await turn({ ...options, model: unheld(byLength, `SELECT length, count(*) FROM ${table("Post")} WHERE length BETWEEN 104 AND 106 GROUP BY 1`) }, [user("1", "?")]))).toBe("104 and 106 lead with 2.");
+  });
+
+  it("asks which reading was meant when the second reads other rows, and answers the one picked with no model", async () => {
+    const men: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["male"] }], show: { kind: "stat", measure: { op: "count" } } };
+    const everyone = { sql: `SELECT count(*) FROM ${table("Person")}` };
+    const options: AskChatOptions = { model: answering({ spec: men }, everyone) as LanguageModel, engine: db.engine, graph: SNB };
+    const first = await turn(options, [user("1", "How many men?")]);
+    expect(first.some((c) => c.type === "data-answer")).toBe(false);
+    const asked = first.find((c) => c.type === "data-ask")!;
+    expect(asked).toMatchObject({ data: { spec: men, decision: { id: "check", options: [{ id: "reading", label: "How many persons are there, where gender is male?", detail: "1 row" }, { id: "neither" }] } } });
+    const steps = first.filter((c) => c.type === "data-steps").at(-1)!.data as AskWork;
+    expect(steps.steps.find((s) => s.id === "check")).toMatchObject({ sql: expect.stringContaining(everyone.sql), detail: "1 row" });
+
+    const picked = await turn(options, [user("1", "How many men?"), { id: "2", role: "user", ...askEdit(men, { check: "reading" }) }]);
+    expect([...picked].reverse().find((c) => c.type === "data-answer")).toMatchObject({ data: { rows: [{ Count: 7 }] } });
+    const neither = await turn(options, [user("1", "How many men?"), { id: "2", role: "user", ...askEdit(men, { check: "neither" }) }]);
+    expect(neither.some((c) => c.type === "data-answer")).toBe(false);
+    expect(textOf(neither)).toMatch(/another way/);
+  });
+
+  it("never runs a second statement or a table function the second reading writes, and asks instead", async () => {
+    const men: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["male"] }], show: { kind: "stat", measure: { op: "count" } } };
+    const asked: string[] = [];
+    const engine: Pick<Engine, "query"> = { query: (sql, options) => (asked.push(sql), db.engine.query(sql, options)) };
+    for (const sql of [`SELECT 7; DROP TABLE ${table("Person")}`, "SELECT count(*) FROM read_csv('https://example.org/x.csv')"]) {
+      asked.length = 0;
+      const chunks = await turn({ model: answering({ spec: men }, { sql }) as LanguageModel, engine, graph: SNB }, [user("1", "How many men?")]);
+      expect(chunks.find((c) => c.type === "data-ask")).toMatchObject({ data: { decision: { id: "check" } } });
+      expect(asked.some((q) => q.includes("DROP") || q.includes("read_csv"))).toBe(false);
+    }
   });
 
   it("asks a decision as a data part, and settles it by the option the reply picks, not by its words", async () => {
@@ -212,7 +249,8 @@ describe("askTransport", () => {
 
   it("keeps the structure of an answer and none of its rows, and reads them again when the chat is loaded", async () => {
     const women: AskSpec = { match: PERSON, where: [{ field: "person.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } };
-    const options: AskChatOptions = { model: asking(women) as LanguageModel, engine: db.engine, graph: SNB };
+    const model = answering({ spec: women }, { sql: `SELECT count(*) FROM ${table("Person")} WHERE gender = 'female'` }) as LanguageModel;
+    const options: AskChatOptions = { model, engine: db.engine, graph: SNB };
     const client = new QueryClient();
     const chunks = await turn(options, [user("1", "How many women?")], { client });
     const read = chunks.filter((c) => c.type === "data-answer").at(-1)!;

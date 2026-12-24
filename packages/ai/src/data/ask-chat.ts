@@ -10,7 +10,8 @@ import { useTransportChat, type AgentChat, type AgentChatOptions } from "../agen
 import type { KeepPart } from "../kept-chat.js";
 import { runTask, verify, type Decision, type Proposal, type Verdict } from "../task/index.js";
 import { ask, askAnswer, answerRelation, fieldsOf, questionOf, type AskInput, type AskShown, type AskSpec } from "./ask.js";
-import { answerSql, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
+import { answerSql, readAnswer, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
+import { askSql, askSqlRows, sameRows } from "./ask-sql.js";
 import { explain } from "./explain.js";
 import { ASK_PARTS } from "./ask-parts.js";
 import type { Answer } from "./answer.js";
@@ -48,6 +49,12 @@ export interface AskChatTranslations {
   rows: (count: number) => string;
   /** A step's detail: the model was asked again, with what its first answer got wrong. */
   again: string;
+  /** A step's detail: the second reading read the same rows. */
+  same: string;
+  /** The question when the two readings of a question read different rows, or the second did not run. */
+  differ: string;
+  /** The option that answers neither reading: the person will ask it another way. */
+  neither: string;
 }
 
 const ENGLISH: AskChatTranslations = {
@@ -60,6 +67,9 @@ const ENGLISH: AskChatTranslations = {
   failed: "I couldn't answer that over this data. Try asking it another way, or start from one of the suggestions.",
   rows: (count) => `${new Intl.NumberFormat(lang()).format(count)} row${count === 1 ? "" : "s"}`,
   again: "Took a second try",
+  same: "Same rows",
+  differ: "I read this question two ways and they don't agree. Did you mean this?",
+  neither: "Neither: I'll ask it another way",
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -86,11 +96,11 @@ export interface AskTurn {
 
 /** One step of a turn's work, as `AskWork` draws it. */
 export interface AskStep {
-  readonly id: "read" | "write" | "run" | "answer";
+  readonly id: "read" | "write" | "check" | "run" | "answer";
   readonly status: "active" | "complete";
   /** How it went, in a few words: how many rows the query read, a second attempt, why the words are the template's. */
   readonly detail?: string;
-  /** The SQL, for `run`: the statement the answer's card reads. */
+  /** The SQL, for `run`: the statement the answer's card reads; for `check`, the second reading's. */
   readonly sql?: string;
 }
 
@@ -117,6 +127,10 @@ export type AskMessage = UIMessage<never, { ask: AskTurn; answer: AskOutput; ste
 export function askEdit(spec: AskSpec, decided?: Readonly<Record<string, string>>): Pick<AskMessage, "parts"> {
   return { parts: [{ type: "text", text: questionOf(spec) }, { type: "data-ask", data: decided ? { spec, decided } : { spec } }] };
 }
+
+/** The decision the two readings raise when they differ, and its option that takes neither. */
+const CHECK = "check";
+const NEITHER = "neither";
 
 /** The vertex types of each relation the page's chips are on: an answer must reach one of each. */
 const underOf = (selection?: Selection) => {
@@ -256,9 +270,44 @@ export function askTransport(
             return;
           }
 
+          // The person said the reading was neither of theirs: nothing is read, and they ask again.
+          if (sent?.decided?.[CHECK] === NEITHER) {
+            write(writer, t.failed);
+            writer.write({ type: "finish" });
+            return;
+          }
+
           const id = `ask-${Math.random().toString(36).slice(2, 10)}`;
           const answer = askAnswer(spec, input, id)!;
           const about = answerRelation(answer.pattern, graph);
+
+          // The second reading (`askSql`): an answer the model wrote is given only when the same
+          // question as SQL reads the same rows, both read without the page's chips.
+          if (!sent) {
+            step({ id: "check", status: "active" });
+            const other = await runTask(askSql, input, { model, signal: abortSignal }).catch((error: unknown) => {
+              if (abortSignal?.aborted) throw error;
+              return undefined;
+            });
+            const read = other?.verdict.ok ? askSqlRows(input) : undefined;
+            const mine = await readAnswer(answer, about, { engine, graph, signal: abortSignal });
+            const agree = read !== undefined && !mine.truncated && sameRows(mine.rows ?? [], read.rows);
+            step({ id: "check", status: "complete", ...(read ? { sql: read.sql, detail: agree ? t.same : t.rows(read.rows.length) } : { detail: t.failed }) });
+            if (!agree) {
+              const decision: Decision = {
+                id: CHECK,
+                question: t.differ,
+                options: [
+                  { id: "reading", label: questionOf(spec), detail: t.rows(mine.rows?.length ?? 0) },
+                  { id: NEITHER, label: t.neither },
+                ],
+              };
+              writer.write({ type: "data-ask", data: { spec, decision } });
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
+          }
           const sql = answerSql(answer, about, { graph, selection });
           step({ id: "run", status: "active", sql });
           // A figure is said by its card alone; any other answer is told in words above its card, their

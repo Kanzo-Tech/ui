@@ -164,6 +164,9 @@ function near(graph: Graph, types: Iterable<string>, hops: number): Set<string> 
   return reached;
 }
 
+/** Every type a pattern from an offered one reaches: their properties are what the fields end on. */
+export const reachedOf = (graph: Graph, context: AskContext) => near(graph, context.types, HOPS);
+
 /**
  * The linker: the types the question names — by the type's name, a property's or a value's — with
  * the types one edge away, so a question across an edge has both ends. A question that names nothing
@@ -184,6 +187,20 @@ export async function link(input: AskInput, signal?: AbortSignal): Promise<AskCo
   if (named.size === 0) return { types: all, values, found: foundValues };
   const linked = near(graph, named, 1);
   return { types: all.filter((t) => linked.has(t)), values, found: foundValues };
+}
+
+/**
+ * `link`, once per input: the Ask Task and its second reading (`askSql`) are asked the same question,
+ * and read the same context rather than search every value twice.
+ */
+const linkedOf = new WeakMap<AskInput, Promise<AskContext>>();
+export function linked(input: AskInput, signal?: AbortSignal): Promise<AskContext> {
+  const known = linkedOf.get(input);
+  if (known) return known;
+  const context = link(input, signal);
+  linkedOf.set(input, context);
+  context.catch(() => linkedOf.delete(input));
+  return context;
 }
 
 /** A value this long is a sentence, not something a question names. */
@@ -548,15 +565,23 @@ const askOutput = (schema: JSONSchema7) =>
         : { success: false, error: new TypeError("An answer is { spec }: the spec of one dashboard tile.") },
   });
 
+/** The values `found` for the question, as both readings' prompts list them. */
+export const foundLines = (context: AskContext) =>
+  context.found.length
+    ? [
+        "Values the question names, found in the data — a condition keeps one as it is written here:",
+        ...context.found.map((f) => `- ${f.type}.${f.property} = ${JSON.stringify(f.value)} (${f.how === "whole" ? "named" : f.how === "word" ? "holds the word" : "spelt like"} «${f.words}»)`),
+      ]
+    : [];
+
 /** The Ask Task: the question's types linked, the spec asked for, its pattern matched and its tile compiled. */
 export const ask = defineTask<AskInput, AskSpec, AskContext>({
   name: "ask",
-  context: link,
+  context: linked,
   instructions: ASK,
   prompt: (input, context) => {
     const { graph } = input;
-    // Every type a pattern from an offered one reaches: their properties are what the fields end on.
-    const reached = near(graph, context.types, HOPS);
+    const reached = reachedOf(graph, context);
     return [
       `Question: ${input.question}`,
       input.previous ? `It follows the previous answer: ${JSON.stringify(input.previous)}. Answer with that spec, changed only as the question asks.` : "",
@@ -572,12 +597,7 @@ export const ask = defineTask<AskInput, AskSpec, AskContext>({
               })
               .join("; ")}`,
         ),
-      ...(context.found.length
-        ? [
-            "Values the question names, found in the data — a condition keeps one as it is written here:",
-            ...context.found.map((f) => `- ${f.type}.${f.property} = ${JSON.stringify(f.value)} (${f.how === "whole" ? "named" : f.how === "word" ? "holds the word" : "spelt like"} «${f.words}»)`),
-          ]
-        : []),
+      ...foundLines(context),
       "Edges, from source to destination:",
       ...graph.edgeTypes.filter((e) => reached.has(e.srcType) && reached.has(e.dstType)).map((e) => `- ${e.srcType} -${e.edgeType}-> ${e.dstType}`),
     ]
