@@ -19,6 +19,7 @@ export { ask } from "./ask.js";
 export { explain } from "./explain.js";
 export type { ExplainInput } from "./explain.js";
 export type { AskChip, AskContext, AskFound, AskInput, AskSpec } from "./ask.js";
+export type { AskReading } from "./ask-reading.js";
 export type { Answer, AnswerRelation, UnansweredClause } from "./answer.js";
 export { AnswerCard } from "./answer-card.js";
 export type { AnswerAdded, AnswerCardProps, AnswerCardTranslations } from "./answer-card.js";

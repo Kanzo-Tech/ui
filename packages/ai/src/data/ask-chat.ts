@@ -12,6 +12,7 @@ import { runTask, verify, type Decision, type Proposal, type Verdict } from "../
 import { ask, askAnswer, answerRelation, fieldsOf, questionOf, type AskInput, type AskShown, type AskSpec } from "./ask.js";
 import { answerSql, readAnswer, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
 import { askSql, askSqlRows, sameRows } from "./ask-sql.js";
+import { askReading, specOf, WAY } from "./ask-reading.js";
 import { explain } from "./explain.js";
 import { ASK_PARTS } from "./ask-parts.js";
 import type { Answer } from "./answer.js";
@@ -55,6 +56,8 @@ export interface AskChatTranslations {
   differ: string;
   /** The option that answers neither reading: the person will ask it another way. */
   neither: string;
+  /** The reply when the model reads the question two ways: the person says which. */
+  unclear: string;
 }
 
 const ENGLISH: AskChatTranslations = {
@@ -70,6 +73,7 @@ const ENGLISH: AskChatTranslations = {
   same: "Same rows",
   differ: "I read this question two ways and they don't agree. Did you mean this?",
   neither: "Neither: I'll ask it another way",
+  unclear: "I can read this question more than one way. Could you say a little more about what you want to know?",
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -231,11 +235,13 @@ export function askTransport(
           let spec: AskSpec;
           let verdict: Verdict;
           if (sent) {
-            spec = sent.spec;
+            // A way the person picked is the spec its option holds.
+            const way = sent.decided?.[WAY];
+            spec = way ? (JSON.parse(way) as AskSpec) : sent.spec;
             const decide = Object.fromEntries(Object.entries(sent.decided ?? {}).map(([id, option]) => [id, { assume: option }]));
             verdict = await verify({ ...ask, decide: { ...ask.decide, ...decide } }, spec, input);
           } else {
-            const proposal = await runTask(ask, input, {
+            const proposal = await runTask(askReading, input, {
               model,
               signal: abortSignal,
               onState: (state) => {
@@ -247,9 +253,28 @@ export function askTransport(
                 if (state === "repairing") step({ id: "write", status: "active", detail: t.again });
               },
             });
-            spec = proposal.value;
-            verdict = proposal.verdict;
             step({ id: "write", status: "complete", ...(proposal.attempts > 1 ? { detail: t.again } : {}) });
+            const reading = proposal.value;
+            // The model said the question has two readings, or none over this data: said, and nothing read.
+            if (proposal.verdict.ok && (reading.answer === "ask" || reading.answer === "none")) {
+              write(writer, reading.answer === "ask" ? t.unclear : t.failed);
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
+            const read = proposal.verdict.ok || "decision" in proposal.verdict ? specOf(reading, graph) : undefined;
+            if (read && "ways" in read) {
+              spec = read.ways[0]!;
+              verdict = proposal.verdict;
+            } else if (read && "spec" in read) {
+              spec = read.spec;
+              verdict = await verify(ask, spec, input);
+            } else {
+              write(writer, t.failed);
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
           }
           // A spec is written into the transcript only as one its part reads back: the model's last
           // attempt may not be a pattern at all, and a part the chat refuses ends the turn as an error.
