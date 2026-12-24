@@ -1,5 +1,6 @@
 import { Selection, clauseInterval, clausePoint, clausePoints, type SelectionClause } from "@uwdata/mosaic-core";
 import { Query, eq, isBetween, literal } from "@uwdata/mosaic-sql";
+import { connection } from "@kanzo-tech/fixtures";
 import { describe, expect, it } from "vitest";
 import { clauseAntiJoin, clauseColumns, clauseField, clauseLabel, clauseParts, clauseSemiJoin } from "./clause.js";
 
@@ -32,6 +33,24 @@ describe("the clause rule", () => {
     // Clears with null; an empty list leaves nothing out, so it keeps every row.
     expect(clauseAntiJoin("dense_id", null, { source }).predicate).toBeNull();
     expect(String(clauseAntiJoin("dense_id", [], { source }).predicate)).toBe("(NOT FALSE)");
+  });
+
+  it("splits a long list of integer keys from one string, keeping the same rows and naming the key alone", () => {
+    // Every third of 3,000 rows, past the length where the list becomes one string.
+    const keys = Array.from({ length: 1000 }, (_, i) => i * 3).concat(Array.from({ length: 100 }, (_, i) => 3000 + i));
+    const kept = clauseSemiJoin("id", keys, { source });
+    const left = clauseAntiJoin("id", keys, { source });
+    expect(String(kept.predicate)).toMatch(/^\("id" IN \(SELECT unnest\(string_split\('0,3,6,/);
+    expect(clauseColumns(kept.predicate!)).toEqual(["id"]);
+    expect(clauseColumns(left.predicate!)).toEqual(["id"]);
+    expect(kept.value).toBe(keys);
+    const count = (where: unknown) =>
+      Number((connection.query(`SELECT count(*) AS n FROM range(3100) t(id) WHERE ${String(where)}`) as unknown as { getChild(n: string): { get(i: number): unknown } }).getChild("n").get(0));
+    expect(count(kept.predicate)).toBe(1100);
+    expect(count(left.predicate)).toBe(2000);
+    // Strings are never split: a key may hold the comma.
+    const names = keys.map((k) => `a,${k}`);
+    expect(String(clauseSemiJoin("name", names, { source }).predicate)).toMatch(/^\("name" IN \('a,0', 'a,3'/);
   });
 
   it("names the key alone: a subquery's columns are another relation's", () => {
