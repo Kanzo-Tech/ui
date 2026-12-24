@@ -36,7 +36,7 @@ const model = {
     // BENCH_ALT: the pattern's array held to vertex, edge, vertex… in the grammar itself — what the
     // `ask/alternate` oracle otherwise asks for after the fact.
     if (process.env.BENCH_ALT && gbnf) {
-      gbnf = gbnf.replace(/^(r\d+) ::= "\[" "\\n {6}" \((r\d+) \| (r\d+)\)  \("," "\\n {6}" \(r\d+ \| r\d+\)\)\* "\\n {4}" "\]"$/m, (_m, name, vertex, edge) =>
+      gbnf = gbnf.replace(/^(r\d+) ::= "\[" "\\n {6}" \((r\d+) \| (r\d+)\) {2}\("," "\\n {6}" \(r\d+ \| r\d+\)\)\* "\\n {4}" "\]"$/m, (_m, name, vertex, edge) =>
         `${name} ::= "[" "\\n      " ${vertex} ("," "\\n      " ${edge} "," "\\n      " ${vertex})* "\\n    " "]"`);
     }
     // BENCH_NOTHINK: Qwen3's own non-thinking turn — an empty <think> block before the answer, as its

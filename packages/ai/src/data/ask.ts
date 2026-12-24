@@ -62,6 +62,22 @@ export interface AskSpec {
 export interface AskContext {
   readonly types: readonly string[];
   readonly values: Readonly<Record<string, readonly string[]>>;
+  /** The values the question names, searched for among every value of every text property ({@link found}). */
+  readonly found: readonly AskFound[];
+}
+
+/**
+ * **A value the question names, found in the data** — where it is, and the words it was found by,
+ * so what the model is offered can be traced back to the question. `whole`: the value is those
+ * words; `word`: the value holds that word (*Bilbao* in *Bilbao Airport*); `alike`: a one-word value
+ * spelt alike (*Chrom* for *Chrome*).
+ */
+export interface AskFound {
+  readonly type: string;
+  readonly property: string;
+  readonly value: string;
+  readonly words: string;
+  readonly how: "whole" | "word" | "alike";
 }
 
 /** How far a pattern may go from what is measured: a question three edges away is rare, four a guess. */
@@ -156,25 +172,103 @@ function near(graph: Graph, types: Iterable<string>, hops: number): Set<string> 
  */
 export async function link(input: AskInput, signal?: AbortSignal): Promise<AskContext> {
   const { graph, engine } = input;
-  const values = await valuesOf(graph, engine, signal);
+  const [values, foundValues] = await Promise.all([valuesOf(graph, engine, signal), found(input, signal)]);
   const asked = new Set(words(input.question));
   const hits = (text: string) => words(text).some((w) => asked.has(w));
-  // A value is named whole: every word of it in the question — *female*, *University of California* —
-  // so a sentence-long value is not named by its *the*.
-  const says = (value: string) => {
-    const of = words(value);
-    return of.length > 0 && of.every((w) => asked.has(w));
-  };
   const all = graph.vertexTypes.map((t) => t.type);
-  const named = new Set(
-    all.filter((type) => hits(type) || fieldsOf(graph, type).some((f) => hits(f.name) || values[`${type}.${f.name}`]?.some(says))),
-  );
+  const valued = new Set(foundValues.map((f) => f.type));
+  const named = new Set(all.filter((type) => hits(type) || valued.has(type) || fieldsOf(graph, type).some((f) => hits(f.name))));
   // A chip on one type names it; one on the graph view's every vertex names none in particular.
   const under = (input.under ?? []).flatMap((types) => (types.length === 1 ? types : []));
   for (const type of [...typesIn(input.previous?.match ?? []), ...under]) named.add(type);
-  if (named.size === 0) return { types: all, values };
+  if (named.size === 0) return { types: all, values, found: foundValues };
   const linked = near(graph, named, 1);
-  return { types: all.filter((t) => linked.has(t)), values };
+  return { types: all.filter((t) => linked.has(t)), values, found: foundValues };
+}
+
+/** A value this long is a sentence, not something a question names. */
+const SHORT = 60;
+
+/** How many found values the model is offered, the best first: past these, a word named everything. */
+const FOUND = 30;
+
+/** At or above this Jaro–Winkler similarity a one-word value is the word misspelt — DuckDB's own measure. */
+const ALIKE = 0.92;
+
+/** A question's words as a value is compared with them: lower case, without accents. */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/** English's regular singular, of the last word: `cities`, `city`; `boxes`, `box`; `prizes`, `prize`. */
+const singular = (words: string) => words.replace(/([^aeiou])ies$/, "$1y").replace(/(ss|x|ch|sh)es$/, "$1").replace(/([^s])s$/, "$1");
+
+const quoted = (text: string) => `'${text.replace(/'/g, "''")}'`;
+
+/**
+ * **The values the question names, searched for in all of the data**, not among a sample of each
+ * property's commonest: every distinct value of every text property, up to {@link SHORT} characters, against
+ * the question's words — run of words whole, a word inside a longer value, or a one-word value spelt
+ * alike. One query, run on the page's engine: the graph hands each property's values (`Graph.values`),
+ * and DuckDB compares (`strip_accents`, `jaro_winkler_similarity`). A word that names a type or a
+ * property is not looked for inside values, which would all echo it (*Airport* in every airport's name).
+ *
+ * Why every value: in the bench (`packages/ai/bench`), the six commonest values of each few-valued
+ * property held 9 of the 17 values thirty unseen questions needed; every value holds them all. What
+ * would reverse it is a graph whose text columns make this query slower than the model's answer — then
+ * the values are indexed once per graph rather than read per question.
+ */
+export async function found(input: Pick<AskInput, "question" | "graph" | "engine">, signal?: AbortSignal): Promise<AskFound[]> {
+  const { graph, engine } = input;
+  const tokens = plain(input.question);
+  const names = new Set(graph.vertexTypes.flatMap((t) => [t.type, ...t.properties.map((p) => p.name)]).flatMap((n) => plain(spaced(n))));
+  const terms = new Map<string, { how: AskFound["how"]; words: string }>();
+  for (let n = Math.min(4, tokens.length); n >= 1; n--) {
+    for (let i = 0; i + n <= tokens.length; i++) {
+      const run = tokens.slice(i, i + n).join(" ");
+      // A plural names its singular's value: *cities* the place of type *city*.
+      for (const term of [run, singular(run)]) if (!terms.has(term)) terms.set(term, { how: "whole", words: run });
+    }
+  }
+  const rows: string[] = [];
+  for (const [term, { words: said }] of terms) rows.push(`(${quoted(term)}, 'whole', ${quoted(said)})`);
+  for (const token of new Set(tokens)) {
+    if (token.length > 3 && !names.has(token)) rows.push(`(${quoted(token)}, 'word', ${quoted(token)})`);
+    if (token.length >= 5) rows.push(`(${quoted(token)}, 'alike', ${quoted(token)})`);
+  }
+  const properties = graph.vertexTypes.flatMap((t) =>
+    fieldsOf(graph, t.type)
+      .filter((f) => f.kind === "categorical" && f.dataType === "string")
+      .map((f) => `SELECT ${quoted(t.type)} AS type, ${quoted(f.name)} AS property, value FROM (${graph.values(t.type, f.name, { limit: Number.MAX_SAFE_INTEGER }).sql})`),
+  );
+  if (rows.length === 0 || properties.length === 0) return [];
+  const sql = `WITH terms(term, how, said) AS (VALUES ${rows.join(", ")}),
+    v AS (SELECT type, property, value, lower(strip_accents(value)) AS low FROM (${properties.join(" UNION ALL ")}) WHERE length(value) <= ${SHORT})
+    SELECT type, property, value, how, said FROM v JOIN terms ON
+      (how = 'whole' AND low = term)
+      OR (how = 'word' AND list_contains(regexp_split_to_array(low, '[^a-z0-9]+'), term) AND low <> term)
+      OR (how = 'alike' AND NOT contains(low, ' ') AND low <> term AND jaro_winkler_similarity(low, term) >= ${ALIKE})`;
+  const answer = await engine.query(sql, { signal: signal ?? new AbortController().signal });
+  const column = (name: string) => answer.getChild(name);
+  const rank = { whole: 0, alike: 1, word: 2 } as const;
+  const best = new Map<string, AskFound>();
+  for (let i = 0; i < answer.numRows; i++) {
+    const f: AskFound = {
+      type: String(column("type")?.get(i)),
+      property: String(column("property")?.get(i)),
+      value: String(column("value")?.get(i)),
+      how: String(column("how")?.get(i)) as AskFound["how"],
+      words: String(column("said")?.get(i)),
+    };
+    const key = `${f.type}.${f.property}=${f.value}`;
+    const held = best.get(key);
+    if (!held || rank[f.how] < rank[held.how] || (f.how === held.how && f.words.length > held.words.length)) best.set(key, f);
+  }
+  return [...best.values()].sort((a, b) => rank[a.how] - rank[b.how] || b.words.length - a.words.length).slice(0, FOUND);
 }
 
 /** The fields a spec shows, each with its pointer. */
@@ -478,6 +572,12 @@ export const ask = defineTask<AskInput, AskSpec, AskContext>({
               })
               .join("; ")}`,
         ),
+      ...(context.found.length
+        ? [
+            "Values the question names, found in the data — a condition keeps one as it is written here:",
+            ...context.found.map((f) => `- ${f.type}.${f.property} = ${JSON.stringify(f.value)} (${f.how === "whole" ? "named" : f.how === "word" ? "holds the word" : "spelt like"} «${f.words}»)`),
+          ]
+        : []),
       "Edges, from source to destination:",
       ...graph.edgeTypes.filter((e) => reached.has(e.srcType) && reached.has(e.dstType)).map((e) => `- ${e.srcType} -${e.edgeType}-> ${e.dstType}`),
     ]

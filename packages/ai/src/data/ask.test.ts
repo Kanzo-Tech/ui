@@ -2,7 +2,7 @@ import { clausePoints, crossfilterOver, onRelation, relationOver } from "@kanzo-
 import { describe, expect, it } from "vitest";
 import { runTask } from "../task/index.js";
 import { askOffers } from "./ask-chat.js";
-import { ask, askAlternatives, askAnswer, askSchema, askValues, link, questionOf, type AskInput, type AskSpec } from "./ask.js";
+import { ask, askAlternatives, askAnswer, askSchema, askValues, found, link, questionOf, type AskInput, type AskSpec } from "./ask.js";
 import { NOBEL, NOBEL_ENGINE, asking } from "../testing/nobel.js";
 
 const input = (question: string, extra: Partial<AskInput> = {}): AskInput => ({ question, graph: NOBEL, engine: NOBEL_ENGINE, ...extra });
@@ -28,6 +28,31 @@ describe("link", () => {
 
   it("offers every type to a question that names none", async () => {
     expect((await link(input("What is going on?"))).types).toHaveLength(NOBEL.vertexTypes.length);
+  });
+});
+
+describe("found", () => {
+  it("finds a value the commonest few leave out, with the words it was found by", async () => {
+    const values = await found(input("How many laureates were born in Japan?"));
+    expect(values).toContainEqual({ type: "Country", property: "name", value: "Japan", words: "japan", how: "whole" });
+  });
+
+  it("finds a value by a run of words, a word inside a longer value, and a misspelling", async () => {
+    const atoms = (vs: Awaited<ReturnType<typeof found>>) => vs.map((f) => `${f.type}.${f.property}=${f.value}:${f.how}`);
+    expect(atoms(await found(input("Who won Economic Sciences?")))).toContain("Category.name=Economic Sciences:whole");
+    expect(atoms(await found(input("Prizes in Chemestry")))).toContain("Category.name=Chemistry:alike");
+    expect(atoms(await found(input("Laureates from Stanford")))).toEqual(expect.arrayContaining([expect.stringMatching(/^University\.name=.*Stanford.*:word$/)]));
+  });
+
+  it("does not look inside values for a word that names a type", async () => {
+    expect((await found(input("Which university?"))).filter((f) => f.how === "word")).toEqual([]);
+  });
+
+  it("offers what it found beside the types, so the model reads it", async () => {
+    const asked = input("How many laureates were born in Japan?");
+    const context = await link(asked);
+    expect(context.types).toContain("Country");
+    expect(ask.prompt(asked, context)).toContain('- Country.name = "Japan" (named «japan»)');
   });
 });
 
