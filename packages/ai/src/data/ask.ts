@@ -119,6 +119,18 @@ async function valuesRead(engine: Engine, sql: string, signal: AbortSignal = new
  * question's words are linked through and what the model may write in a condition. Asked of the
  * graph once per graph, a query per property; a read that fails is not kept.
  */
+/**
+ * The values a question may name, of those a property listed: none when the property is prose — its
+ * typical value longer than a name ({@link SHORT}), as a prize's motivation (median 78 characters) or a
+ * post's content (106) — and of any other only those a name's length. A motivation offered as a value is
+ * one the model pins a count to; cut value by value, the shorter motivations still came through.
+ */
+function namesOf(values: readonly string[]): string[] {
+  const lengths = values.map((v) => v.length).sort((a, b) => a - b);
+  const typical = lengths[Math.floor(lengths.length / 2)] ?? 0;
+  return typical > SHORT ? [] : values.filter((v) => v.length <= SHORT);
+}
+
 export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Promise<Record<string, readonly string[]>> {
   let read = asked.get(graph);
   if (!read) {
@@ -128,9 +140,7 @@ export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Pr
         .map((f) => [t.type, f.name] as const),
     );
     read = Promise.all(
-      // A sentence is not a value a question names — the rule `found` holds to ({@link SHORT}): a
-      // motivation offered as a value is one the model pins a count to.
-      wanted.map(async ([type, property]) => [`${type}.${property}`, (await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal)).filter((v) => v.length <= SHORT)] as const),
+      wanted.map(async ([type, property]) => [`${type}.${property}`, namesOf(await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal))] as const),
     ).then(Object.fromEntries);
     asked.set(graph, read);
     read.catch(() => asked.delete(graph));
