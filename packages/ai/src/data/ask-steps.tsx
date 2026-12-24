@@ -7,6 +7,7 @@ export interface AskStepsTranslations {
   /** Each step's line, by its id. */
   read: string;
   write: string;
+  check: string;
   run: string;
   answer: string;
   /** The fold's line once the turn is done: how long it took, in seconds. */
@@ -18,6 +19,7 @@ export interface AskStepsTranslations {
 const ENGLISH: AskStepsTranslations = {
   read: "Read the question",
   write: "Wrote the query",
+  check: "Read it another way",
   run: "Ran the query",
   answer: "Wrote the answer",
   done: (seconds) => `Ran 1 query · ${seconds} s`,

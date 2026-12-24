@@ -10,7 +10,9 @@ import { useTransportChat, type AgentChat, type AgentChatOptions } from "../agen
 import type { KeepPart } from "../kept-chat.js";
 import { runTask, verify, type Decision, type Proposal, type Verdict } from "../task/index.js";
 import { ask, askAnswer, answerRelation, fieldsOf, questionOf, type AskInput, type AskShown, type AskSpec } from "./ask.js";
-import { answerSql, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
+import { answerSql, readAnswer, readAnswerQuery, type AnswerOutput, type QueryRow } from "./read.js";
+import { askSql, askSqlRows, readSql, sameRows } from "./ask-sql.js";
+import { askReading, specOf, WAY } from "./ask-reading.js";
 import { explain } from "./explain.js";
 import { ASK_PARTS } from "./ask-parts.js";
 import type { Answer } from "./answer.js";
@@ -48,6 +50,18 @@ export interface AskChatTranslations {
   rows: (count: number) => string;
   /** A step's detail: the model was asked again, with what its first answer got wrong. */
   again: string;
+  /** A step's detail: the second reading read the same rows. */
+  same: string;
+  /** The question when the two readings of a question read different rows, or the second did not run. */
+  differ: string;
+  /** The option that answers neither reading: the person will ask it another way. */
+  neither: string;
+  /** The question when both readings find nothing: the person says whether that is what they asked. */
+  nothing: string;
+  /** The reply when the model reads the question two ways: the person says which. */
+  unclear: string;
+  /** The option that takes the second reading, the question read as SQL. */
+  asSql: string;
 }
 
 const ENGLISH: AskChatTranslations = {
@@ -60,6 +74,12 @@ const ENGLISH: AskChatTranslations = {
   failed: "I couldn't answer that over this data. Try asking it another way, or start from one of the suggestions.",
   rows: (count) => `${new Intl.NumberFormat(lang()).format(count)} row${count === 1 ? "" : "s"}`,
   again: "Took a second try",
+  same: "Same rows",
+  differ: "I read this question two ways and they give different answers. Which did you mean?",
+  nothing: "Both ways I read this question find nothing, which may mean I misread it. Is one of these what you asked?",
+  neither: "Neither: I'll ask it another way",
+  unclear: "I can read this question more than one way. Could you say a little more about what you want to know?",
+  asSql: "As the SQL in the steps reads it",
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -86,11 +106,11 @@ export interface AskTurn {
 
 /** One step of a turn's work, as `AskWork` draws it. */
 export interface AskStep {
-  readonly id: "read" | "write" | "run" | "answer";
+  readonly id: "read" | "write" | "check" | "run" | "answer";
   readonly status: "active" | "complete";
   /** How it went, in a few words: how many rows the query read, a second attempt, why the words are the template's. */
   readonly detail?: string;
-  /** The SQL, for `run`: the statement the answer's card reads. */
+  /** The SQL, for `run`: the statement the answer's card reads; for `check`, the second reading's. */
   readonly sql?: string;
 }
 
@@ -117,6 +137,40 @@ export type AskMessage = UIMessage<never, { ask: AskTurn; answer: AskOutput; ste
 export function askEdit(spec: AskSpec, decided?: Readonly<Record<string, string>>): Pick<AskMessage, "parts"> {
   return { parts: [{ type: "text", text: questionOf(spec) }, { type: "data-ask", data: decided ? { spec, decided } : { spec } }] };
 }
+
+/**
+ * The decision the two readings raise when they differ, its option that takes neither, and the prefix
+ * of the option that takes the second reading — its id the statement itself, which the reply carries back.
+ */
+const CHECK = "check";
+const NEITHER = "neither";
+const SQL_OPTION = "sql:";
+
+/** Whether rows read nothing: none at all, or every value in them empty or zero — a count of nothing. */
+const isNothing = (rows: readonly QueryRow[]) => rows.every((row) => Object.values(row).every((v) => v === null || v === undefined || Number(v) === 0 || v === ""));
+
+/** What a reading read, in a few words: a figure itself, or how many rows. */
+const saidOf = (rows: readonly QueryRow[], t: AskChatTranslations) => {
+  const only = rows.length === 1 ? Object.values(rows[0]!) : [];
+  return only.length === 1 ? (typeof only[0] === "number" ? new Intl.NumberFormat(lang()).format(only[0]) : String(only[0])) : t.rows(rows.length);
+};
+
+/** How many of the second reading's rows its reply writes. */
+const TABLE_ROWS = 20;
+
+/** Rows as a Markdown table — the reply to the second reading, which has no card — its first {@link TABLE_ROWS}. */
+const tableOf = (rows: readonly QueryRow[]) => {
+  if (rows.length === 0) return "";
+  const columns = Object.keys(rows[0]!);
+  // A cell holds one line, its backslashes and its bars escaped, so a value cannot close or break the table.
+  const cell = (value: unknown) => String(value ?? "").replace(/[\\|]/g, "\\$&").replace(/\s*\n\s*/g, " ");
+  return [
+    `| ${columns.map(cell).join(" | ")} |`,
+    `| ${columns.map(() => "---").join(" | ")} |`,
+    ...rows.slice(0, TABLE_ROWS).map((row) => `| ${columns.map((c) => cell(row[c])).join(" | ")} |`),
+    ...(rows.length > TABLE_ROWS ? [`\n…${rows.length - TABLE_ROWS} more`] : []),
+  ].join("\n");
+};
 
 /** The vertex types of each relation the page's chips are on: an answer must reach one of each. */
 const underOf = (selection?: Selection) => {
@@ -217,11 +271,13 @@ export function askTransport(
           let spec: AskSpec;
           let verdict: Verdict;
           if (sent) {
-            spec = sent.spec;
+            // A way the person picked is the spec its option holds.
+            const way = sent.decided?.[WAY];
+            spec = way ? (JSON.parse(way) as AskSpec) : sent.spec;
             const decide = Object.fromEntries(Object.entries(sent.decided ?? {}).map(([id, option]) => [id, { assume: option }]));
             verdict = await verify({ ...ask, decide: { ...ask.decide, ...decide } }, spec, input);
           } else {
-            const proposal = await runTask(ask, input, {
+            const proposal = await runTask(askReading, input, {
               model,
               signal: abortSignal,
               onState: (state) => {
@@ -233,9 +289,28 @@ export function askTransport(
                 if (state === "repairing") step({ id: "write", status: "active", detail: t.again });
               },
             });
-            spec = proposal.value;
-            verdict = proposal.verdict;
             step({ id: "write", status: "complete", ...(proposal.attempts > 1 ? { detail: t.again } : {}) });
+            const reading = proposal.value;
+            // The model said the question has two readings, or none over this data: said, and nothing read.
+            if (proposal.verdict.ok && (reading.answer === "ask" || reading.answer === "none")) {
+              write(writer, reading.answer === "ask" ? t.unclear : t.failed);
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
+            const read = proposal.verdict.ok || "decision" in proposal.verdict ? specOf(reading, graph) : undefined;
+            if (read && "ways" in read) {
+              spec = read.ways[0]!;
+              verdict = proposal.verdict;
+            } else if (read && "spec" in read) {
+              spec = read.spec;
+              verdict = await verify(ask, spec, input);
+            } else {
+              write(writer, t.failed);
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
           }
           // A spec is written into the transcript only as one its part reads back: the model's last
           // attempt may not be a pattern at all, and a part the chat refuses ends the turn as an error.
@@ -256,9 +331,79 @@ export function askTransport(
             return;
           }
 
+          // The person said the reading was neither of theirs: nothing is read, and they ask again.
+          if (sent?.decided?.[CHECK] === NEITHER) {
+            write(writer, t.failed);
+            writer.write({ type: "finish" });
+            return;
+          }
+
+          // The person picked the second reading: its statement is read again, and its rows are the answer.
+          const picked = sent?.decided?.[CHECK];
+          if (picked?.startsWith(SQL_OPTION)) {
+            const statement = picked.slice(SQL_OPTION.length);
+            step({ id: "run", status: "active", sql: statement });
+            const read = await readSql(statement, input);
+            if ("refused" in read) {
+              step({ id: "run", status: "complete", sql: statement });
+              write(writer, t.failed);
+            } else {
+              step({ id: "run", status: "complete", sql: read.sql, detail: t.rows(read.rows.length) });
+              write(writer, tableOf(read.rows));
+            }
+            finish();
+            writer.write({ type: "finish" });
+            return;
+          }
+
           const id = `ask-${Math.random().toString(36).slice(2, 10)}`;
           const answer = askAnswer(spec, input, id)!;
           const about = answerRelation(answer.pattern, graph);
+
+          // The second reading (`askSql`): an answer the model wrote is given only when the same
+          // question as SQL reads the same rows, both read without the page's chips.
+          if (!sent) {
+            step({ id: "check", status: "active" });
+            const other = await runTask(askSql, input, { model, signal: abortSignal }).catch((error: unknown) => {
+              if (abortSignal?.aborted) throw error;
+              return undefined;
+            });
+            // The second reading may say what the first did not: that the data cannot answer the
+            // question, or that it reads two ways. Either is said, and nothing is answered.
+            if (other?.verdict.ok && other.value.answer !== "sql") {
+              step({ id: "check", status: "complete" });
+              write(writer, other.value.answer === "ask" ? t.unclear : t.failed);
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
+            const read = other?.verdict.ok ? askSqlRows(input) : undefined;
+            const mine = await readAnswer(answer, about, { engine, graph, signal: abortSignal });
+            const agree = read !== undefined && !mine.truncated && sameRows(mine.rows ?? [], read.rows);
+            // Two readings that both find nothing agree by default, not by evidence: any two wrong
+            // conditions read nothing alike. *Economic Sciences awards in 2001* read 0 both ways, one
+            // with a filter nobody asked for and one joining the wrong tables, where the answer was 3.
+            const nothing = agree && isNothing(mine.rows ?? []);
+            step({ id: "check", status: "complete", ...(read ? { sql: read.sql, detail: agree ? t.same : t.rows(read.rows.length) } : { detail: t.failed }) });
+            if (!agree || nothing) {
+              // Both readings, each with what it read, so the person sees how they differ: the
+              // first answered as its card, the second as its rows.
+              const decision: Decision = {
+                id: CHECK,
+                question: nothing ? t.nothing : t.differ,
+                options: [
+                  { id: "reading", label: questionOf(spec), detail: saidOf(mine.rows ?? [], t) },
+                  ...(read && other ? [{ id: `${SQL_OPTION}${other.value.sql}`, label: t.asSql, detail: saidOf(read.rows, t) }] : []),
+                  { id: NEITHER, label: t.neither },
+                ],
+              };
+              writer.write({ type: "data-ask", data: { spec, decision } });
+              finish();
+              writer.write({ type: "finish" });
+              return;
+            }
+          }
+
           const sql = answerSql(answer, about, { graph, selection });
           step({ id: "run", status: "active", sql });
           // A figure is said by its card alone; any other answer is told in words above its card, their

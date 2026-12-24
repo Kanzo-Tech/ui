@@ -62,6 +62,22 @@ export interface AskSpec {
 export interface AskContext {
   readonly types: readonly string[];
   readonly values: Readonly<Record<string, readonly string[]>>;
+  /** The values the question names, searched for among every value of every text property ({@link found}). */
+  readonly found: readonly AskFound[];
+}
+
+/**
+ * **A value the question names, found in the data** — where it is, and the words it was found by,
+ * so what the model is offered can be traced back to the question. `whole`: the value is those
+ * words; `word`: the value holds that word (*Bilbao* in *Bilbao Airport*); `alike`: a one-word value
+ * spelt alike (*Chrom* for *Chrome*).
+ */
+export interface AskFound {
+  readonly type: string;
+  readonly property: string;
+  readonly value: string;
+  readonly words: string;
+  readonly how: "whole" | "alike";
 }
 
 /** How far a pattern may go from what is measured: a question three edges away is rare, four a guess. */
@@ -103,6 +119,18 @@ async function valuesRead(engine: Engine, sql: string, signal: AbortSignal = new
  * question's words are linked through and what the model may write in a condition. Asked of the
  * graph once per graph, a query per property; a read that fails is not kept.
  */
+/**
+ * The values a question may name, of those a property listed: none when the property is prose — its
+ * typical value longer than a name ({@link SHORT}), as a prize's motivation (median 78 characters) or a
+ * post's content (106) — and of any other only those a name's length. A motivation offered as a value is
+ * one the model pins a count to; cut value by value, the shorter motivations still came through.
+ */
+function namesOf(values: readonly string[]): string[] {
+  const lengths = values.map((v) => v.length).sort((a, b) => a - b);
+  const typical = lengths[Math.floor(lengths.length / 2)] ?? 0;
+  return typical > SHORT ? [] : values.filter((v) => v.length <= SHORT);
+}
+
 export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Promise<Record<string, readonly string[]>> {
   let read = asked.get(graph);
   if (!read) {
@@ -112,7 +140,7 @@ export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Pr
         .map((f) => [t.type, f.name] as const),
     );
     read = Promise.all(
-      wanted.map(async ([type, property]) => [`${type}.${property}`, await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal)] as const),
+      wanted.map(async ([type, property]) => [`${type}.${property}`, namesOf(await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal))] as const),
     ).then(Object.fromEntries);
     asked.set(graph, read);
     read.catch(() => asked.delete(graph));
@@ -148,6 +176,9 @@ function near(graph: Graph, types: Iterable<string>, hops: number): Set<string> 
   return reached;
 }
 
+/** Every type a pattern from an offered one reaches: their properties are what the fields end on. */
+export const reachedOf = (graph: Graph, context: AskContext) => near(graph, context.types, HOPS);
+
 /**
  * The linker: the types the question names — by the type's name, a property's or a value's — with
  * the types one edge away, so a question across an edge has both ends. A question that names nothing
@@ -156,25 +187,123 @@ function near(graph: Graph, types: Iterable<string>, hops: number): Set<string> 
  */
 export async function link(input: AskInput, signal?: AbortSignal): Promise<AskContext> {
   const { graph, engine } = input;
-  const values = await valuesOf(graph, engine, signal);
+  const [values, foundValues] = await Promise.all([valuesOf(graph, engine, signal), found(input, signal)]);
   const asked = new Set(words(input.question));
   const hits = (text: string) => words(text).some((w) => asked.has(w));
-  // A value is named whole: every word of it in the question — *female*, *University of California* —
-  // so a sentence-long value is not named by its *the*.
-  const says = (value: string) => {
-    const of = words(value);
-    return of.length > 0 && of.every((w) => asked.has(w));
-  };
   const all = graph.vertexTypes.map((t) => t.type);
-  const named = new Set(
-    all.filter((type) => hits(type) || fieldsOf(graph, type).some((f) => hits(f.name) || values[`${type}.${f.name}`]?.some(says))),
-  );
+  const valued = new Set(foundValues.map((f) => f.type));
+  const named = new Set(all.filter((type) => hits(type) || valued.has(type) || fieldsOf(graph, type).some((f) => hits(f.name))));
   // A chip on one type names it; one on the graph view's every vertex names none in particular.
   const under = (input.under ?? []).flatMap((types) => (types.length === 1 ? types : []));
   for (const type of [...typesIn(input.previous?.match ?? []), ...under]) named.add(type);
-  if (named.size === 0) return { types: all, values };
+  if (named.size === 0) return { types: all, values, found: foundValues };
   const linked = near(graph, named, 1);
-  return { types: all.filter((t) => linked.has(t)), values };
+  return { types: all.filter((t) => linked.has(t)), values, found: foundValues };
+}
+
+/**
+ * `link`, once per input: the Ask Task and its second reading (`askSql`) are asked the same question,
+ * and read the same context rather than search every value twice.
+ */
+const linkedOf = new WeakMap<AskInput, Promise<AskContext>>();
+export function linked(input: AskInput, signal?: AbortSignal): Promise<AskContext> {
+  const known = linkedOf.get(input);
+  if (known) return known;
+  const context = link(input, signal);
+  linkedOf.set(input, context);
+  context.catch(() => linkedOf.delete(input));
+  return context;
+}
+
+/** A value this long is a sentence, not something a question names. */
+const SHORT = 60;
+
+/** How many found values the model is offered, the best first: past these, a word named everything. */
+const FOUND = 30;
+
+/** At or above this Jaro–Winkler similarity a one-word value is the word misspelt — DuckDB's own measure. */
+const ALIKE = 0.92;
+
+/** A question's words as a value is compared with them: lower case, without accents. */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/** English's regular singular, of the last word: `cities`, `city`; `boxes`, `box`; `prizes`, `prize`. */
+const singular = (words: string) => words.replace(/([^aeiou])ies$/, "$1y").replace(/(ss|x|ch|sh)es$/, "$1").replace(/([^s])s$/, "$1");
+
+const quoted = (text: string) => `'${text.replace(/'/g, "''")}'`;
+
+/**
+ * **The values the question names, searched for in all of the data**, not among a sample of each
+ * property's commonest: every distinct value of every text property, up to {@link SHORT} characters, against
+ * the question's words. A value is found only where the question names it whole — a run of the
+ * question's words equal to the value's, both read the same way, lowercase and unaccented, split on
+ * anything but a letter or a digit (*Europe/Lisbon* is *europe lisbon* on both sides) — or, for a
+ * one-word value, spelt alike (a typo). One query, run on the page's engine: the graph hands each
+ * property's values (`Graph.values`), and DuckDB compares (`strip_accents`, `jaro_winkler_similarity`).
+ *
+ * **Never a word inside a longer value.** It is the value retrieval of text-to-SQL's linkers — BRIDGE
+ * (Lin et al., 2020) and CodeS (Li et al., 2024) keep a value the question matches as a whole — and
+ * not a guess at which part of a value a word is. A word inside a value was the third way here once,
+ * and was measured out: over the 60 held-out questions it added 135 candidates and found 2 values
+ * (both `Europe/Lisbon`-like, which the shared splitting finds whole), and in the full Nobel graph it
+ * read *Laureates born in Germany* as *Max Born*. So a value named only in part — *Curie* for *Marie
+ * Curie* — is not found, and the model writes the question without it, for the second reading to check.
+ * What would reverse it: a way to tell which part of a value a word names that is not a list of words —
+ * an index of the data's names with their parts, as entity linkers keep aliases.
+ *
+ * Why every value: in the bench (`packages/ai/bench` at 4978027, out of the tree since), the six commonest values of each few-valued
+ * property held 9 of the 17 values thirty unseen questions needed; every value holds them all. What
+ * would reverse it is a graph whose text columns make this query slower than the model's answer — then
+ * the values are indexed once per graph rather than read per question.
+ */
+export async function found(input: Pick<AskInput, "question" | "graph" | "engine">, signal?: AbortSignal): Promise<AskFound[]> {
+  const { graph, engine } = input;
+  const tokens = plain(input.question);
+  const terms = new Map<string, { how: AskFound["how"]; words: string }>();
+  for (let n = Math.min(4, tokens.length); n >= 1; n--) {
+    for (let i = 0; i + n <= tokens.length; i++) {
+      const run = tokens.slice(i, i + n).join(" ");
+      // A plural names its singular's value: *cities* the place of type *city*.
+      for (const term of [run, singular(run)]) if (!terms.has(term)) terms.set(term, { how: "whole", words: run });
+    }
+  }
+  const rows: string[] = [];
+  for (const [term, { words: said }] of terms) rows.push(`(${quoted(term)}, 'whole', ${quoted(said)})`);
+  for (const token of new Set(tokens)) if (token.length >= 5) rows.push(`(${quoted(token)}, 'alike', ${quoted(token)})`);
+  const properties = graph.vertexTypes.flatMap((t) =>
+    fieldsOf(graph, t.type)
+      .filter((f) => f.kind === "categorical" && f.dataType === "string")
+      .map((f) => `SELECT ${quoted(t.type)} AS type, ${quoted(f.name)} AS property, value FROM (${graph.values(t.type, f.name, { limit: Number.MAX_SAFE_INTEGER }).sql})`),
+  );
+  if (rows.length === 0 || properties.length === 0) return [];
+  const sql = `WITH terms(term, how, said) AS (VALUES ${rows.join(", ")}),
+    v AS (SELECT type, property, value, trim(regexp_replace(lower(strip_accents(value)), '[^\\p{L}\\p{N}]+', ' ', 'g')) AS low FROM (${properties.join(" UNION ALL ")}) WHERE length(value) <= ${SHORT})
+    SELECT type, property, value, how, said FROM v JOIN terms ON
+      (how = 'whole' AND low = term)
+      OR (how = 'alike' AND NOT contains(low, ' ') AND low <> term AND jaro_winkler_similarity(low, term) >= ${ALIKE})`;
+  const answer = await engine.query(sql, { signal: signal ?? new AbortController().signal });
+  const column = (name: string) => answer.getChild(name);
+  const rank = { whole: 0, alike: 1 } as const;
+  const best = new Map<string, AskFound>();
+  for (let i = 0; i < answer.numRows; i++) {
+    const f: AskFound = {
+      type: String(column("type")?.get(i)),
+      property: String(column("property")?.get(i)),
+      value: String(column("value")?.get(i)),
+      how: String(column("how")?.get(i)) as AskFound["how"],
+      words: String(column("said")?.get(i)),
+    };
+    const key = `${f.type}.${f.property}=${f.value}`;
+    const held = best.get(key);
+    if (!held || rank[f.how] < rank[held.how] || (f.how === held.how && f.words.length > held.words.length)) best.set(key, f);
+  }
+  return [...best.values()].sort((a, b) => rank[a.how] - rank[b.how] || b.words.length - a.words.length).slice(0, FOUND);
 }
 
 /** The fields a spec shows, each with its pointer. */
@@ -216,6 +345,18 @@ export const typeWords = (type: string) => plural(spaced(type));
  * variable and any other's after its type's (*laureate gender*); a measure is worded as the tile's
  * title words it (`measureLabel`). English, as the graph's names are.
  */
+/**
+ * The previous answer as every reading is told it — context, not the reading: a question that only adds
+ * or changes a condition, a grouping or a ranking of it (*and in Germany?*, *by year instead*) continues
+ * it, and any other is read on its own. Put as the reading to change, every question came back as a
+ * follow-up: *Awards per year* after *How many women?* read as the women again.
+ */
+export function previousLine(input: AskInput): string {
+  return input.previous
+    ? `The previous question was read as: "${questionOf(input.previous)}". If this question only adds or changes a condition, a grouping or a ranking of it, change that reading; otherwise read this question on its own.`
+    : "";
+}
+
 export function questionOf(spec: AskSpec): string {
   const types = new Map(spec.match.flatMap((e) => ("type" in e && e.as !== undefined ? [[e.as, e.type] as const] : [])));
   const first = spec.match[0] as VertexPattern | undefined;
@@ -457,18 +598,27 @@ const askOutput = (schema: JSONSchema7) =>
         : { success: false, error: new TypeError("An answer is { spec }: the spec of one dashboard tile.") },
   });
 
+/** The values `found` for the question, as both readings' prompts list them. */
+export const foundLines = (context: AskContext) =>
+  context.found.length
+    ? [
+        "Values the question names, found in the data — a condition keeps one as it is written here:",
+        ...context.found.map((f) => `- ${f.type}.${f.property} = ${JSON.stringify(f.value)} (${f.how === "whole" ? "named" : "spelt like"} «${f.words}»)`),
+      ]
+    : [];
+
 /** The Ask Task: the question's types linked, the spec asked for, its pattern matched and its tile compiled. */
 export const ask = defineTask<AskInput, AskSpec, AskContext>({
   name: "ask",
-  context: link,
+  context: linked,
   instructions: ASK,
   prompt: (input, context) => {
     const { graph } = input;
-    // Every type a pattern from an offered one reaches: their properties are what the fields end on.
-    const reached = near(graph, context.types, HOPS);
+    const reached = reachedOf(graph, context);
     return [
       `Question: ${input.question}`,
-      input.previous ? `It follows the previous answer: ${JSON.stringify(input.previous)}. Answer with that spec, changed only as the question asks.` : "",
+      previousLine(input),
+      input.previous ? `The previous answer's spec, for a question that continues it: ${JSON.stringify(input.previous)}.` : "",
       "Types and their properties:",
       ...graph.vertexTypes
         .filter((t) => reached.has(t.type))
@@ -481,6 +631,7 @@ export const ask = defineTask<AskInput, AskSpec, AskContext>({
               })
               .join("; ")}`,
         ),
+      ...foundLines(context),
       "Edges, from source to destination:",
       ...graph.edgeTypes.filter((e) => reached.has(e.srcType) && reached.has(e.dstType)).map((e) => `- ${e.srcType} -${e.edgeType}-> ${e.dstType}`),
     ]

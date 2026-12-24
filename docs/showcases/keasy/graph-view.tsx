@@ -55,12 +55,12 @@ import {
 } from "@kanzo-tech/ui";
 import { Chat, ChatSkeleton } from "@kanzo-tech/ai";
 import type { Proposal } from "@kanzo-tech/ai/task";
-import { AnswerCard, askEdit, AskChips, askOffers, AskSteps, useAskChat, type AskOutput, type AskSpec, type AskWork } from "@kanzo-tech/ai/data";
+import { AnswerCard, askEdit, AskChips, askOffers, AskSteps, useAskChat, type AskOutput, type AskReading, type AskSpec, type AskWork } from "@kanzo-tech/ai/data";
 import { scriptedModel } from "@kanzo-tech/llm/testing";
 import { promptOf } from "@kanzo-tech/testing";
 import { Query, Selection as MosaicSelection, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
-import type { Graph, Pattern } from "@kanzo-tech/graphar";
+import type { Graph } from "@kanzo-tech/graphar";
 import { useChartQuery } from "@kanzo-tech/analytics";
 import {
   SparklesIcon,
@@ -117,7 +117,6 @@ const CORPUS = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/corpus/archive`;
 const TYPE = "Node";
 
 /** Every node, as Ask's answers read the archive: a field is `node.kind`, `node.hall`, … */
-const NODES: Pattern = [{ as: "node", type: TYPE }];
 
 /** The catalog the archive is attached under. */
 const CATALOG = "archive";
@@ -960,55 +959,42 @@ interface Intent {
   match: string[];
   /** The question it was recorded for, which selects it before any word does. */
   question: string;
-  /** The spec the recording writes for it. */
-  spec: AskSpec;
+  /** The reading the recording writes for it: what Ask's model is asked for first. */
+  reading: AskReading;
+  /** The same question as SQL over Ask's short names: its second reading, which must read the same rows. */
+  sql: string;
 }
 
 /** Five years back from the world's own today, which is 14 September 1312 and never the clock. */
 const FIVE_YEARS_BACK = isoDay(-5 * 365);
 
+/** A reading of the archive's nodes: a count unless it says otherwise. */
+const reading = (r: Partial<AskReading>): AskReading => ({ reading: "", answer: "number", measure: { agg: "count", of: TYPE }, group: null, show: null, filters: [], top: null, ...r });
+
 const INTENTS: Intent[] = [
   {
     match: ["old", "oldest", "long ago", "years", "before", "closed before"],
     question: "How many contracts closed more than five years ago?",
-    spec: {
-      match: NODES,
-      where: [
-        { field: "node.kind", in: ["contract"] },
-        { field: "node.closed", between: ["1000-01-01", FIVE_YEARS_BACK] },
-      ],
-      show: { kind: "stat", measure: { op: "count" }, title: `Contracts closed before ${FIVE_YEARS_BACK}` },
-    },
+    reading: reading({ filters: [{ is: `${TYPE}.kind=contract` }, { field: `${TYPE}.closed`, op: "<=", value: FIVE_YEARS_BACK }] }),
+    sql: `SELECT count(*) FROM ${TYPE} WHERE kind = 'contract' AND closed <= DATE '${FIVE_YEARS_BACK}'`,
   },
   {
     match: ["amber", "hall", "tenant", "whose"],
     question: "What does the Amber Hall hold, by kind?",
-    spec: {
-      match: NODES,
-      where: [{ field: "node.hall", in: ["amber"] }],
-      show: { kind: "chart", type: "bar", x: "node.kind", y: { op: "count" } },
-      top: 20,
-    },
+    reading: reading({ answer: "breakdown", group: `${TYPE}.kind`, filters: [{ is: `${TYPE}.hall=amber` }], top: 20 }),
+    sql: `SELECT kind, count(*) FROM ${TYPE} WHERE hall = 'amber' GROUP BY 1`,
   },
   {
     match: ["hub", "connected", "busiest", "central", "biggest", "most work"],
     question: "What holds the archive together?",
-    spec: {
-      match: NODES,
-      where: [{ field: "node.degree", between: [60, 1_000_000] }],
-      show: { kind: "chart", type: "bar", x: "node.label", y: { op: "max", field: "node.degree" }, title: "The busiest nodes" },
-      top: 10,
-    },
+    reading: reading({ answer: "breakdown", measure: { agg: "max", of: `${TYPE}.degree` }, group: `${TYPE}.label`, filters: [{ field: `${TYPE}.degree`, op: ">=", value: "60" }], top: 10 }),
+    sql: `SELECT label, max(degree) FROM ${TYPE} WHERE degree >= 60 GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`,
   },
   {
     match: ["contracts", "halls", "spread", "split"],
     question: "How do contracts spread across the halls?",
-    spec: {
-      match: NODES,
-      where: [{ field: "node.kind", in: ["contract"] }],
-      show: { kind: "chart", type: "bar", x: "node.hall", y: { op: "count" }, title: "Contracts by hall" },
-      top: 10,
-    },
+    reading: reading({ answer: "breakdown", group: `${TYPE}.hall`, filters: [{ is: `${TYPE}.kind=contract` }], top: 10 }),
+    sql: `SELECT hall, count(*) FROM ${TYPE} WHERE kind = 'contract' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`,
   },
 ];
 
@@ -1024,15 +1010,16 @@ function match(question: string): Intent | null {
 }
 
 /**
- * The recording. Asked a question it recognises, it writes that intent's spec. Anything else is said
- * to be outside what it knows.
+ * The recording. Asked a question it recognises, it writes that intent's reading — and, asked the
+ * question again as SQL (Ask's second reading, its prompt *You write one DuckDB SELECT*), its SQL.
+ * Anything else is said to be outside what it knows.
  */
 const recording = scriptedModel({
   turns: (call) => {
     const prompt = promptOf(call);
     const intent = match(/^Question: (.*)$/m.exec(prompt)?.[1] ?? "");
     if (!intent) return { fail: "That one is outside what this recording knows. Try one of the questions it starts with." };
-    return { object: { spec: intent.spec } };
+    return { object: prompt.includes("You write one DuckDB SELECT") ? { answer: "sql", sql: intent.sql } : intent.reading };
   },
 });
 
