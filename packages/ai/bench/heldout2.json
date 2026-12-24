@@ -1,0 +1,399 @@
+[
+ {
+  "corpus": "nobel",
+  "id": "h2-nobel-men",
+  "question": "How many male laureates are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Laureate where gender='male'",
+  "expected": 59,
+  "atoms": [
+   "Laureate",
+   "Laureate.gender=male"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-nobel-peace-count",
+  "question": "How many Peace prizes were awarded?",
+  "kind": "figure",
+  "sql": "select count(*) from LaureateAward_category_Category e join Category c on c._graphArVertexIndex=e.dst where c.name='Peace'",
+  "expected": 6,
+  "atoms": [
+   "LaureateAward",
+   "Category.name=Peace"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-nobel-by-year",
+  "question": "Awards per year",
+  "kind": "groups",
+  "sql": "select date, count(*) from LaureateAward group by 1",
+  "expected": [
+   [
+    "2000",
+    13
+   ],
+   [
+    "2001",
+    15
+   ],
+   [
+    "2002",
+    13
+   ],
+   [
+    "2003",
+    11
+   ],
+   [
+    "2004",
+    12
+   ]
+  ],
+  "atoms": [
+   "LaureateAward",
+   "LaureateAward.date"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-nobel-germany",
+  "question": "Laureates born in Germany",
+  "kind": "list",
+  "sql": "select l.name from Laureate l join Laureate_birthPlace_Country e on e.src=l._graphArVertexIndex join Country c on c._graphArVertexIndex=e.dst where c.name='Germany'",
+  "expected": [
+   "Herbert Kroemer",
+   "Wolfgang Ketterle"
+  ],
+  "atoms": [
+   "Laureate",
+   "Country.name=Germany"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-nobel-universities",
+  "question": "How many universities are there?",
+  "kind": "figure",
+  "sql": "select count(*) from University",
+  "expected": 41,
+  "atoms": [
+   "University"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-nobel-uk-universities",
+  "question": "Universities in the United Kingdom",
+  "kind": "list",
+  "sql": "select u.name from University u join University_addressCountry_Country e on e.src=u._graphArVertexIndex join Country c on c._graphArVertexIndex=e.dst where c.name='United Kingdom'",
+  "expected": [
+   "Imperial Cancer Research Fund",
+   "The Wellcome Trust Sanger Institute",
+   "University of Nottingham, School of Physics and Astronomy"
+  ],
+  "atoms": [
+   "University",
+   "Country.name=United Kingdom"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-nobel-economics-2001",
+  "question": "How many Economic Sciences awards in 2001?",
+  "kind": "figure",
+  "sql": "select count(*) from LaureateAward a join LaureateAward_category_Category e on e.src=a._graphArVertexIndex join Category c on c._graphArVertexIndex=e.dst where c.name='Economic Sciences' and a.date=2001",
+  "expected": 3,
+  "atoms": [
+   "LaureateAward",
+   "Category.name=Economic Sciences",
+   "LaureateAward.date"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-flights-madrid-routes",
+  "question": "How many routes go out of Madrid?",
+  "kind": "figure",
+  "sql": "select count(*) from Airport_routeTo_Airport r join Airport a on a._graphArVertexIndex=r.src where a.city='Madrid'",
+  "expected": 31,
+  "atoms": [
+   "Airport.routeTo",
+   "Airport.city=Madrid"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-flights-max-altitude",
+  "question": "Highest altitude of any airport",
+  "kind": "figure",
+  "sql": "select max(altitude) from Airport",
+  "expected": 3006,
+  "atoms": [
+   "Airport.altitude"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-flights-lisbon-tz",
+  "question": "Airports in the Europe/Lisbon timezone",
+  "kind": "list",
+  "sql": "select name from Airport where timezone='Europe/Lisbon'",
+  "expected": [
+   "Faro Airport",
+   "Francisco de S\u00e1 Carneiro Airport",
+   "Humberto Delgado Airport (Lisbon Portela Airport)",
+   "Madeira Airport",
+   "Porto Santo Airport"
+  ],
+  "atoms": [
+   "Airport",
+   "Airport.timezone=Europe/Lisbon"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-flights-avg-altitude-country",
+  "question": "Average altitude by country",
+  "kind": "groups",
+  "sql": "select country, avg(altitude) from Airport group by 1",
+  "expected": [
+   [
+    "Portugal",
+    188.71428571428572
+   ],
+   [
+    "Spain",
+    720.775
+   ]
+  ],
+  "atoms": [
+   "Airport.altitude",
+   "Airport.country"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-flights-ibiza",
+  "question": "What is the ICAO code of the Ibiza airport?",
+  "kind": "list",
+  "sql": "select icaoCode from Airport where city='Ibiza'",
+  "expected": [
+   "LEIB"
+  ],
+  "atoms": [
+   "Airport.icaoCode",
+   "Airport.city=Ibiza"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-flights-canary",
+  "question": "How many airports are in the Atlantic/Canary timezone?",
+  "kind": "figure",
+  "sql": "select count(*) from Airport where timezone='Atlantic/Canary'",
+  "expected": 8,
+  "atoms": [
+   "Airport",
+   "Airport.timezone=Atlantic/Canary"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-snb-ie-posts",
+  "question": "How many posts were written with Internet Explorer?",
+  "kind": "figure",
+  "sql": "select count(*) from Post where browserUsed='Internet Explorer'",
+  "expected": 87,
+  "atoms": [
+   "Post",
+   "Post.browserUsed=Internet Explorer"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-snb-forums",
+  "question": "How many forums are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Forum",
+  "expected": 37,
+  "atoms": [
+   "Forum"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-snb-continents",
+  "question": "Which places are continents?",
+  "kind": "list",
+  "sql": "select name from Place where type='continent'",
+  "expected": [
+   "Africa",
+   "Asia",
+   "Europe",
+   "South_America"
+  ],
+  "atoms": [
+   "Place",
+   "Place.type=continent"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-snb-people-gender",
+  "question": "People by gender",
+  "kind": "groups",
+  "sql": "select gender, count(*) from Person group by 1",
+  "expected": [
+   [
+    "female",
+    5
+   ],
+   [
+    "male",
+    7
+   ]
+  ],
+  "atoms": [
+   "Person",
+   "Person.gender"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-snb-post-length",
+  "question": "Average length of posts",
+  "kind": "figure",
+  "sql": "select avg(length) from Post",
+  "expected": 19.7616,
+  "atoms": [
+   "Post.length"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-snb-opera-posts",
+  "question": "How many posts were written with Opera?",
+  "kind": "figure",
+  "sql": "select count(*) from Post where browserUsed='Opera'",
+  "expected": 7,
+  "atoms": [
+   "Post",
+   "Post.browserUsed=Opera"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-snb-abraham-posts",
+  "question": "How many posts did Abraham write?",
+  "kind": "figure",
+  "sql": "select count(*) from Post_hasCreator_Person e join Person p on p._graphArVertexIndex=e.dst where p.firstName='Abraham'",
+  "expected": 57,
+  "atoms": [
+   "Post",
+   "Person.firstName=Abraham"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-ask-laureates-country",
+  "question": "Laureates by country",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Laureate",
+   "Country.name"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-ask-top-airports",
+  "question": "Top airports",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Airport"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-ask-chrome",
+  "question": "How many with Chrome?",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Comment.browserUsed=Chrome"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-ask-by-date",
+  "question": "Items by date",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-ask-recent",
+  "question": "Most recent prizes",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "LaureateAward"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h2-none-age",
+  "question": "What was the average age of laureates when they won?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-none-delays",
+  "question": "Which airport has the most delays?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-none-followers",
+  "question": "Who has the most followers?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "openflights",
+  "id": "h2-none-runways",
+  "question": "How many runways does Barcelona airport have?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Airport.city=Barcelona"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h2-none-sentiment",
+  "question": "Are the comments positive or negative?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ }
+]
