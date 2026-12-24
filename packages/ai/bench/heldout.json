@@ -1,0 +1,447 @@
+[
+ {
+  "corpus": "nobel",
+  "id": "h-nobel-women",
+  "question": "How many women won a prize?",
+  "kind": "figure",
+  "sql": "select count(*) from Laureate where gender='female'",
+  "expected": 4,
+  "atoms": [
+   "Laureate",
+   "Laureate.gender=female"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-nobel-chemistry",
+  "question": "Chemistry laureates",
+  "kind": "list",
+  "sql": "select l.name from Laureate l join LaureateAward_laureate_Laureate al on al.dst=l._graphArVertexIndex join LaureateAward_category_Category ac on ac.src=al.src join Category c on c._graphArVertexIndex=ac.dst where c.name='Chemistry'",
+  "expected": [
+   "Aaron Ciechanover",
+   "Alan Heeger",
+   "Alan MacDiarmid",
+   "Avram Hershko",
+   "Hideki Shirakawa",
+   "Irwin Rose",
+   "John B. Fenn",
+   "K. Barry Sharpless",
+   "Koichi Tanaka",
+   "Kurt W\u00fcthrich",
+   "Peter Agre",
+   "Roderick MacKinnon",
+   "Ryoji Noyori",
+   "William Knowles"
+  ],
+  "atoms": [
+   "Laureate",
+   "Category.name=Chemistry"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-nobel-by-category",
+  "question": "Prizes by category",
+  "kind": "groups",
+  "sql": "select c.name, count(*) from LaureateAward_category_Category e join Category c on c._graphArVertexIndex=e.dst group by 1",
+  "expected": [
+   [
+    "Chemistry",
+    14
+   ],
+   [
+    "Economic Sciences",
+    11
+   ],
+   [
+    "Physics",
+    15
+   ],
+   [
+    "Literature",
+    5
+   ],
+   [
+    "Physiology or Medicine",
+    13
+   ],
+   [
+    "Peace",
+    6
+   ]
+  ],
+  "atoms": [
+   "LaureateAward",
+   "Category.name"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-nobel-japan",
+  "question": "How many laureates were born in Japan?",
+  "kind": "figure",
+  "sql": "select count(*) from Laureate_birthPlace_Country e join Country c on c._graphArVertexIndex=e.dst where c.name='Japan'",
+  "expected": 4,
+  "atoms": [
+   "Laureate",
+   "Country.name=Japan"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-nobel-zurich",
+  "question": "Universities in Zurich",
+  "kind": "list",
+  "sql": "select name from University where addressLocality='Zurich'",
+  "expected": [
+   "Eidgen\u00f6ssische Technische Hochschule (Swiss Federal Institute of Technology)"
+  ],
+  "atoms": [
+   "University",
+   "University.addressLocality=Zurich"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-nobel-by-gender",
+  "question": "Laureates by gender",
+  "kind": "groups",
+  "sql": "select gender, count(*) from Laureate group by 1",
+  "expected": [
+   [
+    "None",
+    1
+   ],
+   [
+    "female",
+    4
+   ],
+   [
+    "male",
+    59
+   ]
+  ],
+  "atoms": [
+   "Laureate",
+   "Laureate.gender"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-nobel-literature-share",
+  "question": "Average share of the Literature prizes",
+  "kind": "figure",
+  "sql": "select avg(share) from LaureateAward a join LaureateAward_category_Category e on e.src=a._graphArVertexIndex join Category c on c._graphArVertexIndex=e.dst where c.name='Literature'",
+  "expected": 1.0,
+  "atoms": [
+   "LaureateAward.share",
+   "Category.name=Literature"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-flights-spain",
+  "question": "How many airports are in Spain?",
+  "kind": "figure",
+  "sql": "select count(*) from Airport where country='Spain'",
+  "expected": 40,
+  "atoms": [
+   "Airport",
+   "Airport.country=Spain"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-flights-tenerife",
+  "question": "Airports in Tenerife",
+  "kind": "list",
+  "sql": "select name from Airport where city='Tenerife'",
+  "expected": [
+   "Tenerife Norte Airport",
+   "Tenerife South Airport"
+  ],
+  "atoms": [
+   "Airport",
+   "Airport.city=Tenerife"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-flights-portugal-altitude",
+  "question": "Average altitude of airports in Portugal",
+  "kind": "figure",
+  "sql": "select avg(altitude) from Airport where country='Portugal'",
+  "expected": 188.7143,
+  "atoms": [
+   "Airport.altitude",
+   "Airport.country=Portugal"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-flights-barcelona-routes",
+  "question": "How many routes leave Barcelona?",
+  "kind": "figure",
+  "sql": "select count(*) from Airport_routeTo_Airport r join Airport a on a._graphArVertexIndex=r.src where a.city='Barcelona'",
+  "expected": 29,
+  "atoms": [
+   "Airport.routeTo",
+   "Airport.city=Barcelona"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-flights-timezone",
+  "question": "Airports by timezone",
+  "kind": "groups",
+  "sql": "select timezone, count(*) from Airport group by 1",
+  "expected": [
+   [
+    "Atlantic/Canary",
+    8
+   ],
+   [
+    "Atlantic/Azores",
+    9
+   ],
+   [
+    "Europe/Madrid",
+    32
+   ],
+   [
+    "Europe/Lisbon",
+    5
+   ]
+  ],
+  "atoms": [
+   "Airport",
+   "Airport.timezone"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-flights-bilbao-iata",
+  "question": "What is the IATA code of the Bilbao airport?",
+  "kind": "list",
+  "sql": "select iataCode from Airport where city='Bilbao'",
+  "expected": [
+   "BIO"
+  ],
+  "atoms": [
+   "Airport.iataCode",
+   "Airport.city=Bilbao"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-snb-safari-posts",
+  "question": "How many posts were written with Safari?",
+  "kind": "figure",
+  "sql": "select count(*) from Post where browserUsed='Safari'",
+  "expected": 33,
+  "atoms": [
+   "Post",
+   "Post.browserUsed=Safari"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-snb-posts-language",
+  "question": "Posts by language",
+  "kind": "groups",
+  "sql": "select language, count(*) from Post group by 1",
+  "expected": [
+   [
+    "tk",
+    16
+   ],
+   [
+    "None",
+    249
+   ],
+   [
+    "uz",
+    37
+   ]
+  ],
+  "atoms": [
+   "Post",
+   "Post.language"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-snb-companies",
+  "question": "How many companies are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Organisation where type='company'",
+  "expected": 336,
+  "atoms": [
+   "Organisation",
+   "Organisation.type=company"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-snb-heinz-posts",
+  "question": "How many posts did Heinz write?",
+  "kind": "figure",
+  "sql": "select count(*) from Post_hasCreator_Person e join Person p on p._graphArVertexIndex=e.dst where p.firstName='Heinz'",
+  "expected": 71,
+  "atoms": [
+   "Post",
+   "Person.firstName=Heinz"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-snb-cities",
+  "question": "Which places are cities?",
+  "kind": "list",
+  "sql": "select name from Place where type='city'",
+  "expected": [
+   "Aachen",
+   "Athens",
+   "Balkumari",
+   "Dhenkanal",
+   "Dosso",
+   "Nagpur",
+   "Santa_Maria",
+   "Sittwe_District",
+   "Tambacounda",
+   "Toliara",
+   "Ufa",
+   "Yogyakarta"
+  ],
+  "atoms": [
+   "Place",
+   "Place.type=city"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-snb-tags",
+  "question": "How many tags are there?",
+  "kind": "figure",
+  "sql": "select count(*) from Tag",
+  "expected": 237,
+  "atoms": [
+   "Tag"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-snb-comment-length",
+  "question": "Average length of comments",
+  "kind": "figure",
+  "sql": "select avg(length) from Comment",
+  "expected": 32.5802,
+  "atoms": [
+   "Comment.length"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-ask-prizes-country",
+  "question": "Prizes by country",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "LaureateAward",
+   "Country.name"
+  ]
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-ask-laureates-date",
+  "question": "Laureates by date",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Laureate"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-ask-busiest",
+  "question": "Busiest airports",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Airport",
+   "Airport.routeTo"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-ask-athens",
+  "question": "How many in Athens?",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Place.name=Athens"
+  ]
+ },
+ {
+  "corpus": "snb",
+  "id": "h-ask-creation",
+  "question": "Count by creation date",
+  "kind": "ask",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-none-money",
+  "question": "How much prize money did physics laureates get?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Category.name=Physics"
+  ]
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-none-airline",
+  "question": "Which airline flies the most routes?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "snb",
+  "id": "h-none-likes",
+  "question": "How many likes does each post have?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "nobel",
+  "id": "h-none-why",
+  "question": "Why are there so few women laureates?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": []
+ },
+ {
+  "corpus": "openflights",
+  "id": "h-none-passengers",
+  "question": "How many passengers flew from Madrid?",
+  "kind": "none",
+  "sql": "",
+  "expected": null,
+  "atoms": [
+   "Airport.city=Madrid"
+  ]
+ }
+]

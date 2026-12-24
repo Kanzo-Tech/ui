@@ -1,6 +1,6 @@
 import duckdb, glob, os, sys
 def connect(name):
-    root=f'/home/user/ui/fixtures/graphs/{name}/graph'
+    root=f'/home/user/askbench/fixtures/graphs/{name}/graph'
     con=duckdb.connect()
     for t in sorted(os.listdir(f'{root}/vertex')):
         groups=[g for g in sorted(os.listdir(f'{root}/vertex/{t}')) if g!='vertex_count']
