@@ -1,9 +1,9 @@
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { answerOf, engineOver } from "../test/engine";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import type { Coordinator } from "@uwdata/mosaic-core";
 import { Component, Suspense, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { MosaicProvider } from "./mosaic-provider.js";
 import { useQueryRows } from "./use-query-rows.js";
 
 /** An engine's coordinator whose answers the test settles by hand, as columns. */

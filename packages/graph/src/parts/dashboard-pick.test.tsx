@@ -1,6 +1,7 @@
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { KanzoThemeProvider } from "@kanzo-tech/ui";
-import { ChartTimeline, Dashboard, FilterBar, MosaicClients, MosaicProvider, useMosaic, type DashboardSpec } from "@kanzo-tech/analytics";
+import { ChartTimeline, Dashboard, FilterBar, MosaicClients, type DashboardSpec } from "@kanzo-tech/analytics";
 import { useState, type ReactNode } from "react";
 import type { Pattern } from "@kanzo-tech/graphar";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,11 +39,10 @@ function Snapshot() {
 }
 
 function Page({ corpus, relation }: { corpus: Attached; relation: Pattern }) {
-  const { selection } = useMosaic();
   const [view, setView] = useState<"graph" | "dashboard">("dashboard");
   show = setView;
   return (
-    <GraphRoot engine={corpus.engine} filterBy={selection} graph={corpus.graph} onFailure={() => {}}>
+    <GraphRoot>
       <Snapshot />
       <FilterBar />
       <MosaicClients enabled={view === "dashboard"}>

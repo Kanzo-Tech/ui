@@ -29,10 +29,10 @@ export interface GraphOptions extends Channels {
   categories?: Readonly<Record<string, string>>;
   /**
    * The page's crossfilter: its clauses filter what is drawn, and every pick — the canvas's and
-   * `usePick`'s — is published into it. Absent, the root keeps a crossfilter of its own, so a graph
+   * `usePick`'s — is published into it. `useGraph` passes the page's, `MosaicProvider`'s, so a graph
    * alone on a page still filters by what is picked beside it.
    */
-  filterBy?: Selection;
+  filterBy: Selection;
   /** Form: a patch over this package's own look. Memoise it — its identity is what repaints. */
   look?: LookPatch;
   /** The force coefficients, as a patch over this package's own. */

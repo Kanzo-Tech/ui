@@ -1,3 +1,4 @@
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { stubCoordinator } from "../test/coordinator";
 import { engineOver } from "../test/engine";
 import { SIGHTINGS, SIGHTINGS_GRAPH } from "../test/graph";
@@ -7,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Dashboard } from "./dashboard.js";
 import { FilterBar } from "./filter-bar.js";
 import type { DashboardSpec } from "./dashboard-spec.js";
-import { MosaicClients, MosaicProvider, TileEditorAside, useMosaic, useRelation, useTileEditorOpen } from "./mosaic-provider.js";
+import { MosaicClients, TileEditorAside, useRelation, useTileEditorOpen } from "./mosaic-provider.js";
 import { onRelation, type Relation } from "@kanzo-tech/mosaic";
 import { clausePoint, type Selection } from "@uwdata/mosaic-core";
 import { useState } from "react";

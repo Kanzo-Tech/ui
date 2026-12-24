@@ -27,7 +27,8 @@ import { localModel } from "@kanzo-tech/llm/local";
 import { DiagnosticList, Problem } from "@kanzo-tech/ui";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph } from "@kanzo-tech/graphar";
-import { useMosaic, type Dashboards } from "@kanzo-tech/analytics";
+import { type Dashboards } from "@kanzo-tech/analytics";
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 
 const model = localModel("Qwen3-4B-q4f16_1-MLC");
 ```

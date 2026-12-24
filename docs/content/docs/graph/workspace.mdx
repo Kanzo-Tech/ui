@@ -16,8 +16,8 @@ host writes the arrangement and its policy.
 engine()                                           the page's one DuckDB and its coordinator
 attach(engine, "archive", resolve, …)         the graph, attached: its Graph
 KanzoThemeProvider sections={[GRAPH_SECTION]}
-└── MosaicProvider engine graph                    owns the page's one selection
-    └── GraphRoot graph engine filterBy …          one root, one Mosaic client
+└── MosaicProvider engine graph onFailure         the page: its engine, graph and one selection
+    └── GraphRoot fill r title …                   one root, one Mosaic client of the page
         ├── header        view switch: Graph · Dashboard
         ├── main          GraphCanvas > GraphToolbar + GraphLegend   or the charts
         ├── dock
@@ -66,12 +66,12 @@ whose `detach()` lets the graph go.
 ```tsx
 import { attach } from "@kanzo-tech/graphar";
 import { engine } from "@kanzo-tech/mosaic/engine";
-import { MosaicProvider } from "@kanzo-tech/analytics";
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 
 const e = await engine();
 const graph = await attach(e, "archive", (paths) => paths.map((p) => `${url}/${p}`), { entry: "fossil.graph.yml" });
 
-<MosaicProvider engine={e} graph={graph}>
+<MosaicProvider engine={e} graph={graph} onFailure={setFailure}>
   <Workspace />
 </MosaicProvider>;
 ```
@@ -84,12 +84,11 @@ under a `basePath`, prefixed by hand.
 
 ### One selection
 
-The graph reads the `Graph` through the same engine the charts use, on the page's one selection:
+The graph reads the `Graph` through the same engine the charts use, on the page's one selection.
+Both read them from the provider, so nothing is passed:
 
 ```tsx
-const { engine, selection, graph } = useMosaic();
-
-<GraphRoot graph={graph} engine={engine} filterBy={selection} onFailure={setFailure}>…</GraphRoot>
+<GraphRoot>…</GraphRoot>
 <ChartRoot relation={[{ as: "sighting", type: "Sighting" }]}>…</ChartRoot>
 ```
 
@@ -111,9 +110,6 @@ const KINDS = { Dataset: "Dataset", Keyword: "Keyword", Publisher: "Publisher" }
 const { look, sim, placement } = useGraphPrefs();
 
 <GraphRoot
-  graph={graph}
-  engine={e}
-  filterBy={selection}
   categories={KINDS}
   fill="kind"
   stroke="var(--muted-foreground)"
@@ -122,7 +118,6 @@ const { look, sim, placement } = useGraphPrefs();
   look={look}
   sim={sim}
   {...placement}
-  onFailure={setFailure}
 >
 ```
 

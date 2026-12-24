@@ -1,8 +1,9 @@
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { clauseLabel, clausePoints, onRelation, patternKey, relationOver, type Selection } from "@kanzo-tech/mosaic";
-import { autoDashboard, MosaicProvider, useMosaic, type Dashboards, type DashboardSpec } from "@kanzo-tech/analytics";
+import { autoDashboard, type Dashboards, type DashboardSpec } from "@kanzo-tech/analytics";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { testDatabase, type TestDatabase } from "../testing/duckdb.js";

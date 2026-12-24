@@ -1,3 +1,4 @@
+import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { stubCoordinator } from "../test/coordinator";
 import { engineOver } from "../test/engine";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -7,7 +8,7 @@ import type { Graph } from "@kanzo-tech/graphar";
 import type { GraphResolver } from "@kanzo-tech/mosaic";
 import { graphOf } from "../test/graph";
 import { describe, expect, it } from "vitest";
-import { MosaicClients, MosaicProvider, useMosaic } from "./mosaic-provider.js";
+import { MosaicClients } from "./mosaic-provider.js";
 import { useChartQuery } from "./use-chart-query.js";
 
 /** The page's selection, which the provider owns: handed out from inside it. */

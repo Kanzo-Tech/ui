@@ -1,16 +1,11 @@
 "use client";
 
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { useEffect, useState } from "react";
 import type { Graph } from "@kanzo-tech/graphar";
 import { ScrollArea, Show, Skeleton } from "@kanzo-tech/ui";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
-import {
-  Dashboard,
-  FilterBar,
-  MosaicProvider,
-  type ChartConfig,
-  type DashboardSpec,
-} from "@kanzo-tech/analytics";
+import { Dashboard, FilterBar, type ChartConfig, type DashboardSpec } from "@kanzo-tech/analytics";
 import { CheckCircle2Icon, CircleHelpIcon, TriangleAlertIcon } from "lucide-react";
 import { SIGHTINGS } from "@/examples/dashboard/graph-demo";
 import { attachWritten } from "@/lib/attach-graph";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import type { Temporal } from "@kanzo-tech/graphar";
 import { asc, clauseField, count, desc, onRelation, Query, Selection, sql, type ClauseSource, type ExprNode, type SelectionClause } from "@kanzo-tech/mosaic";
 import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
@@ -12,7 +13,7 @@ import { chartTableKey } from "./chart-spec.js";
 import { TruncatedText } from "./truncated-text.js";
 import type { FieldStat } from "./field-stats.js";
 import { useClauses } from "./filter-bar.js";
-import { useMosaic, useRelation, type RelationExpr } from "./mosaic-provider.js";
+import { useRelation, type RelationExpr } from "./mosaic-provider.js";
 import { useChartQuery, useQueryClient, type ChartQueryRow } from "./use-chart-query.js";
 import { searchable, searchClause, searchPredicate, TableSearch, type TableSearchValue } from "./table-search.js";
 
