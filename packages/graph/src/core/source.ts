@@ -68,9 +68,16 @@ export const identityOf = (type: VertexType): string | undefined => type.propert
  */
 export const localName = (identity: string) => /[^#/]+(?=[#/]*$)/.exec(identity)?.[0] ?? identity;
 
-/** A type's rows under the global id: `dense_id`, then every property by its own name. */
+/**
+ * A type's rows under the global id: `dense_id`, then every property by its own name, a year as its
+ * integer (`yearOf`). Every reader of a type reads it here — the canvas's kept ids, the search, the
+ * titles, the union — so a clause published on one relation binds on all of them: the Timeline's
+ * brush over a year is `BETWEEN` two numbers, and a type read raw kept the year as GraphAr's text
+ * (`Cannot mix values of type VARCHAR and DECIMAL in BETWEEN`).
+ */
 export function typeRows({ type, first }: Placed): Query {
-  return Query.select({ [KEY]: cast(sql`${first} + ${column(type.index)}`, "UINTEGER") }, type.properties.map((p) => p.name)).from(verbatim(type.table));
+  const properties = Object.fromEntries(type.properties.map((p) => [p.name, isYear(p) ? yearOf(p.name) : p.name]));
+  return Query.select({ [KEY]: cast(sql`${first} + ${column(type.index)}`, "UINTEGER") }, properties).from(verbatim(type.table));
 }
 
 /**
@@ -89,7 +96,8 @@ export function verticesOf(graph: Graph): Relation {
 const unions = new WeakMap<Graph, Relation>();
 
 function unionOf(graph: Graph): Relation {
-  // A column the types share is one column of one type; a year reads as its integer (`yearOf`).
+  // A column the types share is one column of one type; a year is its integer already (`typeRows`),
+  // and still a year, so a year in one type and text in another is no column of the union.
   const types = new Map<string, string | null>();
   for (const { properties } of graph.vertexTypes) {
     for (const property of properties) {
@@ -101,7 +109,7 @@ function unionOf(graph: Graph): Relation {
   const names = [...types].flatMap(([name, type]) => (type === null || name === KEY ? [] : [name]));
   const table = Query.unionAll(
     placed(graph).map((at) =>
-      Query.select({ [KEY]: KEY, ...Object.fromEntries(names.map((c) => [c, !propertyOf(at.type, c) ? literal(null) : types.get(c) === "year" ? yearOf(c) : c])) }).from(typeRows(at)),
+      Query.select({ [KEY]: KEY, ...Object.fromEntries(names.map((c) => [c, !propertyOf(at.type, c) ? literal(null) : c])) }).from(typeRows(at)),
     ),
   );
   const vertices = placed(graph).map(({ type, first }) => ({

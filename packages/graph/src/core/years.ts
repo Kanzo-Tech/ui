@@ -5,8 +5,9 @@ import { column, literal, sql, type ExprNode } from "@kanzo-tech/mosaic";
  * **A year is a time.** RDF's `xsd:gYear` has no GraphAr type: graphar-rdf keeps it as its lexical
  * form, a `string`, and the mapping's datatype says what it is (graphar's `term.rs`, *A year is
  * text*). A graph read as RDF (`rdf(graph)`) carries that datatype on each property, and a host that
- * hands the root that graph gets its years back as times: offered to the Timeline, and read by the
- * vertices' union as the year's integer, which is how a chart counts a year (`ChartTimeline`).
+ * hands the root that graph gets its years back as times: offered to the Timeline, and read in every
+ * type's rows as the year's integer (`typeRows`), which is how a chart counts a year (`ChartTimeline`)
+ * and how the canvas binds the Timeline's brush.
  *
  * Until keasy read its graphs through graphar (keasy #200) the mapping reached the root by another
  * road, and the Nobel prizes' year played on the timeline; this is that road on graphar's terms.

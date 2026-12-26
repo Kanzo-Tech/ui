@@ -1,7 +1,7 @@
-import { literal, Query } from "@kanzo-tech/mosaic";
+import { literal, Query, sql } from "@kanzo-tech/mosaic";
 import { describe, expect, it } from "vitest";
 import { attach } from "../../test/corpus";
-import { verticesOf } from "./source";
+import { placed, typeRows, verticesOf } from "./source";
 import { isYear, XSD_GYEAR, yearOf } from "./years";
 
 describe("a year, which GraphAr keeps as text", () => {
@@ -35,6 +35,17 @@ describe("a year, which GraphAr keeps as text", () => {
     expect(columns(graph)).toMatch(/"name"/);
     // Declared a year in every type, it is one column, read as the year's integer.
     const everywhere = { ...graph, vertexTypes: graph.vertexTypes.map((t) => ({ ...t, properties: t.properties.map((p) => (p.name === "name" ? { ...p, datatype: XSD_GYEAR } : p)) })) };
-    expect(columns(everywhere)).toMatch(/TRY_CAST\(regexp_extract\(CAST\("name" AS VARCHAR\)/);
+    expect(columns(everywhere)).toMatch(/"name"/);
+    expect(String(verticesOf(everywhere).table)).toMatch(/TRY_CAST\(regexp_extract\(CAST\("name" AS VARCHAR\)/);
+  });
+
+  it("is its integer in every type's rows, so the canvas binds the Timeline's numeric brush", async () => {
+    const { coordinator, graph } = await attach();
+    const typed = { ...graph, vertexTypes: graph.vertexTypes.map((t) => ({ ...t, properties: t.properties.map((p) => (p.name === "name" ? { ...p, datatype: XSD_GYEAR } : p)) })) };
+    // What the canvas asks for its kept ids: each type's rows under the brush's clause, as numbers.
+    const kept = Query.select({ n: sql`count(*)` })
+      .from(typeRows(placed(typed)[0]!))
+      .where(sql`"name" BETWEEN 2013.03 AND 2015.14`);
+    await expect(coordinator.query(kept, { type: "json" })).resolves.toBeDefined();
   });
 });
