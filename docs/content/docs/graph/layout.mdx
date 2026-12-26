@@ -33,7 +33,11 @@ a running layout. `GraphCounts`' `aria-busy` follows the load alone.
 numeric columns and every point sits at its values with nothing simulated (no base map: lon/lat is a
 scatter); a vertex lacking either is not drawn. Unbound, points start from a Gaussian seeded by the
 vertex count, and the GPU force simulation runs once the graph is drawn. `cluster` names a column the
-running layout pulls together by; changing it reheats. Latitude as `y` draws north up. A reader
+running layout pulls together by; changing it reheats. Latitude as `y` draws north up. One unit of
+`x` is drawn as long as `aspectRatio` units of `y` (Observable Plot's option): 1 by default, so a
+degree of longitude and one of latitude are the same length and a map keeps its shape. Bound to
+columns in unrelated units, such as a year across and a ratio up, `aspectRatio={null}` frees the two
+scales and the points fill the canvas at its proportions when they load. A reader
 chooses among the three through [placement](/docs/graph#placement).
 
 `simulate={false}` keeps an unbound graph at its seeded start. **Nothing runs a layout over bound
@@ -90,7 +94,8 @@ placement, not nodes held by hand.
 
 cosmos.gl simulates in a square, `[0, spaceSize]²`, where gravity and the many-body grid care where
 points are. Unbound graphs are seeded in its middle, and bound positions centred in it at their own
-scale (scaled down only past half the device's `MAX_TEXTURE_SIZE`).
+scale, or at the canvas's proportions with `aspectRatio={null}` (scaled down only past half the
+device's `MAX_TEXTURE_SIZE`).
 
 ## The camera
 

@@ -294,7 +294,8 @@ export function createGraph(initial: GraphOptions): GraphStore {
         return reset();
       }
       if (active && scope() !== previous.filterBy) connect();
-      if (binding.x !== before.x || binding.y !== before.y) loadPositions();
+      // A new aspect ratio is a new placement, and positions are placed once per load: load them again.
+      if (binding.x !== before.x || binding.y !== before.y || next.aspectRatio !== previous.aspectRatio) loadPositions();
       else if (
         binding.category !== before.category ||
         binding.byTable !== before.byTable ||

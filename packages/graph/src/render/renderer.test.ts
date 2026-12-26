@@ -29,6 +29,11 @@ const device: { ready: () => Promise<void>; broken: unknown } = { ready: () => P
 const gpu = { unreadable: false };
 /** The duration of every glide the camera was told. */
 const durations: number[] = [];
+/** How far the recorded layout moved every point: 1, so a kept position is told from an uploaded one; 0 to read them as placed. */
+const layout = { moved: 1 };
+/** The last graph cosmos.gl was asked for, for what reads it from outside the renderer. */
+const graphs: unknown[] = [];
+
 /** What cosmos.gl's link index answers for any point: its neighbours, in buffer indices. */
 const neighbours: number[] = [];
 
@@ -37,6 +42,7 @@ vi.mock("@cosmos.gl/graph", () => ({
     config: Record<string, (() => void) | undefined>;
     constructor(host: HTMLElement, config: Record<string, unknown>) {
       constructed.push(config);
+      graphs.push(this);
       this.config = config as never;
       host.append(document.createElement("canvas"));
       this.ready = device.ready();
@@ -51,7 +57,22 @@ vi.mock("@cosmos.gl/graph", () => ({
     }
     getZoomLevel = () => 1;
     /** A layout that moved every point by one, so a kept position is told from an uploaded one. */
-    getPointPositions = () => Array.from(uploaded.positions ?? [], (v) => v + 1);
+    getPointPositions = () => Array.from(uploaded.positions ?? [], (v) => v + layout.moved);
+    /** cosmos.gl's lasso: the points whose screen position falls inside the polygon, at the screen this mock draws. */
+    findPointsInPolygon = (polygon: [number, number][]) => {
+      const positions = this.getPointPositions();
+      const found: number[] = [];
+      for (let i = 0; i * 2 < positions.length; i++) {
+        const [x, y] = this.spaceToScreenPosition([positions[i * 2] as number, positions[i * 2 + 1] as number]);
+        let inside = false;
+        for (let a = 0, b = polygon.length - 1; a < polygon.length; b = a++) {
+          const [[xa, ya], [xb, yb]] = [polygon[a] as [number, number], polygon[b] as [number, number]];
+          if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) inside = !inside;
+        }
+        if (inside) found.push(i);
+      }
+      return found;
+    };
     setZoomTransformByPointPositions = (positions: Float32Array, _duration: number, zoom: number) => {
       uploaded.view = { center: [...positions], zoom };
       calls.push("view");
@@ -106,6 +127,7 @@ vi.mock("@cosmos.gl/graph", () => ({
 }));
 
 const { createRenderer } = await import("./renderer");
+const { place } = await import("../parts/screen");
 
 const frame = () => new Promise((resolve) => setTimeout(resolve, 20));
 const count = (name: string) => calls.filter((call) => call === name).length;
@@ -120,6 +142,8 @@ beforeEach(() => {
   uploaded.config = {};
   uploaded.colors = null;
   uploaded.view = null;
+  layout.moved = 1;
+  graphs.length = 0;
   device.ready = () => Promise.resolve();
   device.broken = undefined;
   gpu.unreadable = false;
@@ -134,11 +158,12 @@ afterEach(() => vi.restoreAllMocks());
 const STILL: Partial<GraphOptions> = { simulate: false };
 
 /** The fixture's corpus drawn at its `lon`/`lat` — bound, so no layout runs over it. */
-async function drawing(over: Partial<GraphOptions> = { x: "lon", y: "lat" }) {
+async function drawing(over: Partial<GraphOptions> = { x: "lon", y: "lat" }, size?: { width: number; height: number }) {
   const corpus = await attach();
   const crossfilter = Selection.crossfilter();
   const store = createGraph({ graph: corpus.graph, engine: corpus.engine, fill: "team", filterBy: crossfilter, onFailure: () => {}, ...over });
   const host = document.createElement("div");
+  if (size) Object.defineProperties(host, { clientWidth: { value: size.width }, clientHeight: { value: size.height } });
   const renderer = createRenderer(host, store);
   await settle(corpus);
   await frame();
@@ -283,6 +308,80 @@ describe("where the points start", () => {
     await drawing();
     expect(uploaded.config.spaceSize).toBe(3);
     expect(uploaded.positions?.[2 * 9]).toBe(3);
+  });
+});
+
+/**
+ * **A lasso and a hover land on the vertex drawn under them, in both aspect ratios.** A test, a
+ * harness or a reader that says where *in the data* to lasso goes through the canvas's `screenAt`;
+ * the lasso itself is cosmos.gl's, over the positions it holds; a hover is cosmos.gl's too, and
+ * reports where the point is in its space. The three agree only if the placement `screenAt` reads is
+ * the one the positions were placed with — which, with free scales, depends on the canvas's
+ * proportions at the time. What this cannot prove is cosmos.gl's own hit-testing, held by the
+ * end-to-end suite in `packages/testing`.
+ */
+describe.each([
+  ["equal scales, the default", {}],
+  ["free scales", { aspectRatio: null }],
+] as [string, Partial<GraphOptions>][])("a lasso and a hover with %s", (_, aspect) => {
+  /** A canvas four times as wide as it is tall, so the two modes place the corpus differently. */
+  const SIZE = { width: 800, height: 200 };
+  async function screened() {
+    layout.moved = 0;
+    const drawn = await drawing({ x: "lon", y: "lat", ...aspect }, SIZE);
+    const graph = graphs.at(-1) as Parameters<typeof place>[1] extends () => infer G ? G : never;
+    const element = document.createElement("div") as HTMLDivElement & { screenAt(point: { x: number; y: number }): [number, number]; screenOf(vertex: number): [number, number] };
+    place(element, () => graph, () => drawn.store.getSnapshot().geometry);
+    return { ...drawn, element };
+  }
+  /** Within a thousandth of a pixel: cosmos.gl holds positions as 32-bit floats, `screenAt` works in doubles. */
+  const near = (a: [number, number], b: [number, number]) => {
+    expect(a[0]).toBeCloseTo(b[0], 3);
+    expect(a[1]).toBeCloseTo(b[1], 3);
+  };
+
+  it("screenAt a vertex's own lon and lat is where it is drawn", async () => {
+    const { element } = await screened();
+    // Person 3 is vertex 3 at (3, 0); Place 12 is vertex 12 at (2, 1).
+    near(element.screenAt({ x: 3, y: 0 }), element.screenOf(3));
+    near(element.screenAt({ x: 2, y: 1 }), element.screenOf(12));
+  });
+
+  it("a lasso drawn round a point of the data takes the vertex there, and only it", async () => {
+    const { element, renderer } = await screened();
+    const [x, y] = element.screenAt({ x: 3, y: 0 });
+    const half = 1;
+    expect(renderer?.hit({ polygon: [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]] })).toEqual([3]);
+  });
+
+  it("a hover reports the space position whose screen is screenAt the vertex's data", async () => {
+    const { element, store } = await screened();
+    // cosmos.gl hovers vertex 12 and reports where it is in its space, as its onPointMouseOver does.
+    const drawn = graphs.at(-1) as { getPointPositions(): number[]; spaceToScreenPosition(p: [number, number]): [number, number] };
+    const positions = drawn.getPointPositions();
+    const space: [number, number] = [positions[24] as number, positions[25] as number];
+    (constructed.at(-1)?.onPointMouseOver as (index: number, position: [number, number]) => void)(12, space);
+    expect(store.getSnapshot().hovered).toBe(12);
+    near(drawn.spaceToScreenPosition(space), element.screenAt({ x: 2, y: 1 }));
+  });
+
+  it("places the corpus as the mode says: a degree each way the same length, or the canvas's proportions", async () => {
+    const { element } = await screened();
+    const [left, bottom] = element.screenAt({ x: 0, y: 0 });
+    const [right, top] = element.screenAt({ x: 9, y: 1 });
+    const ratio = (right - left) / Math.abs(bottom - top);
+    expect(ratio).toBeCloseTo(aspect.aspectRatio === null ? SIZE.width / SIZE.height : 9);
+  });
+});
+
+describe("free scales", () => {
+  it("place the positions again when the aspect ratio changes", async () => {
+    const { corpus, store } = await drawing({ x: "lon", y: "lat" }, { width: 800, height: 200 });
+    const before = Array.from(uploaded.positions ?? []);
+    store.setOptions({ ...store.getOptions(), aspectRatio: null });
+    await settle(corpus);
+    await frame();
+    expect(Array.from(uploaded.positions ?? [])).not.toEqual(before);
   });
 });
 
