@@ -91,6 +91,7 @@ export const GRAPH_SECTION = {
       default: "dense",
       doc: "How much ink a point spends. The legible mark is the one to pair the shape channel with — its radius floor is what keeps shape from corrupting the size ramp beside it.",
       options: [
+        { value: "fine", label: "Tiny", hint: "Dots, for thousands of points on a map." },
         { value: "dense", label: "Small", hint: "Small points, for a dense graph." },
         { value: "legible", label: "Big", hint: "Big points, easy to tell apart." },
       ],
