@@ -3,7 +3,8 @@ import { engineOver } from "../test/engine";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Coordinator } from "@uwdata/mosaic-core";
-import { ChartTimeline, edgesOf, rangeOf, readWindow, spansAll, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
+import { binSpec } from "@uwdata/mosaic-sql";
+import { BINS, ChartTimeline, edgesOf, rangeOf, readWindow, spansAll, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
 
 /** Pixels are years here: an axis of 0 – 600 drawn as 60 bars of 10, the brushed mark's data. */
 const scale = { apply: (v: unknown) => Number(v), type: "linear" };
@@ -20,6 +21,15 @@ describe("rangeOf", () => {
   it("has nothing to play without a range, so Play never sweeps a range nobody chose", () => {
     expect(rangeOf(brushed(undefined))).toBeNull();
     expect(rangeOf({ scale, mark: { data: null }, value: [100, 200] })).toBeNull();
+  });
+});
+
+describe("BINS", () => {
+  it("never bins a year finer than one, so a window over fourteen years is whole years", () => {
+    const { min, max, steps } = binSpec(2013, 2026, BINS);
+    expect([min, max, steps]).toEqual([2013, 2026, 13]);
+    // Without the floor sixty bars would be a fifth of a year each: the chip read `2012.9 – 2016.6`.
+    expect(binSpec(2013, 2026, { steps: BINS.steps }).steps).toBeGreaterThan(13);
   });
 });
 

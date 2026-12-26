@@ -48,6 +48,14 @@ export interface ChartTimelineProps {
 const MARGIN = { top: 14, right: 5, bottom: 2, left: 5 };
 /** How many bars the axis is cut into. */
 const BARS = 60;
+
+/**
+ * How the bars are binned. A number on a timeline is a year (`field`), and a year has no fraction:
+ * its bars are never narrower than one, so a window stuck to their edges is whole years
+ * (`2013 – 2017`, not `2012.9 – 2016.6`, reported on keasy's bike share map, 2026-12-26, where
+ * fourteen years at sixty bars made bars of a fifth). A date bins by its calendar and ignores it.
+ */
+export const BINS = { steps: BARS, minstep: 1 } as const;
 /** The window drawn as an outline: d3's grey fill over it would read as the part left out. */
 const BRUSH = { fillOpacity: 0, stroke: "currentColor", strokeOpacity: 0.6, rx: 3, ry: 3 };
 /** Cosmograph's `animationSpeed`: one bar every 50 ms, on an axis of 60 bars. */
@@ -115,7 +123,7 @@ export function ChartTimeline({
   playable = true,
   className,
 }: ChartTimelineProps) {
-  const bars = bin(field, { steps: BARS });
+  const bars = bin(field, BINS);
   const { locale } = useLocale();
   const axis = useMemo(() => axisFor(locale), [locale]);
   const read = useRelation(relation);
