@@ -1,7 +1,6 @@
 import type { EdgeType, Graph, Property, VertexType } from "@kanzo-tech/graphar";
 import { Query, and, cast, clauseColumns, clauseMatch, column, count, float64, isIn, length, literal, not, sql, sum, verbatim, type ExprNode, type FilterExpr, type Relation } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
-import { isYear, yearOf } from "./years";
 
 /**
  * **What the graph reads.** The host attaches the graph and hands its `Graph` over; a vertex's row
@@ -69,14 +68,14 @@ export const identityOf = (type: VertexType): string | undefined => type.propert
 export const localName = (identity: string) => /[^#/]+(?=[#/]*$)/.exec(identity)?.[0] ?? identity;
 
 /**
- * A type's rows under the global id: `dense_id`, then every property by its own name, a year as its
- * integer (`yearOf`). Every reader of a type reads it here — the canvas's kept ids, the search, the
- * titles, the union — so a clause published on one relation binds on all of them: the Timeline's
- * brush over a year is `BETWEEN` two numbers, and a type read raw kept the year as GraphAr's text
- * (`Cannot mix values of type VARCHAR and DECIMAL in BETWEEN`).
+ * A type's rows under the global id: `dense_id`, then every property by its own name, as the type's
+ * table holds it. Every reader of a type reads it here — the canvas's kept ids, the search, the
+ * titles, the union — so a clause published on one relation binds on all of them. A year is already
+ * a number there: `rdf(graph)` gives each type a table with its `xsd:gYear` columns as `BIGINT`, so
+ * nothing here casts one.
  */
 export function typeRows({ type, first }: Placed): Query {
-  const properties = Object.fromEntries(type.properties.map((p) => [p.name, isYear(p) ? yearOf(p.name) : p.name]));
+  const properties = Object.fromEntries(type.properties.map((p) => [p.name, p.name]));
   return Query.select({ [KEY]: cast(sql`${first} + ${column(type.index)}`, "UINTEGER") }, properties).from(verbatim(type.table));
 }
 
@@ -96,12 +95,11 @@ export function verticesOf(graph: Graph): Relation {
 const unions = new WeakMap<Graph, Relation>();
 
 function unionOf(graph: Graph): Relation {
-  // A column the types share is one column of one type; a year is its integer already (`typeRows`),
-  // and still a year, so a year in one type and text in another is no column of the union.
+  // A column the types share is one column of one type.
   const types = new Map<string, string | null>();
   for (const { properties } of graph.vertexTypes) {
     for (const property of properties) {
-      const type = isYear(property) ? "year" : property.type;
+      const type = property.type;
       const seen = types.get(property.name);
       types.set(property.name, seen === undefined || seen === type ? type : null);
     }

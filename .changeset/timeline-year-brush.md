@@ -1,5 +1,5 @@
 ---
-"@kanzo-tech/graph": patch
+"@kanzo-tech/graph": minor
 ---
 
-Brushing the Timeline over a year (a property the mapping declares `xsd:gYear`) now filters the graph canvas instead of failing with "Cannot mix values of type VARCHAR and DECIMAL in BETWEEN". Every type's rows read a year as its integer, as the vertices' union already did, so the canvas, the search and the titles see the same number the Timeline brushes. Nothing to change in a host.
+A year (a property the mapping declares `xsd:gYear`) is now read as the number `rdf(graph)` from `@kanzo-tech/graphar` puts in each type's table, and the graph no longer converts it from text itself. Brushing the Timeline over a year filters the canvas, the search and the titles. Hand the root the graph `rdf(graph)` returns, from the `@kanzo-tech/graphar` release after `0.1.0-alpha.10`. A graph that reaches the root with its years as text now shows them as text.

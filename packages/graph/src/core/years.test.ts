@@ -1,51 +1,37 @@
-import { literal, Query, sql } from "@kanzo-tech/mosaic";
+import { Query, sql } from "@kanzo-tech/mosaic";
 import { describe, expect, it } from "vitest";
 import { attach } from "../../test/corpus";
 import { placed, typeRows, verticesOf } from "./source";
-import { isYear, XSD_GYEAR, yearOf } from "./years";
+import { isYear, XSD_GYEAR } from "./years";
 
-describe("a year, which GraphAr keeps as text", () => {
-  it("reads as its integer, whatever lexical form xsd:gYear gave it", async () => {
-    const { coordinator } = await attach();
-    const read = async (value: unknown) => {
-      const rows = (await coordinator.query(Query.from(Query.select({ y: literal(value) })).select({ v: yearOf("y") }), { type: "json" })) as Iterable<{ v: number | null }>;
-      return Array.from(rows, (r) => r.v)[0];
-    };
-    expect(await read("1901")).toBe(1901);
-    expect(await read("-2100")).toBe(-2100);
-    expect(await read("0999Z")).toBe(999);
-    expect(await read("not a year")).toBeNull();
-    // A graph written before graphar kept a year as text: a date or a number, the same year.
-    expect(await read(new Date(Date.UTC(1901, 0, 1)))).toBe(1901);
-    expect(await read(1901)).toBe(1901);
+describe("a year, which graphar reads back as a number", () => {
+  /** The corpus with every type's `name` a year, as `rdf(graph)` gives it: a `BIGINT` in the type's table, and the datatype on the property. */
+  const asYears = (graph: Awaited<ReturnType<typeof attach>>["graph"]) => ({
+    ...graph,
+    vertexTypes: graph.vertexTypes.map((t) => ({
+      ...t,
+      table: `(SELECT * REPLACE (CAST(2014 AS BIGINT) AS "name") FROM ${t.table})`,
+      properties: t.properties.map((p) => (p.name === "name" ? { ...p, type: "BIGINT", dataType: "int64" as const, datatype: XSD_GYEAR } : p)),
+    })),
   });
 
-  it("is told by the datatype a graph read as RDF carries, and the union reads it as a number", async () => {
+  it("is told by the datatype a graph read as RDF carries", async () => {
     const { graph } = await attach();
     expect(graph.vertexTypes.flatMap((t) => t.properties).some(isYear)).toBe(false);
-    // The Person type's name declared a year, as `rdf(graph)` would carry it.
-    const typed = {
-      ...graph,
-      vertexTypes: graph.vertexTypes.map((t) => (t.type === "Person" ? { ...t, properties: t.properties.map((p) => (p.name === "name" ? { ...p, datatype: XSD_GYEAR } : p)) } : t)),
-    };
-    expect(typed.vertexTypes[0]!.properties.filter(isYear).map((p) => p.name)).toEqual(["name"]);
-    // A column a year in one type and text in another is no column of the union.
-    const columns = (g: typeof graph) => String(verticesOf(g).table).split(/ FROM /)[0];
-    expect(columns(typed)).not.toMatch(/"name"/);
-    expect(columns(graph)).toMatch(/"name"/);
-    // Declared a year in every type, it is one column, read as the year's integer.
-    const everywhere = { ...graph, vertexTypes: graph.vertexTypes.map((t) => ({ ...t, properties: t.properties.map((p) => (p.name === "name" ? { ...p, datatype: XSD_GYEAR } : p)) })) };
-    expect(columns(everywhere)).toMatch(/"name"/);
-    expect(String(verticesOf(everywhere).table)).toMatch(/TRY_CAST\(regexp_extract\(CAST\("name" AS VARCHAR\)/);
+    expect(asYears(graph).vertexTypes[0]!.properties.filter(isYear).map((p) => p.name)).toEqual(["name"]);
   });
 
-  it("is its integer in every type's rows, so the canvas binds the Timeline's numeric brush", async () => {
+  it("is read as the table holds it, so the canvas binds the Timeline's numeric brush with no cast", async () => {
     const { coordinator, graph } = await attach();
-    const typed = { ...graph, vertexTypes: graph.vertexTypes.map((t) => ({ ...t, properties: t.properties.map((p) => (p.name === "name" ? { ...p, datatype: XSD_GYEAR } : p)) })) };
-    // What the canvas asks for its kept ids: each type's rows under the brush's clause, as numbers.
-    const kept = Query.select({ n: sql`count(*)` })
+    const typed = asYears(graph);
+    expect(String(typeRows(placed(typed)[0]!))).not.toMatch(/CAST\("name"/);
+    // What the canvas asks for its kept ids: each type's rows under the brush's clause.
+    const kept = Query.select({ n: sql`count(*)::INTEGER` })
       .from(typeRows(placed(typed)[0]!))
       .where(sql`"name" BETWEEN 2013.03 AND 2015.14`);
-    await expect(coordinator.query(kept, { type: "json" })).resolves.toBeDefined();
+    const rows = Array.from((await coordinator.query(kept, { type: "json" })) as Iterable<{ n: number }>);
+    expect(rows[0]!.n).toBe(placed(typed)[0]!.type.count);
+    // A year in every type is one column of the union.
+    expect(String(verticesOf(typed).table).split(/ FROM /)[0]).toMatch(/"name"/);
   });
 });
