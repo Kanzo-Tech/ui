@@ -80,6 +80,21 @@ describe("ChartTimeline's window", () => {
     expect(window!.left).toBeGreaterThan(0);
     expect(window!.right).toBeLessThan(window!.width);
   });
+  it("reads a window brushed between hours as whole hours, the same in its chip, and play ends on it", async () => {
+    // Brushed in data at 5.3 and 9.6, which no bar's edge is: the window sticks to the edges 5 and
+    // 10 and holds the bars 5 to 9, so its readout and its chip read *5 – 9*, never *5.0 – 10.0*,
+    // and play's last frame is the same window (keasy's bike share timeline, 2026-12-26).
+    const { timeline, bar } = await parts();
+    await timeline.brush([5.3, 9.6]);
+    await expect.poll(() => timeline.range(), { timeout: 30_000 }).toBe("5 – 9");
+    await expect.poll(async () => (await bar.chips()).find((chip) => chip.includes("hour")), { timeout: 30_000 }).toBe("hour 5 – 9");
+    await timeline.play();
+    const button = page.getByRole("figure", { name: TITLE }).getByRole("button", { name: /^(Play|Pause) time$/ });
+    await expect.poll(async () => (await button.getAttribute("aria-pressed")) === "false", { timeout: 30_000 }).toBe(true);
+    expect(await timeline.range()).toBe("5 – 9");
+    expect((await bar.chips()).find((chip) => chip.includes("hour"))).toBe("hour 5 – 9");
+  });
+
   it("draws its bars once, at their width, so a first drag is not dropped with them", async () => {
     // Every svg the figure ever holds is tagged; Plot replaces its svg on each draw. Play mounted
     // after the first draw once narrowed the plot, and the bars were drawn three times.
