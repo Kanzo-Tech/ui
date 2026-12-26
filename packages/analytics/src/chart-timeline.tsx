@@ -1,6 +1,6 @@
 "use client";
 
-import { type SelectionClause, Query, count, isNotNull } from "@kanzo-tech/mosaic";
+import { type Selection, type SelectionClause, Query, count, isNotNull } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "./mosaic-provider.js";
 import { Interval1D } from "@uwdata/mosaic-plot";
 import { bin } from "./chart-bin.js";
@@ -340,10 +340,6 @@ function TimelineWindow({ playable }: { playable: boolean }) {
       const interval = intervalOf(plot());
       if (!interval || stuck.has(interval)) return;
       stuck.add(interval);
-      // Every clause the interval makes holds what its bars hold (`closedWindow`): a drag's end, a
-      // frame of play, and the brush a rebuilt plot republishes alike.
-      const clause = interval.clause.bind(interval);
-      interval.clause = (value: readonly unknown[]) => clause(value && closedWindow(value));
       interval.brush.on("end.stick", ({ selection, sourceEvent }: { selection: [number, number] | null; sourceEvent?: unknown }) => {
         const window = sourceEvent && selection ? stickWindow(brushedBy(interval), selection) : null;
         if (window && spansAll(brushedBy(interval), window)) interval.publish(null);
@@ -482,8 +478,49 @@ let clips = 0;
 
 /** The interval the plot on screen publishes through, if it has drawn one. */
 function intervalOf(plot: ChartPlot | null): Interval1D | null {
-  return (plot?.interactors.find((i): i is Interval1D => i instanceof Interval1D) ?? null);
+  const interval = plot?.interactors.find((i): i is Interval1D => i instanceof Interval1D) ?? null;
+  if (!interval) return null;
+  latest.set(interval.selection, interval);
+  if (!closing.has(interval)) {
+    closing.add(interval);
+    reopen(interval);
+    const clause = interval.clause.bind(interval);
+    interval.clause = (value: readonly unknown[]) => {
+      if (!value || latest.get(interval.selection) !== interval) return clause(value);
+      const window = closedWindow(reopen(interval, value));
+      opened.set(window, interval.value as readonly unknown[]);
+      return clause(window);
+    };
+  }
+  return interval;
 }
+
+/**
+ * The window `interval` brushes, given the one its clause held: a timeline mounted again is handed the
+ * page's clause as its value (`ChartRoot`'s hand-over), which is closed, and would draw and play one
+ * bar short of what was brushed.
+ */
+function reopen(interval: Interval1D, value: readonly unknown[] | null = interval.value as readonly unknown[] | null) {
+  const raw = value && opened.get(value);
+  if (raw) interval.value = raw as Interval1D["value"];
+  return raw ?? value!;
+}
+
+/**
+ * The intervals whose every clause holds what their bars hold (`closedWindow`): a drag's end, a frame
+ * of play, and the brush a rebuilt plot republishes alike. Each is made so the first time it is read
+ * here, and every path to an interval is `intervalOf` — the plot's own drawing included, which reads
+ * it on each new svg. Made only when the pointer first entered, a rebuilt plot's frames went out open.
+ *
+ * Only the interval on screen closes (`latest`, by the selection a rebuild hands on). One a rebuild
+ * replaced publishes through its heir and gives the heir the window as its value (`ChartRoot`'s
+ * hand-over), so it passes the window on as the brush drew it, and the heir closes it: closed by the
+ * one that went before, the heir's value lost its last bar, a bar a rebuild.
+ */
+const closing = new WeakSet<Interval1D>();
+const latest = new WeakMap<Selection, Interval1D>();
+/** Each closed window, to the window its interval brushed. */
+const opened = new WeakMap<readonly unknown[], readonly unknown[]>();
 
 /**
  * What `interval` brushes. Its mark is typed as the interactor's narrow view, but it is a vgplot
