@@ -126,11 +126,16 @@ export function lookFrom(values: Readonly<Record<string, string | undefined>> = 
     const options: readonly { value: string }[] = prefs[key].options;
     return options.some((o) => o.value === values[key]) ? (values[key] as string) : prefs[key].default;
   };
-  const legible = chosen("marks") === "legible";
+  const marks = chosen("marks");
+  const legible = marks === "legible";
   const edges = chosen("edges");
   const labels = chosen("labels") as LabelLevel;
   return {
-    size: legible ? [4, 13] : [2, 8],
+    // `dots` is a dot: 2,393 bike stations placed on a map at `dense` overlapped into one blob
+    // (keasy's NYC bike share example, 2026-12), and a map is read by where its points are, not by
+    // telling one apart. It keeps `dense`'s links. What would reverse it: a mark at 1 px the canvas
+    // cannot hover or pick.
+    size: legible ? [4, 13] : marks === "dots" ? [1, 4] : [2, 8],
     link: {
       render: edges !== "hidden",
       opacity: legible ? 0.28 : 0.42,

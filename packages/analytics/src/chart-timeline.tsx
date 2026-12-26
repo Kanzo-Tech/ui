@@ -1,6 +1,6 @@
 "use client";
 
-import { type SelectionClause, Query, count, isNotNull } from "@kanzo-tech/mosaic";
+import { type Selection, type SelectionClause, Query, count, isNotNull } from "@kanzo-tech/mosaic";
 import type { RelationExpr } from "./mosaic-provider.js";
 import { Interval1D } from "@uwdata/mosaic-plot";
 import { bin } from "./chart-bin.js";
@@ -48,6 +48,14 @@ export interface ChartTimelineProps {
 const MARGIN = { top: 14, right: 5, bottom: 2, left: 5 };
 /** How many bars the axis is cut into. */
 const BARS = 60;
+
+/**
+ * How the bars are binned. A number on a timeline is a year (`field`), and a year has no fraction:
+ * its bars are never narrower than one, so a window stuck to their edges is whole years
+ * (`2013 – 2017`, not `2012.9 – 2016.6`, reported on keasy's bike share map, 2026-12-26, where
+ * fourteen years at sixty bars made bars of a fifth). A date bins by its calendar and ignores it.
+ */
+export const BINS = { steps: BARS, minstep: 1 } as const;
 /** The window drawn as an outline: d3's grey fill over it would read as the part left out. */
 const BRUSH = { fillOpacity: 0, stroke: "currentColor", strokeOpacity: 0.6, rx: 3, ry: 3 };
 /** Cosmograph's `animationSpeed`: one bar every 50 ms, on an axis of 60 bars. */
@@ -115,7 +123,7 @@ export function ChartTimeline({
   playable = true,
   className,
 }: ChartTimelineProps) {
-  const bars = bin(field, { steps: BARS });
+  const bars = bin(field, BINS);
   const { locale } = useLocale();
   const axis = useMemo(() => axisFor(locale), [locale]);
   const read = useRelation(relation);
@@ -470,8 +478,49 @@ let clips = 0;
 
 /** The interval the plot on screen publishes through, if it has drawn one. */
 function intervalOf(plot: ChartPlot | null): Interval1D | null {
-  return (plot?.interactors.find((i): i is Interval1D => i instanceof Interval1D) ?? null);
+  const interval = plot?.interactors.find((i): i is Interval1D => i instanceof Interval1D) ?? null;
+  if (!interval) return null;
+  latest.set(interval.selection, interval);
+  if (!closing.has(interval)) {
+    closing.add(interval);
+    reopen(interval);
+    const clause = interval.clause.bind(interval);
+    interval.clause = (value: readonly unknown[]) => {
+      if (!value || latest.get(interval.selection) !== interval) return clause(value);
+      const window = closedWindow(reopen(interval, value));
+      opened.set(window, interval.value as readonly unknown[]);
+      return clause(window);
+    };
+  }
+  return interval;
 }
+
+/**
+ * The window `interval` brushes, given the one its clause held: a timeline mounted again is handed the
+ * page's clause as its value (`ChartRoot`'s hand-over), which is closed, and would draw and play one
+ * bar short of what was brushed.
+ */
+function reopen(interval: Interval1D, value: readonly unknown[] | null = interval.value as readonly unknown[] | null) {
+  const raw = value && opened.get(value);
+  if (raw) interval.value = raw as Interval1D["value"];
+  return raw ?? value!;
+}
+
+/**
+ * The intervals whose every clause holds what their bars hold (`closedWindow`): a drag's end, a frame
+ * of play, and the brush a rebuilt plot republishes alike. Each is made so the first time it is read
+ * here, and every path to an interval is `intervalOf` — the plot's own drawing included, which reads
+ * it on each new svg. Made only when the pointer first entered, a rebuilt plot's frames went out open.
+ *
+ * Only the interval on screen closes (`latest`, by the selection a rebuild hands on). One a rebuild
+ * replaced publishes through its heir and gives the heir the window as its value (`ChartRoot`'s
+ * hand-over), so it passes the window on as the brush drew it, and the heir closes it: closed by the
+ * one that went before, the heir's value lost its last bar, a bar a rebuild.
+ */
+const closing = new WeakSet<Interval1D>();
+const latest = new WeakMap<Selection, Interval1D>();
+/** Each closed window, to the window its interval brushed. */
+const opened = new WeakMap<readonly unknown[], readonly unknown[]>();
 
 /**
  * What `interval` brushes. Its mark is typed as the interactor's narrow view, but it is a vgplot
@@ -497,7 +546,8 @@ export function edgesOf({ scale, mark }: Pick<Brushed, "scale" | "mark">): unkno
   const time = scale.type === "utc" || scale.type === "time";
   const at = new Map<number, unknown>();
   for (const raw of [...Array.from(x1), ...Array.from(x2)]) {
-    const value = time && !(raw instanceof Date) ? new Date(Number(raw)) : raw;
+    // A year's edge is a whole year (`BINS`); the bin's arithmetic gives it as `2016.9999999999998`.
+    const value = time ? (raw instanceof Date ? raw : new Date(Number(raw))) : Math.round(Number(raw));
     at.set(+(value as number), value);
   }
   return [...at.keys()].sort((a, b) => a - b).map((k) => at.get(k));
@@ -557,9 +607,38 @@ function moveWindow(interval: Interval1D, window: readonly [unknown, unknown]) {
 const DAY: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" };
 const MONTH: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", timeZone: "UTC" };
 
-/** *1950 – 1960*: a year as its integer, a date as a day. */
+/**
+ * **A window holds its bars, and nothing past the last.** A bar is `[x1, x2)`: the year 2016's bar
+ * runs from 2016 to 2017, and 2017 is the next bar's. A window from edge to edge is the same
+ * half-open run, and the clause a timeline publishes is `BETWEEN`, closed at both ends — so the
+ * clause's upper end is the last value the window holds: a year one below the edge, a time one
+ * millisecond below it. One criterion for the filter, every frame of play, the chip and the readout:
+ * the window over the bars 2013 to 2016 counts 2013 to 2016, and reads *2013 – 2016*. Before it, the
+ * filter missed 2017 by a float's luck (`2016.9999999999998`) and play's last frame took it in.
+ *
+ * A window whose end is no edge — a drag in progress, which `stickWindow` moves to the edges at its
+ * end — is left as it is: a fractional year is not a bar's end.
+ *
+ * Rejected: a half-open predicate (`>= from AND < to`) in place of the lowered end, which needs no
+ * unit. The clause's value is what Mosaic's pre-aggregation filters by (`PreAggregator`'s interval
+ * dimensions rebuild the predicate from `clause.value` as `BETWEEN`), and what every chip reads, so
+ * a predicate that disagreed with its value would filter one way here and another there. The cost
+ * of the unit: a number that is not whole would lose the last bar's fraction above its last whole
+ * value, and no number reaches here but a year (`field`; keasy offers a time or an `xsd:gYear`, and
+ * `filterControl` a temporal field); a timestamp finer than JavaScript's millisecond loses a value
+ * in the last millisecond before the edge. *What would reverse it:* a number that is not whole on
+ * a timeline, or a sub-millisecond time whose edge matters, and an interval clause in Mosaic that
+ * carries an open end through its pre-aggregation.
+ */
+export function closedWindow(window: readonly unknown[]): [unknown, unknown] {
+  const [from, to] = window;
+  if (to instanceof Date) return [from, new Date(+to - 1)];
+  return [from, typeof to === "number" && Number.isInteger(to) ? to - 1 : to];
+}
+
+/** *1950 – 1959*: the window as its clause holds it (`closedWindow`), a year as its integer, a date as a day. */
 export function readWindow(window: readonly unknown[], locale?: string): string {
-  const [from, to] = window.map((v) =>
+  const [from, to] = closedWindow(window).map((v) =>
     v instanceof Date ? v.toLocaleDateString(locale, DAY) : typeof v === "number" ? String(Math.round(v)) : String(v),
   );
   return `${from} – ${to}`;
