@@ -340,6 +340,10 @@ function TimelineWindow({ playable }: { playable: boolean }) {
       const interval = intervalOf(plot());
       if (!interval || stuck.has(interval)) return;
       stuck.add(interval);
+      // Every clause the interval makes holds what its bars hold (`closedWindow`): a drag's end, a
+      // frame of play, and the brush a rebuilt plot republishes alike.
+      const clause = interval.clause.bind(interval);
+      interval.clause = (value: readonly unknown[]) => clause(value && closedWindow(value));
       interval.brush.on("end.stick", ({ selection, sourceEvent }: { selection: [number, number] | null; sourceEvent?: unknown }) => {
         const window = sourceEvent && selection ? stickWindow(brushedBy(interval), selection) : null;
         if (window && spansAll(brushedBy(interval), window)) interval.publish(null);
@@ -505,7 +509,8 @@ export function edgesOf({ scale, mark }: Pick<Brushed, "scale" | "mark">): unkno
   const time = scale.type === "utc" || scale.type === "time";
   const at = new Map<number, unknown>();
   for (const raw of [...Array.from(x1), ...Array.from(x2)]) {
-    const value = time && !(raw instanceof Date) ? new Date(Number(raw)) : raw;
+    // A year's edge is a whole year (`BINS`); the bin's arithmetic gives it as `2016.9999999999998`.
+    const value = time ? (raw instanceof Date ? raw : new Date(Number(raw))) : Math.round(Number(raw));
     at.set(+(value as number), value);
   }
   return [...at.keys()].sort((a, b) => a - b).map((k) => at.get(k));
@@ -565,9 +570,28 @@ function moveWindow(interval: Interval1D, window: readonly [unknown, unknown]) {
 const DAY: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" };
 const MONTH: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", timeZone: "UTC" };
 
-/** *1950 – 1960*: a year as its integer, a date as a day. */
+/**
+ * **A window holds its bars, and nothing past the last.** A bar is `[x1, x2)`: the year 2016's bar
+ * runs from 2016 to 2017, and 2017 is the next bar's. A window from edge to edge is the same
+ * half-open run, and the clause a timeline publishes is `BETWEEN`, closed at both ends — so the
+ * clause's upper end is the last value the window holds: a year one below the edge, a time one
+ * millisecond below it. One criterion for the filter, every frame of play, the chip and the readout:
+ * the window over the bars 2013 to 2016 counts 2013 to 2016, and reads *2013 – 2016*. Before it, the
+ * filter missed 2017 by a float's luck (`2016.9999999999998`) and play's last frame took it in.
+ *
+ * A window whose end is no edge — a drag in progress, which `stickWindow` moves to the edges at its
+ * end — is left as it is: a fractional year is not a bar's end. *What would reverse it:* a
+ * timeline over numbers that are not whole, which the component's contract (`field`) does not admit.
+ */
+export function closedWindow(window: readonly unknown[]): [unknown, unknown] {
+  const [from, to] = window;
+  if (to instanceof Date) return [from, new Date(+to - 1)];
+  return [from, typeof to === "number" && Number.isInteger(to) ? to - 1 : to];
+}
+
+/** *1950 – 1959*: the window as its clause holds it (`closedWindow`), a year as its integer, a date as a day. */
 export function readWindow(window: readonly unknown[], locale?: string): string {
-  const [from, to] = window.map((v) =>
+  const [from, to] = closedWindow(window).map((v) =>
     v instanceof Date ? v.toLocaleDateString(locale, DAY) : typeof v === "number" ? String(Math.round(v)) : String(v),
   );
   return `${from} – ${to}`;
