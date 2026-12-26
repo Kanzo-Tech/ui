@@ -580,8 +580,18 @@ const MONTH: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", tim
  * filter missed 2017 by a float's luck (`2016.9999999999998`) and play's last frame took it in.
  *
  * A window whose end is no edge — a drag in progress, which `stickWindow` moves to the edges at its
- * end — is left as it is: a fractional year is not a bar's end. *What would reverse it:* a
- * timeline over numbers that are not whole, which the component's contract (`field`) does not admit.
+ * end — is left as it is: a fractional year is not a bar's end.
+ *
+ * Rejected: a half-open predicate (`>= from AND < to`) in place of the lowered end, which needs no
+ * unit. The clause's value is what Mosaic's pre-aggregation filters by (`PreAggregator`'s interval
+ * dimensions rebuild the predicate from `clause.value` as `BETWEEN`), and what every chip reads, so
+ * a predicate that disagreed with its value would filter one way here and another there. The cost
+ * of the unit: a number that is not whole would lose the last bar's fraction above its last whole
+ * value, and no number reaches here but a year (`field`; keasy offers a time or an `xsd:gYear`, and
+ * `filterControl` a temporal field); a timestamp finer than JavaScript's millisecond loses a value
+ * in the last millisecond before the edge. *What would reverse it:* a number that is not whole on
+ * a timeline, or a sub-millisecond time whose edge matters, and an interval clause in Mosaic that
+ * carries an open end through its pre-aggregation.
  */
 export function closedWindow(window: readonly unknown[]): [unknown, unknown] {
   const [from, to] = window;
