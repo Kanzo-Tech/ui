@@ -108,7 +108,7 @@ describe("@kanzo-tech/graph public surface", () => {
     expect(surface.GRID).toBeUndefined();
     expect(surface.SPACE).toBeUndefined();
     expect(GRAPH.lookFrom({ marks: "legible" }).size).toEqual([4, 13]);
-    expect(GRAPH.lookFrom({ marks: "fine" }).size).toEqual([1, 4]);
+    expect(GRAPH.lookFrom({ marks: "dots" }).size).toEqual([1, 4]);
     expect(GRAPH.simFrom({ gravity: "0.5" }).gravity).toBe(0.5);
   });
 
