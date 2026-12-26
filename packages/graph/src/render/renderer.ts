@@ -12,7 +12,7 @@ import { CELL } from "./label-limits";
 import { nearest } from "./direction";
 import { planChange, planFrame, type Dirty, type Seen } from "./frame";
 import { decayFor, highlighted, LINKS_WHILE_RUNNING, placedByData, simulating } from "./motion";
-import { cornersOf, placed, placementOf } from "./placement";
+import { cornersOf, placed, placementOf, remember } from "./placement";
 import { holdDevice, webglBox } from "./webgl";
 
 /* cosmos.gl 3.x traps that typecheck: `setConfig` resets to defaults first (use `setConfigPartial`);
@@ -223,7 +223,10 @@ export function createRenderer(host: HTMLDivElement, store: GraphStore, events: 
    * either way, since the box is the device's.
    */
   function position(geometry: Geometry, kept: Arrangement | null): Float32Array {
-    const placement = geometry.bound && geometry.extent ? placementOf(geometry.extent, box as number) : null;
+    const { aspectRatio } = store.getOptions();
+    const canvas = host.clientHeight > 0 ? host.clientWidth / host.clientHeight : 1;
+    const placement = geometry.bound && geometry.extent ? placementOf(geometry.extent, box as number, aspectRatio, canvas) : null;
+    remember(graph, placement);
     graph.setConfigPartial({ spaceSize: placement?.side ?? geometry.space, simulationDecay: decayFor(geometry.size) });
     if (kept?.view) camera.restore(kept.view);
     else if (placement && geometry.extent) camera.frame(cornersOf(geometry.extent, placement));

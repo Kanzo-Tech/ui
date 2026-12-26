@@ -18,6 +18,12 @@ export interface GraphOptions extends Channels {
    * beside every chart on the page.
    */
   engine: Engine | null;
+  /**
+   * How long one unit of `x` is in units of `y` — Observable Plot's `aspectRatio`. Default 1: a map,
+   * a degree each way the same length. `null` frees the two scales, so bound columns in unrelated
+   * units (a year, a ratio) fill the canvas at its own proportions. `render/placement.ts` says why.
+   */
+  aspectRatio?: number | null;
   /** Which column the size ramp is spent on — Plot's `r`. */
   r?: string;
   /** Which column a label and the hover card show — Plot's `title`. Absent, each table's `identity`. */

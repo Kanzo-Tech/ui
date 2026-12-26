@@ -1,6 +1,6 @@
 import type { Graph } from "@cosmos.gl/graph";
 import type { Geometry } from "../core/load";
-import { placementOf } from "../render/placement";
+import { placedAt, placementGiven } from "../render/placement";
 
 /**
  * **Where the canvas draws, said on its element** — as Observable Plot puts `scale(channel)` on the
@@ -10,10 +10,10 @@ import { placementOf } from "../render/placement";
  * Madrid* with it rather than at a share of the canvas's width. Always there, in every page: nothing
  * looks for a test. Before the canvas has drawn, both answer `NaN`.
  *
- * Data reaches space through the renderer's placement, which is rebuilt here from the extent and the
- * `spaceSize` the renderer gave cosmos.gl — `placementOf` maps a side back to the same `k`, since the
- * side is the extent's longest edge times `k`. A layout that binds neither `x` nor `y` has no data
- * coordinates, and its space is what a point means.
+ * Data reaches space through the placement the renderer gave this graph (`placementGiven`), read
+ * rather than worked out again: with free scales (`aspectRatio={null}`) it depends on the canvas's
+ * proportions when it was placed, which nothing reads back. A layout that binds neither `x` nor `y`
+ * has no data coordinates, and its space is what a point means.
  */
 export interface Placed {
   screenOf(vertex: number): [number, number];
@@ -33,10 +33,8 @@ export function place(element: HTMLElement, graph: () => Graph | null, geometry:
     screenAt({ x, y }) {
       const drawn = graph();
       if (!drawn) return nowhere;
-      const extent = geometry()?.extent;
-      if (!extent) return drawn.spaceToScreenPosition([x, y]);
-      const at = placementOf(extent, drawn.config.spaceSize);
-      return drawn.spaceToScreenPosition([x * at.k + at.dx, y * at.k + at.dy]);
+      const at = geometry()?.extent ? placementGiven(drawn) : undefined;
+      return drawn.spaceToScreenPosition(at ? placedAt({ x, y }, at) : [x, y]);
     },
   };
   Object.assign(element, placed);
