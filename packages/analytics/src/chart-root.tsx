@@ -321,6 +321,28 @@ const EMPTY_CONFIG: ChartConfig = {};
  * `aria-busy` until it has drawn and while a query runs. A test reads where a value falls from the
  * `scale` Plot puts on its own output, so the chart registers nothing with anyone.
  */
+/**
+ * **A brush lets go of the tip its press pinned.** Plot pins a mark's tip on any press over the plot
+ * and lets it go on the next press elsewhere; a brush starts with a press, so every brush pinned the
+ * tip of the bar it began on, and it floated over the chart through the drag and after it, the
+ * pointer gone (reported on keasy's bike share demo, 2026-12-27: *x 75–80 / y 466* over the electric
+ * histogram). So a drag — a move with the button down — lets go of every pinned tip in `host`, as the
+ * next press would, by giving Plot that press on the tip's own svg. A press that does not move still
+ * pins, as it did: the rest of the tip is Plot's.
+ *
+ * Pinned is read off the tip: Plot draws an unpinned one with `pointer-events="none"`, and a pinned
+ * one without it, so the reader can select its text. *What would reverse it:* a Plot that exposes
+ * its pointer's state, or releases a pin on a drag itself.
+ */
+export function releasePinnedTips(host: Element) {
+  for (const tip of host.querySelectorAll<SVGGElement>('g[aria-label="tip"]')) {
+    if (!tip.firstElementChild || tip.getAttribute("pointer-events") === "none") continue;
+    const press = new Event("pointerdown", { bubbles: false, cancelable: true });
+    Object.defineProperty(press, "pointerType", { value: "mouse" });
+    tip.ownerSVGElement?.dispatchEvent(press);
+  }
+}
+
 export function ChartRoot(props: ChartRootProps) {
   const {
     relation,
@@ -373,6 +395,17 @@ export function ChartRoot(props: ChartRootProps) {
   // mounts again (`ClausePlace`).
   useEffect(() => () => slots.current.forEach((slot) => releasePlace(slot.place)), [selection]);
   const host = useRef<HTMLDivElement | null>(null);
+  // A drag over the plot lets go of a pinned tip (`releasePinnedTips`).
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const drag = (event: PointerEvent) => {
+      if (event.buttons & 1) releasePinnedTips(node);
+    };
+    node.addEventListener("pointermove", drag, { capture: true });
+    return () => node.removeEventListener("pointermove", drag, { capture: true });
+  }, []);
+
   // The marks of the plot on screen, so `MosaicClients` reaches them without rebuilding the plot.
   const marks = useRef<readonly PlotMark[]>([]);
   // Each mark is a Mosaic client the plot connected: it leaves the coordinator with the plot, by
