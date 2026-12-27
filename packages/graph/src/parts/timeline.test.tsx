@@ -258,13 +258,15 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
      * Brush the years `[from, to]` as a drag would: the pointer enters the plot, the brush publishes
      * its pixels, and the gesture ends with the event a drag carries.
      */
-    const brush = async (from: number, to: number) => {
+    const brush = async (from: number, to: number, { enter = true }: { enter?: boolean } = {}) => {
       const [interval] = (await ready()).interactors;
       const extent: [number, number] = [interval!.scale.apply(from), interval!.scale.apply(to)];
       act(() => {
-        container.querySelector("[aria-label='Timeline: born'] svg")!.dispatchEvent(new Event("pointerenter"));
+        if (enter) container.querySelector("[aria-label='Timeline: born'] svg")!.dispatchEvent(new Event("pointerenter"));
         interval!.publish(extent);
-        interval!.brush.on("end.stick")?.({ selection: extent, sourceEvent: new Event("pointerup") });
+        const end = interval!.brush.on("end.stick");
+        if (!end) throw new Error("the brush has not learned to stick");
+        end({ selection: extent, sourceEvent: new Event("pointerup") });
       });
       await act(() => settle(corpus));
     };
@@ -284,6 +286,15 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     // The brush's end snaps the window to the bars' edges once the rebuilt plot's bars have answered,
     // which a loaded runner can deliver after one settle: wait for the clause's state, not a moment.
     await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1903 – 1906"]), WAIT);
+  });
+
+  it("sticks a drag that began without the pointer entering the plot, so its clause holds whole years", async () => {
+    const corpus = await attach();
+    const { brush, chips } = await drawn(corpus);
+    // A gesture straight onto the bars: no pointerenter, so Mosaic never activated the selection.
+    // Unstuck, the chip read the pixels inverted (`born 1901.6 – 1904.4`) and the filter dropped a bar.
+    await brush(1901.6, 1904.4, { enter: false });
+    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1902 – 1903"]), WAIT);
   });
 
   it("holds one clause and one chip through every state play passes — a rebuild and a stale brush included", async () => {
