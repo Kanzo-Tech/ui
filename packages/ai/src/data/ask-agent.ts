@@ -24,6 +24,12 @@ export interface AskAgentOptions extends Pick<AskInput, "graph" | "engine"> {
   readonly model: LanguageModel;
   /** At most this many model calls, the last one the answer. A model in the page is given fewer. */
   readonly steps?: number;
+  /**
+   * Who decides the steps. `"agent"` (the default): the model, up to `steps`. `"search"`: the loop —
+   * one `find`, then `query` until a statement reads rows (at most `SEARCH_QUERIES`), then the answer.
+   * The same tools and the same loop; only who picks the next tool changes.
+   */
+  readonly mode?: "agent" | "search";
 }
 
 /** As many rows of a statement as the model reads back: enough to see a ranking, few enough for a small context. */
@@ -31,6 +37,27 @@ const SHOWN = 20;
 
 /** The model calls a host lets the agent make when it names none: a lookup, a few statements and the answer. */
 const STEPS = 8;
+
+/** The statements a search may write: one, and one more when the first is refused or reads nothing. */
+const SEARCH_QUERIES = 2;
+
+/** Whether a step's `query` read rows: what ends a search. */
+const read = (step: Pick<StepResult<ToolSet>, "toolResults">) =>
+  step.toolResults.some((r) => {
+    const output = r.output as AskQueryOutput | undefined;
+    return typeof output === "object" && output !== null && "rows" in output && output.rows.length > 0;
+  });
+
+/**
+ * A search's steps, fixed by the loop: `find` first, `query` until one reads rows, then the answer
+ * with no tool. A small model given the choice measured looping on an empty `find` and ending on a
+ * tool call; here it only ever writes the next argument, which is what the one-shot reading asked of it.
+ */
+function searchStep({ stepNumber, steps }: { stepNumber: number; steps: readonly Pick<StepResult<ToolSet>, "toolResults">[] }) {
+  if (stepNumber === 0) return { activeTools: ["find" as const], toolChoice: { type: "tool" as const, toolName: "find" as const } };
+  if (stepNumber > SEARCH_QUERIES || read(steps.at(-1)!)) return { activeTools: [], toolChoice: "none" as const };
+  return { activeTools: ["query" as const], toolChoice: { type: "tool" as const, toolName: "query" as const } };
+}
 
 const INSTRUCTIONS = `You answer questions about a graph's data by running DuckDB SQL over its tables, then answering in a few plain sentences.
 Each vertex type is a table of its name, its key the column id and its properties the others; each edge type is a table of two columns, src and dst, the ids of its source and its destination.
@@ -96,14 +123,16 @@ export function askTools(input: Pick<AskInput, "graph" | "engine">) {
 /** The agent: the schema in its instructions, `askTools`, and at most `steps` model calls. */
 export async function askAgent(options: AskAgentOptions, signal?: AbortSignal) {
   const values = await valuesOf(options.graph, options.engine, signal);
-  const steps = options.steps ?? STEPS;
+  const search = options.mode === "search";
+  const steps = search ? SEARCH_QUERIES + 2 : (options.steps ?? STEPS);
   return new ToolLoopAgent({
     model: options.model,
     instructions: `${INSTRUCTIONS}\n\n${schemaOf(options, values)}`,
     tools: askTools(options),
     stopWhen: isStepCount(steps),
     // The last call answers: a loop that ends on a tool call ends with nothing to show.
-    prepareStep: ({ stepNumber }) => (stepNumber === steps - 1 ? { toolChoice: "none" as const, activeTools: [] } : {}),
+    prepareStep: (step) =>
+      search ? searchStep(step) : step.stepNumber === steps - 1 ? { toolChoice: "none" as const, activeTools: [] } : {},
   });
 }
 
