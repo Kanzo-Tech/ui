@@ -67,17 +67,26 @@ export type AskQueryOutput = { readonly rows: readonly QueryRow[]; readonly coun
 
 /** The agent's tools over `input`: `find` and `query`. */
 export function askTools(input: Pick<AskInput, "graph" | "engine">) {
+  // What refused each statement already run: Qwen3.5-9B sent one failing statement seven times over.
+  const refused = new Map<string, string>();
   return {
     find: tool({
       description: "Find how values named in some words are written in the data: which table and property hold them.",
       inputSchema: jsonSchema<{ words: string }>({ type: "object", properties: { words: { type: "string" } }, required: ["words"], additionalProperties: false }),
-      execute: async ({ words }, { abortSignal }) => (await found({ ...input, question: words }, abortSignal)).map((f) => ({ table: f.type, property: f.property, value: f.value })),
+      execute: async ({ words }, { abortSignal }) => {
+        const values = (await found({ ...input, question: words }, abortSignal)).map((f) => ({ table: f.type, property: f.property, value: f.value }));
+        // An empty list said nothing: Qwen3.5-9B asked again for the same words six times running.
+        return values.length ? values : `No value in the data is written as any of «${words}». find looks up values, not tables or properties: those are listed in the instructions.`;
+      },
     }),
     query: tool({
       description: `Run one DuckDB SELECT over the tables. Returns its first ${SHOWN} rows and how many rows it read.`,
       inputSchema: jsonSchema<{ sql: string }>({ type: "object", properties: { sql: { type: "string" } }, required: ["sql"], additionalProperties: false }),
       execute: async ({ sql }): Promise<AskQueryOutput> => {
+        const again = refused.get(sql.trim());
+        if (again !== undefined) return { refused: `This exact statement already failed: ${again} Write a different one.` };
         const read = await readSql(sql, { ...input, question: "" });
+        if ("refused" in read) refused.set(sql.trim(), read.refused);
         return "refused" in read ? read : { rows: read.rows.slice(0, SHOWN), count: read.rows.length };
       },
     }),
@@ -87,11 +96,14 @@ export function askTools(input: Pick<AskInput, "graph" | "engine">) {
 /** The agent: the schema in its instructions, `askTools`, and at most `steps` model calls. */
 export async function askAgent(options: AskAgentOptions, signal?: AbortSignal) {
   const values = await valuesOf(options.graph, options.engine, signal);
+  const steps = options.steps ?? STEPS;
   return new ToolLoopAgent({
     model: options.model,
     instructions: `${INSTRUCTIONS}\n\n${schemaOf(options, values)}`,
     tools: askTools(options),
-    stopWhen: isStepCount(options.steps ?? STEPS),
+    stopWhen: isStepCount(steps),
+    // The last call answers: a loop that ends on a tool call ends with nothing to show.
+    prepareStep: ({ stepNumber }) => (stepNumber === steps - 1 ? { toolChoice: "none" as const, activeTools: [] } : {}),
   });
 }
 
@@ -108,7 +120,7 @@ export function unbacked(text: string, question: string, steps: readonly Pick<St
   const cells = steps.flatMap((step) =>
     step.toolResults.flatMap((result) => {
       const output = result.output as AskQueryOutput | undefined;
-      return output && "rows" in output ? [output.count, ...output.rows.flatMap((row) => Object.values(row))] : [];
+      return typeof output === "object" && output !== null && "rows" in output ? [output.count, ...output.rows.flatMap((row) => Object.values(row))] : [];
     }),
   );
   const numbers = cells.map(Number).filter((n) => Number.isFinite(n));
