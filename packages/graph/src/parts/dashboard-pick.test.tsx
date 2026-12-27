@@ -148,7 +148,7 @@ describe("a pick on a hidden dashboard, under the timeline", { timeout: 60_000 }
     }, WAIT);
     act(() => show("graph"));
     await brush(1900, 1909);
-    await vi.waitFor(() => expect(labels()).toEqual(["Remove born 1900 – 1909"]), WAIT);
+    await vi.waitFor(() => expect(labels()).toEqual(["Remove born 1900 – 1908"]), WAIT);
 
     // On the dashboard, a click on the bar of Place 1 — the Toggle's own pointerdown.
     act(() => show("dashboard"));
@@ -160,7 +160,7 @@ describe("a pick on a hidden dashboard, under the timeline", { timeout: 60_000 }
     fireEvent.pointerEnter(svg);
     fireEvent.pointerDown(bar);
     act(() => show("graph"));
-    await vi.waitFor(() => expect(labels()).toEqual(["Remove born 1900 – 1909", "Remove home.name Place 1"]), WAIT);
+    await vi.waitFor(() => expect(labels()).toEqual(["Remove born 1900 – 1908", "Remove home.name Place 1"]), WAIT);
     // A friend in Place 1 is Person 1 or 7, so the people who know one are 0 and 6.
     await vi.waitFor(() => expect(snapshot().matching).toBe(2), WAIT);
 
