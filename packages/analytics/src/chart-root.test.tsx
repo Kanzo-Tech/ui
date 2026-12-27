@@ -8,7 +8,7 @@ import { ChartAxisX } from "./chart-axes.js";
 import { ChartLegend } from "./chart-legend.js";
 import { ChartToggleX } from "./chart-interactors.js";
 import { ChartBarY } from "./chart-marks.js";
-import { ChartRoot, useChartContext, type ChartContextValue } from "./chart-root.js";
+import { ChartRoot, releasePinnedTips, useChartContext, type ChartContextValue } from "./chart-root.js";
 
 /**
  * Render smoke only. vgplot needs a live coordinator to produce an SVG, and `TokenizedPlot`
@@ -137,5 +137,37 @@ describe("ChartLegend", () => {
     // The swatch wears the slot token rather than a resolved colour: the browser resolves it, and
     // that is what makes the legend follow the active scheme and the theme without re-rendering.
     expect(items[0]?.querySelector("[aria-hidden]")).toHaveProperty("style.background", "var(--chart-1)");
+  });
+});
+
+describe("releasePinnedTips", () => {
+  /** A plot's svg holding one tip, pinned or not, as Plot draws it, and the presses Plot is given. */
+  function plot(pinned: boolean) {
+    const host = document.createElement("div");
+    host.innerHTML = `<svg><g aria-label="tip"${pinned ? "" : ' pointer-events="none"'}><g><text>x 75–80</text></g></g></svg>`;
+    const presses: string[] = [];
+    host.querySelector("svg")!.addEventListener("pointerdown", (event) => presses.push((event as PointerEvent).pointerType));
+    return { host, presses };
+  }
+
+  it("gives Plot the press that lets a pinned tip go, as a drag over the plot begins", () => {
+    const { host, presses } = plot(true);
+    releasePinnedTips(host);
+    expect(presses).toEqual(["mouse"]);
+  });
+
+  it("leaves a tip that is only shown, so a drag pins nothing Plot had not pinned", () => {
+    const { host, presses } = plot(false);
+    releasePinnedTips(host);
+    expect(presses).toEqual([]);
+  });
+
+  it("presses nowhere with no tip drawn", () => {
+    const host = document.createElement("div");
+    host.innerHTML = '<svg><g aria-label="tip"></g></svg>';
+    const presses: Event[] = [];
+    host.querySelector("svg")!.addEventListener("pointerdown", (event) => presses.push(event));
+    releasePinnedTips(host);
+    expect(presses).toEqual([]);
   });
 });
