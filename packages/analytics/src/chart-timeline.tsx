@@ -330,11 +330,18 @@ function TimelineWindow({ playable }: { playable: boolean }) {
     return () => drawn.disconnect();
   }, [plot, frame, range]);
 
-  // An interval activates its selection when the pointer enters the plot, before any drag: that
-  // is when its brush learns to stick. A brush ends a gesture with `sourceEvent`; a move made here
-  // ends with none, so sticking never feeds itself. The gesture's end is a new range, read then
-  // rather than when the page delivers it: Play, the readout and the clip have it at once.
+  // Each interval's brush learns to stick as soon as Plot draws it, on every new svg, and again when
+  // it activates its selection. A brush ends a gesture with `sourceEvent`; a move made here ends with
+  // none, so sticking never feeds itself. The gesture's end is a new range, read then rather than
+  // when the page delivers it: Play, the readout and the clip have it at once.
+  //
+  // Not on activation alone, as it was: Mosaic activates when the pointer enters the plot with no
+  // button down, and a drag that began without that event — a page reloaded under the pointer, a
+  // gesture straight onto the bars — ended unstuck. Its clause was the pixels inverted, a year as
+  // `2013.04`: the chip read *2013.0 – 2016.5* and the filter left out the first bar (265 of keasy's
+  // 548 bike share stations, 2014–2016), while the readout, which snaps, said 2013 – 2017.
   useEffect(() => {
+    const host = anchor.current?.closest("[role=figure]")?.querySelector("[data-slot=chart]");
     const stuck = new WeakSet<Interval1D>();
     const learn = () => {
       const interval = intervalOf(plot());
@@ -347,8 +354,14 @@ function TimelineWindow({ playable }: { playable: boolean }) {
         if (sourceEvent) transport.current.read();
       });
     };
+    const drawn = new MutationObserver(learn);
+    if (host) drawn.observe(host, { childList: true, subtree: true });
+    learn();
     as.addEventListener("activate", learn);
-    return () => as.removeEventListener("activate", learn);
+    return () => {
+      drawn.disconnect();
+      as.removeEventListener("activate", learn);
+    };
   }, [as, plot]);
 
   useEffect(() => {
