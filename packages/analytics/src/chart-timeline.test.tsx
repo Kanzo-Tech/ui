@@ -3,7 +3,8 @@ import { engineOver } from "../test/engine";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Coordinator } from "@uwdata/mosaic-core";
-import { ChartTimeline, edgesOf, rangeOf, readWindow, spansAll, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
+import { binSpec } from "@uwdata/mosaic-sql";
+import { BINS, ChartTimeline, closedWindow, edgesOf, rangeOf, readWindow, spansAll, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
 
 /** Pixels are years here: an axis of 0 – 600 drawn as 60 bars of 10, the brushed mark's data. */
 const scale = { apply: (v: unknown) => Number(v), type: "linear" };
@@ -20,6 +21,15 @@ describe("rangeOf", () => {
   it("has nothing to play without a range, so Play never sweeps a range nobody chose", () => {
     expect(rangeOf(brushed(undefined))).toBeNull();
     expect(rangeOf({ scale, mark: { data: null }, value: [100, 200] })).toBeNull();
+  });
+});
+
+describe("BINS", () => {
+  it("never bins a year finer than one, so a window over fourteen years is whole years", () => {
+    const { min, max, steps } = binSpec(2013, 2026, BINS);
+    expect([min, max, steps]).toEqual([2013, 2026, 13]);
+    // Without the floor sixty bars would be a fifth of a year each: the chip read `2012.9 – 2016.6`.
+    expect(binSpec(2013, 2026, { steps: BINS.steps }).steps).toBeGreaterThan(13);
   });
 });
 
@@ -79,9 +89,38 @@ describe("edgesOf", () => {
 });
 
 describe("readWindow", () => {
-  it("reads a year as its integer and a date as a day", () => {
+  it("reads a year as its integer and a date as a day, the window as its clause holds it", () => {
     expect(readWindow([1949.6, 1960.2])).toBe("1950 – 1960");
-    expect(readWindow([new Date(Date.UTC(2010, 1, 14)), new Date(Date.UTC(2011, 0, 1))])).toMatch(/2010.*–.*2011/);
+    // Up to the edge 2011-01-01 is up to the last day before it.
+    expect(readWindow([new Date(Date.UTC(2010, 1, 14)), new Date(Date.UTC(2011, 0, 1))], "en-US")).toBe("Feb 14, 2010 – Dec 31, 2010");
+  });
+});
+
+describe("closedWindow", () => {
+  /** Fourteen yearly bars, 2013 to 2026, their edges as the bin's arithmetic gives them. */
+  const years = Array.from({ length: 14 }, (_, i) => 2013 + i);
+  const bars = { scale: { apply: Number, type: "linear" }, mark: { data: { columns: { x1: years.map((y) => y - 1e-13), x2: years.map((y) => y + 1 - 1e-13) } } } };
+
+  it("holds the bars a window spans and nothing past the last, for the filter, play's frames and the label alike", () => {
+    expect(edgesOf(bars)).toEqual([...years, 2027]);
+    const span = rangeOf({ ...bars, value: [2013, 2017] })!;
+    // Every frame of play: from the first edge to edge `at`, the last one the range's end.
+    const frames = Array.from({ length: span.to - span.from }, (_, i) => [span.edges[span.from], span.edges[span.from + 1 + i]] as const);
+    expect(frames.map((f) => closedWindow(f))).toEqual([
+      [2013, 2013],
+      [2013, 2014],
+      [2013, 2015],
+      [2013, 2016],
+    ]);
+    expect(frames.map((f) => readWindow(f))).toEqual(["2013 – 2013", "2013 – 2014", "2013 – 2015", "2013 – 2016"]);
+    // Play ends where the brushed window does: the same clause, not one bar past it.
+    expect(closedWindow(frames.at(-1)!)).toEqual(closedWindow([2013, 2017]));
+  });
+
+  it("leaves a drag in progress as it is, and holds a time to the millisecond before its edge", () => {
+    expect(closedWindow([2013.4, 2015.7])).toEqual([2013.4, 2015.7]);
+    const edge = new Date(Date.UTC(2020, 0, 1));
+    expect(closedWindow([new Date(0), edge])[1]).toEqual(new Date(+edge - 1));
   });
 });
 

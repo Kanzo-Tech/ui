@@ -283,7 +283,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     await brush(1903, 1907);
     // The brush's end snaps the window to the bars' edges once the rebuilt plot's bars have answered,
     // which a loaded runner can deliver after one settle: wait for the clause's state, not a moment.
-    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1903 – 1907"]), WAIT);
+    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1903 – 1906"]), WAIT);
   });
 
   it("holds one clause and one chip through every state play passes — a rebuild and a stale brush included", async () => {
@@ -328,7 +328,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "Play time" })).toBeTruthy(), { timeout: 15_000 });
     await one();
     expect(last()[0]).toBe(from);
-    expect(last()[1]).toBeCloseTo(1907, 0);
+    expect(last()[1]).toBeCloseTo(1906, 0);
     play();
     expect(last()).toEqual([from, expect.any(Number)]);
     expect(last()[1]).toBeLessThan(from! + 0.5);
@@ -342,7 +342,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     await brush(1902, 1905);
     // The chip reads the page's clause, which the page delivers after the brush's first answer: wait
     // for it, and for nothing else beside it.
-    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1902 – 1905"]), WAIT);
+    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1902 – 1904"]), WAIT);
     expect(page!.clauses).toHaveLength(1);
   });
 
@@ -373,10 +373,10 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     await act(() => settle(corpus));
     expect(plot()!.interactors[0]!.value).toEqual([1902, 1905]);
     const window = screen.getByRole("group", { name: "Window" });
-    expect(window.getAttribute("aria-valuetext")).toBe("1902 – 1905");
+    expect(window.getAttribute("aria-valuetext")).toBe("1902 – 1904");
     const play = screen.getByRole("button", { name: "Play time" });
     fireEvent.click(play);
-    await vi.waitFor(() => expect(window.getAttribute("aria-valuetext")).not.toBe("1902 – 1905"), WAIT);
+    await vi.waitFor(() => expect(window.getAttribute("aria-valuetext")).not.toBe("1902 – 1904"), WAIT);
   });
 
   /** The window the page's timeline clause holds. */
@@ -579,10 +579,10 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     const ends = windows.map(([, to]) => to!);
     expect(ends.every((to, i) => i === 0 || to >= ends[i - 1]!)).toBe(true);
     expect(ends[0]).toBeLessThan(1903);
-    expect(last()).toEqual([1902, 1905]);
-    expect(screen.getByRole("status", { name: "Timeline" }).textContent).toBe("Ended at 1902 – 1905");
+    expect(last()).toEqual([1902, 1904]);
+    expect(screen.getByRole("status", { name: "Timeline" }).textContent).toBe("Ended at 1902 – 1904");
     // The page holds the last frame once it has delivered it.
-    await vi.waitFor(() => expect(held()).toEqual([1902, 1905]), WAIT);
+    await vi.waitFor(() => expect(held()).toEqual([1902, 1904]), WAIT);
     fireEvent.click(play);
     expect(play.getAttribute("aria-pressed")).toBe("true");
     expect(last()[0]).toBe(1902);
@@ -602,7 +602,6 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     page!.addEventListener("value", () => gate);
     await brush(1902, 1905);
     expect(plot()!.interactors[0]!.value).toEqual([1902, 1905]);
-    expect(held()).not.toEqual([1902, 1905]);
     const play = screen.getByRole("button", { name: "Play time" });
     const { last } = recording(plot()!);
     fireEvent.click(play);
@@ -610,8 +609,8 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     expect(last()[1]).toBeLessThan(1903);
     await act(async () => release());
     await vi.waitFor(() => expect(play.getAttribute("aria-pressed")).toBe("false"), WAIT);
-    expect(last()).toEqual([1902, 1905]);
-    expect(screen.getByRole("status", { name: "Timeline" }).textContent).toBe("Ended at 1902 – 1905");
+    expect(last()).toEqual([1902, 1904]);
+    expect(screen.getByRole("status", { name: "Timeline" }).textContent).toBe("Ended at 1902 – 1904");
   });
   it("has the range a brush stuck to at the drag's end, before the page delivers it", async () => {
     const corpus = await attach();
@@ -630,7 +629,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     // Playable, read, and drawn in colour from the snapped ends.
     const play = screen.getByRole("button", { name: "Play time" });
     expect(play.hasAttribute("disabled")).toBe(false);
-    expect(screen.getByRole("group", { name: "Window" }).getAttribute("aria-valuetext")).toBe("1902 – 1905");
+    expect(screen.getByRole("group", { name: "Window" }).getAttribute("aria-valuetext")).toBe("1902 – 1904");
     const svg = document.querySelector("[aria-label='Timeline: born'] svg")!;
     const clip = svg.querySelector("g[data-index='2']")!.getAttribute("clip-path");
     const rect = svg.querySelector(`${/url\((#[^)]+)\)/.exec(clip ?? "")?.[1]} rect`)!;
@@ -640,8 +639,8 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     // Delivered, and the other window let go, the page holds the snapped window once.
     await act(async () => release());
     act(() => page!.update(onRelation(clauseInterval("born", null, { source: other }), verticesOf(corpus.graph))));
-    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1902 – 1905"]), WAIT);
-    expect(held()).toEqual([1902, 1905]);
+    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1902 – 1904"]), WAIT);
+    expect(held()).toEqual([1902, 1904]);
   });
   it("holds a paused frame through a rebuild of the plot, and plays on from it", async () => {
     const corpus = await attach();
@@ -688,7 +687,7 @@ describe("a timeline over the graph's vertices, drawn", { timeout: 30_000 }, () 
     await act(async () => release());
     act(() => page!.update(onRelation(clauseInterval("born", null, { source: other }), verticesOf(corpus.graph))));
     // The window is the page's, not the timeline's: it stays, as a chip that removes it.
-    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1902 – 1905"]), WAIT);
+    await vi.waitFor(() => expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual(["Remove born 1902 – 1904"]), WAIT);
     const [kept] = page!.clauses;
     // Mounted again, the timeline takes its window back — drawn, and still the one clause.
     act(() => show());
