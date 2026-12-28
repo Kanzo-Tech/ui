@@ -131,14 +131,13 @@ describe("Chat", () => {
     expect(document.querySelector("[data-slot=tool]")?.getAttribute("data-stopped")).toBe("true");
   });
 
-  it("folds the work into one line and draws the answer whole, in the order the model wrote it", () => {
+  it("folds the work into one line and draws the answer as one stretch of words, each chart where they place it", () => {
     const parts = [
       { type: "tool-query", toolCallId: "a", state: "output-available", input: { title: "Rides by station age" }, output: {} },
       { type: "text", text: "My first ratio was wrong.", state: "done" },
       { type: "tool-query", toolCallId: "b", state: "output-available", input: { title: "Electric share by age" }, output: {} },
-      { type: "text", text: "Newer stations see more electric rides.", state: "done" },
-      { type: "tool-show", toolCallId: "c", state: "output-available", input: {}, output: {} },
-      { type: "text", text: "Stations from 2020 lead.", state: "done" },
+      { type: "tool-show", toolCallId: "c", state: "output-available", input: { title: "Share by year" }, output: { ref: "chart-1" } },
+      { type: "text", text: "Newer stations see more electric rides.\n\n[[chart-1]]\n\nStations from 2020 lead.", state: "done" },
     ];
     const chat = { ...idle, status: "ready", messages: [{ id: "m", role: "assistant", parts }] };
     render(
@@ -155,11 +154,26 @@ describe("Chat", () => {
     const answer = screen.getByText("Newer stations see more electric rides.");
     const chart = screen.getByText("the chart");
     const after = screen.getByText("Stations from 2020 lead.");
-    // The folded work, then the answer as it was written: words, the chart, words. The words between the steps are folded away.
+    // The folded work, then the answer as it was written: words, the chart its line places, words.
     expect(work.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(answer.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(chart.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/\[\[/)).toBeNull();
     expect(screen.queryByText("My first ratio was wrong.")).toBeNull();
+  });
+
+  it("holds back a place half-written while the words stream, and draws a chart they never placed once they are done", () => {
+    const parts = [
+      { type: "tool-show", toolCallId: "c", state: "output-available", input: {}, output: { ref: "chart-1" } },
+      { type: "text", text: "Newer stations lead.\n\n[[cha", state: "streaming" },
+    ];
+    const streaming = { ...idle, status: "streaming", messages: [{ id: "m", role: "assistant", parts }] };
+    const { rerender } = render(<Chat answers={["show"]} chat={streaming as never} tools={{ show: () => <p>the chart</p> }} />);
+    expect(screen.queryByText(/\[\[/)).toBeNull();
+    expect(screen.queryByText("the chart")).toBeNull();
+    const done = { ...idle, status: "ready", messages: [{ id: "m", role: "assistant", parts: [parts[0], { type: "text", text: "Newer stations lead.", state: "done" }] }] };
+    rerender(<Chat answers={["show"]} chat={done as never} tools={{ show: () => <p>the chart</p> }} />);
+    expect(screen.getByText("the chart")).not.toBeNull();
   });
 
   it("keeps a chart shown before the work's last step folded with the work, so the answer does not arrive chart by chart", async () => {

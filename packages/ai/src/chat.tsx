@@ -130,11 +130,10 @@ interface ChatOwnProps<M extends UIMessage> {
    */
   label?: (part: ToolPart) => React.ReactNode;
   /**
-   * Tools whose call is the answer rather than a step of the work — Ask's `show`, its chart. Drawn
-   * with the answer, where the model called them among its words, outside the fold, by their
-   * renderer and with no frame. One called before the work's last step was a draft the work went on
-   * from, so it stays in the fold as a step: the answer is what comes after the work, in order, and
-   * does not arrive chart by chart while the work still runs.
+   * Tools whose result the answer places — Ask's `show`, its chart. Called, each is a step of the
+   * work like any other; its result carries a `ref`, and a line of the answer that is that ref in
+   * double brackets (`[[chart-1]]`) is where the host's renderer draws it, with no frame. One the
+   * answer never placed is drawn under it once it is written.
    */
   answers?: readonly string[];
   /**
@@ -155,6 +154,35 @@ const wordsOf = <M extends UIMessage>(message: ChatMessage<M>): string =>
     : ((message as { parts?: readonly { type: string; text?: string }[] }).parts ?? [])
         .flatMap((part) => (part.type === "text" && part.text ? [part.text] : []))
         .join(" ");
+
+/** The `ref` an `answers` call's result carries: the name its answer places it by. */
+const refOf = (part: ToolPart): string | undefined => {
+  const ref = part.state === "output-available" ? (part.output as { ref?: unknown } | null)?.ref : undefined;
+  return typeof ref === "string" ? ref : undefined;
+};
+
+/** A line that is a chart's place, and nothing else: `[[chart-1]]`. */
+const PLACE = /^[ \t]*\[\[([\w-]+)\]\][ \t]*$/gm;
+
+/**
+ * An answer's words cut at each line that places a chart: the words, and the refs between them. While
+ * the words still stream, a place half-written at their end (`[[cha`) is held back rather than shown as
+ * brackets, and only the last words stream.
+ */
+function placesOf(text: string, streaming: boolean): ({ words: string; streaming: boolean } | { ref: string })[] {
+  const shown = streaming ? text.replace(/\n?[ \t]*\[\[?[\w-]*\]?$/, "") : text;
+  const pieces: ({ words: string; streaming: boolean } | { ref: string })[] = [];
+  let from = 0;
+  for (const place of shown.matchAll(PLACE)) {
+    const words = shown.slice(from, place.index).trim();
+    if (words) pieces.push({ words, streaming: false });
+    pieces.push({ ref: place[1]! });
+    from = place.index + place[0].length;
+  }
+  const last = shown.slice(from).trim();
+  if (last || streaming) pieces.push({ words: last, streaming });
+  return pieces;
+}
 
 /**
  * A conversation with a model, whole: the transcript, the model's reasoning and calls as they
@@ -305,22 +333,42 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                     return null;
                   };
                   const parts = m.parts.map((part, i) => [part, i] as const);
-                  const step = (part: M["parts"][number]) => isToolUIPart(part) && !answers.includes(getToolName(part));
-                  const end = m.role === "assistant" ? parts.reduce((at, [part], i) => (step(part) ? i : at), -1) : -1;
+                  const end = m.role === "assistant" ? parts.reduce((at, [part], i) => (isToolUIPart(part) ? i : at), -1) : -1;
                   if (end < 0) return parts.map(([part, i]) => drawn(part, i, false));
                   // **The work folded into one line, the answer under it** — as Databricks Genie's
                   // *Analysis*, Hex's threads and Claude's own tool use fold theirs: the steps, the
                   // words between them and any thinking are open while the work goes on, its line
                   // saying what it does now; once the answer begins they fold away into how many calls
-                  // they made, and each call is closed, its line what it was for. What is drawn whole
-                  // is the answer, in the order the model wrote it and as it streams — its words, the
-                  // chart it showed where it showed it, the words after — as T3 Chat and Claude compose
-                  // theirs: the message's parts are the answer's order, and nothing reorders them.
-                  // A chart shown before the last step is a step too: pulled out of the fold, each one
-                  // would land under it as the work went on — the answer drawn in pieces, ahead of the
-                  // words that lead to it.
+                  // they made, and each call is closed, its line what it was for.
+                  //
+                  // **The answer is one stretch of words, streamed** — as T3 Chat and Claude write
+                  // theirs — with each chart where the words place it: the model shows its charts as
+                  // steps of the work, then writes, and a line `[[ref]]` is the chart whose result
+                  // carries that `ref`. Drawn where it was called instead, each chart cost the answer
+                  // a pause: the words up to it, the call, the next model call, the words after.
                   const work = parts.slice(0, end + 1);
                   const rest = parts.slice(end + 1);
+                  const answerParts = parts.flatMap(([part]) => (isToolUIPart(part) && answers.includes(getToolName(part)) && refOf(part) ? [part] : []));
+                  const placed = new Set<string>();
+                  const composed = rest.flatMap(([part, i]): React.ReactNode[] => {
+                    if (part.type !== "text") return [drawn(part, i, false)];
+                    return placesOf(part.text, streaming && part.state === "streaming").map((piece, at) => {
+                      const key = `${m.id}-${i}-${at}`;
+                      if ("words" in piece)
+                        return (
+                          <MessageMarkdown key={key} streaming={piece.streaming}>
+                            {piece.words}
+                          </MessageMarkdown>
+                        );
+                      const chart = answerParts.find((answer) => refOf(answer) === piece.ref);
+                      if (!chart) return null;
+                      placed.add(piece.ref);
+                      const draw = tools[getToolName(chart)];
+                      return draw ? <React.Fragment key={key}>{draw(chart, { stopped: false })}</React.Fragment> : null;
+                    });
+                  });
+                  // A chart the words never placed is still the answer's: under them, once they are written.
+                  const unplaced = streaming ? [] : answerParts.filter((answer) => !placed.has(refOf(answer)!));
                   const answering = rest.some(([part]) => part.type === "text" && part.text);
                   // What it does now: the call under way, by its line; between calls, the model is thinking.
                   const now = work.find(([part]) => isToolUIPart(part) && working(part.state))?.[0];
@@ -334,7 +382,11 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                         <ReasoningTrigger>{line}</ReasoningTrigger>
                         <ReasoningContent className="flex flex-col gap-2 whitespace-normal">{work.map(([part, i]) => drawn(part, i, true))}</ReasoningContent>
                       </Reasoning>
-                      {rest.map(([part, i]) => drawn(part, i, false))}
+                      {composed}
+                      {unplaced.map((answer) => {
+                        const draw = tools[getToolName(answer)];
+                        return draw ? <React.Fragment key={`${m.id}-${answer.toolCallId}`}>{draw(answer, { stopped: false })}</React.Fragment> : null;
+                      })}
                     </>
                   );
                 })()}

@@ -84,7 +84,7 @@ function searchStep({ stepNumber, steps }: { stepNumber: number; steps: readonly
 
 const INSTRUCTIONS = `You answer questions about a graph's data by running DuckDB SQL over its tables, then answering in a few plain sentences.
 Each vertex type is a table of its name, its key the column id and its properties the others; each edge type is a table of two columns, src and dst, the ids of its source and its destination.
-Use the tools: find looks up how a value the question names is written in the data; query runs one SELECT and returns its first rows and how many there are; show draws the answer as a chart for the person. Run as many queries as the question needs: to compare, to break down, to check a first result. When the answer compares, breaks down, ranks or lists, show it: never write a table in your reply, since what show draws can go on a dashboard and a table in words cannot.\nWrite only the answer as your reply, not the steps you took: the person sees each query. Compose it in order: the sentence that leads to a chart, then show, then what the chart says.
+Use the tools: find looks up how a value the question names is written in the data; query runs one SELECT and returns its first rows and how many there are; show draws the answer as a chart for the person. Run as many queries as the question needs: to compare, to break down, to check a first result. When the answer compares, breaks down, ranks or lists, show it: never write a table in your reply, since what show draws can go on a dashboard and a table in words cannot.\nShow every chart before you write your reply. Then write the reply in one go: only the answer, not the steps you took, since the person sees each query. Place each chart you showed where it belongs, on a line of its own, by the ref show gave it: the sentence that leads to it, the line [[chart-1]], then what the chart says.
 Every number in your answer must come from a query's rows. Compute shares, averages, differences and correlations in SQL, not in your head. If the data cannot answer the question, say so and say what is missing. If the question can be read two ways that give different answers, give both, each with its numbers.`;
 
 /** The tables the model writes against, with their columns, the kinds of their values and the commonest few. */
@@ -122,7 +122,7 @@ export type AskQueryOutput = { readonly rows: readonly QueryRow[]; readonly coun
 export type AskFindOutput = readonly { readonly table: string; readonly property: string; readonly value: string }[] | string;
 
 /** What `show` hands back: the answer as its card draws it, or why the reading is not one. */
-export type AskShowOutput = AskOutput | { readonly refused: string };
+export type AskShowOutput = (AskOutput & { readonly ref: string }) | { readonly refused: string };
 
 /** What a `query` asks: what it looks for, in the person's words, and the statement. */
 export interface AskQueryInput {
@@ -143,12 +143,15 @@ export interface AskTools extends ToolSet {
  */
 function readBack(output: AskQueryOutput | AskShowOutput, rows: number) {
   if ("refused" in output) return { type: "json" as const, value: { refused: output.refused } };
+  // A chart's place in the reply: the model writes the line, the person's chat draws the chart there.
+  const ref = "ref" in output ? { ref: output.ref, place: `Place this chart in your reply on a line of its own: [[${output.ref}]]` } : {};
   const all = output.rows ?? [];
   const count = "count" in output ? (output as { count: number }).count : all.length;
   const cut = all.length > rows;
   return {
     type: "json" as const,
     value: {
+      ...ref,
       rows: all.slice(0, rows) as never,
       count,
       ...(cut ? { note: `Only the first ${rows} of ${count} rows are shown here. Do not conclude anything about the rows not shown: aggregate in SQL instead.` } : {}),
@@ -221,7 +224,7 @@ export function askTools(input: AskOver, options: { rows?: number; values?: Read
         const answer = askAnswer(spec, input, `agent-${++shown}`);
         if (!answer) return { refused: "Its pattern is not the graph's." };
         const output = await readAnswer(answer, answerRelation(spec.match, input.graph), { ...input, signal: abortSignal });
-        return { ...output, spec };
+        return { ...output, spec, ref: `chart-${shown}` };
       },
       toModelOutput: ({ output }) => readBack(output, rows),
     }),
