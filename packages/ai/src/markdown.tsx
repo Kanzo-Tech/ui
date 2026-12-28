@@ -2,6 +2,7 @@
 // one: this module holds no state, no effect and no handler of its own. `streamdown/dist/index.js`
 // opens with the directive itself, so importing it establishes the boundary — a second one here
 // would opt the wrapper out of server rendering for nothing.
+import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, Loader2Icon, Maximize2Icon, RotateCcwIcon, XIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
 import { Streamdown, defaultRehypePlugins, type StreamdownProps } from "streamdown";
 import { cn } from "@kanzo-tech/ui";
 
@@ -56,6 +57,32 @@ const SAFE: NonNullable<StreamdownProps["rehypePlugins"]> = [
   [(defaultRehypePlugins.harden as [never])[0], { allowedImagePrefixes: [], allowedLinkPrefixes: ["*"], allowDataImages: false }],
 ];
 
+/**
+ * **A table or a block in a message is read, and copied — not downloaded or blown up.** Streamdown
+ * gives each a download and a fullscreen button; a chat's answer is not where a file is made or a view
+ * enlarged (a data answer's table is a tile the host draws, and its tile goes on a dashboard, where
+ * those verbs are). Copy stays. A host that wants them back passes Streamdown's own `controls`.
+ */
+const CONTROLS: NonNullable<StreamdownProps["controls"]> = {
+  table: { copy: true, download: false, fullscreen: false },
+  code: { copy: true, download: false },
+  mermaid: { copy: true, download: false, fullscreen: false, panZoom: false },
+};
+
+/** Streamdown's controls drawn with the library's icons, lucide's, so a copy here is the copy everywhere else. */
+const ICONS: NonNullable<StreamdownProps["icons"]> = {
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+  Maximize2Icon,
+  RotateCcwIcon,
+  XIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+};
+
 /** Milliseconds between one arriving word and the next. */
 const STAGGER = 18;
 
@@ -82,6 +109,8 @@ export const MessageMarkdown = (props: MessageMarkdownProps) => {
         mode={streaming ? "streaming" : "static"}
         // The whole point. `false` renders `**bo` as two asterisks and a `bo`.
         parseIncompleteMarkdown={streaming}
+        controls={CONTROLS}
+        icons={ICONS}
         linkSafety={{ enabled: true }}
         rehypePlugins={SAFE}
         {...rest}

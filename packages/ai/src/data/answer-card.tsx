@@ -4,7 +4,9 @@ import { MosaicProvider, useMosaic, type MosaicContextValue } from "@kanzo-tech/
 import { ark } from "@ark-ui/react/factory";
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { clauseLabel, clausePoints, clauseSemiJoin, count, onRelation, patternKey, Query, relationOver, type FilterExpr, type Relation, type SelectionClause, type TableExpr } from "@kanzo-tech/mosaic";
-import { CheckIcon, LayoutDashboardIcon, ListFilterIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+// The page's own icons for the same two verbs: the funnel the filter bar clears with (`FunnelXIcon`),
+// and the column chart a chart tile is named by in the tile editor (`tile-fields`).
+import { ChartColumnIcon, CheckIcon, FunnelIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 import * as React from "react";
 import {
   Button,
@@ -460,7 +462,7 @@ function FilterToRows(props: {
       label={t.filter}
       onClick={() => (held ? selection.update(onRelation(clauseSemiJoin(identity, null, { source }), relation)) : publish())}
     >
-      <ListFilterIcon />
+      <FunnelIcon />
     </TileAction>
   );
 }
@@ -522,7 +524,7 @@ function AddToDashboard(props: { write: NonNullable<ReturnType<typeof useAdd>>; 
   }
   return (
     <TileAction disabled={pending} isLoading={pending} label={pending ? t.adding : t.add} onClick={() => write.add(fields)}>
-      <LayoutDashboardIcon />
+      <ChartColumnIcon />
     </TileAction>
   );
 }

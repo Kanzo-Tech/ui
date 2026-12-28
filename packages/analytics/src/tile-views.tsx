@@ -3,6 +3,7 @@
 import type { RelationExpr } from "./mosaic-provider.js";
 import type React from "react";
 import { useState } from "react";
+import { useMosaic } from "@kanzo-tech/mosaic/react";
 import { cn, Card, CardAction, CardContent, CardHeader, CardTitle } from "@kanzo-tech/ui";
 import { ChartCard } from "./chart-card.js";
 import type { ChartConfig } from "./chart-config.js";
@@ -47,6 +48,9 @@ function TableCard({ relation, fields, tile, onEdit, onChange, actions, classNam
   const title = tileTitle(tile);
   // The table's own search, column filters and order, which the export follows.
   const [view, setView] = useState<DetailTableView>();
+  // A table on a page where nothing follows a filter is an answer read once (Ask's), not a dashboard's
+  // tile: it is exported from the dashboard once it is added there, so it offers no download of its own.
+  const { crossfilter } = useMosaic();
   return (
     <Card className={cn("[--space:--spacing(4)] min-w-0 gap-3", className)}>
       <CardHeader>
@@ -55,7 +59,7 @@ function TableCard({ relation, fields, tile, onEdit, onChange, actions, classNam
         </CardTitle>
         <CardAction className="-my-1 flex items-center gap-1">
           {actions}
-          {"missing" in read.query ? null : (
+          {"missing" in read.query || !crossfilter ? null : (
             <TableExport
               columns={tile.columns}
               fields={fields}

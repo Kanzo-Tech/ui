@@ -131,7 +131,8 @@ interface ChatOwnProps<M extends UIMessage> {
   label?: (part: ToolPart) => React.ReactNode;
   /**
    * Tools whose call is the answer rather than a step of the work — Ask's `show`, its chart. Drawn
-   * with the answer, below its words and outside the fold, by their renderer and with no frame.
+   * with the answer, where the model called them among its words, outside the fold, by their
+   * renderer and with no frame.
    */
   answers?: readonly string[];
   /**
@@ -310,7 +311,9 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                   // words between them and any thinking are open while the work goes on, its line
                   // saying what it does now; once the answer begins they fold away into how many calls
                   // they made, and each call is closed, its line what it was for. What is drawn whole
-                  // is the answer: its words, then what an `answers` tool showed, then the host's parts.
+                  // is the answer, in the order the model wrote it and as it streams — its words, the
+                  // chart it showed where it showed it, the words after — as T3 Chat and Claude compose
+                  // theirs: the message's parts are the answer's order, and nothing reorders them.
                   const work = parts.slice(0, end + 1).filter(([part]) => !(isToolUIPart(part) && answers.includes(getToolName(part))));
                   const rest = parts.filter(([part], at) => at > end || (isToolUIPart(part) && answers.includes(getToolName(part))));
                   const answering = rest.some(([part]) => part.type === "text" && part.text);
@@ -326,7 +329,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                         <ReasoningTrigger>{line}</ReasoningTrigger>
                         <ReasoningContent className="flex flex-col gap-2 whitespace-normal">{work.map(([part, i]) => drawn(part, i, true))}</ReasoningContent>
                       </Reasoning>
-                      {[...rest.filter(([part]) => part.type === "text"), ...rest.filter(([part]) => part.type !== "text")].map(([part, i]) => drawn(part, i, false))}
+                      {rest.map(([part, i]) => drawn(part, i, false))}
                     </>
                   );
                 })()}

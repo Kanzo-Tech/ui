@@ -39,7 +39,9 @@ export interface ModelSelectorProps {
  * goes, *Private* or *Leaves browser* (#210: whether the data leaves the browser is said on the
  * choice itself, not behind it). Picking a bigger model is the deeper thinking, so a host offers no
  * second switch for reasoning. Over `Menu`'s radio group, so it is a menu to assistive technology and
- * keyboard alike. The trigger names the picked model, with a lock or a cloud for the same fact.
+ * keyboard alike. The trigger names the picked model, with a lock or a cloud for the same fact; once
+ * picked, what there is to know about it — preparing, failed, or leaving the browser — is
+ * `ModelBadge` beside the trigger, one badge whichever model it is.
  *
  * *What would reverse it:* a host offering models by provider with search — AI Elements' own is a
  * `Command` palette for that — when a menu of a few stops being enough.

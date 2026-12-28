@@ -37,4 +37,11 @@ describe("ModelBadge", () => {
     expect(await screen.findByText(/no WebGPU/)).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
+
+  it("says a model reached elsewhere leaves the browser, and holds the host's words on what goes", async () => {
+    render(<ModelBadge load={{ state: "remote", detail: <p>Sent to api.anthropic.com</p> }} />);
+    const badge = screen.getByRole("button", { name: "Leaves browser" });
+    await userEvent.click(badge);
+    expect(await screen.findByText("Sent to api.anthropic.com")).not.toBeNull();
+  });
 });

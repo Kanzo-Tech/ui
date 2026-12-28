@@ -54,7 +54,7 @@ export { ModelBadge } from "./model-badge.js";
 export type { ModelLoad } from "./model-load.js";
 export { ModelSelector } from "./model-selector.js";
 export type { ModelOption, ModelSelectorProps, ModelSelectorTranslations } from "./model-selector.js";
-export type { ModelBadgeProps, ModelBadgeTranslations } from "./model-badge.js";
+export type { ModelBadgeProps, ModelBadgeTranslations, RemoteModel } from "./model-badge.js";
 export { Checkpoint, CheckpointIcon, CheckpointTrigger } from "./checkpoint.js";
 export type { CheckpointTranslations, CheckpointTriggerProps } from "./checkpoint.js";
 

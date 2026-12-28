@@ -86,7 +86,10 @@ function useLatest<T>(value: T | null | undefined, scope: string): { value: T | 
  */
 export function DetailTable(props: DetailTableProps) {
   const { relation, fields, columns, pageSize: initialPageSize = 25, widths: given, onWidthsChange, onViewChange, className, slot, ...rest } = props;
-  const { selection } = useMosaic();
+  // A page where nothing follows a filter (`MosaicProvider`'s `crossfilter`, off under an Ask answer)
+  // gets no "Filter the whole dashboard": there is no dashboard there for the search to spread to, as
+  // `ChartCard` draws no interactor there.
+  const { selection, crossfilter } = useMosaic();
   const { locale } = useLocale();
   const read = useRelation(relation);
   const table = read.table!;
@@ -344,7 +347,7 @@ export function DetailTable(props: DetailTableProps) {
           fields={searchFields}
           matching={counted.value ? n : undefined}
           onChange={onSearch}
-          onSpreadChange={setSpread}
+          onSpreadChange={crossfilter ? setSpread : undefined}
           spread={spread}
           total={counted.value ? all : undefined}
         />

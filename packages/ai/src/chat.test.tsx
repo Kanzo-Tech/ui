@@ -131,13 +131,14 @@ describe("Chat", () => {
     expect(document.querySelector("[data-slot=tool]")?.getAttribute("data-stopped")).toBe("true");
   });
 
-  it("folds the work into one line and draws the answer whole: its words, then what an answer tool showed", () => {
+  it("folds the work into one line and draws the answer whole, in the order the model wrote it", () => {
     const parts = [
       { type: "tool-query", toolCallId: "a", state: "output-available", input: { title: "Rides by station age" }, output: {} },
       { type: "text", text: "My first ratio was wrong.", state: "done" },
       { type: "tool-query", toolCallId: "b", state: "output-available", input: { title: "Electric share by age" }, output: {} },
-      { type: "tool-show", toolCallId: "c", state: "output-available", input: {}, output: {} },
       { type: "text", text: "Newer stations see more electric rides.", state: "done" },
+      { type: "tool-show", toolCallId: "c", state: "output-available", input: {}, output: {} },
+      { type: "text", text: "Stations from 2020 lead.", state: "done" },
     ];
     const chat = { ...idle, status: "ready", messages: [{ id: "m", role: "assistant", parts }] };
     render(
@@ -153,9 +154,11 @@ describe("Chat", () => {
     expect(work.getAttribute("aria-expanded")).toBe("false");
     const answer = screen.getByText("Newer stations see more electric rides.");
     const chart = screen.getByText("the chart");
-    // Words before the chart, both after the folded work; the words between the steps are folded away.
+    const after = screen.getByText("Stations from 2020 lead.");
+    // The folded work, then the answer as it was written: words, the chart, words. The words between the steps are folded away.
     expect(work.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(answer.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chart.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("My first ratio was wrong.")).toBeNull();
   });
 

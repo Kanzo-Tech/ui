@@ -128,7 +128,8 @@ export function TableSearch({
   total: number | undefined;
   /** Whether the search filters the whole dashboard too, not this table alone. */
   spread: boolean;
-  onSpreadChange: (spread: boolean) => void;
+  /** Draws the switch for `spread`; without it the search is the table's alone and there is no switch. */
+  onSpreadChange?: (spread: boolean) => void;
 }) {
   const [draft, setDraft] = useState<TableSearchValue>(() => ({ column: fields[0]?.name ?? "", op: firstOp(fields[0]), value: "", to: "" }));
   const field = fields.find((f) => f.name === draft.column);
@@ -229,9 +230,11 @@ export function TableSearch({
       ) : null}
       {/* `relative` holds the switch's visually hidden input: absolute, it is otherwise placed against the
         page, below a dashboard that scrolls in its own box, and gives the page a scrollbar of its own. */}
-      <Switch checked={spread} className="relative ms-auto text-sm" onCheckedChange={({ checked }) => onSpreadChange(checked)}>
-        Filter the whole dashboard
-      </Switch>
+      {onSpreadChange ? (
+        <Switch checked={spread} className="relative ms-auto text-sm" onCheckedChange={({ checked }) => onSpreadChange(checked)}>
+          Filter the whole dashboard
+        </Switch>
+      ) : null}
     </div>
   );
 }

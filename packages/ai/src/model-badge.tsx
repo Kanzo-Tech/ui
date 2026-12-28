@@ -1,7 +1,12 @@
 "use client";
 
 import { ark } from "@ark-ui/react/factory";
-import { CircleCheckIcon, CircleDashedIcon, CircleXIcon } from "lucide-react";
+import {
+  CircleCheckIcon,
+  CircleDashedIcon,
+  CircleXIcon,
+  CloudIcon,
+} from "lucide-react";
 import type React from "react";
 import type { ModelLoad } from "./model-load.js";
 import {
@@ -11,6 +16,7 @@ import {
   cn,
   DiagnosticList,
   Popover,
+  PopoverBody,
   PopoverContent,
   PopoverTrigger,
   Problem,
@@ -27,6 +33,8 @@ export interface ModelBadgeTranslations {
   loading: string;
   ready: string;
   failed: string;
+  /** The badge for a model reached elsewhere: the question leaves the browser. */
+  remote: string;
   /** In the popover, before anything loads or asks the model. */
   idleDetail: string;
   /** In the popover, once it is loaded. */
@@ -40,21 +48,40 @@ const ENGLISH: ModelBadgeTranslations = {
   loading: "Preparing the model",
   ready: "Model ready",
   failed: "Model failed",
+  remote: "Leaves browser",
   idleDetail: "The model loads on this device when it is first asked.",
   readyDetail: "The model runs on this device; a question starts at once.",
   retry: "Try again",
 };
 
-const LOOK: Record<ModelLoad["state"], { variant: BadgeVariant; icon: React.ReactNode }> = {
+/**
+ * A model the page does not fetch but reaches — a workspace's, through its server: nothing to load,
+ * and one thing to know, that the question leaves the browser. `detail` is the host's words on what
+ * goes, and to whom, which the popover holds as it holds a load's progress.
+ */
+export interface RemoteModel {
+  readonly state: "remote";
+  readonly detail?: React.ReactNode;
+}
+
+const LOOK: Record<
+  ModelLoad["state"] | "remote",
+  { variant: BadgeVariant; icon: React.ReactNode }
+> = {
   idle: { variant: "outline", icon: <CircleDashedIcon aria-hidden /> },
   loading: { variant: "info", icon: <Spinner aria-hidden /> },
   ready: { variant: "success", icon: <CircleCheckIcon aria-hidden /> },
   failed: { variant: "destructive", icon: <CircleXIcon aria-hidden /> },
+  remote: { variant: "warning", icon: <CloudIcon aria-hidden /> },
 };
 
-export interface ModelBadgeProps extends Omit<React.ComponentProps<typeof Badge>, "variant" | "children"> {
-  /** Where the load stands: `@kanzo-tech/ai/local`'s `localModelLoad`, or the host's own. */
-  load: ModelLoad;
+export interface ModelBadgeProps
+  extends Omit<React.ComponentProps<typeof Badge>, "variant" | "children"> {
+  /**
+   * Where the picked model stands: `@kanzo-tech/ai/local`'s `localModelLoad`, or the host's own — or,
+   * for a model reached elsewhere, `{ state: "remote", detail }`.
+   */
+  load: ModelLoad | RemoteModel;
   /** Starts the load again — `loadLocalModel`. Offered on a failure the device can recover from. */
   onRetry?: () => void;
   /** The host's words for a failure's code, as `Problem` takes them. */
@@ -63,10 +90,12 @@ export interface ModelBadgeProps extends Omit<React.ComponentProps<typeof Badge>
 }
 
 /**
- * A model the page fetches before it answers, as a badge — AI Elements' `Context` in shape: a small
- * trigger that says where the model stands, and the detail behind it. *Preparing the model · 42%*
- * while it downloads and loads, *Model ready*, *Model failed*; pressed, it opens the bar and the
- * engine's own words, or the failure as a `Problem`.
+ * **What to know about the picked model, as a badge** — AI Elements' `Context` in shape: a small
+ * trigger that says where the model stands, and the detail behind it. A model the page fetches says
+ * *Preparing the model · 42%* while it downloads and loads, *Model ready*, *Model failed*; one it
+ * reaches elsewhere says *Leaves browser*. Pressed, it opens the bar and the engine's own words, the
+ * failure as a `Problem`, or what leaves and to whom. **One badge for both**, beside the picker: a
+ * person reads the picked model's state in one place and one shape, whichever model it is.
  *
  * **A popover, not `Context`'s hover card.** A failure carries a retry, and what a hover card holds
  * cannot be reached by the keyboard or on touch; `FindingsBadge` is the same badge-and-popover for the
@@ -77,16 +106,28 @@ export interface ModelBadgeProps extends Omit<React.ComponentProps<typeof Badge>
  * `aria-expanded` and `aria-controls`, and moves focus into the content and back.
  */
 export function ModelBadge(props: ModelBadgeProps) {
-  const { load, onRetry, describe, translations, className, slot, ...rest } = props;
+  const { load, onRetry, describe, translations, className, slot, ...rest } =
+    props;
   const t = { ...ENGLISH, ...translations };
   const { variant, icon } = LOOK[load.state];
-  const percent = load.state === "loading" ? Math.round(load.progress * 100) : null;
-  const recoverable = load.state === "failed" && (load.error as { code?: unknown } | null)?.code !== "llm/unavailable";
+  const percent =
+    load.state === "loading" ? Math.round(load.progress * 100) : null;
+  const recoverable =
+    load.state === "failed" &&
+    (load.error as { code?: unknown } | null)?.code !== "llm/unavailable";
 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Badge asChild className={cn("tabular-nums", className)} data-load={load.state} pill variant={variant} {...rest} slot={slot ?? "model-badge"}>
+        <Badge
+          asChild
+          className={cn("tabular-nums", className)}
+          data-load={load.state}
+          pill
+          variant={variant}
+          {...rest}
+          slot={slot ?? "model-badge"}
+        >
           <ark.button type="button">
             {icon}
             {t[load.state]}
@@ -94,26 +135,39 @@ export function ModelBadge(props: ModelBadgeProps) {
           </ark.button>
         </Badge>
       </PopoverTrigger>
-      <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] gap-3 text-sm" slot="model-badge-content">
-        {load.state === "loading" && (
-          <>
-            <Progress value={percent ?? 0} />
-            {load.text && <p className="text-muted-foreground text-xs">{load.text}</p>}
-          </>
-        )}
-        {load.state === "idle" && <p className="text-muted-foreground">{t.idleDetail}</p>}
-        {load.state === "ready" && <p className="text-muted-foreground">{t.readyDetail}</p>}
-        {load.state === "failed" && (
-          <DiagnosticList>
-            <Problem describe={describe} error={load.error}>
-              {onRetry && recoverable && (
-                <Button onClick={onRetry} size="sm" variant="outline">
-                  {t.retry}
-                </Button>
+      <PopoverContent
+        className="w-[min(22rem,calc(100vw-2rem))] text-sm"
+        slot="model-badge-content"
+      >
+        {/* `PopoverBody` pads it: the content alone sets its words against the popover's border. */}
+        <PopoverBody className="flex flex-col gap-3">
+          {load.state === "loading" && (
+            <>
+              <Progress value={percent ?? 0} />
+              {load.text && (
+                <p className="text-muted-foreground text-xs">{load.text}</p>
               )}
-            </Problem>
-          </DiagnosticList>
-        )}
+            </>
+          )}
+          {load.state === "idle" && (
+            <p className="text-muted-foreground">{t.idleDetail}</p>
+          )}
+          {load.state === "ready" && (
+            <p className="text-muted-foreground">{t.readyDetail}</p>
+          )}
+          {load.state === "remote" && load.detail}
+          {load.state === "failed" && (
+            <DiagnosticList>
+              <Problem describe={describe} error={load.error}>
+                {onRetry && recoverable && (
+                  <Button onClick={onRetry} size="sm" variant="outline">
+                    {t.retry}
+                  </Button>
+                )}
+              </Problem>
+            </DiagnosticList>
+          )}
+        </PopoverBody>
       </PopoverContent>
     </Popover>
   );
