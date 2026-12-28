@@ -180,7 +180,8 @@ export function ToolHeader(props: React.ComponentProps<typeof CollapsibleTrigger
       slot={slot ?? "tool-header"}
     >
       <WrenchIcon className="shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate text-start font-medium font-mono">
+      {/* The tool's name is an identifier, so monospace; a host's line is words, in the page's face. */}
+      <span className={cn("min-w-0 flex-1 truncate text-start font-medium", children === undefined && "font-mono")}>
         {children ?? getToolName(part)}
       </span>
       {/* In a narrow header the name is what is read: the state keeps its mark, and its words go to

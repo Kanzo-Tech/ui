@@ -314,7 +314,8 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                   const work = parts.slice(0, end + 1).filter(([part]) => !(isToolUIPart(part) && answers.includes(getToolName(part))));
                   const rest = parts.filter(([part], at) => at > end || (isToolUIPart(part) && answers.includes(getToolName(part))));
                   const answering = rest.some(([part]) => part.type === "text" && part.text);
-                  const now = [...work].reverse().find(([part]) => isToolUIPart(part))?.[0];
+                  // What it does now: the call under way, by its line; between calls, the model is thinking.
+                  const now = work.find(([part]) => isToolUIPart(part) && working(part.state))?.[0];
                   const calls: Record<string, number> = {};
                   for (const [part] of work) if (isToolUIPart(part)) calls[getToolName(part)] = (calls[getToolName(part)] ?? 0) + 1;
                   const doing = streaming && !answering;
