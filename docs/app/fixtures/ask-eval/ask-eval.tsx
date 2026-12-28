@@ -3,12 +3,12 @@
 import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { attachWritten } from "@/lib/attach-graph";
-import { Show, Skeleton } from "@kanzo-tech/ui";
+import { Question, QuestionChoice, QuestionChoices, QuestionPrompt, Show, Skeleton } from "@kanzo-tech/ui";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { Dashboard, FilterBar, type DashboardSpec } from "@kanzo-tech/analytics";
 import { Chat, ModelBadge } from "@kanzo-tech/ai";
-import { AnswerCard, useAskChat, type AskOutput } from "@kanzo-tech/ai/data";
+import { AnswerCard, AskSteps, useAskChat, type AskOutput, type AskTurn, type AskWork } from "@kanzo-tech/ai/data";
 import { configureLocalModel, loadLocalModel, localModel, localModelLoad, watchLocalModel } from "@kanzo-tech/ai/local";
 
 /**
@@ -23,6 +23,11 @@ import { configureLocalModel, loadLocalModel, localModel, localModelLoad, watchL
  * - `model` — the model in the page, a WebLLM id from its prebuilt list; Qwen3 4B by default,
  *   keasy's. A test that registered a script for that id has registered its provider, which
  *   `localModel` resolves as it resolves WebLLM's.
+ *
+ * Ask's three parts as keasy draws them (`web/src/components/ask-parts.tsx`): the answer's card, the
+ * steps, and a decision as `Question` — the two readings differing, or a type reached two ways — which
+ * the runner records and never answers. Each of the last two also carries its data as `data-ask-*`,
+ * the SQL of both readings and the options with what each read, so a result says why it asked.
  *
  * Nothing else: no offers, no chips, no dashboard to add to. They are not what a case scores, and a
  * model asked for offers beside the question is a model slower to answer it.
@@ -144,7 +149,32 @@ function Ask({ attached, model }: { attached: Attached; model: string }) {
       <Chat
         chat={chat}
         context={<ModelBadge load={load} />}
-        data={{ answer: (part, { stopped }) => <AnswerCard answer={part.data as AskOutput} graph={attached.graph} stopped={stopped} /> }}
+        data={{
+          answer: (part, { stopped }) => <AnswerCard answer={part.data as AskOutput} graph={attached.graph} stopped={stopped} />,
+          steps: (part) => (
+            <div data-ask-steps={JSON.stringify(part.data)}>
+              <AskSteps steps={part.data as AskWork} />
+            </div>
+          ),
+          ask: (part) => {
+            const { decision } = part.data as AskTurn;
+            if (!decision) return null;
+            return (
+              <div data-ask-decision={JSON.stringify(decision)}>
+                <Question name={decision.id} value={null}>
+                  <QuestionPrompt>{decision.question}</QuestionPrompt>
+                  <QuestionChoices>
+                    {decision.options.map((option) => (
+                      <QuestionChoice key={option.id} value={option.id}>
+                        {option.label}
+                      </QuestionChoice>
+                    ))}
+                  </QuestionChoices>
+                </Question>
+              </div>
+            );
+          },
+        }}
         translations={{ placeholder: PLACEHOLDER }}
       />
     </aside>

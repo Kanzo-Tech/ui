@@ -86,7 +86,7 @@ class AskPanel extends ComponentHarness {
    * Waits for the turn `send` began to end — the question and a reply in the transcript, and the
    * composer's Stop gone — and says how: a card, words, or the panel's Problem, which rejects.
    */
-  async turn(before: number): Promise<{ card: boolean; words: string }> {
+  async turn(before: number): Promise<{ card: boolean; words: string; decision?: unknown; steps?: unknown }> {
     await this.env.until(async () => {
       if ((await this.host.find({ role: "alert" })).length > 0) return true;
       return (await this.messages()) >= before + 2 && (await this.host.find({ role: "button", name: "Stop" })).length === 0;
@@ -98,7 +98,13 @@ class AskPanel extends ComponentHarness {
     }
     const reply = (await this.host.find({ css: '[data-slot="message"][data-role="assistant"]' })).at(-1)!;
     const card = (await reply.find({ css: '[data-slot="answer-card"]' })).length > 0;
-    return { card, words: (await reply.text()).trim().slice(0, 1500) };
+    // What the page drew beside the card: the decision it asks the person, and the steps with both readings' SQL.
+    const data = async (name: string) => {
+      const [held] = await reply.find({ css: `[data-ask-${name}]` });
+      const json = await held?.getAttribute(`data-ask-${name}`);
+      return json ? (JSON.parse(json) as unknown) : undefined;
+    };
+    return { card, words: (await reply.text()).trim().slice(0, 1500), decision: await data("decision"), steps: await data("steps") };
   }
 }
 
@@ -185,6 +191,8 @@ async function asked(page: Page, c: AskCase): Promise<void> {
   let failure: string | undefined;
   let answered: string | undefined;
   let replied: string | undefined;
+  // Each turn's work as the page drew it: its steps (both readings' SQL) and the decision it asked, if any.
+  const work: { steps?: unknown; decision?: unknown }[] = [];
   // A case that must end in words — no answer — is scored on the reply.
   const words = c.expects === "refusal";
   try {
@@ -194,12 +202,16 @@ async function asked(page: Page, c: AskCase): Promise<void> {
       await panel.send(question);
       const turn = await panel.turn(before);
       turns.push(Date.now() - asked);
+      work.push({ steps: turn.steps, decision: turn.decision });
       const last = n === c.ask.length - 1;
       if (turn.card) {
         // A refused answer rejects with its Problem's words.
         answered = await (await answers.answer()).text();
       } else if (words && last) {
         replied = turn.words;
+      } else if (turn.decision) {
+        // Ask asked the person — the two readings differed, or a type is reached two ways: no answer.
+        throw new Error(`it asked the person: ${(turn.decision as { question?: string }).question ?? "a decision"}`);
       } else {
         throw new Error(`it answered in words, with no card: ${turn.words.split("\n")[0]}`);
       }
@@ -232,6 +244,7 @@ async function asked(page: Page, c: AskCase): Promise<void> {
     present,
     rows: rows.slice(0, 10),
     turns,
+    work,
     ms: Date.now() - started,
   });
   // The double answers each of its cases rightly, so one that does not pass is the runner's or the
