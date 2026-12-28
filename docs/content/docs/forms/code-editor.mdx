@@ -74,6 +74,27 @@ const extensions = inlineSuggestion({ suggest: async ({ doc, pos }) => complete(
 model. *Held by* `packages/ui/src/composites/inline-suggestion.test.ts`, "shows what suggest answers
 after the caret, and Tab takes it whole".
 
+## Reviewing a change
+
+A change proposed to the document, by an assistant or a person, is reviewed in the editor with
+`@codemirror/merge`'s `unifiedMergeView`: the diff, each chunk's Accept and Reject, and
+`acceptChunk`, `rejectChunk` and `getChunks` for a host's own controls are all the package's.
+`mergeControls` draws its two buttons as kanzo-ui's, and the theme paints the diff in its tokens.
+Install `@codemirror/merge` to use it; `/editor` does not depend on it.
+
+<ComponentPreview componentName="code-editor" fileName="example-review" />
+
+```tsx
+import { unifiedMergeView } from "@codemirror/merge";
+import { CodeEditor, mergeControls } from "@kanzo-tech/ui/editor";
+
+const extensions = [unifiedMergeView({ original: before, mergeControls: mergeControls() })];
+
+<CodeEditor value={after} onChange={setAfter} extensions={extensions} />
+```
+
+*Held by* `packages/ui/src/composites/merge-controls.test.ts`, "accepts and rejects a chunk with kanzo-ui's buttons".
+
 ## Sizing
 
 CodeMirror's own `.cm-scroller` does the scrolling. Bound the height with `minHeight` /

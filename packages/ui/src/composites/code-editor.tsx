@@ -478,6 +478,26 @@ const baseTheme = EditorView.theme({
   // colour, the passive one goes neutral — and `--foreground` at 17% is the house's neutral wash
   // (`bg-foreground/17`, a selected table row). It also takes the collision off `bg-warning/17`,
   // which `Highlight` uses for a search-term mark in prose.
+  // `@codemirror/merge`'s diff, in the theme's tokens instead of its fixed greens and reds: what the
+  // change adds is a success wash, what it removes a destructive one, and the words that changed a
+  // stronger step of each. Its Accept and Reject are `mergeControls`' buttons; these rules only
+  // place them and undo the package's `border: none` and white ink, which outrank a class.
+  "&.cm-merge-b .cm-changedLine, .cm-inlineChangedLine": { backgroundColor: "color-mix(in oklab, var(--success) 10%, transparent)" },
+  "&.cm-merge-b .cm-changedText": { background: "color-mix(in oklab, var(--success) 26%, transparent)" },
+  // `position: relative`, so the chunk's buttons sit at its own end and not at the editor's top; the
+  // inset is a `.cm-line`'s first row, since the deleted lines are not `.cm-line`s.
+  ".cm-deletedChunk": { position: "relative", backgroundColor: "color-mix(in oklab, var(--destructive) 8%, transparent)", paddingInlineStart: "0.75rem" },
+  "&.cm-merge-b .cm-deletedText, .cm-deletedChunk .cm-deletedText": { background: "color-mix(in oklab, var(--destructive) 24%, transparent)" },
+  ".cm-changedLineGutter": { background: "var(--success)" },
+  ".cm-deletedLineGutter": { background: "var(--destructive)" },
+  ".cm-deletedChunk .cm-chunkButtons": { display: "flex", gap: "0.25rem", insetInlineEnd: "0.5rem", top: "0.125rem", zIndex: 1 },
+  ".cm-deletedChunk .cm-chunkButtons button": {
+    color: "var(--btn-fg)",
+    border: "var(--stroke) solid var(--btn-edge)",
+    borderRadius: "var(--radius-field)",
+    margin: 0,
+    fontFamily: "var(--font-sans)",
+  },
   ".cm-selectionMatch": { backgroundColor: "color-mix(in oklab, var(--foreground) 17%, transparent)" },
   ".cm-foldGutter .cm-gutterElement": { cursor: "pointer", color: "var(--faint)" },
   ".cm-foldPlaceholder": { background: "var(--muted)", border: "1px solid var(--border)", color: "var(--muted-foreground)", borderRadius: "var(--radius-sm)", padding: "0 4px" },

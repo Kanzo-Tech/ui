@@ -76,6 +76,7 @@
   "client-only/example-default": 160,
   "clipboard/example-default": 160,
   "code-editor/example-default": 432,
+  "code-editor/example-review": 432,
   "code-editor/example-search": 432,
   "collapsible/example-default": 160,
   "collapsible/example-partial": 160,

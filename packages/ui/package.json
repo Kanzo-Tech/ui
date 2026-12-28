@@ -92,6 +92,7 @@
     "@codemirror/autocomplete": "^6.18.6",
     "@codemirror/commands": "^6.10.3",
     "@codemirror/language": "^6.12.4",
+    "@codemirror/merge": "^6.13.0",
     "@codemirror/search": "^6.5.11",
     "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.43.1",
@@ -122,7 +123,7 @@
   "//gauges": "One gauge per published entry, and one per tree-shaken import a consumer meets; `scripts/gauges.mjs` (through `.size-limit.mjs`) is what each measures, and every limit's reason — each raise, dated, with its before and after — is a row on /docs/design, *A gauge per entry, and its raises written here*.",
   "gauges": {
     ".": "51 kB",
-    "./editor": "5.7 kB",
+    "./editor": "6.1 kB",
     "./table": "3.6 kB",
     ". { Button }": "2 kB"
   }
