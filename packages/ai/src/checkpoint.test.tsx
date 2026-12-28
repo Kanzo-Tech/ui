@@ -53,4 +53,21 @@ describe("Checkpoint", () => {
     rerender(<CheckpointTrigger>Go back to Preview 2</CheckpointTrigger>);
     expect(screen.getByRole("button", { name: "Go back to Preview 2" })).toBeTruthy();
   });
+
+  it("draws as the host's element with asChild, outside a list, its rule inside it after what it holds", () => {
+    const { container } = render(
+      <div>
+        <Checkpoint asChild>
+          <div>
+            <span>Preview 2</span>
+            <CheckpointTrigger />
+          </div>
+        </Checkpoint>
+      </div>,
+    );
+    const row = container.querySelector("[data-slot=checkpoint]")!;
+    expect(row.tagName).toBe("DIV");
+    expect(row.textContent).toContain("Preview 2");
+    expect(row.lastElementChild?.getAttribute("aria-hidden")).toBe("true");
+  });
 });
