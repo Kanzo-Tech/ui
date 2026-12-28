@@ -484,13 +484,16 @@ const baseTheme = EditorView.theme({
   // place them and undo the package's `border: none` and white ink, which outrank a class.
   "&.cm-merge-b .cm-changedLine, .cm-inlineChangedLine": { backgroundColor: "color-mix(in oklab, var(--success) 10%, transparent)" },
   "&.cm-merge-b .cm-changedText": { background: "color-mix(in oklab, var(--success) 26%, transparent)" },
-  // `position: relative`, so the chunk's buttons sit at its own end and not at the editor's top; the
-  // inset is a `.cm-line`'s first row, since the deleted lines are not `.cm-line`s.
-  ".cm-deletedChunk": { position: "relative", backgroundColor: "color-mix(in oklab, var(--destructive) 8%, transparent)", paddingInlineStart: "0.75rem" },
+  ".cm-deletedChunk": { backgroundColor: "color-mix(in oklab, var(--destructive) 8%, transparent)", paddingInlineStart: "0.75rem" },
   "&.cm-merge-b .cm-deletedText, .cm-deletedChunk .cm-deletedText": { background: "color-mix(in oklab, var(--destructive) 24%, transparent)" },
   ".cm-changedLineGutter": { background: "var(--success)" },
   ".cm-deletedLineGutter": { background: "var(--destructive)" },
-  ".cm-deletedChunk .cm-chunkButtons": { display: "flex", gap: "0.25rem", insetInlineEnd: "0.5rem", top: "0.125rem", zIndex: 1 },
+  // The buttons are a row of their own at the chunk's top, as Zed and Cursor draw theirs — not the
+  // package's absolute corner, which lies over the end of a line: over the first inserted line when
+  // the chunk deletes nothing, since the deletion block is then the buttons alone.
+  ".cm-deletedChunk .cm-chunkButtons": { position: "static", display: "flex", justifyContent: "flex-end", gap: "0.25rem", padding: "0.125rem 0.5rem" },
+  // A chunk that only inserts: its row of buttons is not a deletion, so it takes no destructive wash.
+  ".cm-deletedChunk:has(> .cm-chunkButtons:only-child)": { backgroundColor: "transparent" },
   ".cm-deletedChunk .cm-chunkButtons button": {
     color: "var(--btn-fg)",
     border: "var(--stroke) solid var(--btn-edge)",
