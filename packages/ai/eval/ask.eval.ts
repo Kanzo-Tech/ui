@@ -12,7 +12,7 @@ import {
   type By,
   type HarnessEnvironment,
 } from "@kanzo-tech/testing";
-import { ASK, type AskCase, type Pair } from "./cases";
+import { ASK, HELDOUT, type AskCase, type Pair } from "./cases";
 import { ANSWERED, DOUBLE } from "./double";
 import { record } from "./record";
 
@@ -25,7 +25,8 @@ import { record } from "./record";
  *
  * Needs the docs running (`KANZO_DOCS_URL`, default http://localhost:3100) and the corpora written
  * (`pnpm --filter @kanzo-tech/ai eval:corpus`). `EVAL_MODEL` names another WebLLM model than the
- * page's default; `EVAL_DOUBLE=1` is the smoke run, on the double (`./double.ts`).
+ * page's default; `EVAL_DOUBLE=1` is the smoke run, on the double (`./double.ts`); `EVAL_SET=heldout` asks
+ * the held-out cases (`HELDOUT`), into `results/<label>/ask-heldout.jsonl`.
  */
 
 const ORIGIN = process.env.KANZO_DOCS_URL ?? "http://localhost:3100";
@@ -134,7 +135,10 @@ afterAll(async () => {
   await context?.close();
 });
 
-const cases = DOUBLED ? ASK.filter((c) => c.ask.every((q) => ANSWERED.has(q))) : ASK;
+/** `EVAL_SET=heldout` asks the held-out cases (`HELDOUT`), which no design change was made for. */
+const SET = process.env.EVAL_SET === "heldout" ? HELDOUT : ASK;
+const SUITE = process.env.EVAL_SET === "heldout" ? "ask-heldout" : "ask";
+const cases = DOUBLED ? ASK.filter((c) => c.ask.every((q) => ANSWERED.has(q))) : SET;
 
 for (const c of cases) {
   it(`ask: ${c.id}`, { timeout: c.ask.length * QUESTION_MS + 15 * 60_000 }, async () => {
@@ -150,7 +154,7 @@ for (const c of cases) {
 
 /** A case that could not be asked: a result under a model, and the smoke run's failure under the double. */
 function unasked(c: AskCase, failure: string): void {
-  record(LABEL, "ask", { case: c.id, pass: false, failure, missing: c.holds, present: [], rows: [], turns: [], ms: 0 });
+  record(LABEL, SUITE, { case: c.id, pass: false, failure, missing: c.holds, present: [], rows: [], turns: [], ms: 0 });
   if (DOUBLED) throw new Error(`the double's case could not be asked: ${failure}`);
 }
 
@@ -233,7 +237,7 @@ async function asked(page: Page, c: AskCase): Promise<void> {
   const missing = c.holds.filter((pair) => !holds(rows, pair));
   const present = (c.lacks ?? []).filter((pair) => holds(rows, pair));
   const pass = !failure && missing.length === 0 && present.length === 0;
-  record(LABEL, "ask", {
+  record(LABEL, SUITE, {
     case: c.id,
     pass,
     failure,

@@ -3,7 +3,7 @@ import type { Finding } from "@kanzo-tech/ui";
 import type { Condition } from "@kanzo-tech/analytics";
 import { jsonSchema, type JSONSchema7 } from "ai";
 import { defineTask, type Decision, type Oracle } from "../task/index.js";
-import { fieldsOf, foundLines, linked, previousLine, questionOf, reachedOf, type AskContext, type AskInput, type AskSpec } from "./ask.js";
+import { fieldsOf, foundLines, linked, previousLine, questionOf, reachedOf, typeWords, type AskContext, type AskInput, type AskSpec } from "./ask.js";
 
 /**
  * **What the model writes for Ask: a short reading of the question, never a join.** What is counted
@@ -209,7 +209,9 @@ function conditionOf(graph: Graph, filter: { field: string; op: string; value: s
 const waysOf = (ways: readonly AskSpec[]): Decision => ({
   id: WAY,
   question: "The data links these two ways. Which did you mean?",
-  options: ways.map((spec) => ({ id: JSON.stringify(spec), label: questionOf(spec) })),
+  // Each way named by the types it walks: the question reads the same both ways, so the words alone
+  // offered two identical options (Qwen3-4B on WebGPU, `nobel-universities-in-view`, at fcd4325).
+  options: ways.map((spec) => ({ id: JSON.stringify(spec), label: `${questionOf(spec)}, through ${spec.match.flatMap((v) => ("type" in v ? [typeWords(v.type)] : [])).join(" and ")}` })),
 });
 
 /** The id of the decision two paths raise. */

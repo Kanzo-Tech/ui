@@ -375,3 +375,123 @@ export const ASK: readonly AskCase[] = [
     tests: "two patterns of one length on a type that points at one type twice, asking nothing",
   },
 ];
+
+/**
+ * **Held out**: cases written after the first WebLLM runs (2026-12-28, at fcd4325) and never used to
+ * shape Ask's design, so a change made for the cases above is measured on questions it was not made
+ * for. `EVAL_SET=heldout` asks these instead of `ASK`. Each answer is from `fetch.sh`'s data, by the
+ * query beside it. A case moves into `ASK` once a design change is made for it, and a new one is
+ * written here in its place.
+ */
+const PEOPLE: Page = { pattern: [{ as: "person", type: "Person" }] };
+
+export const HELDOUT: readonly AskCase[] = [
+  {
+    id: "h-nobel-literature",
+    corpus: "nobel",
+    page: PRIZES_BY_CATEGORY,
+    ask: ["How many Literature prizes have been awarded?"],
+    // select count(*) from awards where category = 'literature'
+    holds: [[null, 122]],
+    tests: "a figure pinned to one category",
+  },
+  {
+    id: "h-nobel-economics",
+    corpus: "nobel",
+    page: PRIZES_BY_CATEGORY,
+    ask: ["How many prizes in Economic Sciences?"],
+    // select count(*) from awards where category = 'economic-sciences'
+    holds: [[null, 99]],
+    tests: "a two-word category, and no verb",
+  },
+  {
+    id: "h-nobel-shared-by-three",
+    corpus: "nobel",
+    page: PRIZES_BY_CATEGORY,
+    ask: ["How many prizes were shared three ways?"],
+    // select count(*) from awards where share = 3
+    holds: [[null, 249]],
+    tests: "a number property compared to a number the question writes in words",
+  },
+  {
+    id: "h-nobel-french-born-prizes",
+    corpus: "nobel",
+    page: PRIZES_BY_CATEGORY,
+    ask: ["How many prizes went to laureates born in France?"],
+    // select count(*) from awards a join laureates l on l.id = a.laureate where l.country = 'france'
+    holds: [[null, 63]],
+    tests: "prizes counted through the laureate to a country found in the data",
+  },
+  {
+    id: "h-nobel-uk-universities",
+    corpus: "nobel",
+    page: PRIZES_BY_CATEGORY,
+    ask: ["Which universities in the United Kingdom won the most prizes?"],
+    // … affiliations ⋈ institutions where country = 'united-kingdom' group by name
+    holds: [["University of Cambridge", 18], ["University of Oxford", 10]],
+    tests: "a breakdown by university with a country on the university's side",
+  },
+  {
+    id: "h-nobel-born-before-1900",
+    corpus: "nobel",
+    page: PRIZES_BY_CATEGORY,
+    ask: ["How many laureates were born before 1900?"],
+    // select count(*) from laureates where birthDate < '1900-01-01'
+    holds: [[null, 285]],
+    tests: "a date before a year, over another type than the page's",
+  },
+  {
+    id: "h-nobel-french-universities",
+    corpus: "nobel",
+    page: { pattern: [{ as: "university", type: "University" }] },
+    ask: ["How many universities are in France?"],
+    // select count(*) from institutions where country = 'france'
+    holds: [[null, 28]],
+    tests: "a count of universities through their country",
+  },
+  {
+    id: "h-nobel-chemistry-women",
+    corpus: "nobel",
+    page: PRIZES_BY_CATEGORY,
+    ask: ["How many Chemistry prizes went to women?"],
+    // … awards ⋈ laureates where category = 'chemistry' and gender = 'female'
+    holds: [[null, 8]],
+    tests: "two conditions on two types, one hop apart",
+  },
+  {
+    id: "h-snb-firefox",
+    corpus: "snb",
+    page: PEOPLE,
+    ask: ["How many people use Firefox?"],
+    // select count(*) from person where browserUsed = 'Firefox'
+    holds: [[null, 628]],
+    tests: "one category value, on the page's type",
+  },
+  {
+    id: "h-snb-women-browsers",
+    corpus: "snb",
+    page: PEOPLE,
+    ask: ["Which browsers do women use the most?"],
+    // select browserUsed, count(*) from person where gender = 'female' group by 1
+    holds: [["Firefox", 324], ["Chrome", 224], ["Internet Explorer", 182]],
+    tests: "a breakdown with a condition, both on the page's type",
+  },
+  {
+    id: "h-snb-long-comments-500",
+    corpus: "snb",
+    page: PEOPLE,
+    ask: ["How many comments are longer than 500 characters?"],
+    // select count(*) from comment where length > 500
+    holds: [[null, 6]],
+    tests: "a number compared, over a type the page does not show",
+  },
+  {
+    id: "h-snb-men-born-1990s",
+    corpus: "snb",
+    page: PEOPLE,
+    ask: ["How many men were born in the 1990s?"],
+    // select count(*) from person where gender = 'male' and birthday between '1990-01-01' and '1999-12-31'
+    holds: [[null, 8]],
+    tests: "a category and a decade written in words",
+  },
+];

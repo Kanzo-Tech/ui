@@ -52,7 +52,7 @@ export interface AskChatTranslations {
   again: string;
   /** A step's detail: the second reading read the same rows. */
   same: string;
-  /** The question when the two readings of a question read different rows, or the second did not run. */
+  /** The question when the two readings of a question read different rows. */
   differ: string;
   /** The option that answers neither reading: the person will ask it another way. */
   neither: string;
@@ -62,6 +62,13 @@ export interface AskChatTranslations {
   unclear: string;
   /** The option that takes the second reading, the question read as SQL. */
   asSql: string;
+  /**
+   * Before an answer the second reading could not check — its SQL did not run, or there was none — so
+   * the person reads it as the first reading alone, which is what it is.
+   */
+  unchecked: string;
+  /** A step's detail: why the second reading checked nothing, the engine's words when it failed. */
+  notChecked: (why: string) => string;
 }
 
 const ENGLISH: AskChatTranslations = {
@@ -80,6 +87,8 @@ const ENGLISH: AskChatTranslations = {
   neither: "Neither: I'll ask it another way",
   unclear: "I can read this question more than one way. Could you say a little more about what you want to know?",
   asSql: "As the SQL in the steps reads it",
+  unchecked: "Not checked: my second reading of this question failed, so this is my first reading alone.",
+  notChecked: (why) => `Not checked: ${why}`,
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -299,6 +308,9 @@ export function askTransport(
               return;
             }
             const read = proposal.verdict.ok || "decision" in proposal.verdict ? specOf(reading, graph) : undefined;
+            // What the model read the question as, in the steps: the one place a refused or unchecked answer says what it was.
+            const as = read && "spec" in read ? questionOf(read.spec) : read && "ways" in read ? questionOf(read.ways[0]!) : undefined;
+            if (as) step({ id: "write", status: "complete", detail: proposal.attempts > 1 ? `${as} · ${t.again}` : as });
             if (read && "ways" in read) {
               spec = read.ways[0]!;
               verdict = proposal.verdict;
@@ -361,46 +373,62 @@ export function askTransport(
           const about = answerRelation(answer.pattern, graph);
 
           // The second reading (`askSql`): an answer the model wrote is given only when the same
-          // question as SQL reads the same rows, both read without the page's chips.
+          // question as SQL reads the same rows, both read without the page's chips. A second reading
+          // that could not be read — its SQL did not run after its repairs, or the call failed — checks
+          // nothing, and the answer is given as the first reading alone, said so. Measured with
+          // Qwen3-4B on WebGPU (WebLLM 0.2.89, the eval's 36 cases at fcd4325): 10 of 36 turns asked the
+          // person to confirm a lone first reading against no second one, which is no choice at all.
+          // *What would reverse it:* a model whose SQL runs nearly always, so that a failure to run
+          // is itself the sign of a misread question.
+          let unchecked = false;
           if (!sent) {
             step({ id: "check", status: "active" });
             const other = await runTask(askSql, input, { model, signal: abortSignal }).catch((error: unknown) => {
               if (abortSignal?.aborted) throw error;
-              return undefined;
+              return error instanceof Error ? error : new Error(String(error));
             });
+            const ran = other instanceof Error ? undefined : other;
             // The second reading may say what the first did not: that the data cannot answer the
             // question, or that it reads two ways. Either is said, and nothing is answered.
-            if (other?.verdict.ok && other.value.answer !== "sql") {
-              step({ id: "check", status: "complete" });
-              write(writer, other.value.answer === "ask" ? t.unclear : t.failed);
+            if (ran?.verdict.ok && ran.value.answer !== "sql") {
+              step({ id: "check", status: "complete", detail: t.notChecked(ran.value.answer) });
+              write(writer, ran.value.answer === "ask" ? t.unclear : t.failed);
               finish();
               writer.write({ type: "finish" });
               return;
             }
-            const read = other?.verdict.ok ? askSqlRows(input) : undefined;
-            const mine = await readAnswer(answer, about, { engine, graph, signal: abortSignal });
-            const agree = read !== undefined && !mine.truncated && sameRows(mine.rows ?? [], read.rows);
-            // Two readings that both find nothing agree by default, not by evidence: any two wrong
-            // conditions read nothing alike. *Economic Sciences awards in 2001* read 0 both ways, one
-            // with a filter nobody asked for and one joining the wrong tables, where the answer was 3.
-            const nothing = agree && isNothing(mine.rows ?? []);
-            step({ id: "check", status: "complete", ...(read ? { sql: read.sql, detail: agree ? t.same : t.rows(read.rows.length) } : { detail: t.failed }) });
-            if (!agree || nothing) {
-              // Both readings, each with what it read, so the person sees how they differ: the
-              // first answered as its card, the second as its rows.
-              const decision: Decision = {
-                id: CHECK,
-                question: nothing ? t.nothing : t.differ,
-                options: [
-                  { id: "reading", label: questionOf(spec), detail: saidOf(mine.rows ?? [], t) },
-                  ...(read && other ? [{ id: `${SQL_OPTION}${other.value.sql}`, label: t.asSql, detail: saidOf(read.rows, t) }] : []),
-                  { id: NEITHER, label: t.neither },
-                ],
-              };
-              writer.write({ type: "data-ask", data: { spec, decision } });
-              finish();
-              writer.write({ type: "finish" });
-              return;
+            const read = ran?.verdict.ok ? askSqlRows(input) : undefined;
+            if (read === undefined) {
+              // Why it checked nothing, in the steps: the engine's words for the last statement, or the call's.
+              const finding = ran && !ran.verdict.ok && "findings" in ran.verdict ? ran.verdict.findings[0]?.message : undefined;
+              const why = finding ?? (other instanceof Error ? other.message : "no answer");
+              step({ id: "check", status: "complete", ...(ran?.value.sql ? { sql: ran.value.sql } : {}), detail: t.notChecked(why.split("\n")[0]!.slice(0, 200)) });
+              unchecked = true;
+            } else {
+              const mine = await readAnswer(answer, about, { engine, graph, signal: abortSignal });
+              const agree = !mine.truncated && sameRows(mine.rows ?? [], read.rows);
+              // Two readings that both find nothing agree by default, not by evidence: any two wrong
+              // conditions read nothing alike. *Economic Sciences awards in 2001* read 0 both ways, one
+              // with a filter nobody asked for and one joining the wrong tables, where the answer was 3.
+              const nothing = agree && isNothing(mine.rows ?? []);
+              step({ id: "check", status: "complete", sql: read.sql, detail: agree ? t.same : t.rows(read.rows.length) });
+              if (!agree || nothing) {
+                // Both readings, each with what it read, so the person sees how they differ: the
+                // first answered as its card, the second as its rows.
+                const decision: Decision = {
+                  id: CHECK,
+                  question: nothing ? t.nothing : t.differ,
+                  options: [
+                    { id: "reading", label: questionOf(spec), detail: saidOf(mine.rows ?? [], t) },
+                    { id: `${SQL_OPTION}${ran!.value.sql}`, label: t.asSql, detail: saidOf(read.rows, t) },
+                    { id: NEITHER, label: t.neither },
+                  ],
+                };
+                writer.write({ type: "data-ask", data: { spec, decision } });
+                finish();
+                writer.write({ type: "finish" });
+                return;
+              }
             }
           }
 
@@ -418,6 +446,7 @@ export function askTransport(
           step({ id: "run", status: "complete", sql, detail: t.rows(output.rows?.length ?? 0) });
 
           let text = answerSentence(output, t);
+          if (unchecked) text = text ? `${t.unchecked}\n\n${text}` : t.unchecked;
           const rows = output.rows ?? [];
           // In words when a person asked and there is something to tell: a chip's re-read asks no model.
           if (figure) {
@@ -435,7 +464,7 @@ export function askTransport(
               return undefined;
             });
             if (said?.verdict.ok) {
-              text = said.value.answer.trim();
+              text = unchecked ? `${t.unchecked}\n\n${said.value.answer.trim()}` : said.value.answer.trim();
               step({ id: "answer", status: "complete" }, true);
             } else {
               // The template's words stand: nothing the person needs to read about.

@@ -198,14 +198,20 @@ describe("askTransport", () => {
     }
   });
 
-  it("never runs a second statement or a table function the second reading writes, and asks instead", async () => {
+  it("never runs a second statement or a table function the second reading writes, and answers the first reading unchecked", async () => {
     const asked: string[] = [];
     const engine: Pick<Engine, "query"> = { query: (sql, options) => (asked.push(sql), db.engine.query(sql, options)) };
     for (const sql of [`SELECT 7; DROP TABLE ${table("Person")}`, "SELECT count(*) FROM read_csv('https://example.org/x.csv')"]) {
       asked.length = 0;
       const chunks = await turn({ model: answering(MEN_READ, { answer: "sql", sql }) as LanguageModel, engine, graph: SNB }, [user("1", "How many men?")]);
-      expect(chunks.find((c) => c.type === "data-ask")).toMatchObject({ data: { decision: { id: "check" } } });
       expect(asked.some((q) => q.includes("DROP") || q.includes("read_csv"))).toBe(false);
+      // A second reading that could not run checks nothing: no question with one option, but the
+      // first reading's answer, said to be unchecked, and why in the steps.
+      expect(chunks.some((c) => c.type === "data-ask" && "decision" in c.data && c.data.decision)).toBe(false);
+      expect([...chunks].reverse().find((c) => c.type === "data-answer")).toMatchObject({ data: { rows: [{ Count: 7 }] } });
+      expect(textOf(chunks)).toMatch(/^Not checked: /);
+      const steps = [...chunks].reverse().find((c) => c.type === "data-steps");
+      expect(steps?.type === "data-steps" && steps.data.steps.find((s) => s.id === "check")?.detail).toMatch(/^Not checked: /);
     }
   });
 
