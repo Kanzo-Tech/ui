@@ -23,7 +23,7 @@ export interface ModelSelectorTranslations {
   leaves: string;
 }
 
-const ENGLISH: ModelSelectorTranslations = { label: "Model", private: "Private", leaves: "Leaves browser" };
+const ENGLISH: ModelSelectorTranslations = { label: "Choose a model", private: "Private", leaves: "Leaves browser" };
 
 export interface ModelSelectorProps {
   models: readonly ModelOption[];
