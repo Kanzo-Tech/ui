@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { askAgent, unbacked } from "./ask-agent.js";
 import { NOBEL, NOBEL_ENGINE } from "../testing/nobel.js";
 
-const read = (count: number, ...rows: Record<string, unknown>[]) => [{ toolResults: [{ output: { rows, count } }] }] as never;
+const read = (count: number, ...rows: Record<string, unknown>[]) => [{ rows, count }];
 
 describe("unbacked", () => {
   it("names a figure no step read, and passes one a row holds at the precision written", () => {
@@ -34,7 +34,8 @@ describe("askAgent", () => {
     });
     const result = await answered("How many women won?", model);
     expect(result.steps[0]!.toolResults[0]!.output).toEqual({ rows: [{ n: 4 }], count: 1 });
-    expect(unbacked(result.text, "How many women won?", result.steps)).toEqual([]);
+    const outputs = result.steps.flatMap((step) => step.toolResults.map((r) => r.output));
+    expect(unbacked(result.text, "How many women won?", outputs)).toEqual([]);
   });
 
   it("hands back what refused a statement that reads outside the page's tables", async () => {

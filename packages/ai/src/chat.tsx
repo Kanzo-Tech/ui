@@ -115,6 +115,12 @@ interface ChatOwnProps<M extends UIMessage> {
   context?: React.ReactNode;
   /** The host's words for a failure's code, as `Problem` takes them. */
   describe?: ProblemProps["describe"];
+  /**
+   * Drawn under each assistant message once it is written — what the host checks of an answer, as
+   * Ask's agent names the figures no step read (`unbacked`). Gets the message and the transcript, so
+   * it can read the question the message answers.
+   */
+  after?: (message: M, messages: readonly M[]) => React.ReactNode;
   translations?: Partial<ChatTranslations>;
   className?: string;
 }
@@ -138,7 +144,7 @@ const wordsOf = <M extends UIMessage>(message: ChatMessage<M>): string =>
  * text as markdown, `reasoning` folded away, every tool call in its frame with the SDK's state.
  */
 export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
-  const { chat, tools = {}, data = {}, empty, proposing = false, notice, context, describe, translations, className } = props;
+  const { chat, tools = {}, data = {}, empty, proposing = false, notice, context, describe, after, translations, className } = props;
   // One shape for both arms: a string's message is its text, unless the host says otherwise.
   const proposals = props.proposals as readonly Proposal<unknown>[] | undefined;
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
@@ -266,6 +272,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                   }
                   return null;
                 })}
+                {after && m.role === "assistant" && !(busy && m === last) && after(m, chat.messages)}
               </MessageContent>
             </Message>
           ))}

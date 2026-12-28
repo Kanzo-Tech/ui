@@ -141,17 +141,18 @@ const NUMBER = /(?<![\w.])-?\d[\d,]*(?:\.\d+)?%?/g;
 
 /**
  * **The figures of an answer that no step read** — each number the text writes that is neither in
- * the question nor, at the precision the text writes it, a cell of a row a `query` step read. A
- * share written as a percentage is backed by its fraction (`38%` by `0.38`). What it cannot prove:
- * that a backed number is said of the right thing — `29` is backed by any cell that holds 29.
+ * the question nor, at the precision the text writes it, a cell of a row a `query` step read.
+ * `outputs` are the agent's tool outputs, as a run's steps or a chat message's tool parts hold
+ * them; any that is not a `query`'s rows is passed over. A share written as a percentage is backed
+ * by its fraction (`38%` by `0.38`). What it cannot prove: that a backed number is said of the right
+ * thing — `29` is backed by any cell that holds 29.
  */
-export function unbacked(text: string, question: string, steps: readonly Pick<StepResult<ToolSet>, "toolResults">[]): string[] {
-  const cells = steps.flatMap((step) =>
-    step.toolResults.flatMap((result) => {
-      const output = result.output as AskQueryOutput | undefined;
-      return typeof output === "object" && output !== null && "rows" in output ? [output.count, ...output.rows.flatMap((row) => Object.values(row))] : [];
-    }),
-  );
+export function unbacked(text: string, question: string, outputs: readonly unknown[]): string[] {
+  const cells = outputs.flatMap((output) => {
+    if (typeof output !== "object" || output === null || !("rows" in output)) return [];
+    const read = output as Extract<AskQueryOutput, { rows: unknown }>;
+    return [read.count, ...read.rows.flatMap((row) => Object.values(row))];
+  });
   const numbers = cells.map(Number).filter((n) => Number.isFinite(n));
   const said = new Set((question.match(NUMBER) ?? []).map((n) => n.replace(/,/g, "")));
   return (text.match(NUMBER) ?? []).filter((written) => {
