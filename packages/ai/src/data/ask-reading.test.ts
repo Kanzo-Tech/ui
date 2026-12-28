@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { verify } from "../task/index.js";
-import { ask, type AskInput } from "./ask.js";
+import { ask, questionOf, type AskInput, type AskSpec } from "./ask.js";
 import { specOf, type AskReading } from "./ask-reading.js";
 import { NOBEL, NOBEL_ENGINE } from "../testing/nobel.js";
 
@@ -8,6 +8,15 @@ const reading = (r: Partial<AskReading>): AskReading => ({ reading: "", answer: 
 const input: AskInput = { question: "?", graph: NOBEL, engine: NOBEL_ENGINE };
 
 describe("specOf", () => {
+  it("makes two comparisons of one field one range, said without a far end", () => {
+    const read = specOf(reading({ filters: [{ field: "Laureate.birthday", op: ">=", value: "1990" }, { field: "Laureate.birthday", op: "<=", value: "1999" }] }), NOBEL);
+    const spec = (read as { spec: AskSpec }).spec;
+    expect(spec.where).toEqual([{ field: "laureate.birthday", between: ["1990-01-01", "1999-12-31"] }]);
+    expect(questionOf(spec)).toBe("How many laureates are there, where birthday is 1990-01-01–1999-12-31?");
+    const since = specOf(reading({ filters: [{ field: "Laureate.birthday", op: ">=", value: "1990" }] }), NOBEL) as { spec: AskSpec };
+    expect(questionOf(since.spec)).toBe("How many laureates are there, where birthday is from 1990-01-01?");
+  });
+
   it("makes a count of one type with a value pinned a pattern of one vertex", () => {
     expect(specOf(reading({ filters: [{ is: "Laureate.gender=female" }] }), NOBEL)).toEqual({
       spec: { match: [{ as: "laureate", type: "Laureate" }], where: [{ field: "laureate.gender", in: ["female"] }], show: { kind: "stat", measure: { op: "count" } } },

@@ -173,11 +173,13 @@ describe("askTransport", () => {
     expect(chunks.find((c) => c.type === "data-ask")).toMatchObject({ data: { decision: { id: "check", question: expect.stringMatching(/find nothing/), options: [{ id: "reading", detail: "0" }, { detail: "0" }, { id: "neither" }] } } });
   });
 
-  it("says the data cannot answer, or that the question reads two ways, when the second reading says so, and answers nothing", async () => {
-    for (const [answer, said] of [["none", /couldn't/i], ["ask", /more than one way/]] as const) {
-      const chunks = await turn({ model: answering(MEN_READ, { answer, sql: "" }) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "Why are there more men?")]);
-      expect(chunks.some((c) => c.type === "data-answer" || c.type === "data-ask")).toBe(false);
-      expect(textOf(chunks)).toMatch(said);
+  it("answers the first reading unchecked when the second says the data cannot answer, or that the question reads two ways", async () => {
+    for (const [answer, why] of [["none", /found nothing/], ["ask", /two ways/]] as const) {
+      const chunks = await turn({ model: answering(MEN_READ, { answer, sql: "" }) as LanguageModel, engine: db.engine, graph: SNB }, [user("1", "How many men?")]);
+      expect([...chunks].reverse().find((c) => c.type === "data-answer")).toMatchObject({ data: { rows: [{ Count: 7 }] } });
+      expect(textOf(chunks)).toMatch(/^Not checked: /);
+      const steps = [...chunks].reverse().find((c) => c.type === "data-steps");
+      expect(steps?.type === "data-steps" && steps.data.steps.find((s) => s.id === "check")?.detail).toMatch(why);
     }
   });
 

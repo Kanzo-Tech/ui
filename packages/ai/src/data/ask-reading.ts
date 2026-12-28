@@ -147,7 +147,15 @@ export function specOf(reading: AskReading, graph: Graph, via: Readonly<Record<s
   for (const f of filters) {
     const condition = conditionOf(graph, f);
     if ("wrong" in condition) return condition;
-    where.push({ ...condition.condition, field: fieldOf(f.field) } as Condition);
+    const next = { ...condition.condition, field: fieldOf(f.field) } as Condition;
+    // Two comparisons of one field are one range — *from 1990* and *until 1999* are the 1990s — so
+    // the spec, its chips and its words hold one condition, not two with a far end each.
+    const same = where.findIndex((c) => c.field === next.field && "between" in c && "between" in next);
+    if (same >= 0 && "between" in next) {
+      const [a, b] = (where[same] as Extract<Condition, { between: unknown }>).between as [number | string, number | string];
+      const [c, d] = next.between as [number | string, number | string];
+      where[same] = { ...where[same]!, between: [a > c ? a : c, b < d ? b : d] } as Condition;
+    } else where.push(next);
   }
   const { agg, of } = reading.measure;
   if (agg !== "count" && !of.includes(".")) return { wrong: `measure.of: ${agg} reads a numeric property, Type.property, not ${of}.` };

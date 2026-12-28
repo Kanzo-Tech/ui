@@ -363,6 +363,12 @@ export function previousLine(input: AskInput): string {
     : "";
 }
 
+/** The far ends a one-sided comparison is a `between` of (`ask-reading.ts`): said as no end at all. */
+const FAR = new Set<unknown>([-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, "0001-01-01", "9999-12-31", 1, 9999]);
+
+/** A range in words: *from 1990*, *until 1999*, *1990–1999* — never a far end's number. */
+const range = ([from, to]: readonly unknown[]) => (FAR.has(to) ? `is from ${String(from)}` : FAR.has(from) ? `is until ${String(to)}` : `is ${String(from)}–${String(to)}`);
+
 export function questionOf(spec: AskSpec): string {
   const types = new Map(spec.match.flatMap((e) => ("type" in e && e.as !== undefined ? [[e.as, e.type] as const] : [])));
   const first = spec.match[0] as VertexPattern | undefined;
@@ -373,7 +379,7 @@ export function questionOf(spec: AskSpec): string {
     return variable === first?.as || !types.has(variable) ? property : `${spaced(types.get(variable)!)} ${property}`;
   };
   const conditions = (spec.where ?? []).map((c) =>
-    "in" in c ? `${field(c.field)} is ${c.in.join(" or ")}` : "between" in c ? `${field(c.field)} is ${c.between.join("–")}` : `${field(c.field)} contains ${c.contains}`,
+    "in" in c ? `${field(c.field)} is ${c.in.join(" or ")}` : "between" in c ? `${field(c.field)} ${range(c.between)}` : `${field(c.field)} contains ${c.contains}`,
   );
   const where = conditions.length ? `, where ${conditions.join(" and ")}` : "";
   const show = spec.show;

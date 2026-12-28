@@ -69,6 +69,10 @@ export interface AskChatTranslations {
   unchecked: string;
   /** A step's detail: why the second reading checked nothing, the engine's words when it failed. */
   notChecked: (why: string) => string;
+  /** Why, when the second reading read the question two ways. */
+  secondAsks: string;
+  /** Why, when the second reading said the data cannot answer it. */
+  secondNone: string;
 }
 
 const ENGLISH: AskChatTranslations = {
@@ -89,6 +93,8 @@ const ENGLISH: AskChatTranslations = {
   asSql: "As the SQL in the steps reads it",
   unchecked: "Not checked: my second reading of this question failed, so this is my first reading alone.",
   notChecked: (why) => `Not checked: ${why}`,
+  secondAsks: "the second reading read the question two ways",
+  secondNone: "the second reading found nothing in the data to answer it",
 };
 
 /** What the page gives Ask: the model, the engine the answers are read on, and the data. */
@@ -388,20 +394,19 @@ export function askTransport(
               return error instanceof Error ? error : new Error(String(error));
             });
             const ran = other instanceof Error ? undefined : other;
-            // The second reading may say what the first did not: that the data cannot answer the
-            // question, or that it reads two ways. Either is said, and nothing is answered.
-            if (ran?.verdict.ok && ran.value.answer !== "sql") {
-              step({ id: "check", status: "complete", detail: t.notChecked(ran.value.answer) });
-              write(writer, ran.value.answer === "ask" ? t.unclear : t.failed);
-              finish();
-              writer.write({ type: "finish" });
-              return;
-            }
-            const read = ran?.verdict.ok ? askSqlRows(input) : undefined;
+            // A second reading that says the data cannot answer, or that the question reads two ways,
+            // is not obeyed either: it is a reading that read nothing, so it checks nothing. Measured
+            // with Qwen3-4B on WebGPU at 4b35be7 (the eval's 36): it said so 7 times, and the first
+            // reading was right in at least 4 of them ("How many Nobel prizes have been awarded?"
+            // among them) and wrong in 2, one of them the case the refusal is for. The first reading
+            // keeps its own "none" and "ask", which stop the turn before this. *What would reverse
+            // it:* a second reading whose refusals are right more often than the first's answers.
+            const dissent = ran?.verdict.ok && ran.value.answer !== "sql" ? ran.value.answer : undefined;
+            const read = ran?.verdict.ok && !dissent ? askSqlRows(input) : undefined;
             if (read === undefined) {
-              // Why it checked nothing, in the steps: the engine's words for the last statement, or the call's.
+              // Why it checked nothing, in the steps: what the second reading said, the engine's words for its last statement, or the call's.
               const finding = ran && !ran.verdict.ok && "findings" in ran.verdict ? ran.verdict.findings[0]?.message : undefined;
-              const why = finding ?? (other instanceof Error ? other.message : "no answer");
+              const why = dissent ? (dissent === "ask" ? t.secondAsks : t.secondNone) : (finding ?? (other instanceof Error ? other.message : "no answer"));
               step({ id: "check", status: "complete", ...(ran?.value.sql ? { sql: ran.value.sql } : {}), detail: t.notChecked(why.split("\n")[0]!.slice(0, 200)) });
               unchecked = true;
             } else {
