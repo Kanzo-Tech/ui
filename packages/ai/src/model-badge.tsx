@@ -37,6 +37,8 @@ export interface ModelBadgeTranslations {
   remote: string;
   /** In the popover, before anything loads or asks the model. */
   idleDetail: string;
+  /** In the popover, under the bar, while it downloads and loads. */
+  loadingDetail: string;
   /** In the popover, once it is loaded. */
   readyDetail: string;
   /** The button that starts a failed load again. */
@@ -50,6 +52,7 @@ const ENGLISH: ModelBadgeTranslations = {
   failed: "Model failed",
   remote: "Leaves browser",
   idleDetail: "The model loads on this device when it is first asked.",
+  loadingDetail: "The first time, the model downloads to this device; after that it loads from the browser's cache. A question asked now waits for it.",
   readyDetail: "The model runs on this device; a question starts at once.",
   retry: "Try again",
 };
@@ -93,7 +96,7 @@ export interface ModelBadgeProps
  * **What to know about the picked model, as a badge** — AI Elements' `Context` in shape: a small
  * trigger that says where the model stands, and the detail behind it. A model the page fetches says
  * *Preparing the model · 42%* while it downloads and loads, *Model ready*, *Model failed*; one it
- * reaches elsewhere says *Leaves browser*. Pressed, it opens the bar and the engine's own words, the
+ * reaches elsewhere says *Leaves browser*. Pressed, it opens the bar with what the wait is, the
  * failure as a `Problem`, or what leaves and to whom. **One badge for both**, beside the picker: a
  * person reads the picked model's state in one place and one shape, whichever model it is.
  *
@@ -144,9 +147,9 @@ export function ModelBadge(props: ModelBadgeProps) {
           {load.state === "loading" && (
             <>
               <Progress value={percent ?? 0} />
-              {load.text && (
-                <p className="text-muted-foreground text-xs">{load.text}</p>
-              )}
+              {/* Our words, not the engine's: WebLLM's `text` is a log line («Fetching param
+                  cache[19/45]: 912MB fetched. 42% completed») that repeats the bar and names its cache. */}
+              <p className="text-muted-foreground">{t.loadingDetail}</p>
             </>
           )}
           {load.state === "idle" && (

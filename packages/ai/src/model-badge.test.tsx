@@ -14,11 +14,12 @@ describe("ModelBadge", () => {
     expect(screen.getByRole("button", { name: "Model" }).getAttribute("data-variant")).toBe("outline");
   });
 
-  it("opens the bar and the engine's words while it loads", async () => {
+  it("opens the bar and what the wait is while it loads, in its words rather than the engine's", async () => {
     render(<ModelBadge load={{ state: "loading", progress: 0.42, text: "Fetching param cache[3/10]" }} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Preparing the model · 42%" }));
     expect((await screen.findByRole("progressbar")).getAttribute("aria-valuenow")).toBe("42");
-    expect(screen.getByText("Fetching param cache[3/10]")).not.toBeNull();
+    expect(screen.getByText(/downloads to this device/)).not.toBeNull();
+    expect(screen.queryByText("Fetching param cache[3/10]")).toBeNull();
   });
 
   it("opens a failure as a Problem, with a retry only where the device can recover", async () => {
