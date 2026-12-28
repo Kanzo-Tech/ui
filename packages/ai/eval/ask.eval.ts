@@ -142,6 +142,12 @@ for (const c of cases) {
   });
 }
 
+/** A case that could not be asked: a result under a model, and the smoke run's failure under the double. */
+function unasked(c: AskCase, failure: string): void {
+  record(LABEL, "ask", { case: c.id, pass: false, failure, missing: c.holds, present: [], rows: [], turns: [], ms: 0 });
+  if (DOUBLED) throw new Error(`the double's case could not be asked: ${failure}`);
+}
+
 async function asked(page: Page, c: AskCase): Promise<void> {
   const env: HarnessEnvironment = await playwright(page, { timeout: QUESTION_MS, models: DOUBLED ? { [MODEL]: DOUBLE } : {} });
   await page.goto(addressOf(c));
@@ -161,7 +167,7 @@ async function asked(page: Page, c: AskCase): Promise<void> {
       .not.toBe(whole)
       .then(kept, () => "");
     if (!filtered) {
-      return record(LABEL, "ask", { case: c.id, pass: false, failure: "the page was not filtered: the case could not be set up", missing: c.holds, present: [], rows: [], turns: [], ms: 0 });
+      return unasked(c, "the page was not filtered: the case could not be set up");
     }
   }
   const panel = await env.getHarness(AskPanel);
@@ -170,7 +176,7 @@ async function asked(page: Page, c: AskCase): Promise<void> {
     () => undefined,
     (error: Error) => error.message,
   );
-  if (cold) return record(LABEL, "ask", { case: c.id, pass: false, failure: cold, missing: c.holds, present: [], rows: [], turns: [], ms: 0 });
+  if (cold) return unasked(c, cold);
   const answers = await env.getHarness(AnswerHarness.with({ name: COMPOSER }));
 
   const started = Date.now();
@@ -214,9 +220,10 @@ async function asked(page: Page, c: AskCase): Promise<void> {
   }
   const missing = c.holds.filter((pair) => !holds(rows, pair));
   const present = (c.lacks ?? []).filter((pair) => holds(rows, pair));
+  const pass = !failure && missing.length === 0 && present.length === 0;
   record(LABEL, "ask", {
     case: c.id,
-    pass: !failure && missing.length === 0 && present.length === 0,
+    pass,
     failure,
     answered,
     replied,
@@ -227,4 +234,7 @@ async function asked(page: Page, c: AskCase): Promise<void> {
     turns,
     ms: Date.now() - started,
   });
+  // The double answers each of its cases rightly, so one that does not pass is the runner's or the
+  // page's fault, and the smoke run fails on it. A model's wrong answer is a result, never a failure.
+  if (DOUBLED && !pass) throw new Error(`the double's case did not pass: ${failure ?? `missing ${JSON.stringify(missing)}, present ${JSON.stringify(present)}`}`);
 }
