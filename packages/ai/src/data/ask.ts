@@ -332,8 +332,14 @@ const spaced = (name: string) =>
     .toLowerCase()
     .trim();
 
-/** English's regular plural, of the last word: `country`, `countries`; `class`, `classes`. */
-const plural = (words: string) => (/[^aeiou]y$/.test(words) ? `${words.slice(0, -1)}ies` : /(s|x|z|ch|sh)$/.test(words) ? `${words}es` : `${words}s`);
+/**
+ * English's regular plural, of the last word: `country`, `countries`; `class`, `classes`. A word
+ * that already ends in a plural's lone `s` is kept: a type named in the plural, `Stations`, counts
+ * `stations`, not `stationses`. What it gets wrong: a singular ending in a lone `s` but for `-us` and
+ * `-is` (`bus`, `analysis` are pluralised; `lens` is not). A type named so brings back a list of them.
+ */
+const plural = (words: string) =>
+  /[^aeiou]y$/.test(words) ? `${words.slice(0, -1)}ies` : /[^su]s$/.test(words) && !/is$/.test(words) ? words : /(s|x|z|ch|sh)$/.test(words) ? `${words}es` : `${words}s`;
 
 /** A vertex type's name as its things are counted: `Laureate`, `laureates`; `LaureateAward`, `laureate awards`. */
 export const typeWords = (type: string) => plural(spaced(type));

@@ -2,7 +2,7 @@ import { clausePoints, crossfilterOver, onRelation, relationOver } from "@kanzo-
 import { describe, expect, it } from "vitest";
 import { runTask } from "../task/index.js";
 import { askOffers } from "./ask-chat.js";
-import { ask, askAlternatives, askAnswer, askSchema, askValues, found, link, questionOf, type AskInput, type AskSpec } from "./ask.js";
+import { ask, askAlternatives, askAnswer, askSchema, askValues, found, link, questionOf, type AskInput, type AskSpec, typeWords } from "./ask.js";
 import { NOBEL, NOBEL_ENGINE, asking } from "../testing/nobel.js";
 
 const input = (question: string, extra: Partial<AskInput> = {}): AskInput => ({ question, graph: NOBEL, engine: NOBEL_ENGINE, ...extra });
@@ -11,6 +11,19 @@ const award = { as: "award", type: "LaureateAward" } as const;
 const university = { as: "university", type: "University" } as const;
 const PRIZES_BY_UNIVERSITY = [award, { edge: "university", direction: "out" }, university] as const;
 const byUniversity: AskSpec = { match: PRIZES_BY_UNIVERSITY, show: { kind: "chart", type: "bar", x: "university.name", y: { op: "count" } } };
+
+describe("typeWords", () => {
+  it("counts a type named in the plural as it is named, and pluralises the rest", () => {
+    expect(["Stations", "Laureate", "LaureateAward", "Country", "Class", "Bus"].map(typeWords)).toEqual([
+      "stations",
+      "laureates",
+      "laureate awards",
+      "countries",
+      "classes",
+      "buses",
+    ]);
+  });
+});
 
 describe("link", () => {
   it("offers the types the question names, and their neighbours", async () => {
