@@ -26,7 +26,7 @@ class PanelHarness extends ComponentHarness {
 
 afterEach(() => {
   document.body.innerHTML = "";
-  delete (globalThis as { [key: symbol]: unknown })[Symbol.for("@kanzo-tech/llm/local")];
+  delete (globalThis as { [key: symbol]: unknown })[Symbol.for("@kanzo-tech/ai/local")];
 });
 
 describe("the dom environment", () => {
@@ -42,7 +42,7 @@ describe("the dom environment", () => {
     // What Playwright runs before the page's own scripts: source text, in a realm of its own.
     const page = createContext({});
     runInContext(initScript({ "Qwen3-4B-q4f16_1-MLC": { turns: [{ when: "How many", reply: { text: "Four." } }] } }), page);
-    const registry = runInContext('globalThis[Symbol.for("@kanzo-tech/llm/local")]', page) as {
+    const registry = runInContext('globalThis[Symbol.for("@kanzo-tech/ai/local")]', page) as {
       languageModels: Map<
         string,
         { model: { modelId: string; prompts: string[]; doGenerate(call: object): Promise<{ content: object[] }> }; load(): Promise<void> }

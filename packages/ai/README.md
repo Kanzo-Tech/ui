@@ -4,7 +4,7 @@ artefact that oracles check; a field the model helps fill; and a conversation, w
 ## In the chain
 
 It is the last link before the product. It draws with `@kanzo-tech/ui`'s parts and reaches the
-model through [`@kanzo-tech/llm`](https://kanzo-tech.github.io/ui/docs/ai/llm), a model in the page;
+model through the AI SDK, with a model in the page at [`/local`](https://kanzo-tech.github.io/ui/docs/ai/local);
 its `/data` door, Ask, answers with an `@kanzo-tech/analytics` tile over a relation of the page's
 DuckDB, read through `@kanzo-tech/mosaic`. Nothing in `@kanzo-tech/ui` may depend on it.
 
@@ -29,14 +29,14 @@ pnpm add @kanzo-tech/ai ai @ai-sdk/react @kanzo-tech/ui @ark-ui/react lucide-rea
 @import "@kanzo-tech/ai/tailwind.css";
 ```
 
-`@kanzo-tech/llm` comes with it. `@kanzo-tech/ai/data` needs `@kanzo-tech/analytics`,
+`@kanzo-tech/ai/local` needs `@browser-ai/web-llm` and `@mlc-ai/web-llm`. `@kanzo-tech/ai/data` needs `@kanzo-tech/analytics`,
 `@kanzo-tech/mosaic` and `@tanstack/react-query` as well, optional peers a host that only chats
 never installs.
 
 ## Example
 
 ```tsx
-import { localModel } from "@kanzo-tech/llm/local";
+import { localModel } from "@kanzo-tech/ai/local";
 import { ToolLoopAgent } from "ai";
 import { Chat, useAgentChat } from "@kanzo-tech/ai";
 

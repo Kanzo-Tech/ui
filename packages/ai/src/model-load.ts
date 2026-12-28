@@ -1,8 +1,8 @@
 /**
  * Where a model that has to be fetched before it answers stands: not asked for yet, downloading and
- * loading (`progress` from 0 to 1, with the engine's words for what it is doing), ready, or failed
- * with what stopped it, whole. `@kanzo-tech/llm/local` reports it (`localModelLoad`); `@kanzo-tech/ai`'s
- * `ModelStatus` draws it. Not WebLLM's own shape, so neither side imports the other's peers.
+ * loading (`progress` from 0 to 1, with the engine's words), ready, or failed with what stopped it.
+ * `ModelBadge` draws it. Its own module, so the root barrel's `ModelBadge` reads the type without
+ * reaching `/local`'s optional peers.
  */
 export type ModelLoad =
   | { readonly state: "idle" }

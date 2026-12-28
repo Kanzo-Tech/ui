@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { jsonSchema } from "ai";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "./testing.js";
 import { describe, expect, it } from "vitest";
 import { defineTask } from "./task/index.js";
 import { useTask, type TaskList } from "./use-task.js";

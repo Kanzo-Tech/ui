@@ -6,7 +6,7 @@ export interface EnvironmentOptions {
   /** How long a harness waits for a state before it fails, in milliseconds. Default 10 000. */
   timeout?: number;
   /**
-   * A model double per model id, registered as that id's provider in `@kanzo-tech/llm/local`'s
+   * A model double per model id, registered as that id's provider in `@kanzo-tech/ai/local`'s
    * registry: `localModel(id)` — and `localModel()`, which asks the first id registered — answers from
    * the script in place of the model, on every page this one loads from now on, and the product's
    * code never knows.

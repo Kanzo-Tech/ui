@@ -1,7 +1,7 @@
 "use client";
 
 import { Chat, useAgentChat } from "@kanzo-tech/ai";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { ToolLoopAgent } from "ai";
 import { useState } from "react";
 import { daysOverdue, FEATURED, overdueQuests, partyOf, questLabel } from "@/example/quests";

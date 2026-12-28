@@ -113,10 +113,10 @@ const env = await playwright(page, {
 await page.goto("/ask");
 ```
 
-**Each id gets a provider that answers from its script**, registered in `@kanzo-tech/llm/local`'s
+**Each id gets a provider that answers from its script**, registered in `@kanzo-tech/ai/local`'s
 registry before the page's scripts run, so `localModel(id)` resolves it with no WebGPU and no branch in
 the page's code ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)).
-It answers as [`scriptedModel`](/docs/ai/llm#a-model-double) does in a unit test. A `ModelScript` is
+It answers as [`scriptedModel`](/docs/ai/local#a-model-double) does in a unit test. A `ModelScript` is
 data, because it crosses into the page:
 
 - **`turns`** — each call is answered by the first `ModelTurn` whose `when` its prompt (every

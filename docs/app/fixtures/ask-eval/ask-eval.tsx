@@ -9,7 +9,7 @@ import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { Dashboard, FilterBar, type DashboardSpec } from "@kanzo-tech/analytics";
 import { Chat, ModelBadge } from "@kanzo-tech/ai";
 import { AnswerCard, useAskChat, type AskOutput } from "@kanzo-tech/ai/data";
-import { loadLocalModel, localModel, localModelLoad, localProvider, setLocalProvider, watchLocalModel } from "@kanzo-tech/llm/local";
+import { configureLocalModel, loadLocalModel, localModel, localModelLoad, watchLocalModel } from "@kanzo-tech/ai/local";
 
 /**
  * **The page Ask's evaluation set asks on** — `packages/ai/eval/ask.eval.ts`. Everything it is, it
@@ -124,16 +124,16 @@ function Board({ pattern, filter }: { pattern: Pattern; filter: string | null })
 function Ask({ attached, model }: { attached: Attached; model: string }) {
   // The provider, set once before anything asks: WebLLM's prebuilt list, in a worker of its own —
   // a long prefill on the page's thread would hold the harnesses' every read until it ends.
-  useState(() => setLocalProvider(localProvider({ worker: new Worker(new URL("./model.worker.ts", import.meta.url), { type: "module" }) })));
-  const asked = useMemo(() => localModel(model), [model]);
+  useState(() => configureLocalModel({ model, worker: new Worker(new URL("./model.worker.ts", import.meta.url), { type: "module" }) }));
+  const asked = useMemo(() => localModel(), []);
   const load = useSyncExternalStore(
-    (listener) => watchLocalModel(model, listener),
-    () => localModelLoad(model),
-    () => localModelLoad(model),
+    watchLocalModel,
+    localModelLoad,
+    localModelLoad,
   );
   // Loaded as the page opens, so the first question measures the model and not its download.
   useEffect(() => {
-    loadLocalModel(model).catch(() => {}); // Not lost: the badge says it failed, and why.
+    loadLocalModel().catch(() => {}); // Not lost: the badge says it failed, and why.
   }, [model]);
   // Under the page's one selection: an answer is read under its filter, and must reach its pattern.
   const { selection } = useMosaic();

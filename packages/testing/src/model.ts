@@ -1,7 +1,7 @@
 /**
  * **The one model double**, as data and as the answering of it: a `ModelScript` crosses into a page,
  * and `scripted` answers from one as the AI SDK's `LanguageModelV4` spec answers a call. The
- * environment registers a scripted model per id in `@kanzo-tech/llm/local`'s provider registry, as any
+ * environment registers a scripted model per id in `@kanzo-tech/ai/local`'s provider registry, as any
  * provider is registered ({@link install}), and the model it registers records each prompt it is
  * asked. Nothing here is a global of its own: the registry is the one production resolves every model
  * through, and the page's code never learns a test is running
@@ -73,7 +73,7 @@ export interface ScriptedCalls<Call extends PromptedCall = PromptedCall> {
  * **The one model double's answering**: each call answered from `script` as the AI SDK's
  * `LanguageModelV4` spec answers one — a whole answer, or a stream a word at a time with its thinking
  * first. In a unit test `turns` may be a function of the call and its index among the calls of its
- * kind; that never crosses into a page. `@kanzo-tech/llm/testing`'s `scriptedModel` is the SDK's `MockLanguageModelV4` over it, and
+ * kind; that never crosses into a page. `@kanzo-tech/ai/testing`'s `scriptedModel` is the SDK's `MockLanguageModelV4` over it, and
  * {@link install} registers it, for a page, under each scripted id.
  *
  * **Self-contained on purpose**, but for {@link promptOf}: Playwright sends it into the page as source
@@ -188,10 +188,10 @@ export function scripted<Call extends PromptedCall>(
 }
 
 /**
- * The global `@kanzo-tech/llm/local` resolves a model id through, as this package writes to it: the
+ * The global `@kanzo-tech/ai/local` resolves a model id through, as this package writes to it: the
  * models registered by id, and the host's provider behind them. Declared by shape, because this
- * package imports nothing of `@kanzo-tech/llm`'s; `design/testing#a-model-is-resolved-through-one-registry`
- * is the contract, and `packages/llm/src/testing.test.ts` holds the two to each other.
+ * package imports nothing of `@kanzo-tech/ai/local`'s; `design/testing#a-model-is-resolved-through-one-registry`
+ * is the contract, and `packages/ai/src/testing.test.ts` holds the two to each other.
  */
 interface LocalModelRegistry {
   languageModels: Map<string, { model: object; load(): Promise<void> }>;
@@ -199,8 +199,8 @@ interface LocalModelRegistry {
 }
 
 /**
- * **Registers a provider per scripted model id** in `@kanzo-tech/llm/local`'s registry —
- * `Symbol.for("@kanzo-tech/llm/local")` on `globalThis` — which answers from the script with
+ * **Registers a provider per scripted model id** in `@kanzo-tech/ai/local`'s registry —
+ * `Symbol.for("@kanzo-tech/ai/local")` on `globalThis` — which answers from the script with
  * {@link scripted}, records each prompt on the model it registers (`prompts`, what
  * `HarnessEnvironment.prompts(id)` reads), and loads as the script says. `localModel(id)` resolves it there as it
  * resolves any provider; nothing in the page's code knows a test is running.
@@ -210,7 +210,7 @@ interface LocalModelRegistry {
  */
 export function install(models: Readonly<Record<string, ModelScript>> = {}): void {
   const scope = globalThis as { [key: symbol]: LocalModelRegistry | undefined };
-  const registry = (scope[Symbol.for("@kanzo-tech/llm/local")] ??= { languageModels: new Map() });
+  const registry = (scope[Symbol.for("@kanzo-tech/ai/local")] ??= { languageModels: new Map() });
   for (const [id, script] of Object.entries(models)) {
     const prompts: string[] = [];
     const calls = scripted(script);

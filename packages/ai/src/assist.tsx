@@ -68,7 +68,7 @@ interface AssistSettings {
 const Settings = React.createContext<AssistSettings | null>(null);
 
 export interface AssistProviderProps {
-  /** The model every assisted field below asks — `localModel(…)`, from `@kanzo-tech/llm/local`. */
+  /** The model every assisted field below asks — `localModel()`, from `@kanzo-tech/ai/local`. */
   model: LanguageModel;
   /**
    * What the rest of the form says, for every field below: read at the moment a field asks, so it

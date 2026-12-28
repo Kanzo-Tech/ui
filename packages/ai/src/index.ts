@@ -1,8 +1,8 @@
 // @kanzo-tech/ai — the surfaces that know a model is on the other end. Two capabilities, one door
 // each: a field the model helps fill (`AssistProvider` + `Assist`) and a conversation with one
 // (`Chat`, over `useAgentChat`). The parts a conversation is drawn with are exported beside it, for a host
-// that draws a transcript `Chat` does not. The model behind them is the AI SDK, reached through
-// `@kanzo-tech/llm`'s two doors and imported from `ai` by name. Asking questions of data — an agent that answers with a dashboard tile, and
+// that draws a transcript `Chat` does not. The model behind them is the AI SDK, reached
+// directly and imported from `ai` by name; a model in the page is `@kanzo-tech/ai/local`. Asking questions of data — an agent that answers with a dashboard tile, and
 // the card it is drawn in — is `@kanzo-tech/ai/data`, because it needs `@kanzo-tech/analytics`
 // and its peers, which this barrel must not.
 //
@@ -51,6 +51,7 @@ export type { PromptInputSubmitProps, PromptInputSubmitTranslations } from "./pr
 // `Suggestions`: neither knows a model exists.
 export { Working, type WorkingProps } from "./working.js";
 export { ModelBadge } from "./model-badge.js";
+export type { ModelLoad } from "./model-load.js";
 export type { ModelBadgeProps, ModelBadgeTranslations } from "./model-badge.js";
 export { Checkpoint, CheckpointIcon, CheckpointTrigger } from "./checkpoint.js";
 export type { CheckpointTranslations, CheckpointTriggerProps } from "./checkpoint.js";

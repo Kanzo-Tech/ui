@@ -23,14 +23,14 @@ tile read for real.
 ```tsx
 import { Chat, ChatSkeleton } from "@kanzo-tech/ai";
 import { AnswerCard, askEdit, askOffers, useAskChat, type AnswerCardProps, type AskOutput } from "@kanzo-tech/ai/data";
-import { localModel } from "@kanzo-tech/llm/local";
+import { localModel } from "@kanzo-tech/ai/local";
 import { DiagnosticList, Problem } from "@kanzo-tech/ui";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph } from "@kanzo-tech/graphar";
 import { type Dashboards } from "@kanzo-tech/analytics";
 import { useMosaic } from "@kanzo-tech/mosaic/react";
 
-const model = localModel("Qwen3-4B-q4f16_1-MLC");
+const model = localModel();
 ```
 
 ```tsx

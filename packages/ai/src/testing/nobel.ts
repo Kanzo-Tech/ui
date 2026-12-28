@@ -5,7 +5,7 @@
 
 import type { Graph } from "@kanzo-tech/graphar";
 import { attachFixture, queryable } from "@kanzo-tech/fixtures";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "../testing.js";
 
 /** The engine the Nobel graph is attached on. */
 export const NOBEL_ENGINE = queryable();

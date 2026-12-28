@@ -1,6 +1,6 @@
 ---
 title: AI
-description: What knows a model is on the other end — Tasks, where a small model fills an artefact that oracles check; a field the model helps fill; a conversation, with data or without — over the AI SDK, reached through @kanzo-tech/llm, a model in the page. A sibling of @kanzo-tech/ui, never part of it.
+description: What knows a model is on the other end — Tasks, where a small model fills an artefact that oracles check; a field the model helps fill; a conversation, with data or without — over the AI SDK, with a model in the page at @kanzo-tech/ai/local. A sibling of @kanzo-tech/ui, never part of it.
 ---
 
 <include>../../../../packages/ai/README.md</include>
@@ -40,8 +40,8 @@ must not pay for a transcript. A separate package makes that structural. It depe
 
 ## The peers
 
-`ai` and `@ai-sdk/react` are peers rather than dependencies for the reason
-[`@kanzo-tech/llm`](/docs/ai/llm#one-copy-of-the-sdk) gives: the host's agent and these components
+`ai` and `@ai-sdk/react` are peers rather than dependencies because
+the host's agent and these components
 must share one `UIMessage`, one transport and one `useChat`, and two copies of the SDK are two type
 universes that do not assign to each other. `@kanzo-tech/ui` and Ark are peers because two copies of
 Ark are two portals and two focus traps. `streamdown`, which draws the markdown, is a dependency:
@@ -56,20 +56,20 @@ carries sources only: the tokens and variants are `ui`'s.
 
 ## The middleware pattern
 
-`@kanzo-tech/llm` holds what the AI SDK lacks and none of what it has: the third party is a
-required peer, imported by name, and what is ours is the door it does not have — `stream` and
-`generate`, each asking once, and `localModel`, a model in the page. Three layers:
+`@kanzo-tech/ai` holds what the AI SDK lacks and none of what it has: the SDK is a required peer,
+imported by name, and every model call is the SDK's own (`generateText`, `streamText`, an agent).
+What is ours is what it does not draw or decide. Two layers:
 
 ```text
 @kanzo-tech/ai      Assist, Chat, useAgentChat       React; draws
-@kanzo-tech/llm     stream, generate, localModel     no React; every model call, once
+                    /local: localModel               a model in the page, WebLLM's provider as it is
 ai, @ai-sdk/react   the AI SDK: agents, tools, types installed once, imported by name
 ```
 
 So a host's AI imports are a few lines:
 
 ```tsx
-import { localModel } from "@kanzo-tech/llm/local";
+import { localModel } from "@kanzo-tech/ai/local";
 import { ToolLoopAgent, tool } from "ai";
 import { Assist, AssistProvider, Chat, useAgentChat } from "@kanzo-tech/ai";
 ```
@@ -77,7 +77,7 @@ import { Assist, AssistProvider, Chat, useAgentChat } from "@kanzo-tech/ai";
 ## What it does not do
 
 - **It does not choose a model.** A model is a `LanguageModel` the host passes in — `localModel`,
-  in the page, or [the double](/docs/ai/llm#a-model-double) in a test. `Assist` asks whatever `AssistProvider` is given; `Chat` draws
+  in the page, or [the double](/docs/ai/local#a-model-double) in a test. `Assist` asks whatever `AssistProvider` is given; `Chat` draws
   whatever its agent streams.
 - **It does not persist anything.** The conversation is the AI SDK's chat state, and a field's
   value is the host's own state.
@@ -86,5 +86,5 @@ import { Assist, AssistProvider, Chat, useAgentChat } from "@kanzo-tech/ai";
   <Card title="Assist" href="/docs/ai/assist" description="One proposal for a field, drawn as ghost text or as chips." />
   <Card title="Chat" href="/docs/ai/chat" description="A conversation with a model, whole, with the host's tools drawn inside it." />
   <Card title="Ask your data" href="/docs/ai/data" description="An agent that answers with a dashboard tile over the page's data, and the card each answer is drawn in." />
-  <Card title="@kanzo-tech/llm" href="/docs/ai/llm" description="stream and generate, each asking once; localModel; and the model double." />
+  <Card title="A model in the page" href="/docs/ai/local" description="localModel, WebLLM's provider as it is; and the model double." />
 </Cards>

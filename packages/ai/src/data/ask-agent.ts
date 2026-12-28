@@ -1,4 +1,4 @@
-import { jsonSchema, isStepCount, tool, ToolLoopAgent, type LanguageModel, type StepResult, type ToolSet } from "ai";
+import { jsonSchema, isStepCount, tool, ToolLoopAgent, type LanguageModel, type StepResult, type Tool, type ToolSet } from "ai";
 import { fieldsOf, found, valuesOf, type AskInput } from "./ask.js";
 import { readSql } from "./ask-sql.js";
 import type { QueryRow } from "./read.js";
@@ -92,15 +92,24 @@ const joinOf = (e: Pick<AskInput["graph"]["edgeTypes"][number], "name" | "srcTyp
 /** What a `query` step hands back: the rows the model reads, how many there were, or what refused the statement. */
 export type AskQueryOutput = { readonly rows: readonly QueryRow[]; readonly count: number } | { readonly refused: string };
 
+/** What `find` hands back: where values named in some words are written, or why none are. */
+export type AskFindOutput = readonly { readonly table: string; readonly property: string; readonly value: string }[] | string;
+
+/** The agent's two tools, named so a host's types reach them without the SDK's internal packages. */
+export interface AskTools extends ToolSet {
+  find: Tool<{ words: string }, AskFindOutput>;
+  query: Tool<{ sql: string }, AskQueryOutput>;
+}
+
 /** The agent's tools over `input`: `find` and `query`. */
-export function askTools(input: Pick<AskInput, "graph" | "engine">) {
+export function askTools(input: Pick<AskInput, "graph" | "engine">): AskTools {
   // What refused each statement already run: Qwen3.5-9B sent one failing statement seven times over.
   const refused = new Map<string, string>();
   return {
     find: tool({
       description: "Find how values named in some words are written in the data: which table and property hold them.",
       inputSchema: jsonSchema<{ words: string }>({ type: "object", properties: { words: { type: "string" } }, required: ["words"], additionalProperties: false }),
-      execute: async ({ words }, { abortSignal }) => {
+      execute: async ({ words }, { abortSignal }): Promise<AskFindOutput> => {
         const values = (await found({ ...input, question: words }, abortSignal)).map((f) => ({ table: f.type, property: f.property, value: f.value }));
         // An empty list said nothing: Qwen3.5-9B asked again for the same words six times running.
         return values.length ? values : `No value in the data is written as any of «${words}». find looks up values, not tables or properties: those are listed in the instructions.`;
@@ -121,7 +130,7 @@ export function askTools(input: Pick<AskInput, "graph" | "engine">) {
 }
 
 /** The agent: the schema in its instructions, `askTools`, and at most `steps` model calls. */
-export async function askAgent(options: AskAgentOptions, signal?: AbortSignal) {
+export async function askAgent(options: AskAgentOptions, signal?: AbortSignal): Promise<ToolLoopAgent<never, AskTools>> {
   const values = await valuesOf(options.graph, options.engine, signal);
   const search = options.mode === "search";
   const steps = search ? SEARCH_QUERIES + 2 : (options.steps ?? STEPS);

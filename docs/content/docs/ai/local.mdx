@@ -1,0 +1,96 @@
+---
+title: A model in the page
+description: localModel — WebLLM through @browser-ai/web-llm, the provider the AI SDK lists, used as it is; where the load stands; and the one model double.
+---
+
+## `localModel`
+
+`@kanzo-tech/ai/local` runs a model on WebGPU through [WebLLM](https://github.com/mlc-ai/web-llm)
+and [`@browser-ai/web-llm`](https://ai-sdk.dev/providers/community-providers/browser-ai), the
+provider the AI SDK's documentation lists for it, **used as it is**. Both are optional peers, reached
+only from this subpath:
+
+```bash
+pnpm add @browser-ai/web-llm @mlc-ai/web-llm
+```
+
+```ts
+import { configureLocalModel, localModel } from "@kanzo-tech/ai/local";
+
+// Once, at the composition root, before anything asks a model.
+configureLocalModel({
+  baseURL: "/models",
+  worker: new Worker(new URL("./model.worker.ts", import.meta.url), { type: "module" }),
+});
+
+const model = localModel(); // the first model /models serves
+```
+
+```ts
+// model.worker.ts — the worker's whole script
+import { serveLocalModel } from "@kanzo-tech/ai/local";
+
+serveLocalModel();
+```
+
+Every call is the AI SDK's own — `generateText`, `streamText`, an agent — and goes to the provider as
+it was asked. What is ours is only what the provider does not do: read the models the host serves
+from `<baseURL>/app-config.json` (**WebLLM's own `AppConfig`**, with relative `model` and
+`model_lib` read against `baseURL`), say how the load stands, and resolve the model through one
+registry, so a test puts its double where production puts WebLLM. Without WebGPU every call fails as
+`llm/unavailable` (`reason` `"webgpu"`) before anything is fetched; a missing or empty listing is
+`llm/unavailable` with `reason` `"unserved"`. Inline `<think>` is lifted into reasoning.
+
+*Held by* `packages/ai/src/local.test.ts`, "asks WebLLM's provider for the first model the host
+lists, with every URL read against where it is served", "is unavailable without WebGPU before
+anything is fetched, and unserved when the listing is missing or empty".
+
+**Where the load stands is read, not handed to a callback.** `localModelLoad()` answers a
+`ModelLoad` (`idle`, `loading` with `progress` and `text`, `ready`, or `failed` with `error`), and
+`watchLocalModel(listener)` says when it changes; [`ModelBadge`](/docs/ai/guided#modelbadge) draws
+it. `loadLocalModel()` starts the download when the screen that will ask opens.
+
+```tsx
+const load = useSyncExternalStore(watchLocalModel, localModelLoad);
+<ModelBadge load={load} onRetry={() => void loadLocalModel()} />
+```
+
+*Held by* `packages/ai/src/local.test.ts`, "loads ahead of the first call, reports the load in
+WebLLM's words to whoever watches it, and asks once for the storage to persist".
+
+## Failures
+
+What this module used to add on top of the provider, and why it no longer does, is in its doc
+comment: WebLLM bounds the whitespace in a JSON answer since 0.2.89, so the schema goes as it is; a
+generation cut off by the context is `rawFinishReason: "length"` from `generateText`, and a cut-off
+JSON answer fails to parse; no screen makes two calls at once. A stop rejects as an `AbortError`.
+Anything else reaches the caller as thrown, and [`Chat`](/docs/ai/chat) draws the code.
+
+*Held by* `packages/ai/src/local.test.ts`, "hands the provider the JSON Schema as it is, with no
+grammar of its own".
+
+## A model double
+
+```ts
+import { scriptedModel } from "@kanzo-tech/ai/testing";
+import { promptOf } from "@kanzo-tech/testing";
+
+const model = scriptedModel({
+  turns: [
+    { when: "How many", once: true, reply: { tool: "count", input: { of: "Laureate" } } },
+    { reply: { text: "There are **4**." } },
+  ],
+});
+```
+
+**`@kanzo-tech/ai/testing` is the one model double**: `scriptedModel(script)` is the AI SDK's
+`MockLanguageModelV4` answering from a [`ModelScript`](/docs/testing#a-model-double), each call
+answered by the first turn whose `when` its prompt contains. Calls are recorded as the SDK records
+them, and `promptOf(call)` flattens one. An end-to-end test registers the same script with
+`playwright(page, { models })`, a provider for that id in `/local`'s registry, so `/local` imports
+nothing of the double. In a unit test `turns` may be a function of the call. Every example on this
+site runs over it, with a `pace`. `@kanzo-tech/testing` is an optional peer.
+
+*Held by* `packages/ai/src/testing.test.ts`, "answers each call with the first turn whose words its
+prompt holds, and a once turn only once"; `packages/ai/src/local.test.ts`, "answers from the model
+registered in the page's registry, and never reaches WebLLM".

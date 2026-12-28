@@ -1,7 +1,7 @@
 {
   "name": "@kanzo-tech/testing",
   "version": "0.1.0",
-  "description": "Kanzo component harnesses — a class per component that finds it and drives it by its ARIA, in Angular CDK's shape and with its names, run by Playwright in a host's end-to-end suite or by Testing Library in a unit test. Where a graph canvas draws, its element says, and a model double is registered by id in @kanzo-tech/llm/local's provider registry before the page loads. `./jsdom` is the vitest setup file a jsdom suite of Kanzo components needs.",
+  "description": "Kanzo component harnesses — a class per component that finds it and drives it by its ARIA, in Angular CDK's shape and with its names, run by Playwright in a host's end-to-end suite or by Testing Library in a unit test. Where a graph canvas draws, its element says, and a model double is registered by id in @kanzo-tech/ai/local's provider registry before the page loads. `./jsdom` is the vitest setup file a jsdom suite of Kanzo components needs.",
   "type": "module",
   "license": "MIT",
   "sideEffects": [

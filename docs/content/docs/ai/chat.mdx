@@ -9,10 +9,10 @@ description: A conversation with a model, whole — the transcript, markdown tha
 
 ```tsx
 import { Chat, useAgentChat } from "@kanzo-tech/ai";
-import { localModel } from "@kanzo-tech/llm/local";
+import { localModel } from "@kanzo-tech/ai/local";
 import { ToolLoopAgent } from "ai";
 
-const agent = new ToolLoopAgent({ model: localModel("Qwen3-4B-q4f16_1-MLC"), tools: { query } });
+const agent = new ToolLoopAgent({ model: localModel(), tools: { query } });
 ```
 
 ```tsx

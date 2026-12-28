@@ -10,9 +10,9 @@ description: A field the model helps fill. One proposal for the field's value, d
 ```tsx
 import { Field, FieldHelper, FieldLabel, Textarea } from "@kanzo-tech/ui";
 import { Assist, AssistProvider } from "@kanzo-tech/ai";
-import { localModel } from "@kanzo-tech/llm/local";
+import { localModel } from "@kanzo-tech/ai/local";
 
-const model = localModel("Qwen3-4B-q4f16_1-MLC");
+const model = localModel();
 ```
 
 ```tsx
@@ -173,7 +173,7 @@ reads none of it".
 
 A failure is said under the field (its message, or the `failed` translation), and the provider's
 `onFailure` receives the thrown value whole, `llm/unavailable` included
-([failures](/docs/ai/llm#failures)). Each ask is made once and never retried.
+([failures](/docs/ai/local#failures)). Each ask is made once and never retried.
 
 *Held by* `packages/ai/src/assist.test.tsx`, "says so under the field and hands the provider's
 onFailure the thrown value", "asks once: an error the SDK would retry is the failure, not a retry after it".

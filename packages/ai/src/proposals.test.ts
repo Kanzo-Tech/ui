@@ -2,7 +2,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { candidates } from "./proposals.js";
 import type { Proposal } from "./task/index.js";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "./testing.js";
 import { promptOf } from "@kanzo-tech/testing";
 
 const field = { name: "Region" };

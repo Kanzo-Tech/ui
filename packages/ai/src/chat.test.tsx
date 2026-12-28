@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Chat, ChatSkeleton } from "./chat.js";
 import type { Proposal } from "./task/index.js";
 import { useChat } from "@ai-sdk/react";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "./testing.js";
 
 /** A Task's offer of `value`, accepted, as `propose` hands one over. */
 const offer = <V,>(value: V, rationale?: string): Proposal<V> => ({

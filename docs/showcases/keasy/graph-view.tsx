@@ -56,7 +56,7 @@ import {
 import { Chat, ChatSkeleton } from "@kanzo-tech/ai";
 import type { Proposal } from "@kanzo-tech/ai/task";
 import { AnswerCard, askEdit, AskChips, askOffers, AskSteps, useAskChat, type AskOutput, type AskReading, type AskSpec, type AskWork } from "@kanzo-tech/ai/data";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { promptOf } from "@kanzo-tech/testing";
 import { Query, Selection as MosaicSelection, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";

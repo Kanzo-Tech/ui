@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "./testing.js";
 import { ToolLoopAgent, type UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import { useAgentChat, type AgentChatOptions } from "./agent-chat.js";

@@ -4,7 +4,7 @@ and does nothing at import.
 
 ## In the chain
 
-Under all of it. `@kanzo-tech/mosaic`'s engine, `@kanzo-tech/graph`, `@kanzo-tech/llm` and
+Under all of it. `@kanzo-tech/mosaic`'s engine, `@kanzo-tech/graph`, `@kanzo-tech/ai` and
 `@kanzo-tech/auth` throw a `Problem`, and a host branches on its `code` wherever it catches one. A
 server in another language reads the same registry and generates its own table, so a failure that
 crosses the wire is the same `Problem` on both sides.

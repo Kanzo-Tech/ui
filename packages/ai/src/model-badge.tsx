@@ -3,7 +3,7 @@
 import { ark } from "@ark-ui/react/factory";
 import { CircleCheckIcon, CircleDashedIcon, CircleXIcon } from "lucide-react";
 import type React from "react";
-import type { ModelLoad } from "@kanzo-tech/llm";
+import type { ModelLoad } from "./model-load.js";
 import {
   Badge,
   type BadgeVariant,
@@ -53,7 +53,7 @@ const LOOK: Record<ModelLoad["state"], { variant: BadgeVariant; icon: React.Reac
 };
 
 export interface ModelBadgeProps extends Omit<React.ComponentProps<typeof Badge>, "variant" | "children"> {
-  /** Where the load stands: `@kanzo-tech/llm/local`'s `localModelLoad`, or the host's own. */
+  /** Where the load stands: `@kanzo-tech/ai/local`'s `localModelLoad`, or the host's own. */
   load: ModelLoad;
   /** Starts the load again — `loadLocalModel`. Offered on a failure the device can recover from. */
   onRetry?: () => void;

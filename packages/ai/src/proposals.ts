@@ -2,8 +2,7 @@
 // instructions; the field describes itself through its accessible name and description, which is
 // what a person filling it in reads too.
 
-import { stream } from "@kanzo-tech/llm";
-import { type LanguageModel, jsonSchema } from "ai";
+import { type LanguageModel, jsonSchema, streamText } from "ai";
 import type { ContinuationRequest } from "./engine.js";
 import { defineTask, propose, type Proposal } from "./task/index.js";
 
@@ -46,12 +45,19 @@ export async function* continuation(
   const differ = avoid.length
     ? `\nOffer something different from these earlier suggestions:\n${avoid.map((a) => `- ${a.trim()}`).join("\n")}`
     : "";
-  yield* stream({
+  const result = streamText({
     model,
     system: CONTINUE,
     prompt: `${brief(field)}\nRequest: ${trigger}${differ}\n\nText:\n${text}`,
     abortSignal: signal,
-  }).text;
+    maxRetries: 0,
+  });
+  // `fullStream` and not `textStream`: the SDK ends a failed stream as if it had finished and says so
+  // only as an `error` part, and a refused call must not read as a model with nothing to say.
+  for await (const part of result.fullStream) {
+    if (part.type === "text-delta") yield part.text;
+    else if (part.type === "error") throw part.error;
+  }
 }
 
 const CANDIDATES = `You suggest values for a form field. Each value must be complete and ready to enter as-is, in the language of the form.`;

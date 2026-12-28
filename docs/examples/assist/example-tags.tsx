@@ -15,7 +15,7 @@ import {
 } from "@kanzo-tech/ui";
 import { Assist, AssistProvider } from "@kanzo-tech/ai";
 import { useState } from "react";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { PACE } from "@/lib/model-call";
 
 // Stands in for `localModel(…)`. It offers `livestock` too, and Assist drops it: a

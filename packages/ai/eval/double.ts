@@ -2,7 +2,7 @@ import type { ModelScript } from "@kanzo-tech/testing";
 import type { AskSpec } from "../src/data/ask.js";
 
 /**
- * **The smoke run's model** — `EVAL_DOUBLE=1`: `@kanzo-tech/llm/testing`'s double, answering a few
+ * **The smoke run's model** — `EVAL_DOUBLE=1`: `@kanzo-tech/ai/testing`'s double, answering a few
  * cases' questions with the spec a right answer is, so the runner, the page and the scoring are seen
  * to work on a machine with no GPU. It scores nothing: the set measures the model, and this is not
  * one. Only the cases it answers run.

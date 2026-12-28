@@ -1,4 +1,4 @@
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "../testing.js";
 import { describe, expect, it } from "vitest";
 import { askAgent, unbacked } from "./ask-agent.js";
 import { NOBEL, NOBEL_ENGINE } from "../testing/nobel.js";

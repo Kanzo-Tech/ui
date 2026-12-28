@@ -3,7 +3,7 @@
 import { Field, FieldHelper, FieldLabel, Textarea } from "@kanzo-tech/ui";
 import { Assist, AssistProvider } from "@kanzo-tech/ai";
 import { useState } from "react";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { promptOf } from "@kanzo-tech/testing";
 import { PACE } from "@/lib/model-call";
 

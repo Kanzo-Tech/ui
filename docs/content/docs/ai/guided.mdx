@@ -67,11 +67,11 @@ sits under them.
 
 A model the page fetches, as a badge (*Preparing the model · 42%*, *Model ready*, *Model failed*)
 that opens the detail in a popover, after AI Elements' `Context`. It reads a `ModelLoad`, from
-[`localModelLoad`](/docs/ai/llm#localmodel) or the host's own.
+[`localModelLoad`](/docs/ai/local) or the host's own.
 
 ```tsx
-const load = useSyncExternalStore((l) => watchLocalModel(MODEL, l), () => localModelLoad(MODEL));
-<ModelBadge load={load} onRetry={() => void loadLocalModel(MODEL)} />
+const load = useSyncExternalStore(watchLocalModel, localModelLoad);
+<ModelBadge load={load} onRetry={() => void loadLocalModel()} />
 ```
 
 A popover, not a hover card, because a failure carries a retry the keyboard and touch must reach.

@@ -6,7 +6,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { useAgentChat } from "./agent-chat.js";
 import { Chat } from "./chat.js";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "./testing.js";
 
 const limited = new Problem("llm/unavailable", "This browser cannot run the model: it has no WebGPU", { reason: "webgpu" });
 
