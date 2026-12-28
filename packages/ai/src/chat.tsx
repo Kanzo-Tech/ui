@@ -161,25 +161,6 @@ const refOf = (part: ToolPart): string | undefined => {
   return typeof ref === "string" ? ref : undefined;
 };
 
-/** What the person last wrote before message `at`: the question a call in that message may only repeat. */
-const askedBefore = (messages: readonly UIMessage[], at: number): string | undefined => {
-  for (let i = at - 1; i >= 0; i--) if (messages[i]!.role === "user") return wordsOf(messages[i] as never).trim();
-  return undefined;
-};
-
-/**
- * A call's parameters that are only the person's own question — a task handed the message whole —
- * say nothing the transcript does not, a line above. The step shows what it adds: its result, or
- * why it failed. Any other parameter (a query's SQL) is shown.
- */
-const echoes = (input: unknown, asked: string | undefined): boolean => {
-  if (!asked) return false;
-  if (typeof input === "string") return input.trim() === asked;
-  if (input === null || typeof input !== "object") return false;
-  const values = Object.values(input);
-  return values.length > 0 && values.every((value) => typeof value === "string" && value.trim() === asked);
-};
-
 /** A line that is a chart's place, and nothing else: `[[chart-1]]`. */
 const PLACE = /^[ \t]*\[\[([\w-]+)\]\][ \t]*$/gm;
 
@@ -297,7 +278,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
         <ChatOpening empty={empty} />
       ) : (
         <MessageList>
-          {chat.messages.map((m, at) => (
+          {chat.messages.map((m) => (
             <Message key={m.id} role={m.role}>
               <MessageContent>
                 {(() => {
@@ -341,7 +322,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                               draw(part, { stopped })
                             ) : (
                               <>
-                                {!echoes(part.input, askedBefore(chat.messages, at)) && <ToolInput />}
+                                <ToolInput />
                                 <ToolOutput />
                               </>
                             )}

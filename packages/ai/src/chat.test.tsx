@@ -199,31 +199,6 @@ describe("Chat", () => {
     for (const chart of screen.queryAllByText("the chart")) expect(fold.contains(chart)).toBe(true);
   });
 
-  it("leaves out a step's parameters when they only repeat the person's question, and shows any that add to it", async () => {
-    const question = "Map the books to their authors";
-    const messages = [
-      { id: "u", role: "user", parts: [{ type: "text", text: question }] },
-      {
-        id: "m",
-        role: "assistant",
-        parts: [
-          { type: "tool-task", toolCallId: "a", state: "output-available", input: { request: question }, output: { done: true } },
-          { type: "tool-query", toolCallId: "b", state: "output-available", input: { sql: "SELECT 1" }, output: { rows: 1 } },
-          { type: "text", text: "Done.", state: "done" },
-        ],
-      },
-    ];
-    const user = userEvent.setup();
-    const { container } = render(<Chat chat={{ ...idle, status: "ready", messages } as never} />);
-    const fold = container.querySelector("[data-slot='chat-work']")!;
-    const trigger = fold.querySelector("button")!;
-    if (trigger.getAttribute("aria-expanded") !== "true") await user.click(trigger);
-    for (const step of fold.querySelectorAll("[data-slot=tool] [data-slot=tool-collapsible] > button, [data-slot=tool] button[aria-expanded]")) if (step.getAttribute("aria-expanded") === "false") await user.click(step);
-    const inputs = [...container.querySelectorAll("[data-slot=tool-input]")];
-    expect(inputs).toHaveLength(1);
-    expect(inputs[0]!.textContent).toContain("SELECT 1");
-  });
-
   it("draws a data part through the host's renderer by its name, and says when its message is written no more", () => {
     const calls: { data: unknown; stopped: boolean }[] = [];
     const answered = (status: string) => ({
