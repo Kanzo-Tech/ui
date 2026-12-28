@@ -130,6 +130,15 @@ describe("the ask Task", () => {
     expect(offers.every((o) => o.verdict.ok && o.attempts === 0)).toBe(true);
   });
 
+  it("offers a graph of one type with no category more than its count: an average and a largest", async () => {
+    const awards = { ...NOBEL, vertexTypes: NOBEL.vertexTypes.filter((t) => t.type === "LaureateAward"), edgeTypes: [] };
+    const offers = await askOffers({ graph: awards, engine: NOBEL_ENGINE });
+    // The sample's award year is an int32 `fieldStats` reads as a measure, so its mean is offered: the
+    // measure is analytics' to call, not the offers'.
+    expect(offers.map((o) => questionOf(o.value))).toEqual(["How many laureate awards are there?", "Mean date of laureate awards", "Max share of laureate awards"]);
+    expect(offers.every((o) => o.verdict.ok)).toBe(true);
+  });
+
   it("offers only questions about a filtered type under the page's filter", async () => {
     const selection = crossfilterOver(NOBEL);
     const laureates = relationOver(NOBEL, [{ as: "laureate", type: "Laureate" }]);

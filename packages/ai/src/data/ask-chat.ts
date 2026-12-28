@@ -637,5 +637,15 @@ function startsOf(graph: Graph): AskSpec[] {
   const asked = new Set(fresh.map((spec) => (spec.match[0] as { type: string }).type));
   const counts = types.map(({ type }): AskSpec => ({ match: [{ as: variableOf(type), type }], show: { kind: "stat", measure: { op: "count" } } }));
   const first = (spec: AskSpec) => asked.has((spec.match[0] as { type: string }).type);
-  return [...fresh, ...counts.filter((c) => !first(c)), ...again, ...counts.filter(first)];
+  // Then a figure over each type's measures — its average, then its largest, of a second measure where
+  // there is one — round by round across the types, so a graph of one type with no category (stations
+  // and their trips) starts four ways and not once: it offered only *How many stations are there?*.
+  const figures = types.map(({ type }): AskSpec[] => {
+    const v = variableOf(type);
+    const measures = fieldsOf(graph, type).filter((f) => f.kind === "numeric" && f.role === "measure");
+    const stat = (op: "avg" | "max", field: string): AskSpec => ({ match: [{ as: v, type }], show: { kind: "stat", measure: { op, field: `${v}.${field}` } } });
+    return measures.length === 0 ? [] : [stat("avg", measures[0]!.name), stat("max", (measures[1] ?? measures[0]!).name)];
+  });
+  const rounds = Array.from({ length: 2 }, (_, round) => figures.flatMap((queue) => queue.slice(round, round + 1))).flat();
+  return [...fresh, ...counts.filter((c) => !first(c)), ...again, ...counts.filter(first), ...rounds];
 }
