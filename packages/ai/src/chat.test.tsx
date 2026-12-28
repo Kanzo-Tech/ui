@@ -93,23 +93,28 @@ describe("Chat", () => {
     const user = userEvent.setup();
     render(<Harness draw />);
     await user.type(screen.getByPlaceholderText("Ask anything…"), "count{Enter}");
+    // Once answered, the work is one line, and the call one step in it, each opened by the reader.
+    const work = await screen.findByRole("button", { name: /Used 1 tool/ });
+    if (work.getAttribute("aria-expanded") !== "true") await user.click(work);
+    await user.click(await screen.findByText("query"));
     expect(await screen.findByText('Rows: {"rows":4}')).not.toBeNull();
     // The host's drawing is the whole result: the input's JSON is not drawn above it a second time.
     expect(document.querySelector("[data-slot=tool-input]")).toBeNull();
   });
 
-  it("hands its translations to the submit button and its tool calls", () => {
+  it("hands its translations to the submit button and its tool calls", async () => {
     const chat = {
       ...idle,
       status: "ready",
       messages: [{ id: "a", role: "assistant", parts: [{ type: "tool-query", toolCallId: "c", state: "input-available", input: {} }] }],
     };
-    render(<Chat chat={chat as never} translations={{ send: "Enviar", stopped: "Detenida" }} />);
+    render(<Chat chat={chat as never} translations={{ send: "Enviar", stopped: "Detenida", worked: () => "Una consulta" }} />);
     expect(screen.getByRole("button", { name: "Enviar" })).not.toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: /Una consulta/ }));
     expect(document.querySelector("[data-slot=tool-badge]")?.textContent).toBe("Detenida");
   });
 
-  it("hands the host's renderer every state, and says whether the call will ever settle", () => {
+  it("hands the host's renderer every state, and says whether the call will ever settle", async () => {
     const calls: { state: string; stopped: boolean }[] = [];
     const query = (state: string, status: string) => ({
       ...idle,
@@ -120,9 +125,38 @@ describe("Chat", () => {
     const { rerender } = render(<Chat chat={query("input-available", "streaming") as never} tools={tools} />);
     // The answer stopped with the call still at `input-available`: it will never settle.
     rerender(<Chat chat={query("input-available", "ready") as never} tools={tools} />);
+    if (document.querySelector("[data-slot=tool]") === null) await userEvent.setup().click(screen.getByRole("button", { name: /Used 1 tool/ }));
     expect(calls.at(0)).toEqual({ state: "input-available", stopped: false });
     expect(calls.at(-1)).toEqual({ state: "input-available", stopped: true });
     expect(document.querySelector("[data-slot=tool]")?.getAttribute("data-stopped")).toBe("true");
+  });
+
+  it("folds the work into one line and draws the answer whole: its words, then what an answer tool showed", () => {
+    const parts = [
+      { type: "tool-query", toolCallId: "a", state: "output-available", input: { title: "Rides by station age" }, output: {} },
+      { type: "text", text: "My first ratio was wrong.", state: "done" },
+      { type: "tool-query", toolCallId: "b", state: "output-available", input: { title: "Electric share by age" }, output: {} },
+      { type: "tool-show", toolCallId: "c", state: "output-available", input: {}, output: {} },
+      { type: "text", text: "Newer stations see more electric rides.", state: "done" },
+    ];
+    const chat = { ...idle, status: "ready", messages: [{ id: "m", role: "assistant", parts }] };
+    render(
+      <Chat
+        answers={["show"]}
+        chat={chat as never}
+        label={(part) => (part.input as { title: string }).title}
+        tools={{ show: () => <p>the chart</p> }}
+        translations={{ worked: (calls) => `Ran ${calls.query} queries` }}
+      />,
+    );
+    const work = screen.getByRole("button", { name: /Ran 2 queries/ });
+    expect(work.getAttribute("aria-expanded")).toBe("false");
+    const answer = screen.getByText("Newer stations see more electric rides.");
+    const chart = screen.getByText("the chart");
+    // Words before the chart, both after the folded work; the words between the steps are folded away.
+    expect(work.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(answer.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("My first ratio was wrong.")).toBeNull();
   });
 
   it("draws a data part through the host's renderer by its name, and says when its message is written no more", () => {

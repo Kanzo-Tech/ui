@@ -99,19 +99,24 @@ const useCall = (name: string) => {
  * rather than on the collapsible because Ark writes its own `data-state` (`open`/`closed`) there.
  *
  * `stopped` says the call will never settle; `Chat` derives it, since the part alone cannot say so.
+ * `opens={false}` leaves a settled call closed until the reader opens it (an approval still opens): a call that is one step among the work
+ * `Chat` folds away, where the answer below it is what is for the reader, not each step's rows.
  */
 export function Tool(
   props: Omit<React.ComponentProps<typeof ark.div>, "part"> & {
     part: ToolPart;
     stopped?: boolean;
+    opens?: boolean;
     translations?: Partial<ToolTranslations>;
   },
 ) {
-  const { part, stopped = false, translations, className, children, slot, ...rest } = props;
+  const { part, stopped = false, opens = true, translations, className, children, slot, ...rest } = props;
   const t = { ...ENGLISH, ...translations };
   const halted = stopped && !LOOK[part.state].settled;
   const look = halted ? STOPPED : LOOK[part.state];
-  const forReader = look.settled || (!halted && part.state === "approval-requested");
+  const asks = !halted && part.state === "approval-requested";
+  // A step folded among the work opens only to be approved: its result is not what the reader reads.
+  const forReader = asks || (opens && look.settled);
   const [open, setOpen] = React.useState(forReader);
   const touched = React.useRef(false);
   const wasForReader = React.useRef(forReader);
