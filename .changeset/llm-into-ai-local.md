@@ -10,3 +10,5 @@
 - A Task can no longer declare `grammar`: no Task used it.
 - `llm/silent` and `llm/truncated` are no longer thrown by the page's model. A cut-off answer reads `rawFinishReason: "length"` from `generateText`; pass `abortSignal: AbortSignal.timeout(ms)` to bound a call.
 - A test that reads the page's registry finds it under `Symbol.for("@kanzo-tech/ai/local")`.
+
+`ModelSelector` is new on `@kanzo-tech/ai`: the model picker under a composer, each model by its name, one line on what it is for, and a badge saying whether a question to it stays in the browser (*Private*) or leaves it (*Leaves browser*).

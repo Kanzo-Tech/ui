@@ -87,29 +87,33 @@ async function appConfig(baseURL: string): Promise<AppConfig> {
 /** The page's engine: a registered double, else WebLLM on the first model the host serves. Made once. */
 let engine: Promise<LocalEngine> | undefined;
 function resolve(): Promise<LocalEngine> {
-  engine ??= (async () => {
-    const [double] = registry().languageModels.values();
-    if (double) return double;
-    if (!doesBrowserSupportWebLLM()) throw unavailable("This browser cannot run a model in the page: it has no WebGPU", "webgpu");
-    const config = settings?.baseURL === undefined ? prebuiltAppConfig : await appConfig(settings.baseURL);
-    const id = settings?.model ?? config.model_list[0]!.model_id;
-    if (!config.model_list.some((record) => record.model_id === id)) throw unavailable(`This page serves no model ${id}`, "unserved");
-    const provider = webLLM(id, {
-      appConfig: config,
-      worker: settings?.worker,
-      initProgressCallback: (progress: WebLLMProgress) => publish({ state: "loading", progress: progress.progress, text: progress.text }),
-    });
-    return {
-      // A model that thinks out loud (Qwen3) does it between <think> tags.
-      model: wrapLanguageModel({ model: provider, middleware: extractReasoningMiddleware({ tagName: "think" }) }),
-      load: async () => void (await provider.createSessionWithProgress()),
-    };
-  })();
-  engine.catch((error: unknown) => {
+  if (engine) return engine;
+  const made = make();
+  engine = made;
+  made.catch((error: unknown) => {
     engine = undefined; // Asked again, it is asked afresh: a network that failed may answer next time.
     publish({ state: "failed", error });
   });
-  return engine;
+  return made;
+}
+
+async function make(): Promise<LocalEngine> {
+  const [double] = registry().languageModels.values();
+  if (double) return double;
+  if (!doesBrowserSupportWebLLM()) throw unavailable("This browser cannot run a model in the page: it has no WebGPU", "webgpu");
+  const config = settings?.baseURL === undefined ? prebuiltAppConfig : await appConfig(settings.baseURL);
+  const id = settings?.model ?? config.model_list[0]!.model_id;
+  if (!config.model_list.some((record) => record.model_id === id)) throw unavailable(`This page serves no model ${id}`, "unserved");
+  const provider = webLLM(id, {
+    appConfig: config,
+    worker: settings?.worker,
+    initProgressCallback: (progress: WebLLMProgress) => publish({ state: "loading", progress: progress.progress, text: progress.text }),
+  });
+  return {
+    // A model that thinks out loud (Qwen3) does it between <think> tags.
+    model: wrapLanguageModel({ model: provider, middleware: extractReasoningMiddleware({ tagName: "think" }) }),
+    load: async () => void (await provider.createSessionWithProgress()),
+  };
 }
 
 let load: ModelLoad = { state: "idle" };
