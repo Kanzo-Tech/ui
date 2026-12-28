@@ -162,6 +162,29 @@ describe("Chat", () => {
     expect(screen.queryByText("My first ratio was wrong.")).toBeNull();
   });
 
+  it("keeps a chart shown before the work's last step folded with the work, so the answer does not arrive chart by chart", async () => {
+    const parts = [
+      { type: "tool-show", toolCallId: "a", state: "output-available", input: { title: "A first draft" }, output: {} },
+      { type: "tool-query", toolCallId: "b", state: "input-available", input: { title: "Electric share by age" } },
+    ];
+    const chat = { ...idle, status: "streaming", messages: [{ id: "m", role: "assistant", parts }] };
+    const { container } = render(
+      <Chat
+        answers={["show"]}
+        chat={chat as never}
+        label={(part) => (part.input as { title: string }).title}
+        tools={{ show: () => <p>the chart</p> }}
+      />,
+    );
+    const fold = container.querySelector("[data-slot='chat-work']")!;
+    const trigger = fold.querySelector("button")!;
+    if (trigger.getAttribute("aria-expanded") !== "true") await userEvent.setup().click(trigger);
+    // A step of the work, by its line — not drawn as the answer under the fold while the work runs.
+    const draft = await screen.findByText("A first draft");
+    expect(fold.contains(draft)).toBe(true);
+    for (const chart of screen.queryAllByText("the chart")) expect(fold.contains(chart)).toBe(true);
+  });
+
   it("draws a data part through the host's renderer by its name, and says when its message is written no more", () => {
     const calls: { data: unknown; stopped: boolean }[] = [];
     const answered = (status: string) => ({

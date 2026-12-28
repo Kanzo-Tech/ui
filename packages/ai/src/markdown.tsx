@@ -4,7 +4,7 @@
 // would opt the wrapper out of server rendering for nothing.
 import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, Loader2Icon, Maximize2Icon, RotateCcwIcon, XIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
 import { Streamdown, defaultRehypePlugins, type StreamdownProps } from "streamdown";
-import { cn } from "@kanzo-tech/ui";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from "@kanzo-tech/ui";
 
 /**
  * **A message's text, as the markdown a model streams.**
@@ -58,13 +58,12 @@ const SAFE: NonNullable<StreamdownProps["rehypePlugins"]> = [
 ];
 
 /**
- * **A table or a block in a message is read, and copied — not downloaded or blown up.** Streamdown
+ * **A block in a message is read, and copied — not downloaded or blown up.** Streamdown
  * gives each a download and a fullscreen button; a chat's answer is not where a file is made or a view
  * enlarged (a data answer's table is a tile the host draws, and its tile goes on a dashboard, where
  * those verbs are). Copy stays. A host that wants them back passes Streamdown's own `controls`.
  */
 const CONTROLS: NonNullable<StreamdownProps["controls"]> = {
-  table: { copy: true, download: false, fullscreen: false },
   code: { copy: true, download: false },
   mermaid: { copy: true, download: false, fullscreen: false, panZoom: false },
 };
@@ -81,6 +80,33 @@ const ICONS: NonNullable<StreamdownProps["icons"]> = {
   XIcon,
   ZoomInIcon,
   ZoomOutIcon,
+};
+
+/**
+ * **A table in a message is the library's `Table` in one frame**, as a query's rows are drawn beside
+ * it — not Streamdown's, which frames the table in a bordered, tinted box and then borders the table
+ * again inside it. One border, the whole box's; the rule between rows is the one every other table
+ * in the product draws. Streamdown's
+ * table controls go with its frame; copy is the one that would remain, and a table worth keeping is
+ * one the answer shows as a tile instead (Ask's instructions say so).
+ * react-markdown hands each component its hast `node`, which is not an attribute, so it is dropped.
+ */
+const bare = <P extends object>(props: P & { node?: unknown }): P => {
+  const own = { ...props };
+  delete own.node;
+  return own;
+};
+const COMPONENTS: NonNullable<StreamdownProps["components"]> = {
+  table: (props) => (
+    <div className="my-3 overflow-x-auto rounded-lg border" data-slot="message-table">
+      <Table {...bare(props)} />
+    </div>
+  ),
+  thead: (props) => <TableHeader {...bare(props)} />,
+  tbody: (props) => <TableBody {...bare(props)} />,
+  tr: (props) => <TableRow {...bare(props)} />,
+  th: (props) => <TableHead {...bare(props)} />,
+  td: (props) => <TableCell {...bare(props)} />,
 };
 
 /** Milliseconds between one arriving word and the next. */
@@ -109,6 +135,7 @@ export const MessageMarkdown = (props: MessageMarkdownProps) => {
         mode={streaming ? "streaming" : "static"}
         // The whole point. `false` renders `**bo` as two asterisks and a `bo`.
         parseIncompleteMarkdown={streaming}
+        components={COMPONENTS}
         controls={CONTROLS}
         icons={ICONS}
         linkSafety={{ enabled: true }}

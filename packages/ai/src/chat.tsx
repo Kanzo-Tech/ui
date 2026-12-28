@@ -132,7 +132,9 @@ interface ChatOwnProps<M extends UIMessage> {
   /**
    * Tools whose call is the answer rather than a step of the work — Ask's `show`, its chart. Drawn
    * with the answer, where the model called them among its words, outside the fold, by their
-   * renderer and with no frame.
+   * renderer and with no frame. One called before the work's last step was a draft the work went on
+   * from, so it stays in the fold as a step: the answer is what comes after the work, in order, and
+   * does not arrive chart by chart while the work still runs.
    */
   answers?: readonly string[];
   /**
@@ -283,7 +285,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                     if (isToolUIPart(part)) {
                       const draw = tools[getToolName(part)];
                       const stopped = !streaming && working(part.state);
-                      if (answers.includes(getToolName(part))) return draw ? <React.Fragment key={key}>{draw(part, { stopped })}</React.Fragment> : null;
+                      if (!folded && answers.includes(getToolName(part))) return draw ? <React.Fragment key={key}>{draw(part, { stopped })}</React.Fragment> : null;
                       return (
                         <Tool key={key} opens={!folded} part={part} stopped={stopped} translations={translations}>
                           <ToolHeader>{label?.(part)}</ToolHeader>
@@ -314,8 +316,11 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                   // is the answer, in the order the model wrote it and as it streams — its words, the
                   // chart it showed where it showed it, the words after — as T3 Chat and Claude compose
                   // theirs: the message's parts are the answer's order, and nothing reorders them.
-                  const work = parts.slice(0, end + 1).filter(([part]) => !(isToolUIPart(part) && answers.includes(getToolName(part))));
-                  const rest = parts.filter(([part], at) => at > end || (isToolUIPart(part) && answers.includes(getToolName(part))));
+                  // A chart shown before the last step is a step too: pulled out of the fold, each one
+                  // would land under it as the work went on — the answer drawn in pieces, ahead of the
+                  // words that lead to it.
+                  const work = parts.slice(0, end + 1);
+                  const rest = parts.slice(end + 1);
                   const answering = rest.some(([part]) => part.type === "text" && part.text);
                   // What it does now: the call under way, by its line; between calls, the model is thinking.
                   const now = work.find(([part]) => isToolUIPart(part) && working(part.state))?.[0];
