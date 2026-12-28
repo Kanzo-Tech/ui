@@ -25,6 +25,7 @@ export default defineConfig({
         "data/index": resolve(__dirname, "src/data/index.ts"),
         "task/index": resolve(__dirname, "src/task/index.ts"),
         local: resolve(__dirname, "src/local.ts"),
+        editor: resolve(__dirname, "src/editor.tsx"),
         testing: resolve(__dirname, "src/testing.ts"),
       },
       formats: ["es"],

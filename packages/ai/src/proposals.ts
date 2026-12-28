@@ -3,7 +3,6 @@
 // what a person filling it in reads too.
 
 import { type LanguageModel, jsonSchema, streamText } from "ai";
-import type { ContinuationRequest } from "./engine.js";
 import { defineTask, propose, type Proposal } from "./task/index.js";
 
 /** What the model is told about the field it is filling. */
@@ -34,6 +33,17 @@ const brief = (field: FieldBrief) =>
 const CONTINUE = `You complete text inside a form field, like an editor's inline completion.
 Reply with ONLY the text to insert at <caret/>: no quotes, no commentary, never repeat text that is already there.
 Keep the language, tone and format of the existing text. Stop at a natural point: the end of the sentence for an automatic suggestion; up to a short paragraph when explicitly asked.`;
+
+/** What a continuation is asked with: the text, the caret, who asked, and what to differ from. */
+export interface ContinuationRequest {
+  value: string;
+  position: number;
+  /** The reader pressed the ✨ (`invoked`), or paused (`automatic`). */
+  trigger: "invoked" | "automatic";
+  /** Continuations already offered at this point; an alternative must differ from them. */
+  avoid: string[];
+  signal: AbortSignal;
+}
 
 /** One continuation at the caret, streamed. */
 export async function* continuation(

@@ -54,6 +54,26 @@ Turn it off with `basics={false}` and bring your own `search()` configuration.
 
 <ComponentPreview componentName="code-editor" fileName="example-search" />
 
+## Inline suggestions
+
+`inlineSuggestion` draws ghost text at the caret, the inline completion Copilot and Zed draw, on
+CodeMirror's own pieces: a state field holds it, a widget decoration draws it, a keymap takes it
+(`Tab` the whole of it, `Ctrl`/`⌘` + → a word, `Esc` lets it go). It knows nothing of models:
+`suggest` answers the text, whole or streamed, after the reader pauses or when the host dispatches
+`requestInlineSuggestion`. `acceptInlineSuggestion` takes it from a host's own control.
+
+```tsx
+import { CodeEditor, inlineSuggestion } from "@kanzo-tech/ui/editor";
+
+const extensions = inlineSuggestion({ suggest: async ({ doc, pos }) => complete(doc, pos) });
+
+<CodeEditor value={value} onChange={setValue} extensions={extensions} />
+```
+
+`@kanzo-tech/ai`'s [`AssistEditor`](/docs/ai/assist#a-continuation--assisteditor) is this, asking a
+model. *Held by* `packages/ui/src/composites/inline-suggestion.test.ts`, "shows what suggest answers
+after the caret, and Tab takes it whole".
+
 ## Sizing
 
 CodeMirror's own `.cm-scroller` does the scrolling. Bound the height with `minHeight` /

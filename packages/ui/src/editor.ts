@@ -11,3 +11,5 @@
 // this barrel.
 export { CodeEditor, kanzoHighlighting } from "./composites/code-editor.js";
 export type { CodeEditorProps } from "./composites/code-editor.js";
+export { acceptInlineSuggestion, inlineSuggestion, inlineSuggestionAt, requestInlineSuggestion } from "./composites/inline-suggestion.js";
+export type { InlineSuggestionOptions } from "./composites/inline-suggestion.js";

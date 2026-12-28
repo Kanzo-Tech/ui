@@ -7,7 +7,7 @@
   "alert/example-default": 160,
   "assist/example-input": 300,
   "assist/example-tags": 300,
-  "assist/example-textarea": 168,
+  "assist/example-editor": 168,
   "auth/example-claims": 741,
   "auth/example-default": 160,
   "auth/example-gate": 261,

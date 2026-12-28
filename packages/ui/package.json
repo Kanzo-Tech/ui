@@ -122,7 +122,7 @@
   "//gauges": "One gauge per published entry, and one per tree-shaken import a consumer meets; `scripts/gauges.mjs` (through `.size-limit.mjs`) is what each measures, and every limit's reason — each raise, dated, with its before and after — is a row on /docs/design, *A gauge per entry, and its raises written here*.",
   "gauges": {
     ".": "51 kB",
-    "./editor": "4.7 kB",
+    "./editor": "5.7 kB",
     "./table": "3.6 kB",
     ". { Button }": "2 kB"
   }

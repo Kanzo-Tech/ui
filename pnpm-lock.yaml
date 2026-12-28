@@ -251,6 +251,12 @@ importers:
       '@browser-ai/web-llm':
         specifier: 3.0.4
         version: 3.0.4(@mlc-ai/web-llm@0.2.89)(ai@7.0.126(zod@4.4.3))
+      '@codemirror/state':
+        specifier: ^6.6.0
+        version: 6.7.0
+      '@codemirror/view':
+        specifier: ^6.43.1
+        version: 6.43.4
       '@kanzo-tech/analytics':
         specifier: workspace:*
         version: link:../analytics
