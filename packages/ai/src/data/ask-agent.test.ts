@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { askAgent } from "./ask-agent.js";
 import { testDatabase, type TestDatabase } from "../testing/duckdb.js";
 import { NOBEL } from "../testing/nobel.js";
+import { crossfilterOver } from "@kanzo-tech/mosaic";
 
 // The page's engine over the connection the Nobel graph is attached on: what a host hands the agent.
 let db: TestDatabase;
@@ -11,7 +12,7 @@ beforeAll(async () => {
 });
 
 /** The agent over the Nobel graph, streamed to its end — the scripted model calls a tool only in a stream. */
-async function answered(prompt: string, model: Parameters<typeof askAgent>[0]["model"], options: { rows?: number } = {}) {
+async function answered(prompt: string, model: Parameters<typeof askAgent>[0]["model"], options: Partial<Parameters<typeof askAgent>[0]> = {}) {
   const stream = await (await askAgent({ model, graph: NOBEL, engine: db.engine, ...options })).stream({ prompt });
   return { steps: await stream.steps, text: await stream.text };
 }
@@ -67,5 +68,27 @@ describe("askAgent", () => {
     const output = result.steps[0]!.toolResults[0]!.output as { rows: { [k: string]: unknown }[]; spec: { show: { kind: string } } };
     expect(output.spec.show.kind).not.toBe("stat");
     expect(output.rows.length).toBeGreaterThan(1);
+  });
+
+  it("selects in the graph the things the answer names, as one clause a second select replaces", async () => {
+    const selection = crossfilterOver(NOBEL);
+    const women = { title: "Women laureates", type: "Laureate", sql: "SELECT id FROM Laureate WHERE gender = 'female'" };
+    const model = scriptedModel({
+      turns: [
+        { once: true, reply: { tool: "select", input: women } },
+        { once: true, reply: { tool: "select", input: { ...women, title: "The first two", sql: "SELECT id FROM Laureate ORDER BY id LIMIT 2" } } },
+        { reply: { text: "Selected." } },
+      ],
+    });
+    const result = await answered("Show me the women", model, { selection });
+    expect(result.steps[0]!.toolResults[0]!.output).toEqual({ selected: 4 });
+    expect(result.steps[1]!.toolResults[0]!.output).toEqual({ selected: 2 });
+    expect(selection.clauses.map((c) => (c.meta as { label?: string } | undefined)?.label)).toEqual(["The first two"]);
+  });
+
+  it("never offers select on a page that hands no selection", async () => {
+    const model = scriptedModel({ turns: [{ reply: { text: "Nothing to select." } }] });
+    await answered("Select the women", model);
+    expect(model.doStreamCalls[0]!.tools?.map((t) => t.name)).toEqual(["find", "query", "show"]);
   });
 });

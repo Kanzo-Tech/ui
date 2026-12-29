@@ -3,10 +3,14 @@ import { answerRelation, askAnswer, checkSpec, fieldsOf, found, valuesOf, type A
 import { readSql } from "./ask-sql.js";
 import { readingSchema, specOf, type AskReading } from "./ask-reading.js";
 import { readAnswer, type AnswerOutput, type QueryRow } from "./read.js";
+import { clauseSemiJoin, onRelation, relationOver, type Selection } from "@kanzo-tech/mosaic";
 import type { Engine as PageEngine } from "@kanzo-tech/mosaic/engine";
 
-/** The graph and the page's engine the agent runs on, which reads its statements and its answers' tiles. */
-export type AskOver = Pick<AskInput, "graph"> & { readonly engine: PageEngine };
+/**
+ * The graph and the page's engine the agent runs on, which reads its statements and its answers'
+ * tiles, and the page's selection, which `select` publishes to: without it the agent has no `select`.
+ */
+export type AskOver = Pick<AskInput, "graph"> & { readonly engine: PageEngine; readonly selection?: Selection };
 
 /**
  * **Ask as one agent**: the model reads the question, looks values up and runs SQL over the graph's
@@ -56,7 +60,7 @@ const STEPS = 8;
 
 const INSTRUCTIONS = `You answer questions about a graph's data by running DuckDB SQL over its tables, then answering in a few plain sentences.
 Each vertex type is a table of its name, its key the column id and its properties the others; each edge type is a table of two columns, src and dst, the ids of its source and its destination.
-Use the tools: find looks up how a value the question names is written in the data; query runs one SELECT and returns its first rows and how many there are; show draws the answer as a chart for the person. Run as many queries as the question needs: to compare, to break down, to check a first result. When the answer compares, breaks down, ranks or lists, show it: never write a table in your reply, since what show draws can go on a dashboard and a table in words cannot.\nShow every chart before you write your reply. Then write the reply in one go: only the answer, not the steps you took, since the person sees each query. Place each chart you showed where it belongs, on a line of its own, by the ref show gave it: the sentence that leads to it, the line [[chart-1]], then what the chart says.
+Use the tools: find looks up how a value the question names is written in the data; query runs one SELECT and returns its first rows and how many there are; show draws the answer as a chart for the person; select, when you have it, selects in the person's graph the things your answer names. Run as many queries as the question needs: to compare, to break down, to check a first result. When the answer compares, breaks down, ranks or lists, show it: never write a table in your reply, since what show draws can go on a dashboard and a table in words cannot.\nShow every chart before you write your reply. Then write the reply in one go: only the answer, not the steps you took, since the person sees each query. Place each chart you showed where it belongs, on a line of its own, by the ref show gave it: the sentence that leads to it, the line [[chart-1]], then what the chart says.
 Every number in your answer must come from a query's rows. Compute shares, averages, differences and correlations in SQL, not in your head. If the data cannot answer the question, say so and say what is missing. If the question can be read two ways that give different answers, give both, each with its numbers.`;
 
 /** The tables the model writes against, with their columns, the kinds of their values and the commonest few. */
@@ -105,11 +109,61 @@ export interface AskQueryInput {
   readonly sql: string;
 }
 
-/** The agent's three tools, named so a host's types reach them without the SDK's internal packages. */
+/** What a `select` asks: what it selects, in the person's words, the vertex type, and the statement returning their `id`. */
+export interface AskSelectInput {
+  readonly title: string;
+  readonly type: string;
+  readonly sql: string;
+}
+
+/** What `select` hands back: how many it selected in the graph, or what refused it. */
+export type AskSelectOutput = { readonly selected: number } | { readonly refused: string };
+
+/** The agent's tools, named so a host's types reach them without the SDK's internal packages. `select` refuses, and the agent never offers it, when the page hands no selection. */
 export interface AskTools extends ToolSet {
   find: Tool<{ words: string }, AskFindOutput>;
   query: Tool<AskQueryInput, AskQueryOutput>;
   show: Tool<AskReading, AskShowOutput>;
+  select: Tool<AskSelectInput, AskSelectOutput>;
+}
+
+/** The most a `select` publishes: `readSql`'s cap, past which the selection would be a cut list. */
+const SELECTED = 1000;
+
+/**
+ * **`select`: the things the answer names, selected in the graph** — Cosmograph's assistant selects
+ * matching points the same way. The model writes a statement returning the `id` of one vertex type,
+ * and the rows are published on the page's selection as one semi-join on that type (`clauseSemiJoin`),
+ * as *Filter the page to these rows* publishes an answer's: the graph view greys what it does not
+ * hold, the dashboard narrows, and its chip, titled as the model titled it, takes it back. One source
+ * for the agent, so a second `select` replaces the first. What would reverse it: a page where a
+ * selection from the agent unasked-for is worse than none — then the card's funnel is the only way in.
+ */
+function selectTool(input: AskOver) {
+  const source = { reset() {} };
+  const { graph, selection } = input;
+  const types = graph.vertexTypes.map((t) => t.type);
+  return tool({
+    description:
+      "Select things in the person's graph view: one SELECT over the tables returning the id column of one vertex table, the things your answer names (the top three universities, the laureates who…). title says what is selected, in a few plain words. A new select replaces the last.",
+    inputSchema: jsonSchema<AskSelectInput>({
+      type: "object",
+      properties: { title: { type: "string" }, type: { type: "string", enum: types }, sql: { type: "string" } },
+      required: ["title", "type", "sql"],
+      additionalProperties: false,
+    }),
+    execute: async ({ title, type, sql }): Promise<AskSelectOutput> => {
+      if (!selection) return { refused: "This page has no graph to select in." };
+      const read = await readSql(sql, input);
+      if ("refused" in read) return read;
+      if (read.rows.length > 0 && !("id" in read.rows[0]!)) return { refused: `Return the id column of ${type}.` };
+      if (read.rows.length > SELECTED) return { refused: `It returns more than ${SELECTED} rows: select fewer.` };
+      const keys = read.rows.map((row) => row.id as string | number);
+      const variable = `${type.charAt(0).toLowerCase()}${type.slice(1)}`.replace(/[^A-Za-z0-9]/g, "") || "v";
+      selection.update(onRelation(clauseSemiJoin(variable, keys, { source, label: title }), relationOver(graph, [{ as: variable, type }])));
+      return { selected: keys.length };
+    },
+  });
 }
 
 /**
@@ -187,6 +241,7 @@ export function askTools(input: AskOver, options: { rows?: number } = {}): AskTo
       },
       toModelOutput: ({ output }) => readBack(output, rows),
     }),
+    select: selectTool(input),
   } satisfies ToolSet;
 }
 
@@ -200,6 +255,8 @@ export async function askAgent(options: AskAgentOptions, signal?: AbortSignal): 
     tools: askTools(options, { rows: options.rows }),
     stopWhen: isStepCount(steps),
     // The last call answers: a loop that ends on a tool call ends with nothing to show.
-    prepareStep: ({ stepNumber }) => (stepNumber === steps - 1 ? { toolChoice: "none" as const, activeTools: [] } : {}),
+    // A page with no selection is never offered `select`.
+    prepareStep: ({ stepNumber }) =>
+      stepNumber === steps - 1 ? { toolChoice: "none" as const, activeTools: [] } : options.selection ? {} : { activeTools: ["find" as const, "query" as const, "show" as const] },
   });
 }

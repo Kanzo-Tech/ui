@@ -6,7 +6,7 @@ description: Ask — an agent over the page's DuckDB that looks values up, runs 
 `@kanzo-tech/ai/data` is `Chat` pointed at data. **Ask is one agent**, the AI SDK's `ToolLoopAgent`,
 the same whatever model answers it: a model in the page (Qwen through WebLLM, `localModel`) or one
 the host reaches. It looks up how values are written (`find`), runs its own DuckDB SQL over the
-graph's tables (`query`), and **shows a chart** (`show`): a short reading the graph makes a
+graph's tables (`query`), **shows a chart** (`show`) and **selects** what it names in the graph (`select`): a short reading the graph makes a
 [dashboard tile over a pattern](/docs/analytics/dashboard#patterns), checks with its own `match`,
 and reads on the page's engine. Then it answers in words, each chart placed where it belongs. The
 live version is the **Ask** panel of [Discover](/docs/showcases/keasy#discover): a recorded model,
@@ -38,7 +38,8 @@ const model = localModel();
 ```tsx
 function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Graph; dashboards: Dashboards; onAdd: AnswerCardProps["onAdd"] }) {
   // Built once the schema's commonest values are read, which its instructions list.
-  const agent = useQuery({ queryKey: ["agent", jobId], queryFn: ({ signal }) => askAgent({ model, engine, graph }, signal) });
+  const { selection } = useMosaic();
+  const agent = useQuery({ queryKey: ["agent", jobId], queryFn: ({ signal }) => askAgent({ model, engine, graph, selection }, signal) });
   return agent.data ? <AskChat agent={agent.data} {...{ engine, graph, dashboards, onAdd }} /> : <ChatSkeleton />;
 }
 
@@ -114,6 +115,11 @@ field is and holds is the graph's".
    chips**. What is wrong goes back to the model as the tool's answer, at its pointer; two shortest
    paths are refused, for a query to answer instead. Its output is an `AskShowOutput`, the answer
    `AnswerCard` draws and a `ref`, `chart-1`, that the reply places.
+4. **`select({ title, type, sql })`** selects in the graph the things the answer names: a statement
+   returning the `id` of one vertex type, published on the page's selection as one semi-join, as
+   *Filter the page to these rows* publishes a chart's. The graph greys what it does not hold, the
+   dashboard narrows, and its chip, titled as the model titled it, takes it back. A second `select`
+   replaces the first. It is offered only when the host passes `selection`.
 
 The last model call answers with no tool, so a turn never ends on a call. Every number in the reply
 comes from a query's rows or a chart's; no check compares the words with the rows, for the reason
@@ -124,14 +130,16 @@ comes from a query's rows or a chart's; no check compares the words with the row
 | `model` | `LanguageModel` | The host's — `localModel(…)`, or one it reaches. Nothing here names a model |
 | `engine` | `Engine` | The page's — `engine()` — which reads every statement and every chart |
 | `graph` | `Graph` | The graph the tables and patterns are — the provider's |
+| `selection` | `Selection` | The page's crossfilter, which `select` publishes to — `useMosaic().selection`. Without it there is no `select` |
 | `steps` | `number` | At most this many model calls, the last the answer (8) |
 | `rows` | `number` | How many of a statement's rows the model reads (20). A host whose model leaves the page sets it, since it is what of the data leaves with each step |
 
 *Held by* `packages/ai/src/data/ask-agent.test.ts`, "runs the model's statement on the engine and
 hands the rows back before it answers"; "hands back what refused a statement that reads outside the
 page's tables"; "hands the person every row and the model the first `rows`, told how many there were";
-"shows a breakdown as the answer its card draws, read on the page's engine".
-`packages/ai/src/data/ask.test.ts`, "says what the graph refuses: an unnamed vertex, an edge it lacks, a
+"shows a breakdown as the answer its card draws, read on the page's engine"; "selects in the graph
+the things the answer names, as one clause a second select replaces"; "never offers select on a page
+that hands no selection". `packages/ai/src/data/ask.test.ts`, "says what the graph refuses: an unnamed vertex, an edge it lacks, a
 property, a count, a chip out of reach". `packages/ai/src/data/ask-reading.test.ts`, "reaches a type
 the reading names along the one shortest path, which the oracles accept".
 
@@ -299,6 +307,6 @@ Its reads are queries on your `QueryClient`, so one `QueryClientProvider` sits a
 ```
 
 The types are exported as `Answer`, `AnswerRelation`, `UnansweredClause`, `AnswerOutput`,
-`QueryRow`, `AskAgentOptions`, `AskQueryInput`, `AskQueryOutput`, `AskShowOutput`,
+`QueryRow`, `AskAgentOptions`, `AskQueryInput`, `AskQueryOutput`, `AskSelectInput`, `AskSelectOutput`, `AskShowOutput`,
 `AskReading`, `AskInput`, `AskSpec`, `AnswerAdded`, `AnswerCardProps` and
 `AnswerCardTranslations`.

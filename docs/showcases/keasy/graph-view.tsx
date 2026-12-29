@@ -964,6 +964,8 @@ interface Intent {
   reading: AskReading;
   /** What the recording says before the chart: no figure, since the card holds them. */
   words: string;
+  /** What it then selects in the graph, as `select`'s statement over the nodes, if anything. */
+  select?: { title: string; sql: string };
 }
 
 /** Five years back from the world's own today, which is 14 September 1312 and never the clock. */
@@ -989,7 +991,8 @@ const INTENTS: Intent[] = [
     match: ["hub", "connected", "busiest", "central", "biggest", "most work"],
     question: "What holds the archive together?",
     reading: reading({ answer: "breakdown", measure: { agg: "max", of: `${TYPE}.degree` }, group: `${TYPE}.label`, filters: [{ field: `${TYPE}.degree`, op: ">=", value: "60" }], top: 10 }),
-    words: "The nodes with the most links, which hold the archive together:",
+    words: "The nodes with the most links, which hold the archive together — selected in the graph:",
+    select: { title: "Nodes with 60 links or more", sql: `SELECT id FROM ${TYPE} WHERE degree >= 60` },
   },
   {
     match: ["contracts", "halls", "spread", "split"],
@@ -1011,16 +1014,19 @@ function match(question: string): Intent | null {
 }
 
 /**
- * The recording. Asked a question it recognises, it calls `show` with that intent's reading; once
- * `show` has answered, it says the intent's words and places the chart. Anything else is said to be
- * outside what it knows.
+ * The recording. Asked a question it recognises, it calls `show` with that intent's reading, then
+ * `select` with what the intent selects, if anything; once those have answered, it says the intent's
+ * words and places the chart. Anything else is said to be outside what it knows.
  */
 const recording = scriptedModel({
   turns: (call) => {
     const asked = call.prompt.filter((m) => m.role === "user").at(-1);
     const intent = match(asked ? promptOf({ prompt: [asked] }) : "");
     if (!intent) return { fail: "That one is outside what this recording knows. Try one of the questions it starts with." };
-    return call.prompt.at(-1)?.role === "tool" ? { text: `${intent.words}\n\n[[chart-1]]` } : { tool: "show", input: intent.reading };
+    const last = call.prompt.at(-1);
+    if (last?.role !== "tool") return { tool: "show", input: intent.reading };
+    const shown = JSON.stringify(last.content).includes('"toolName":"show"');
+    return shown && intent.select ? { tool: "select", input: { ...intent.select, type: TYPE } } : { text: `${intent.words}\n\n[[chart-1]]` };
   },
 });
 
@@ -1071,17 +1077,19 @@ function SubsetPill({ archive }: { archive: Archive }) {
 
 function AskBody({ archive }: { archive: Archive }) {
   const { graph } = archive;
+  // The page's one selection: what the agent's `select` publishes to, which the graph greys by.
+  const { selection } = useMosaic();
   // The agent is built once the schema's commonest values are read; until then, the skeleton.
   const [agent, setAgent] = useState<Awaited<ReturnType<typeof askAgent>> | null>(null);
   const [failure, setFailure] = useState<unknown>(undefined);
   useEffect(() => {
     const abort = new AbortController();
-    askAgent({ model: recording, engine: archive.engine, graph }, abort.signal).then(
+    askAgent({ model: recording, engine: archive.engine, graph, selection }, abort.signal).then(
       (built) => !abort.signal.aborted && setAgent(built),
       (error: unknown) => !abort.signal.aborted && setFailure(error),
     );
     return () => abort.abort();
-  }, [archive.engine, graph]);
+  }, [archive.engine, graph, selection]);
   if (failure !== undefined) return <Problem className="m-2" error={failure} />;
   if (!agent) return <ChatSkeleton className="p-2" empty={<AskEmpty />} />;
   return <AskChat agent={agent} archive={archive} />;

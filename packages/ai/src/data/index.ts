@@ -16,6 +16,6 @@ export type { AskInput, AskSpec } from "./ask.js";
 export type { AskReading } from "./ask-reading.js";
 export type { Answer, AnswerRelation, UnansweredClause } from "./answer.js";
 export { askAgent, askTools } from "./ask-agent.js";
-export type { AskAgentOptions, AskQueryInput, AskQueryOutput, AskShowOutput } from "./ask-agent.js";
+export type { AskAgentOptions, AskQueryInput, AskQueryOutput, AskSelectInput, AskSelectOutput, AskShowOutput } from "./ask-agent.js";
 export { AnswerCard } from "./answer-card.js";
 export type { AnswerAdded, AnswerCardProps, AnswerCardTranslations } from "./answer-card.js";
