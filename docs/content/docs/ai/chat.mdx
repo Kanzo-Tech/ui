@@ -230,7 +230,7 @@ and refuses what keep left unreadable". Why it is shaped this way is [Asking dat
 | Part | |
 | --- | --- |
 | `Conversation`, `ConversationContent`, `ConversationScrollButton` | The transcript's scroll region, `role="log"`, following the tail only while the reader is at it; the button takes the pin back |
-| `MessageList`, `Message`, `MessageContent` | A turn: `role` declared once, a bubble for the person and the page for the model |
+| `MessageList`, `Message`, `MessageContent` | A turn: `role` declared once, a block across the panel for the person and the page for the model |
 | `Tool`, `ToolHeader`, `ToolContent`, `ToolInput`, `ToolOutput` | One call, bound to its AI SDK part: its name, its state, its input and output |
 | `Reasoning`, `ReasoningTrigger`, `ReasoningContent` | A model's thinking, folded away once it ends |
 | `PromptInput`, `PromptInputHeader`, `PromptInputTextarea`, `PromptInputToolbar`, `PromptInputSubmit` | The composer: a form, so <kbd>Enter</kbd> and the button are one path; the row above the field for the sources a message carries ([A guided chat](/docs/ai/guided#promptinputheader)); the field named by its placeholder; the strip of controls under it; the button that is *Send*, *Stop* or *Retry* by the chat's `status` |

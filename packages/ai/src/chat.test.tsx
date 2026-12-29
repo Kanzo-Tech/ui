@@ -192,7 +192,9 @@ describe("Chat", () => {
     );
     const fold = container.querySelector("[data-slot='chat-work']")!;
     const trigger = fold.querySelector("button")!;
-    if (trigger.getAttribute("aria-expanded") !== "true") await userEvent.setup().click(trigger);
+    // The work is open while it runs, by itself: Ark syncs the open prop a tick late, so a press
+    // here would race it and close what was opening.
+    await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("true"));
     // A step of the work, by its line — not drawn as the answer under the fold while the work runs.
     const draft = await screen.findByText("A first draft");
     expect(fold.contains(draft)).toBe(true);
