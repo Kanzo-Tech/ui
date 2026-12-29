@@ -326,6 +326,29 @@ describe("Chat", () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
+  it("draws a boxed composer with nothing above it until the first message", () => {
+    const { container, rerender } = render(<Chat chat={idle as never} composer="box" empty={<p>Hello</p>} />);
+    const form = container.querySelector("form");
+    expect(form?.className).not.toContain("rounded-none");
+    expect(container.querySelector("[data-slot=chat-empty]")).toBeNull();
+    expect(screen.queryByText("Hello")).toBeNull();
+    const asked = { ...idle, messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
+    rerender(<Chat chat={asked as never} composer="box" />);
+    expect(screen.getByText("Count.")).not.toBeNull();
+  });
+
+  it("draws the host's word above a message of the reader's once its turn is over, and not while it is answered", () => {
+    const turn = [
+      { id: "u", role: "user", parts: [{ type: "text", text: "Count." }] },
+      { id: "a", role: "assistant", parts: [{ type: "text", text: "Three." }] },
+    ];
+    const before = (m: { id: string }) => <span data-testid="before">{m.id}</span>;
+    const { rerender } = render(<Chat before={before} chat={{ ...idle, messages: turn } as never} />);
+    expect(screen.getAllByTestId("before").map((e) => e.textContent)).toEqual(["u"]);
+    rerender(<Chat before={before} chat={{ ...idle, status: "streaming", messages: turn } as never} />);
+    expect(screen.queryByTestId("before")).toBeNull();
+  });
+
   it("offers no edit while an answer is on its way", () => {
     const busy = { ...idle, status: "streaming", messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
     render(<Chat chat={busy as never} />);

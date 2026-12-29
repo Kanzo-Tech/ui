@@ -179,7 +179,21 @@ interface ChatOwnProps<M extends UIMessage> {
    * the message and the transcript, so it can read the question the message answers.
    */
   after?: (message: M, messages: readonly M[]) => React.ReactNode;
+  /**
+   * Drawn above each message of the reader's once its turn is over — what the host says of a
+   * request, as Zed draws *Restore checkpoint* above a message that changed the project. Gets the
+   * message and the transcript. Not while the turn it opened is still being answered.
+   */
+  before?: (message: M, messages: readonly M[]) => React.ReactNode;
   translations?: Partial<ChatTranslations>;
+  /**
+   * How the composer is drawn. `foot` (the default): the panel's foot, a line above it, for a `Chat`
+   * docked in a panel. `box`: a rounded box, for a `Chat` standing in a page rather than docked —
+   * a home screen's composer under its heading — and there is no transcript until the first
+   * message, so nothing holds room above it: the page around it is the opening, and `empty` is
+   * not drawn.
+   */
+  composer?: "foot" | "box";
   className?: string;
 }
 
@@ -231,7 +245,7 @@ function placesOf(text: string, streaming: boolean): ({ words: string; streaming
  * text as markdown, `reasoning` folded away, every tool call in its frame with the SDK's state.
  */
 export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
-  const { chat, tools = {}, data = {}, label, outcome, answers = [], empty, proposing = false, notice, context, header, pending, mentions, onMention, describe, after, translations, className } = props;
+  const { chat, tools = {}, data = {}, label, outcome, answers = [], empty, proposing = false, notice, context, header, pending, mentions, onMention, describe, after, before, translations, composer = "foot", className } = props;
   // One shape for both arms: a string's message is its text, unless the host says otherwise.
   const proposals = props.proposals as readonly Proposal<unknown>[] | undefined;
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
@@ -240,6 +254,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
   const [editing, setEditing] = React.useState<{ id: string; text: string } | null>(null);
   const busy = chat.status === "submitted" || chat.status === "streaming";
   const last = chat.messages.at(-1);
+  const lastAsked = [...chat.messages].reverse().find((m) => m.role === "user");
   const kept = chat.kept;
   if (kept?.state === "loading") {
     return (
@@ -264,7 +279,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
       className={className}
       composer={
         <PromptInput
-          className={BAR}
+          className={composer === "foot" ? BAR : undefined}
           inert={unread}
           onSubmit={(event) => {
             event.preventDefault();
@@ -296,6 +311,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
       }
       pending={pending}
       slot="chat"
+      transcript={composer === "foot" || chat.messages.length > 0}
       strip={
         chat.messages.length === 0 &&
         (proposals !== undefined || proposing) && (
@@ -330,7 +346,9 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
       ) : (
         <MessageList>
           {chat.messages.map((m) => (
-            <Message key={m.id} role={m.role}>
+            <React.Fragment key={m.id}>
+            {before && m.role === "user" && !(busy && m === lastAsked) && before(m, chat.messages)}
+            <Message role={m.role}>
               {editing?.id === m.id ? (
                 /**
                  * **A sent message edits in place, and sending it again drops every turn after it.**
@@ -491,6 +509,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                 </MessageContent>
               )}
             </Message>
+            </React.Fragment>
           ))}
           {/* Sent, and nothing back yet: the answer's place, held where it will be — the busy Send
               button alone says nothing in the transcript, which is where the reader is looking. */}
@@ -529,8 +548,10 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
  * **The composer is the panel's foot, not a box inside it**: no border but a line above, no corner,
  * no shadow, as Zed's agent panel draws its message editor. A rounded box inset in a docked panel
  * read as a second panel; in a narrow one it ran into the edges. The line takes the focus colour
- * that the box's border took, so focus still shows. What would reverse it: a `Chat` floating over
- * content rather than docked, where the box is what separates it.
+ * that the box's border took, so focus still shows. A `Chat` standing in a page rather than docked
+ * keeps the box (`composer="box"`): there nothing else gives it a shape, and a lone line with loose
+ * controls under a heading read as broken (Ángel, on keasy's New graph). What would reverse it: a
+ * panel whose edges the foot does not reach, where it would float as loose as the line did.
  */
 const BAR = "rounded-none border-0 border-t bg-transparent shadow-none focus-within:ring-0";
 
@@ -541,6 +562,8 @@ interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
   pending?: React.ReactNode;
   /** Below the transcript: the composer, live or inert. */
   composer: React.ReactNode;
+  /** Whether the transcript is drawn at all. Not, a boxed composer's before the first message. */
+  transcript?: boolean;
 }
 
 /**
@@ -551,13 +574,15 @@ interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
  * two the same way for them to match.
  */
 function ChatFrame(props: ChatFrameProps) {
-  const { strip, pending, composer, children, className, slot, ...rest } = props;
+  const { strip, pending, composer, transcript = true, children, className, slot, ...rest } = props;
   return (
     <ark.div className={cn("flex h-full min-h-0 flex-1 flex-col gap-3", className)} {...rest} data-slot={slot}>
-      <Conversation>
-        <ConversationContent>{children}</ConversationContent>
-        <ConversationScrollButton />
-      </Conversation>
+      {transcript && (
+        <Conversation>
+          <ConversationContent>{children}</ConversationContent>
+          <ConversationScrollButton />
+        </Conversation>
+      )}
       {/* What sits above the composer is inset as the transcript is (`ConversationContent`'s `px-4`). */}
       {(strip || pending) && (
         <div className="flex flex-col gap-3 px-4">
