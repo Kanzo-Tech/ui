@@ -249,6 +249,17 @@ describe("Chat", () => {
     expect(document.querySelector("[data-slot=suggestion]")).toBeNull();
   });
 
+  it("holds what waits on the reader just above the composer, before the conversation and once it has started", () => {
+    const { rerender } = render(<Chat chat={idle as never} pending={<p>2 files changed</p>} proposals={[offer("First?")]} />);
+    const waiting = () => screen.getByText("2 files changed");
+    expect(waiting().closest("[data-slot=conversation-content]")).toBeNull();
+    expect(waiting().nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+    const talked = { ...idle, messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Edit it." }] }] };
+    rerender(<Chat chat={talked as never} pending={<p>2 files changed</p>} proposals={[offer("First?")]} />);
+    expect(screen.queryByRole("button", { name: "First?" })).toBeNull();
+    expect(waiting().nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+  });
+
   it("shows what the next question is asked over in the composer, beside Send", () => {
     render(<Chat chat={idle as never} context={<span>Subset · 40 nodes</span>} />);
     const toolbar = document.querySelector('[data-slot="prompt-input-toolbar"]');

@@ -122,6 +122,15 @@ interface ChatOwnProps<M extends UIMessage> {
    * it changes where the selection is made, never here.
    */
   context?: React.ReactNode;
+  /**
+   * What is waiting on the reader, drawn just above the composer whether or not the transcript has
+   * started — the Assistant's edits to review, as Zed's agent panel holds *N files changed · Reject
+   * all · Keep all* on top of its message editor. The host draws it whole; nothing here reads it.
+   * Unlike the strip of questions, it stays once the conversation starts, because what waits is
+   * what the conversation made. What would reverse it: a second host whose waiting thing belongs in
+   * the transcript, which is where a message's own output already goes.
+   */
+  pending?: React.ReactNode;
   /** The host's words for a failure's code, as `Problem` takes them. */
   describe?: ProblemProps["describe"];
   /**
@@ -193,7 +202,7 @@ function placesOf(text: string, streaming: boolean): ({ words: string; streaming
  * text as markdown, `reasoning` folded away, every tool call in its frame with the SDK's state.
  */
 export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
-  const { chat, tools = {}, data = {}, label, answers = [], empty, proposing = false, notice, context, describe, after, translations, className } = props;
+  const { chat, tools = {}, data = {}, label, answers = [], empty, proposing = false, notice, context, pending, describe, after, translations, className } = props;
   // One shape for both arms: a string's message is its text, unless the host says otherwise.
   const proposals = props.proposals as readonly Proposal<unknown>[] | undefined;
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
@@ -244,6 +253,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
           </PromptInputToolbar>
         </PromptInput>
       }
+      pending={pending}
       slot="chat"
       strip={
         chat.messages.length === 0 &&
@@ -430,6 +440,8 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
 interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
   /** Between the transcript and the composer: the questions to start from, while there are any. */
   strip?: React.ReactNode;
+  /** Between the strip and the composer: what waits on the reader, the whole conversation long. */
+  pending?: React.ReactNode;
   /** Below the transcript: the composer, live or inert. */
   composer: React.ReactNode;
 }
@@ -442,7 +454,7 @@ interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
  * two the same way for them to match.
  */
 function ChatFrame(props: ChatFrameProps) {
-  const { strip, composer, children, className, slot, ...rest } = props;
+  const { strip, pending, composer, children, className, slot, ...rest } = props;
   return (
     <ark.div className={cn("flex h-full min-h-0 flex-1 flex-col gap-3", className)} {...rest} data-slot={slot}>
       <Conversation>
@@ -450,6 +462,7 @@ function ChatFrame(props: ChatFrameProps) {
         <ConversationScrollButton />
       </Conversation>
       {strip}
+      {pending}
       {composer}
     </ark.div>
   );
