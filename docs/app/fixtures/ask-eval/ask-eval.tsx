@@ -3,7 +3,7 @@
 import { MosaicProvider } from "@kanzo-tech/mosaic/react";
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { attachWritten } from "@/lib/attach-graph";
-import { Show, Skeleton } from "@kanzo-tech/ui";
+import { Problem, Show, Skeleton } from "@kanzo-tech/ui";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { Dashboard, FilterBar, type DashboardSpec } from "@kanzo-tech/analytics";
@@ -141,18 +141,25 @@ function Ask({ attached, model }: { attached: Attached; model: string }) {
   }, [model]);
   // The agent is built once its schema's commonest values are read; until then the panel is a skeleton.
   const [agent, setAgent] = useState<Awaited<ReturnType<typeof askAgent>> | null>(null);
+  const [failure, setFailure] = useState<unknown>(undefined);
   useEffect(() => {
     const controller = new AbortController();
     askAgent({ model: asked, graph: attached.graph, engine: attached.engine }, controller.signal).then(
       (built) => !controller.signal.aborted && setAgent(built),
-      () => {}, // An abort: the panel is gone.
+      (error: unknown) => !controller.signal.aborted && setFailure(error),
     );
     return () => controller.abort();
   }, [asked, attached]);
 
   return (
     <aside aria-label="Ask" className="flex min-h-0 flex-col border-s p-2">
-      {agent ? <Panel agent={agent} graph={attached.graph} load={<ModelBadge load={load} />} /> : <Skeleton className="h-full" />}
+      {failure !== undefined ? (
+        <Problem error={failure} />
+      ) : agent ? (
+        <Panel agent={agent} graph={attached.graph} load={<ModelBadge load={load} />} />
+      ) : (
+        <Skeleton className="h-full" />
+      )}
     </aside>
   );
 }

@@ -87,8 +87,8 @@ export function fieldsOf(graph: Graph, type: string): FieldStat[] {
 const asked = new WeakMap<Graph, Promise<Record<string, readonly string[]>>>();
 
 /** The `value` column of `Graph.values`' SQL, run on `engine`. */
-async function valuesRead(engine: Engine, sql: string, signal: AbortSignal = new AbortController().signal): Promise<string[]> {
-  const answer = await engine.query(sql, { signal });
+async function valuesRead(engine: Engine, sql: string): Promise<string[]> {
+  const answer = await engine.query(sql, { signal: new AbortController().signal });
   const value = answer.getChild("value");
   return Array.from({ length: answer.numRows }, (_, i) => String(value?.get(i)));
 }
@@ -118,13 +118,18 @@ export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Pr
         .filter((f) => f.kind === "categorical" && f.role === "dimension" && f.distinct > 0 && f.distinct <= VALUED)
         .map((f) => [t.type, f.name] as const),
     );
+    // Read once per graph and shared, so no one caller's signal is the read's: a caller that stops
+    // (a component unmounted under React's strict mode) would otherwise hand its abort to the next.
     read = Promise.all(
-      wanted.map(async ([type, property]) => [`${type}.${property}`, namesOf(await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql, signal))] as const),
+      wanted.map(async ([type, property]) => [`${type}.${property}`, namesOf(await valuesRead(engine, graph.values(type, property, { limit: SHOWN }).sql))] as const),
     ).then(Object.fromEntries);
     asked.set(graph, read);
     read.catch(() => asked.delete(graph));
   }
-  return read;
+  if (!signal) return read;
+  signal.throwIfAborted();
+  const stopped = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+  return Promise.race([read, stopped]);
 }
 
 /** The named vertices of a pattern: each variable, and its type. */

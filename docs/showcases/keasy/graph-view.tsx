@@ -38,6 +38,7 @@ import {
   SelectValue,
   createListCollection,
   Kbd,
+  Problem,
   KbdGroup,
   ScrollArea,
   Show,
@@ -1072,14 +1073,16 @@ function AskBody({ archive }: { archive: Archive }) {
   const { graph } = archive;
   // The agent is built once the schema's commonest values are read; until then, the skeleton.
   const [agent, setAgent] = useState<Awaited<ReturnType<typeof askAgent>> | null>(null);
+  const [failure, setFailure] = useState<unknown>(undefined);
   useEffect(() => {
     const abort = new AbortController();
     askAgent({ model: recording, engine: archive.engine, graph }, abort.signal).then(
       (built) => !abort.signal.aborted && setAgent(built),
-      () => {}, // An abort: the panel is gone.
+      (error: unknown) => !abort.signal.aborted && setFailure(error),
     );
     return () => abort.abort();
   }, [archive.engine, graph]);
+  if (failure !== undefined) return <Problem className="m-2" error={failure} />;
   if (!agent) return <ChatSkeleton className="p-2" empty={<AskEmpty />} />;
   return <AskChat agent={agent} archive={archive} />;
 }
