@@ -581,7 +581,7 @@ const FOOT = "mx-3 mb-3 w-auto";
  * under the empty state (`ChatOpening`), or above a boxed composer, which has none.
  */
 const LIST = "mx-auto min-h-7 w-full max-w-sm flex-col flex-nowrap items-stretch gap-0 [&>button:not(:last-of-type)]:border-b [&>button:not(:last-of-type)]:border-b-border";
-const ROW = "h-auto w-full justify-start rounded-none px-1 py-2.5 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground";
+const ROW = "h-auto w-full justify-start rounded-none px-1 py-2.5 text-start font-normal text-muted-foreground hover:bg-transparent hover:text-foreground";
 
 interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
   /** Between the transcript and the composer: the questions to start from, while there are any. */
