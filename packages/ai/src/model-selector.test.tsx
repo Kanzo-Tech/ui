@@ -15,6 +15,7 @@ describe("ModelSelector", () => {
     const trigger = screen.getByRole("button", { name: "Choose a model" });
     expect(trigger.textContent).toContain("claude-sonnet-5-6");
     expect(trigger.getAttribute("title")).toBe("Sent to Anthropic");
+    expect(trigger.querySelector("[data-slot=badge]")?.textContent).toBe("Leaves the browser");
     await userEvent.click(trigger);
     const groups = await screen.findAllByRole("group");
     expect(groups.map((g) => g.textContent)).toEqual(["Ollama · Localqwen3-32b", "Anthropic · Sent to Anthropicclaude-sonnet-5-6claude-haiku-5-5"]);
@@ -36,9 +37,10 @@ describe("ModelSelector", () => {
   });
 
   it("takes the host's words for where a question goes", async () => {
-    render(<ModelSelector connections={CONNECTIONS} onValueChange={() => {}} translations={{ local: "Local", sent: (to) => `Enviado a ${to}` }} value="qwen" />);
+    render(<ModelSelector connections={CONNECTIONS} onValueChange={() => {}} translations={{ local: "Local", leaves: "Sale del navegador", sent: (to) => `Enviado a ${to}` }} value="qwen" />);
     const trigger = screen.getByRole("button", { name: "Choose a model" });
     expect(trigger.getAttribute("title")).toBe("Local");
+    expect(trigger.querySelector("[data-slot=badge]")?.textContent).toBe("Local");
     await userEvent.click(trigger);
     expect(await screen.findByText("Anthropic · Enviado a Anthropic")).not.toBeNull();
   });

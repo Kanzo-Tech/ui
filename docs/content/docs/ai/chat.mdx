@@ -262,8 +262,10 @@ and refuses what keep left unreadable". Why it is shaped this way is [Asking dat
 
 `ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Its models are grouped
 under the connection that serves them, as Zed's picker groups them under their provider, and each
-group says where a question goes: *Local*, or *Sent to Anthropic*. The trigger keeps that as its
-icon, a drive or a cloud, when only the icon fits.
+group says where a question goes: *Local*, or *Sent to Anthropic*. The trigger keeps it as a badge,
+*Local* or *Leaves the browser*, on the same line as the model's name: the name truncates and goes
+first, under 16rem of tools, and the badge's words only under 9rem, where its drive or cloud icon
+still says it.
 
 ```tsx
 <ModelSelector

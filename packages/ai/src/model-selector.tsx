@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, CloudIcon, HardDriveIcon } from "lucide-react";
-import { Button, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@kanzo-tech/ui";
+import { Badge, Button, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@kanzo-tech/ui";
 
 /** One model a connection serves. `id` is unique across every connection the selector holds. */
 export interface ModelOption {
@@ -33,11 +33,18 @@ export interface ModelSelectorTranslations {
   /** The trigger's accessible name. */
   label: string;
   local: string;
+  /** The trigger's badge for a model whose questions leave the browser for somewhere not local. */
+  leaves: string;
   /** A connection whose questions leave, by who receives them. */
   sent: (to: string) => string;
 }
 
-const ENGLISH: ModelSelectorTranslations = { label: "Choose a model", local: "Local", sent: (to) => `Sent to ${to}` };
+const ENGLISH: ModelSelectorTranslations = {
+  label: "Choose a model",
+  local: "Local",
+  leaves: "Leaves the browser",
+  sent: (to) => `Sent to ${to}`,
+};
 
 export interface ModelSelectorProps {
   connections: readonly ModelConnection[];
@@ -51,7 +58,8 @@ export interface ModelSelectorProps {
  * **The model picker under a composer** — Zed's agent panel picker, models grouped under the
  * provider that serves them, each group saying where a question goes: *Local*, or *Sent to
  * Anthropic*. Whether the data leaves is said on the choice itself, not behind it (#210), and the
- * trigger keeps it as its icon — a drive for local, a cloud for the rest. It never says local on a
+ * trigger keeps it as a badge, *Local* or *Leaves the browser*, and an icon — a drive for local, a
+ * cloud for the rest — that still says it where the badge's words do not fit. It never says local on a
  * guess: the connection carries what the host verified, and an endpoint it could not place is named
  * by its host, as one that leaves. Open WebUI has its admin declare each connection *Local* or
  * *External*; declared, it can be wrong, so here it is the host's finding.
@@ -70,11 +78,17 @@ export function ModelSelector({ connections, value, onValueChange, translations 
   return (
     <Menu positioning={{ placement: "top-end" }}>
       <MenuTrigger asChild>
-        {/* Its name truncates in a narrow composer and goes under 12rem of `PromptInputTools`, the
-            icon saying where a question goes and the label which model it is. */}
+        {/* One line at any width, giving way in order: the name truncates, then goes under 16rem
+            of `PromptInputTools`; the badge saying where a question goes stays, its words going
+            only under 9rem, where the drive or the cloud still says it. */}
         <Button aria-label={t.label} className="min-w-0" size="sm" title={owner && where(owner, t)} variant="ghost">
           {owner?.local ? <HardDriveIcon aria-hidden /> : <CloudIcon aria-hidden />}
-          <span className="truncate @max-[12rem]/tools:hidden">{picked?.name}</span>
+          <span className="truncate @max-[16rem]/tools:hidden">{picked?.name}</span>
+          {owner && (
+            <Badge className="shrink-0 @max-[9rem]/tools:sr-only" size="sm" variant={owner.local ? "secondary" : "outline"}>
+              {owner.local ? t.local : t.leaves}
+            </Badge>
+          )}
           <ChevronDownIcon aria-hidden className="text-muted-foreground" />
         </Button>
       </MenuTrigger>
