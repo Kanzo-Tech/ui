@@ -10,7 +10,6 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarInset,
-  SidebarIntent,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -19,11 +18,12 @@ import {
   useSidebar,
 } from "@kanzo-tech/ui";
 
-// The immersive route is a state here so the preview can enter and leave it; in an application it
-// is a page that renders `<SidebarIntent collapsed />`, and leaving it is navigating away.
-function Shell() {
+type Route = "home" | "explorer";
+
+// The route is a state here so the preview can enter and leave it; in an application it is
+// `usePathname()`, read where the provider renders, so the server's HTML is already the intent.
+function Shell({ route, setRoute }: { route: Route; setRoute: (route: Route) => void }) {
   const { open } = useSidebar();
-  const [route, setRoute] = useState<"home" | "explorer">("home");
 
   return (
     <>
@@ -69,7 +69,6 @@ function Shell() {
         </div>
         {route === "explorer" ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6">
-            <SidebarIntent collapsed />
             <p className="text-muted-foreground text-sm">
               A full-canvas page. The trigger still opens the sidebar here, until you leave.
             </p>
@@ -93,9 +92,13 @@ function Shell() {
 }
 
 export default function Example() {
+  const [route, setRoute] = useState<Route>("home");
   return (
-    <SidebarProvider className="h-[28rem] min-h-0 w-full overflow-hidden">
-      <Shell />
+    <SidebarProvider
+      className="h-[28rem] min-h-0 w-full overflow-hidden"
+      intent={route === "explorer" ? "collapsed" : undefined}
+    >
+      <Shell route={route} setRoute={setRoute} />
     </SidebarProvider>
   );
 }

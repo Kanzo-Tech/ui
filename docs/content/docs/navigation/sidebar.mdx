@@ -155,25 +155,31 @@ export default async function Layout({ children }: { children: React.ReactNode }
 }
 ```
 
-A route declares its intent by rendering `SidebarIntent` anywhere below the provider:
+A route's intent is the provider's `intent`, which the host derives from the route where it renders
+the provider — `usePathname()` in a client shell:
 
 ```tsx
-export default function ExplorerPage() {
+"use client";
+
+const IMMERSIVE = ["/explorer"];
+
+export function Shell({ defaultOpen, children }: { defaultOpen: boolean; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const intent = IMMERSIVE.some((path) => pathname.startsWith(path)) ? "collapsed" : undefined;
   return (
-    <>
-      <SidebarIntent collapsed />
-      <Explorer />
-    </>
+    <SidebarProvider defaultOpen={defaultOpen} intent={intent}>
+      {children}
+    </SidebarProvider>
   );
 }
 ```
 
 <ComponentPreview componentName="sidebar" fullBleed fileName="example-intent" />
 
-While an intent is mounted it is shown, and on unmount the preference is back. An intent never
-writes the cookie; the toggle still works under it, unpersisted, until it unmounts; when intents
-disagree, collapsed wins. It applies before paint on a client navigation, and on hydration after a
-full load.
+While an intent is given it is shown, and when it is taken away the preference is back. An intent
+never writes the cookie; the toggle still works under it, unpersisted, until the intent changes. It
+is a prop rather than a component the page mounts so that it is in the server's HTML: a reload
+draws the intent from the first frame, with nothing to collapse on hydration.
 
 ## API Reference
 
@@ -185,17 +191,9 @@ full load.
 | `open` | `boolean` | — |
 | `onOpenChange` | `(open: boolean) => void` | — |
 | `hotkey` | `Hotkey` | — (no key bound) |
+| `intent` | `"collapsed" \| "expanded"` | — (the preference) |
 
-Extends `React.ComponentProps<"div">`. A mounted `SidebarIntent` changes what is shown, never the
-preference.
-
-### SidebarIntent
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `collapsed` | `boolean` | — |
-
-Renders nothing. Throws outside a `SidebarProvider`.
+Extends `React.ComponentProps<"div">`. An `intent` changes what is shown, never the preference.
 
 ### parseSidebarCookie
 
@@ -256,5 +254,5 @@ never get a redundant one.
 
 Returns `{ state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar }`.
 
-Every part's props are exported as an interface — `SidebarIdentityProps`, `SidebarIntentProps` and `SidebarMenuBadgeProps`
+Every part's props are exported as an interface — `SidebarIdentityProps` and `SidebarMenuBadgeProps`
 — so a wrapper can take the same props without restating them.

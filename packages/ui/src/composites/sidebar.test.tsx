@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type CSSProperties, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import {
   Sidebar,
-  SidebarIntent,
   SidebarProvider,
   SidebarTrigger,
   useSidebar,
@@ -36,17 +36,16 @@ const cookie = () =>
 const State = () => <output>{useSidebar().state}</output>;
 const state = () => screen.getByRole("status").textContent;
 
-/** A route that can be entered and left, so the intent mounts and unmounts. */
+/** A route that can be entered and left, so the intent is given and taken away. */
 const Shell = ({ defaultOpen, hotkey = "mod+b" }: { defaultOpen?: boolean; hotkey?: string }) => {
   const [immersive, setImmersive] = useState(false);
   return (
-    <SidebarProvider defaultOpen={defaultOpen} hotkey={hotkey}>
+    <SidebarProvider defaultOpen={defaultOpen} hotkey={hotkey} intent={immersive ? "collapsed" : undefined}>
       <State />
       <SidebarTrigger />
       <button onClick={() => setImmersive((on) => !on)} type="button">
         route
       </button>
-      {immersive && <SidebarIntent collapsed />}
     </SidebarProvider>
   );
 };
@@ -114,7 +113,7 @@ describe("the mobile sheet", () => {
 });
 
 describe("a route's intent over the person's preference", () => {
-  it("collapses while mounted and restores the preference when it unmounts", () => {
+  it("collapses while given and restores the preference when it is taken away", () => {
     render(<Shell />);
     expect(state()).toBe("expanded");
     route();
@@ -150,10 +149,9 @@ describe("a route's intent over the person's preference", () => {
   it("does not call onOpenChange for a toggle under an intent", () => {
     const onOpenChange = vi.fn();
     render(
-      <SidebarProvider onOpenChange={onOpenChange} open>
+      <SidebarProvider intent="collapsed" onOpenChange={onOpenChange} open>
         <State />
         <SidebarTrigger />
-        <SidebarIntent collapsed />
       </SidebarProvider>,
     );
     expect(state()).toBe("collapsed");
@@ -162,37 +160,21 @@ describe("a route's intent over the person's preference", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it("is collapsed when mounted intents disagree, whichever mounted last", () => {
-    for (const [first, second] of [
-      [true, false],
-      [false, true],
-    ] as const) {
-      const { unmount } = render(
-        <SidebarProvider defaultOpen={false}>
-          <State />
-          <SidebarIntent collapsed={first} />
-          <SidebarIntent collapsed={second} />
-        </SidebarProvider>,
-      );
-      expect(state()).toBe("collapsed");
-      unmount();
-    }
-  });
-
-  it("opens a collapsed preference when its one intent says not collapsed", () => {
+  it("opens a collapsed preference when the intent is expanded", () => {
     render(
-      <SidebarProvider defaultOpen={false}>
+      <SidebarProvider defaultOpen={false} intent="expanded">
         <State />
-        <SidebarIntent collapsed={false} />
       </SidebarProvider>,
     );
     expect(state()).toBe("expanded");
   });
 
-  it("throws outside a provider, as useSidebar does", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => render(<SidebarIntent collapsed />)).toThrow(
-      "SidebarIntent must be used within a SidebarProvider.",
+  it("is already the intent in the server's HTML, so hydration has nothing to collapse", () => {
+    const html = renderToString(
+      <SidebarProvider intent="collapsed">
+        <State />
+      </SidebarProvider>,
     );
+    expect(html).toContain(">collapsed<");
   });
 });
