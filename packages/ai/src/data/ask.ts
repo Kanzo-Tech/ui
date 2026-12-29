@@ -1,3 +1,5 @@
+"use client";
+
 import type { Engine, Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar";
 import {
   measureLabel,
