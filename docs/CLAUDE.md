@@ -62,10 +62,6 @@ The repository rules are in `../CLAUDE.md`. What follows is true only here.
   through `scripts/write-corpus.mjs`; there is no `fossil` CLI in the loop and no second writer.
   `pnpm --filter @kanzo-tech/docs corpus` writes the archive (1,543 vertices, 4,280 edges, about
   37 kB) — `build:static` runs it first, so Pages serves the corpus it built.
-  Ask's evaluation set has two more, `public/corpus/nobel` and `public/corpus/snb`, which
-  `pnpm --filter @kanzo-tech/ai eval:corpus` writes from `fixtures/graphs` (the whole datasets
-  the tests' checked-in samples come from) for
-  `/fixtures/ask-eval`; never built on CI, and nothing but that fixture reads them.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

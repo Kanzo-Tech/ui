@@ -22,10 +22,10 @@ export type AskOver = Pick<AskInput, "graph"> & { readonly engine: PageEngine; r
  * cells), and it flagged street names a query read («8 Ave & E 14 St») while passing any 29 that any
  * cell held — a false alarm and a false assurance at once. What would bring one back: a provider
  * that cites the tool result each figure came from, as Anthropic's search-result citations do for text.
- * **One agent, whatever the model**: a model in the page (Qwen through WebLLM) and one a host reaches
+ * **One agent, whatever the model**: a model on the reader's own server and one in a provider's cloud
  * are the same `ToolLoopAgent` with the same tools; only the model, how far a host lets it go
- * (`steps`) and how many rows it reads (`rows`), change. There is no path of the page's own: a small
- * model's misses are the agent's to measure, not a second pipeline's to cover.
+ * (`steps`) and how many rows it reads (`rows`), change. A small model's misses are the agent's to
+ * measure, not a second pipeline's to cover.
  *
  * Its tools are one way each: `find` looks a value up (`found`), `query` runs a statement through
  * `readSql` (one `SELECT`, the page's tables, no table function), and `show` takes a short reading

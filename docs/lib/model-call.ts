@@ -1,7 +1,7 @@
 /**
  * What the examples and showcases read of a call to their model, which is `@kanzo-tech/ai/testing`'s
  * double — the AI SDK's own mock answering from a script — so `Assist` and `Chat` run the real
- * conversation with nothing on the other end of a network. Swap it for `localModel(…)` and nothing
+ * conversation with nothing on the other end of a network. Swap it for a real provider's model and nothing
  * else on the page changes; that is the claim the examples make, so they are built on nothing a real
  * model would not do.
  */

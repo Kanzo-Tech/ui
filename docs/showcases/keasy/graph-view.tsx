@@ -953,7 +953,7 @@ export function GraphSettings() {
  * Everything around the model is the real path, and it is the whole of what a host writes:
  * the attached `Graph` for what may be asked — every type's facts are its own — `askAgent` and
  * `useAgentChat`, `askOffers` for the pills, `ChatSkeleton` while the graph loads, and `AnswerCard`.
- * Swapping the recording for `localModel(…)` changes one line.
+ * Swapping the recording for a real provider's model changes one line.
  */
 interface Intent {
   /** Words that select this intent. */

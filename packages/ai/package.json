@@ -1,7 +1,7 @@
 {
   "name": "@kanzo-tech/ai",
   "version": "0.1.0",
-  "description": "Kanzo AI surfaces — a field the model helps fill (Assist) and a conversation with one (Chat), over the AI SDK, and a model in the page at `/local`. Sibling of @kanzo-tech/ui, not part of it.",
+  "description": "Kanzo AI surfaces — a field the model helps fill (Assist) and a conversation with one (Chat), over the AI SDK. Sibling of @kanzo-tech/ui, not part of it.",
   "type": "module",
   "license": "MIT",
   "sideEffects": [
@@ -27,10 +27,6 @@
       "types": "./dist/task/index.d.ts",
       "import": "./dist/task/index.js"
     },
-    "./local": {
-      "types": "./dist/local.d.ts",
-      "import": "./dist/local.js"
-    },
     "./editor": {
       "types": "./dist/editor.d.ts",
       "import": "./dist/editor.js"
@@ -46,21 +42,16 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "size": "size-limit",
-    "eval": "vitest run --config vitest.eval.config.ts",
-    "eval:corpus": "node eval/corpus.mjs"
+    "size": "size-limit"
   },
-  "//eval": "`eval/` is Ask's evaluation set, outside `files`, so npm never sees it: `eval:corpus` writes its corpora into the docs' `public/corpus/` with fossil's writer, and `eval` asks every case of the model in the page on the docs' `/fixtures/ask-eval` — by hand, on a machine with a GPU, never in `test` or `verify` (`design/testing`, *Ask's evaluation set lives beside Ask*). `EVAL_DOUBLE=1 pnpm eval` is the smoke run, on the model double.",
-  "//peers": "@kanzo-tech/ui and Ark are required peers rather than dependencies — two copies of Ark would mean two portals and two focus traps. `ai` and `@ai-sdk/react` are REQUIRED peers because two copies of the SDK are two type universes: the host's agent and these components must share one UIMessage, one transport and one useChat. streamdown is a dependency now: Chat renders markdown, and a conversation that draws plain text is not one this package offers. `@kanzo-tech/analytics` and `@kanzo-tech/mosaic` are OPTIONAL: only `./data` imports them, beside `@kanzo-tech/ui`'s `/table`, and a host of `./data` installs their peers too. `@tanstack/react-query` is OPTIONAL for the same reason: `./data`'s reads are queries on the host's client (`design/reads`), and the root -- `Chat`, `Assist` -- reads nothing through it. `@browser-ai/web-llm` and `@mlc-ai/web-llm` are OPTIONAL and reached only from `./local`, the model in the page; `@kanzo-tech/testing` is OPTIONAL and reached only from `./testing`, the model double. `./editor` reaches `@kanzo-tech/ui/editor`, so a host of `AssistEditor` installs that entry's CodeMirror peers; nothing else here does.",
+  "//peers": "@kanzo-tech/ui and Ark are required peers rather than dependencies — two copies of Ark would mean two portals and two focus traps. `ai` and `@ai-sdk/react` are REQUIRED peers because two copies of the SDK are two type universes: the host's agent and these components must share one UIMessage, one transport and one useChat. streamdown is a dependency now: Chat renders markdown, and a conversation that draws plain text is not one this package offers. `@kanzo-tech/analytics` and `@kanzo-tech/mosaic` are OPTIONAL: only `./data` imports them, beside `@kanzo-tech/ui`'s `/table`, and a host of `./data` installs their peers too. `@tanstack/react-query` is OPTIONAL for the same reason: `./data`'s reads are queries on the host's client (`design/reads`), and the root -- `Chat`, `Assist` -- reads nothing through it.  `@kanzo-tech/testing` is OPTIONAL and reached only from `./testing`, the model double. `./editor` reaches `@kanzo-tech/ui/editor`, so a host of `AssistEditor` installs that entry's CodeMirror peers; nothing else here does.",
   "peerDependencies": {
     "@ai-sdk/react": "^4.0.0",
     "@ark-ui/react": "^5.37.2",
-    "@browser-ai/web-llm": "^3.0.4",
     "@kanzo-tech/analytics": "workspace:*",
     "@kanzo-tech/mosaic": "workspace:*",
     "@kanzo-tech/testing": "workspace:*",
     "@kanzo-tech/ui": "workspace:*",
-    "@mlc-ai/web-llm": "^0.2.89",
     "@tanstack/react-query": "^5.0.0",
     "ai": "^7.0.0",
     "lucide-react": "^1.0.0",
@@ -77,12 +68,6 @@
     "@tanstack/react-query": {
       "optional": true
     },
-    "@browser-ai/web-llm": {
-      "optional": true
-    },
-    "@mlc-ai/web-llm": {
-      "optional": true
-    },
     "@kanzo-tech/testing": {
       "optional": true
     }
@@ -96,7 +81,6 @@
   "devDependencies": {
     "@ai-sdk/react": "^4.0.129",
     "@ark-ui/react": "^5.37.2",
-    "@browser-ai/web-llm": "3.0.4",
     "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.43.1",
     "@kanzo-tech/analytics": "workspace:*",
@@ -105,7 +89,6 @@
     "@kanzo-tech/testing": "workspace:*",
     "@kanzo-tech/theme": "workspace:*",
     "@kanzo-tech/ui": "workspace:*",
-    "@mlc-ai/web-llm": "0.2.89",
     "@tanstack/react-query": "^5.104.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
@@ -136,7 +119,6 @@
     ".": "20 kB",
     "./data": "12 kB",
     "./task": "1.2 kB",
-    "./local": "1.2 kB",
     "./editor": "2 kB",
     "./testing": "300 B"
   }

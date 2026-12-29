@@ -2,7 +2,7 @@
 // each: a field the model helps fill (`AssistProvider` + `Assist`) and a conversation with one
 // (`Chat`, over `useAgentChat`). The parts a conversation is drawn with are exported beside it, for a host
 // that draws a transcript `Chat` does not. The model behind them is the AI SDK, reached
-// directly and imported from `ai` by name; a model in the page is `@kanzo-tech/ai/local`. Asking questions of data — an agent that answers with a dashboard tile, and
+// directly and imported from `ai` by name, whichever provider a host picks. Asking questions of data — an agent that answers with a dashboard tile, and
 // the card it is drawn in — is `@kanzo-tech/ai/data`, because it needs `@kanzo-tech/analytics`
 // and its peers, which this barrel must not.
 //
@@ -47,15 +47,12 @@ export {
 export type { PromptInputMention, PromptInputSubmitProps, PromptInputSubmitTranslations, PromptInputTextareaProps } from "./prompt-input.js";
 
 // The parts a conversation whose turns the host decides is drawn with, beyond the transcript's: work
-// under way, said; a model in the page, as it loads; and a point in the transcript the host can go
+// under way, said; the model to ask, picked; and a point in the transcript the host can go
 // back to. A question put to the person is `@kanzo-tech/ui`'s `Question`, and what a model offers its
 // `Suggestions`: neither knows a model exists.
 export { Working, type WorkingProps } from "./working.js";
-export { ModelBadge } from "./model-badge.js";
-export type { ModelLoad } from "./model-load.js";
 export { ModelSelector } from "./model-selector.js";
 export type { ModelOption, ModelSelectorProps, ModelSelectorTranslations } from "./model-selector.js";
-export type { ModelBadgeProps, ModelBadgeTranslations, RemoteModel } from "./model-badge.js";
 export { Checkpoint, CheckpointIcon, CheckpointTrigger } from "./checkpoint.js";
 export type { CheckpointTranslations, CheckpointTriggerProps } from "./checkpoint.js";
 

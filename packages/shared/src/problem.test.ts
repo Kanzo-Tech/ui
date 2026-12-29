@@ -23,7 +23,7 @@ describe("isProblem", () => {
   it("is structural: a FossilError-like object, a rebuilt body and a plain object all pass", () => {
     expect(isProblem(new FossilError("engine/failed", "boom"))).toBe(true);
     expect(isProblem(Problem.from(new Problem("engine/lost", "gone").toJSON()))).toBe(true);
-    expect(isProblem({ code: "llm/silent", message: "x" })).toBe(true);
+    expect(isProblem({ code: "idp/silent", message: "x" })).toBe(true);
   });
 
   it("narrows by code when given one", () => {
@@ -82,10 +82,10 @@ describe("Problem", () => {
   it("types data per code: required fields are required, a host's code is free JSON", () => {
     new Problem("graph/too-large", "x", { count: 2, limit: 1 });
     new Problem("engine/lost", "x");
-    new Problem("llm/silent", "x", { after: 1 });
+    new Problem("idp/silent", "x", { after: 1 });
     new Problem("rbac/forbidden", "x", { anything: [1] });
     // @ts-expect-error `after` is required
-    new Problem("llm/silent", "x");
+    new Problem("idp/silent", "x");
     // @ts-expect-error `limit` is required
     new Problem("graph/too-large", "x", { count: 2 });
     // @ts-expect-error `after` is a number
@@ -184,7 +184,7 @@ describe("Problem", () => {
   });
 
   it("seeds the codes failure.mdx names", () => {
-    for (const code of ["engine/lost", "graph/too-large", "llm/silent", "session/absent", "token/refused", "idp/silent", "organization/denied", "api/silent", "graph/no-positions"]) {
+    for (const code of ["engine/lost", "graph/too-large", "idp/silent", "session/absent", "token/refused", "idp/silent", "organization/denied", "api/silent", "graph/no-positions"]) {
       expect(code in PROBLEMS).toBe(true);
     }
   });

@@ -4,8 +4,7 @@ description: Ask — an agent over the page's DuckDB that looks values up, runs 
 ---
 
 `@kanzo-tech/ai/data` is `Chat` pointed at data. **Ask is one agent**, the AI SDK's `ToolLoopAgent`,
-the same whatever model answers it: a model in the page (Qwen through WebLLM, `localModel`) or one
-the host reaches. It looks up how values are written (`find`), runs its own DuckDB SQL over the
+the same whatever model answers it, on the host's own server or in a provider's cloud. It looks up how values are written (`find`), runs its own DuckDB SQL over the
 graph's tables (`query`), **shows a chart** (`show`) and **selects** what it names in the graph (`select`): a short reading the graph makes a
 [dashboard tile over a pattern](/docs/analytics/dashboard#patterns), checks with its own `match`,
 and reads on the page's engine. Then it answers in words, each chart placed where it belongs. The
@@ -25,14 +24,15 @@ every tile read for real.
 ```tsx
 import { Chat, ChatSkeleton, useAgentChat } from "@kanzo-tech/ai";
 import { AnswerCard, askAgent, askOffers, questionOf, type AnswerCardProps, type AskShowOutput } from "@kanzo-tech/ai/data";
-import { localModel } from "@kanzo-tech/ai/local";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { DiagnosticList, Problem } from "@kanzo-tech/ui";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph } from "@kanzo-tech/graphar";
 import { type Dashboards } from "@kanzo-tech/analytics";
 import { useMosaic } from "@kanzo-tech/mosaic/react";
 
-const model = localModel();
+// The host's server, which holds the key and relays to the model it is configured with.
+const model = createOpenAICompatible({ name: "workspace", baseURL: "/api/ai" })("default");
 ```
 
 ```tsx
@@ -127,7 +127,7 @@ comes from a query's rows or a chart's; no check compares the words with the row
 
 | Option | Type | |
 | --- | --- | --- |
-| `model` | `LanguageModel` | The host's — `localModel(…)`, or one it reaches. Nothing here names a model |
+| `model` | `LanguageModel` | The host's, from any AI SDK provider. Nothing here names a model |
 | `engine` | `Engine` | The page's — `engine()` — which reads every statement and every chart |
 | `graph` | `Graph` | The graph the tables and patterns are — the provider's |
 | `selection` | `Selection` | The page's crossfilter, which `select` publishes to — `useMosaic().selection`. Without it there is no `select` |

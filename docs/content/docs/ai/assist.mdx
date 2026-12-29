@@ -10,9 +10,10 @@ description: A field the model helps fill. One proposal for the field's value, d
 ```tsx
 import { Field, FieldHelper, FieldLabel, Input } from "@kanzo-tech/ui";
 import { Assist, AssistProvider } from "@kanzo-tech/ai";
-import { localModel } from "@kanzo-tech/ai/local";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-const model = localModel();
+// The host's server, which holds the key and relays to the model it is configured with.
+const model = createOpenAICompatible({ name: "workspace", baseURL: "/api/ai" })("default");
 ```
 
 ```tsx
@@ -184,8 +185,7 @@ reads none of it".
 ## When asking fails
 
 A failure is said under the field (its message, or the `failed` translation), and the provider's
-`onFailure` receives the thrown value whole, `llm/unavailable` included
-([failures](/docs/ai/local#failures)). Each ask is made once and never retried.
+`onFailure` receives the thrown value whole. Each ask is made once and never retried.
 
 *Held by* `packages/ai/src/editor.test.tsx`, "says so under the field and hands the provider's
 onFailure the thrown value", "asks once: an error the SDK would retry is the failure, not a retry after it".
@@ -196,7 +196,7 @@ onFailure the thrown value", "asks once: an error the SDK would retry is the fai
 
 | Prop | Type | |
 | --- | --- | --- |
-| `model` | `LanguageModel` | What every field below asks — `localModel(…)` |
+| `model` | `LanguageModel` | What every field below asks — any AI SDK provider's |
 | `context` | `string \| () => string \| undefined` | What the rest of the form says; a function is read when a field asks |
 | `onEvent` | `(event: AssistEvent) => void` | Each proposal's life |
 | `includeText` | `boolean` | Whether an event carries the `proposal` text. Default `false` |

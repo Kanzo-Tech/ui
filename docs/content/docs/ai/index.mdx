@@ -1,6 +1,6 @@
 ---
 title: AI
-description: What knows a model is on the other end — Tasks, where a small model fills an artefact that oracles check; a field the model helps fill; a conversation, with data or without — over the AI SDK, with a model in the page at @kanzo-tech/ai/local. A sibling of @kanzo-tech/ui, never part of it.
+description: What knows a model is on the other end — Tasks, where a small model fills an artefact that oracles check; a field the model helps fill; a conversation, with data or without — over the AI SDK. A sibling of @kanzo-tech/ui, never part of it.
 ---
 
 <include>../../../../packages/ai/README.md</include>
@@ -14,7 +14,7 @@ One pattern and the surfaces built on it, one door each:
 | `defineTask` + `runTask` + `useTask` | A **Task**: a small model fills a small artefact under a schema or a grammar, oracles that are facts check it, and a bounded loop repairs it or asks the person — `@kanzo-tech/ai/task` | [Tasks](/docs/ai/tasks) |
 | `AssistProvider` + `Assist` | A field the model helps fill: ghost text in a `Textarea`, whole values under an `Input`, items for a `TagsInput` | [Assist](/docs/ai/assist) |
 | `Chat` + `useAgentChat` | A conversation, whole: transcript, streaming markdown, reasoning, tool calls, the composer | [Chat](/docs/ai/chat) |
-| `Working`, `ModelBadge`, `Checkpoint`, `ChainOfThought`, `Sources` | A conversation whose turns are the host's, from Chat's parts and these: work under way, a model in the page as it loads, a point to go back to, the steps of the work, the sources a thread rests on — and `@kanzo-tech/ui`'s `Question` for a decision | [A guided chat](/docs/ai/guided) |
+| `Working`, `Checkpoint`, `ChainOfThought`, `Sources` | A conversation whose turns are the host's, from Chat's parts and these: work under way, a point to go back to, the steps of the work, the sources a thread rests on — and `@kanzo-tech/ui`'s `Question` for a decision | [A guided chat](/docs/ai/guided) |
 | `askAgent` + `AnswerCard` | A conversation with data: Ask, an agent that looks values up, runs SQL on the page's DuckDB and shows charts, and the card each chart is drawn in — `@kanzo-tech/ai/data` | [Ask your data](/docs/ai/data) |
 
 `Chat` is the door, and it is the whole conversation wired: five compounds a host used to assemble
@@ -62,29 +62,38 @@ What is ours is what it does not draw or decide. Two layers:
 
 ```text
 @kanzo-tech/ai      Assist, Chat, useAgentChat       React; draws
-                    /local: localModel               a model in the page, WebLLM's provider as it is
 ai, @ai-sdk/react   the AI SDK: agents, tools, types installed once, imported by name
 ```
 
 So a host's AI imports are a few lines:
 
 ```tsx
-import { localModel } from "@kanzo-tech/ai/local";
 import { ToolLoopAgent, tool } from "ai";
 import { Assist, AssistProvider, Chat, useAgentChat } from "@kanzo-tech/ai";
 ```
 
 ## What it does not do
 
-- **It does not choose a model.** A model is a `LanguageModel` the host passes in — `localModel`,
-  in the page, or [the double](/docs/ai/local#a-model-double) in a test. `Assist` asks whatever `AssistProvider` is given; `Chat` draws
+- **It does not choose a model.** A model is a `LanguageModel` the host passes in — any AI SDK
+  provider's, on the host's server or in a provider's cloud, or [the double](#the-model-double) in a test. `Assist` asks whatever `AssistProvider` is given; `Chat` draws
   whatever its agent streams.
 - **It does not persist anything.** The conversation is the AI SDK's chat state, and a field's
   value is the host's own state.
+
+## The model double
+
+`scriptedModel(script)`, from `@kanzo-tech/ai/testing`, is the AI SDK's own `MockLanguageModelV4`
+answering from a script of turns, for a unit test. The script is data, so an end-to-end test serves
+the same one at the endpoint the page asks, as an OpenAI-compatible model: [a model double](/docs/testing#a-model-double).
+
+```ts
+import { scriptedModel } from "@kanzo-tech/ai/testing";
+
+const model = scriptedModel({ turns: [{ reply: { text: "There are 1,012 laureates." } }] });
+```
 
 <Cards>
   <Card title="Assist" href="/docs/ai/assist" description="One proposal for a field, drawn as ghost text or as chips." />
   <Card title="Chat" href="/docs/ai/chat" description="A conversation with a model, whole, with the host's tools drawn inside it." />
   <Card title="Ask your data" href="/docs/ai/data" description="An agent that answers with a dashboard tile over the page's data, and the card each answer is drawn in." />
-  <Card title="A model in the page" href="/docs/ai/local" description="localModel, WebLLM's provider as it is; and the model double." />
 </Cards>

@@ -331,7 +331,7 @@ const refused = (id: string, label: string, place: string, message: string): Fin
 
 /** What the graph's `match` says of the pattern — nothing, or why it has none — with every vertex named and the first measured. */
 function patterned(spec: AskSpec, graph: Graph): Finding<string>[] {
-  // Two vertices side by side is the local model's commonest slip: said at its place, with the way out.
+  // Two vertices side by side is a small model's commonest slip: said at its place, with the way out.
   const astray = spec.match.findIndex((element, i) => (i % 2 === 0) !== "type" in element);
   if (astray >= 0) {
     const wanted = astray % 2 === 0 ? "a vertex { as, type }" : "an edge { edge, direction }";

@@ -6,7 +6,6 @@ import {
   Message,
   MessageContent,
   MessageList,
-  ModelBadge,
   Working,
 } from "@kanzo-tech/ai";
 import {
@@ -53,7 +52,6 @@ export default function Example() {
       <Conversation>
         <ConversationContent>
           <MessageList className="gap-5">
-            <ModelBadge className="self-start" load={{ state: "loading", progress: read / 6, text: "Fetching param cache" }} />
             <Message role="assistant">
               <MessageContent>
                 <Working value={(read / 6) * 100}>Reading your files… {read} of 6</Working>

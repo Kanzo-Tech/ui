@@ -6,7 +6,7 @@ import { useState } from "react";
 import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { PACE } from "@/lib/model-call";
 
-// Stands in for `localModel(…)`.
+// Stands in for the host's model.
 const model = scriptedModel({
   turns: [{ reply: { text: " — the ground is standing water from the ford to the lane." } }],
   pace: PACE,

@@ -19,7 +19,7 @@ const TITLES = [
   ],
 ];
 
-// Stands in for `localModel(…)`; each press of the ✨ asks for a different set.
+// Stands in for the host's model; each press of the ✨ asks for a different set.
 const model = scriptedModel({ turns: (_, i) => ({ object: { elements: TITLES[i % TITLES.length] ?? [] } }), pace: PACE });
 
 export default function Example() {

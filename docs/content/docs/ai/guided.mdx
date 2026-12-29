@@ -12,7 +12,6 @@ and these:
 | Part | For | AI Elements |
 | --- | --- | --- |
 | `Working` | Work under way, said: a spinner and its words | `Shimmer`, `Loader` |
-| `ModelBadge` | A model in the page, as it downloads and loads | `Context` |
 | `Checkpoint` and its parts | A point in the transcript the host can go back to | `Checkpoint` |
 | `ChainOfThought`, `ChainOfThoughtStep` | The steps of the work — done, under way, waiting on the reader, still to come — as a list | `ChainOfThought` |
 | `Sources` and its parts | What the thread rests on, folded above the transcript: the reader's words about the data and the sources picked | `Sources` |
@@ -63,27 +62,6 @@ sits under them.
 | `WorkingProps` | Type | |
 | --- | --- | --- |
 | `value` | `number \| null` | 0–100 draws the bar at that value; `null` draws it indeterminate; left out, no bar |
-
-## `ModelBadge`
-
-A model the page fetches, as a badge (*Preparing the model · 42%*, *Model ready*, *Model failed*)
-that opens the detail in a popover, after AI Elements' `Context`. It reads a `ModelLoad`, from
-[`localModelLoad`](/docs/ai/local) or the host's own.
-
-```tsx
-const load = useSyncExternalStore(watchLocalModel, localModelLoad);
-<ModelBadge load={load} onRetry={() => void loadLocalModel()} />
-```
-
-A popover, not a hover card, because a failure carries a retry the keyboard and touch must reach.
-`onRetry` is not offered for `llm/unavailable`, which a second try ends the same way.
-
-| `ModelBadgeProps` | Type | |
-| --- | --- | --- |
-| `load` | `ModelLoad` | Where the load stands |
-| `onRetry` | `() => void` | Starts a failed load again |
-| `describe` | `ProblemProps["describe"]` | The host's words for a failure's code |
-| `translations` | `Partial<ModelBadgeTranslations>` | The badge's four words, the two details and `retry` |
 
 ## `Checkpoint`
 
@@ -265,8 +243,7 @@ the answer it is given", "moves between the choices with the arrow keys, choosin
 `packages/ai/src/working.test.tsx`,
 "is one status saying what is under way, its spinner hidden so it is not announced twice" and "draws
 a bar under the words given a value, indeterminate given null";
-`packages/ai/src/model-badge.test.tsx`, "opens a failure as a Problem, with a retry only where the
-device can recover"; `packages/ai/src/checkpoint.test.tsx`, "is an item of the transcript between two
+`packages/ai/src/checkpoint.test.tsx`, "is an item of the transcript between two
 turns, its rule hidden as paint", "restores nothing itself: the trigger is a button that hands the
 press to the host"; `packages/ai/src/prompt-input.test.tsx`, "carries the host's pills above the
 field, each opening what it holds"; `packages/ai/src/chain-of-thought.test.tsx`, "is an ordered list with
