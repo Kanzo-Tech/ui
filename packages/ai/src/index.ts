@@ -69,10 +69,12 @@ export type { SourcesTranslations, SourcesTriggerProps } from "./sources.js";
 export { useTask } from "./use-task.js";
 export type { TaskList, TaskListState, UseTaskOptions } from "./use-task.js";
 
-// An agent in the page is `useAgentChat`, which keeps what it threw. An agent behind the host's own
-// HTTP route is `useChat`, imported from `@ai-sdk/react` — a required peer, so already installed —
-// and not passed through here: a name on this barrel is ours or it is not on it.
-export { useAgentChat } from "./agent-chat.js";
+// An agent in the page is `useAgentChat`, which keeps what it threw. A transport the host builds
+// itself — an agent made per request from what the page holds when it is sent — is
+// `useTransportChat`, the same hook under it. An agent behind the host's own HTTP route is `useChat`,
+// imported from `@ai-sdk/react` — a required peer, so already installed — and not passed through
+// here: a name on this barrel is ours or it is not on it.
+export { useAgentChat, useTransportChat } from "./agent-chat.js";
 export type { AgentChat, AgentChatOptions } from "./agent-chat.js";
 // A chat is kept as the AI SDK keeps one — the `UIMessage[]` of an id — through the host's `load`
 // and `save`, which the chat hooks take. `useKeptChat` is the same for a transcript the host draws

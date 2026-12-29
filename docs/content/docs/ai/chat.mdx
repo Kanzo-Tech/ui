@@ -26,8 +26,12 @@ function Ask() {
 `DirectChatTransport`, with `useChat`'s options less the transport, keeping the agent of its first
 render (draw [`ChatSkeleton`](#before-it-can-be-drawn) until you can build it). **It keeps what the
 agent threw**: `useChat` rebuilds an `Error` from the stream's words and loses a `Problem`'s `code`
-and `data`, while `useAgentChat`'s `error` is the thrown value, whole. For an agent behind your own
-HTTP route use `useChat` from `@ai-sdk/react`; `Chat` reads only `messages`, `status`, `error`,
+and `data`, while `useAgentChat`'s `error` is the thrown value, whole. When the agent depends on
+what the page holds at the moment a message is sent — the model picked then, a document read then —
+build the transport yourself and pass it to `useTransportChat(make, options?, tools?)`, the same hook
+under `useAgentChat`: `make` receives the `onError` to report through and returns your
+`ChatTransport`, built once. For an agent behind your own HTTP route use `useChat` from
+`@ai-sdk/react`; `Chat` reads only `messages`, `status`, `error`,
 `sendMessage`, `stop` and `regenerate`, so either drives it.
 
 *What would reverse it:* `useChat` passing the thrown value through itself. Then `useAgentChat` is
