@@ -579,9 +579,13 @@ const FOOT = "mx-3 mb-3 w-auto";
  * rule between, as wide as a short sentence. They were pills, centred and stacked above the
  * composer, which in a narrow panel read as three buttons pressed against the field. The rows sit
  * under the empty state (`ChatOpening`), or above a boxed composer, which has none.
+ *
+ * The list holds the room of `PILLS` rows (each row is `h-10`, its rule inside it), whatever it holds: the skeleton's rows, the offers as they arrive, fewer
+ * offers, or the notice that proposing failed. So the empty state above it never moves when the
+ * chat replaces its skeleton (`docs/scripts/chat-frame.e2e.mjs`, the jump #53 was).
  */
-const LIST = "mx-auto min-h-7 w-full max-w-sm flex-col flex-nowrap items-stretch gap-0 [&>button:not(:last-of-type)]:border-b [&>button:not(:last-of-type)]:border-b-border";
-const ROW = "h-auto w-full justify-start rounded-none px-1 py-2.5 text-start font-normal text-muted-foreground hover:bg-transparent hover:text-foreground";
+const LIST = "mx-auto min-h-30 w-full max-w-sm flex-col flex-nowrap items-stretch gap-0 [&>button:not(:last-of-type)]:border-b [&>button:not(:last-of-type)]:border-b-border";
+const ROW = "h-10 w-full justify-start rounded-none px-1 py-0 text-start font-normal text-muted-foreground hover:bg-transparent hover:text-foreground";
 
 interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
   /** Between the transcript and the composer: the questions to start from, while there are any. */

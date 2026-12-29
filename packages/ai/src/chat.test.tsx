@@ -261,11 +261,11 @@ describe("Chat", () => {
     expect(strip()?.parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
   });
 
-  it("draws the host's notice in place of the pills when proposing failed, keeping the strip's row", () => {
+  it("draws the host's notice in place of the offers when proposing failed, keeping the room of three rows", () => {
     render(<Chat chat={idle as never} notice={<p>Proposing failed.</p>} proposing={false} proposals={[]} />);
     const strip = document.querySelector("[data-slot=suggestions]");
     expect(strip?.textContent).toBe("Proposing failed.");
-    expect(strip?.className).toContain("min-h-7");
+    expect(strip?.className).toContain("min-h-30");
     expect(document.querySelector("[data-slot=suggestion]")).toBeNull();
   });
 

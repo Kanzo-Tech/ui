@@ -175,7 +175,7 @@ const offers = await askOffers({ engine, graph, selection }); // Proposal<AskSpe
 <Chat chat={chat} message={(spec) => ({ text: questionOf(spec) })} proposals={offers} />
 ```
 
-While they come, `proposing` draws pills in skeleton so the strip keeps its height. **A failure
+While they come, `proposing` draws rows in skeleton, and the list always holds the room of three rows. **A failure
 throws**, and the host passes `proposals={[]}` and says why in `notice`, **in the pills' place**;
 the chat works the same. A long pill is cut with an ellipsis, the whole question in its tooltip and
 accessible name, and its rationale is its `description`. The strip is the one every model's offer is
@@ -196,7 +196,7 @@ the composer together. Then the list goes back above the composer, as it is for 
 
 *Held by* `packages/ai/src/chat.test.tsx`, "holds room for proposals still arriving, beside the
 ones that have", "lists the questions to start from under the empty state, or just above a boxed composer", "draws the
-host's notice in place of the pills when proposing failed, keeping the strip's row";
+host's notice in place of the offers when proposing failed, keeping the room of three rows";
 `packages/ai/src/task/task.test.ts`, "offers only what every oracle accepts, with no decision left
 open, at most as many as asked", "throws what stopped the model, rather than offering nothing";
 `packages/ui/src/simples/suggestions.test.tsx`, "shows the whole label in a tooltip when the label is
