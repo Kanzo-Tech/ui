@@ -80,6 +80,17 @@ scrolls up, and stays released while it grows", "takes the pin back when the log
 though nothing scrolled"; `packages/ai/src/reasoning.test.tsx`, "stops opening
 itself once the reader has said otherwise".
 
+**A sent message edits in place, and sending it again replaces every turn after it**, as Zed's agent
+panel regenerates from the message it opens. The pencil on the person's block opens it in a
+composer of its own; <kbd>Enter</kbd> sends it with the SDK's `sendMessage({ text, messageId })`,
+<kbd>Escape</kbd> puts it back. No edit is offered while an answer is on its way.
+
+*What would reverse it:* a host that must keep the turns an edit replaces — a branch, which the SDK
+does not model.
+
+*Held by* `packages/ai/src/chat.test.tsx`, "edits a sent message in place and sends it again over the
+turns after it, or puts it back on Escape", "offers no edit while an answer is on its way".
+
 ## Drawing a tool's result
 
 A tool's output is a JSON tree unless `tools` maps its name to a renderer, **called at every state**
@@ -270,7 +281,7 @@ composer outside the scroll region:
 | `pending` | `ReactNode` | What waits on the reader, just above the composer the whole conversation long — the Assistant's edits to review, as Zed holds *N files changed · Reject all · Keep all* on top of its message editor |
 | `context` | `ReactNode` | What the next question is asked over, read-only in the composer beside Send — a pill such as *Subset · 40 nodes*, as Copilot Chat and Cursor show theirs |
 | `describe` | `ProblemProps["describe"]` | The host's words for a failure's code, as `Problem` takes them |
-| `translations` | `Partial<ChatTranslations>` | `placeholder` for the composer, and `failed`, `unread` and `unsaved`, read before an answer's failure, a kept chat's read and its save; `send`, `stop` and `retry` for the submit button (`PromptInputSubmit`'s own), and a label per tool state plus `stopped` (`Tool`'s own) |
+| `translations` | `Partial<ChatTranslations>` | `placeholder` for the composer, `edit` for the pencil that opens a sent message, and `failed`, `unread` and `unsaved`, read before an answer's failure, a kept chat's read and its save; `send`, `stop` and `retry` for the submit button (`PromptInputSubmit`'s own), and a label per tool state plus `stopped` (`Tool`'s own) |
 | `className` | `string` | On the root |
 
 The types are exported as `ChatProps`, `ChatProposals`, `ChatMessage` (what `sendMessage` takes),

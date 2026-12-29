@@ -2,9 +2,10 @@
 
 import { ark } from "@ark-ui/react/factory";
 import * as React from "react";
+import { PencilIcon } from "lucide-react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import type { UseChatHelpers } from "@ai-sdk/react";
-import { cn, DiagnosticList, Problem, type ProblemProps, Skeleton, Suggestion, Suggestions } from "@kanzo-tech/ui";
+import { Button, cn, DiagnosticList, Problem, type ProblemProps, Skeleton, Suggestion, Suggestions } from "@kanzo-tech/ui";
 import { PILLS } from "./pills.js";
 import { Conversation, ConversationContent, ConversationScrollButton } from "./conversation.js";
 import { MessageMarkdown } from "./markdown.js";
@@ -26,6 +27,8 @@ import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput, type ToolPart, ty
 export interface ChatTranslations extends PromptInputSubmitTranslations, ToolTranslations {
   /** The composer's placeholder. */
   placeholder: string;
+  /** The button that opens one of the reader's sent messages to edit and send again. */
+  edit: string;
   /** Announced to a screen reader with the error that stopped an answer. */
   failed: string;
   /** Where the answer will be, from the question sent until the model's first word. */
@@ -42,6 +45,7 @@ export interface ChatTranslations extends PromptInputSubmitTranslations, ToolTra
 
 const ENGLISH: Omit<ChatTranslations, keyof PromptInputSubmitTranslations | keyof ToolTranslations> = {
   placeholder: "Ask anything…",
+  edit: "Edit message",
   failed: "The answer stopped:",
   waiting: "Thinking…",
   unread: "The conversation could not be opened:",
@@ -208,6 +212,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
   const t = { ...ENGLISH, ...translations };
   const [draft, setDraft] = React.useState("");
+  const [editing, setEditing] = React.useState<{ id: string; text: string } | null>(null);
   const busy = chat.status === "submitted" || chat.status === "streaming";
   const last = chat.messages.at(-1);
   const kept = chat.kept;
@@ -290,118 +295,162 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
         <MessageList>
           {chat.messages.map((m) => (
             <Message key={m.id} role={m.role}>
-              <MessageContent>
-                {(() => {
-                  const streaming = busy && m === last;
-                  const drawn = (part: M["parts"][number], i: number, folded: boolean): React.ReactNode => {
-                    const key = `${m.id}-${i}`;
-                    if (part.type === "text") {
-                      if (m.role === "user")
+              {editing?.id === m.id ? (
+                /**
+                 * **A sent message edits in place, and sending it again drops every turn after it.**
+                 * Zed's agent panel opens the message where it stands and regenerates from there;
+                 * the AI SDK's `sendMessage({ text, messageId })` is that operation — it replaces the
+                 * message and what followed it — so nothing here keeps a branch. The editor is the
+                 * composer itself, so Enter, Shift+Enter and the button behave as they do below;
+                 * Escape puts the message back. What would reverse it: a host that must keep the
+                 * turns an edit replaces, which is a branch the SDK does not model.
+                 */
+                <PromptInput
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!editing.text.trim()) return;
+                    void chat.sendMessage({ text: editing.text, messageId: m.id });
+                    setEditing(null);
+                  }}
+                  slot="chat-edit"
+                >
+                  <PromptInputTextarea
+                    autoFocus
+                    onChange={(event) => setEditing({ id: m.id, text: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setEditing(null);
+                    }}
+                    value={editing.text}
+                  />
+                  <PromptInputToolbar>
+                    <PromptInputSubmit translations={translations} />
+                  </PromptInputToolbar>
+                </PromptInput>
+              ) : (
+                <MessageContent className={m.role === "user" ? "relative pe-10" : undefined}>
+                  {m.role === "user" && !busy && !unread && (
+                    <Button
+                      aria-label={t.edit}
+                      className="absolute end-1.5 top-1.5 opacity-0 focus-visible:opacity-100 group-hover/message:opacity-100"
+                      onClick={() => setEditing({ id: m.id, text: wordsOf(m) })}
+                      size="icon-sm"
+                      variant="ghost"
+                    >
+                      <PencilIcon />
+                    </Button>
+                  )}
+                  {(() => {
+                    const streaming = busy && m === last;
+                    const drawn = (part: M["parts"][number], i: number, folded: boolean): React.ReactNode => {
+                      const key = `${m.id}-${i}`;
+                      if (part.type === "text") {
+                        if (m.role === "user")
+                          return (
+                            <p className="whitespace-pre-wrap break-words" key={key}>
+                              {part.text}
+                            </p>
+                          );
                         return (
-                          <p className="whitespace-pre-wrap break-words" key={key}>
+                          <MessageMarkdown className={folded ? "text-muted-foreground text-sm" : undefined} key={key} streaming={streaming && part.state === "streaming"}>
                             {part.text}
-                          </p>
-                        );
-                      return (
-                        <MessageMarkdown className={folded ? "text-muted-foreground text-sm" : undefined} key={key} streaming={streaming && part.state === "streaming"}>
-                          {part.text}
-                        </MessageMarkdown>
-                      );
-                    }
-                    if (part.type === "reasoning")
-                      return folded ? (
-                        <p className="whitespace-pre-wrap break-words text-muted-foreground text-sm" key={key}>
-                          {part.text}
-                        </p>
-                      ) : (
-                        <Reasoning key={key} part={part} />
-                      );
-                    if (part.type.startsWith("data-")) {
-                      const draw = data[part.type.slice("data-".length)];
-                      return draw ? <React.Fragment key={key}>{draw(part as Parameters<typeof draw>[0], { stopped: !streaming })}</React.Fragment> : null;
-                    }
-                    if (isToolUIPart(part)) {
-                      const draw = tools[getToolName(part)];
-                      const stopped = !streaming && working(part.state);
-                      if (!folded && answers.includes(getToolName(part))) return draw ? <React.Fragment key={key}>{draw(part, { stopped })}</React.Fragment> : null;
-                      return (
-                        <Tool key={key} opens={!folded} part={part} stopped={stopped} translations={translations}>
-                          <ToolHeader>{label?.(part)}</ToolHeader>
-                          <ToolContent>
-                            {draw ? (
-                              draw(part, { stopped })
-                            ) : (
-                              <>
-                                <ToolInput />
-                                <ToolOutput />
-                              </>
-                            )}
-                          </ToolContent>
-                        </Tool>
-                      );
-                    }
-                    return null;
-                  };
-                  const parts = m.parts.map((part, i) => [part, i] as const);
-                  const end = m.role === "assistant" ? parts.reduce((at, [part], i) => (isToolUIPart(part) ? i : at), -1) : -1;
-                  if (end < 0) return parts.map(([part, i]) => drawn(part, i, false));
-                  // **The work folded into one line, the answer under it** — as Databricks Genie's
-                  // *Analysis*, Hex's threads and Claude's own tool use fold theirs: the steps, the
-                  // words between them and any thinking are open while the work goes on, its line
-                  // saying what it does now; once the answer begins they fold away into how many calls
-                  // they made, and each call is closed, its line what it was for.
-                  //
-                  // **The answer is one stretch of words, streamed** — as T3 Chat and Claude write
-                  // theirs — with each chart where the words place it: the model shows its charts as
-                  // steps of the work, then writes, and a line `[[ref]]` is the chart whose result
-                  // carries that `ref`. Drawn where it was called instead, each chart cost the answer
-                  // a pause: the words up to it, the call, the next model call, the words after.
-                  const work = parts.slice(0, end + 1);
-                  const rest = parts.slice(end + 1);
-                  const answerParts = parts.flatMap(([part]) => (isToolUIPart(part) && answers.includes(getToolName(part)) && refOf(part) ? [part] : []));
-                  const placed = new Set<string>();
-                  const composed = rest.flatMap(([part, i]): React.ReactNode[] => {
-                    if (part.type !== "text") return [drawn(part, i, false)];
-                    return placesOf(part.text, streaming && part.state === "streaming").map((piece, at) => {
-                      const key = `${m.id}-${i}-${at}`;
-                      if ("words" in piece)
-                        return (
-                          <MessageMarkdown key={key} streaming={piece.streaming}>
-                            {piece.words}
                           </MessageMarkdown>
                         );
-                      const chart = answerParts.find((answer) => refOf(answer) === piece.ref);
-                      if (!chart) return null;
-                      placed.add(piece.ref);
-                      const draw = tools[getToolName(chart)];
-                      return draw ? <React.Fragment key={key}>{draw(chart, { stopped: false })}</React.Fragment> : null;
+                      }
+                      if (part.type === "reasoning")
+                        return folded ? (
+                          <p className="whitespace-pre-wrap break-words text-muted-foreground text-sm" key={key}>
+                            {part.text}
+                          </p>
+                        ) : (
+                          <Reasoning key={key} part={part} />
+                        );
+                      if (part.type.startsWith("data-")) {
+                        const draw = data[part.type.slice("data-".length)];
+                        return draw ? <React.Fragment key={key}>{draw(part as Parameters<typeof draw>[0], { stopped: !streaming })}</React.Fragment> : null;
+                      }
+                      if (isToolUIPart(part)) {
+                        const draw = tools[getToolName(part)];
+                        const stopped = !streaming && working(part.state);
+                        if (!folded && answers.includes(getToolName(part))) return draw ? <React.Fragment key={key}>{draw(part, { stopped })}</React.Fragment> : null;
+                        return (
+                          <Tool key={key} opens={!folded} part={part} stopped={stopped} translations={translations}>
+                            <ToolHeader>{label?.(part)}</ToolHeader>
+                            <ToolContent>
+                              {draw ? (
+                                draw(part, { stopped })
+                              ) : (
+                                <>
+                                  <ToolInput />
+                                  <ToolOutput />
+                                </>
+                              )}
+                            </ToolContent>
+                          </Tool>
+                        );
+                      }
+                      return null;
+                    };
+                    const parts = m.parts.map((part, i) => [part, i] as const);
+                    const end = m.role === "assistant" ? parts.reduce((at, [part], i) => (isToolUIPart(part) ? i : at), -1) : -1;
+                    if (end < 0) return parts.map(([part, i]) => drawn(part, i, false));
+                    // **The work folded into one line, the answer under it** — as Databricks Genie's
+                    // *Analysis*, Hex's threads and Claude's own tool use fold theirs: the steps, the
+                    // words between them and any thinking are open while the work goes on, its line
+                    // saying what it does now; once the answer begins they fold away into how many calls
+                    // they made, and each call is closed, its line what it was for.
+                    //
+                    // **The answer is one stretch of words, streamed** — as T3 Chat and Claude write
+                    // theirs — with each chart where the words place it: the model shows its charts as
+                    // steps of the work, then writes, and a line `[[ref]]` is the chart whose result
+                    // carries that `ref`. Drawn where it was called instead, each chart cost the answer
+                    // a pause: the words up to it, the call, the next model call, the words after.
+                    const work = parts.slice(0, end + 1);
+                    const rest = parts.slice(end + 1);
+                    const answerParts = parts.flatMap(([part]) => (isToolUIPart(part) && answers.includes(getToolName(part)) && refOf(part) ? [part] : []));
+                    const placed = new Set<string>();
+                    const composed = rest.flatMap(([part, i]): React.ReactNode[] => {
+                      if (part.type !== "text") return [drawn(part, i, false)];
+                      return placesOf(part.text, streaming && part.state === "streaming").map((piece, at) => {
+                        const key = `${m.id}-${i}-${at}`;
+                        if ("words" in piece)
+                          return (
+                            <MessageMarkdown key={key} streaming={piece.streaming}>
+                              {piece.words}
+                            </MessageMarkdown>
+                          );
+                        const chart = answerParts.find((answer) => refOf(answer) === piece.ref);
+                        if (!chart) return null;
+                        placed.add(piece.ref);
+                        const draw = tools[getToolName(chart)];
+                        return draw ? <React.Fragment key={key}>{draw(chart, { stopped: false })}</React.Fragment> : null;
+                      });
                     });
-                  });
-                  // A chart the words never placed is still the answer's: under them, once they are written.
-                  const unplaced = streaming ? [] : answerParts.filter((answer) => !placed.has(refOf(answer)!));
-                  const answering = rest.some(([part]) => part.type === "text" && part.text);
-                  // What it does now: the call under way, by its line; between calls, the model is thinking.
-                  const now = work.find(([part]) => isToolUIPart(part) && working(part.state))?.[0];
-                  const calls: Record<string, number> = {};
-                  for (const [part] of work) if (isToolUIPart(part)) calls[getToolName(part)] = (calls[getToolName(part)] ?? 0) + 1;
-                  const doing = streaming && !answering;
-                  const line = doing ? (now && isToolUIPart(now) ? label?.(now) ?? getToolName(now) : t.working) : t.worked(calls);
-                  return (
-                    <>
-                      <Reasoning part={{ type: "reasoning", text: "", state: doing ? "streaming" : "done" }} slot="chat-work">
-                        <ReasoningTrigger>{line}</ReasoningTrigger>
-                        <ReasoningContent className="flex flex-col gap-2 whitespace-normal">{work.map(([part, i]) => drawn(part, i, true))}</ReasoningContent>
-                      </Reasoning>
-                      {composed}
-                      {unplaced.map((answer) => {
-                        const draw = tools[getToolName(answer)];
-                        return draw ? <React.Fragment key={`${m.id}-${answer.toolCallId}`}>{draw(answer, { stopped: false })}</React.Fragment> : null;
-                      })}
-                    </>
-                  );
-                })()}
-                {after && m.role === "assistant" && !(busy && m === last) && after(m, chat.messages)}
-              </MessageContent>
+                    // A chart the words never placed is still the answer's: under them, once they are written.
+                    const unplaced = streaming ? [] : answerParts.filter((answer) => !placed.has(refOf(answer)!));
+                    const answering = rest.some(([part]) => part.type === "text" && part.text);
+                    // What it does now: the call under way, by its line; between calls, the model is thinking.
+                    const now = work.find(([part]) => isToolUIPart(part) && working(part.state))?.[0];
+                    const calls: Record<string, number> = {};
+                    for (const [part] of work) if (isToolUIPart(part)) calls[getToolName(part)] = (calls[getToolName(part)] ?? 0) + 1;
+                    const doing = streaming && !answering;
+                    const line = doing ? (now && isToolUIPart(now) ? label?.(now) ?? getToolName(now) : t.working) : t.worked(calls);
+                    return (
+                      <>
+                        <Reasoning part={{ type: "reasoning", text: "", state: doing ? "streaming" : "done" }} slot="chat-work">
+                          <ReasoningTrigger>{line}</ReasoningTrigger>
+                          <ReasoningContent className="flex flex-col gap-2 whitespace-normal">{work.map(([part, i]) => drawn(part, i, true))}</ReasoningContent>
+                        </Reasoning>
+                        {composed}
+                        {unplaced.map((answer) => {
+                          const draw = tools[getToolName(answer)];
+                          return draw ? <React.Fragment key={`${m.id}-${answer.toolCallId}`}>{draw(answer, { stopped: false })}</React.Fragment> : null;
+                        })}
+                      </>
+                    );
+                  })()}
+                  {after && m.role === "assistant" && !(busy && m === last) && after(m, chat.messages)}
+                </MessageContent>
+              )}
             </Message>
           ))}
           {/* Sent, and nothing back yet: the answer's place, held where it will be — the busy Send

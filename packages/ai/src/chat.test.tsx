@@ -260,6 +260,35 @@ describe("Chat", () => {
     expect(waiting().nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
   });
 
+  it("edits a sent message in place and sends it again over the turns after it, or puts it back on Escape", async () => {
+    const sendMessage = vi.fn(async () => {});
+    const talked = {
+      ...idle,
+      sendMessage,
+      messages: [
+        { id: "u", role: "user", parts: [{ type: "text", text: "Count the laureates." }] },
+        { id: "a", role: "assistant", parts: [{ type: "text", text: "There are 1,000.", state: "done" }] },
+      ],
+    };
+    render(<Chat chat={talked as never} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    const editor = screen.getByDisplayValue("Count the laureates.");
+    await user.keyboard("{Escape}");
+    expect(editor.isConnected).toBe(false);
+    expect(screen.getByText("Count the laureates.")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    await user.clear(screen.getByDisplayValue("Count the laureates."));
+    await user.keyboard("Count the women.{Enter}");
+    expect(sendMessage).toHaveBeenCalledWith({ text: "Count the women.", messageId: "u" });
+  });
+
+  it("offers no edit while an answer is on its way", () => {
+    const busy = { ...idle, status: "streaming", messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
+    render(<Chat chat={busy as never} />);
+    expect(screen.queryByRole("button", { name: "Edit message" })).toBeNull();
+  });
+
   it("shows what the next question is asked over in the composer, beside Send", () => {
     render(<Chat chat={idle as never} context={<span>Subset · 40 nodes</span>} />);
     const toolbar = document.querySelector('[data-slot="prompt-input-toolbar"]');
