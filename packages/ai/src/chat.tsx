@@ -130,8 +130,9 @@ interface ChatOwnProps<M extends UIMessage> {
    */
   context?: React.ReactNode;
   /**
-   * What the next message carries, as pills above the field (`PromptInputHeader`) — the files a
-   * question is asked over, as Zed's agent panel holds its context above the message editor. Apart
+   * What the next message carries, above the field (`PromptInputHeader`) — the host's **+** first,
+   * then each file as an `Attachment`, as Zed's agent panel holds its context above the message
+   * editor; the row under the field is left to the model and Send. Apart
    * from `context` because the two wrap differently: a row of pills takes as many lines as it needs
    * across the whole composer, and the controls beside Send stay one short row. Put in `context`,
    * five pills and a picker wrapped one to a line in a narrow panel and pushed Send to the corner.

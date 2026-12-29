@@ -44,6 +44,8 @@ export {
   PromptInputToolbar,
   PromptInputTools,
 } from "./prompt-input.js";
+export { Attachment, Attachments } from "./attachment.js";
+export type { AttachmentProps, AttachmentTranslations } from "./attachment.js";
 export type { PromptInputMention, PromptInputSubmitProps, PromptInputSubmitTranslations, PromptInputTextareaProps } from "./prompt-input.js";
 
 // The parts a conversation whose turns the host decides is drawn with, beyond the transcript's: work

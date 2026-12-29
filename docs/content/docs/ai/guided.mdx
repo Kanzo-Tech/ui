@@ -168,35 +168,31 @@ import { Source, Sources, SourcesContent, SourcesTrigger } from "@kanzo-tech/ai"
 | `SourcesContent` | What is inside, wrapping: a child that should have a line of its own takes `basis-full` |
 | `Source` | One pill; its words are its children. A source that opens somewhere is `asChild` over the host's link |
 
-`Sources` is what the thread has been about, read-only; the pills in `PromptInputHeader` are what
+`Sources` is what the thread has been about, read-only; the attachments in `PromptInputHeader` are what
 the *next* message is asked over.
 
 ## `PromptInputHeader`
 
 <ComponentPreview componentName="guided" fileName="example-sources" />
 
-The row above the composer's field, for what the message carries. Keasy puts a pill per connection
-there, each a `Menu` of `MenuCheckboxItem` files; the pills are the host's, and the row wraps.
+The row above the composer's field, for what the message carries: the host's **+** first, then each
+file as an `Attachment`, as Zed's agent panel holds its context, so the row under the field is left to
+the model and *Send*. The row wraps.
 
 ```tsx
-import { PromptInput, PromptInputHeader, PromptInputSubmit, PromptInputTextarea, PromptInputToolbar } from "@kanzo-tech/ai";
-import { InputGroupButton, Menu, MenuCheckboxItem, MenuContent, MenuTrigger } from "@kanzo-tech/ui";
+import { Attachment, PromptInput, PromptInputHeader, PromptInputSubmit, PromptInputTextarea, PromptInputToolbar } from "@kanzo-tech/ai";
+import { InputGroupButton, Menu, MenuContent, MenuTrigger } from "@kanzo-tech/ui";
 
 <PromptInput onSubmit={send}>
   <PromptInputHeader>
-    {connections.map((connection) => (
-      <Menu closeOnSelect={false} key={connection.id}>
-        <MenuTrigger asChild>
-          <InputGroupButton pill variant="outline">{connection.name} · {chosen(connection).length}</InputGroupButton>
-        </MenuTrigger>
-        <MenuContent>
-          {connection.files.map((file) => (
-            <MenuCheckboxItem checked={isChosen(file)} key={file} onCheckedChange={(on) => choose(file, on)} value={file}>
-              {file}
-            </MenuCheckboxItem>
-          ))}
-        </MenuContent>
-      </Menu>
+    <Menu closeOnSelect={false}>
+      <MenuTrigger asChild>
+        <InputGroupButton aria-label="Add files" size="icon-sm" variant="ghost"><PlusIcon /></InputGroupButton>
+      </MenuTrigger>
+      <MenuContent>{/* the files to pick, each a MenuCheckboxItem */}</MenuContent>
+    </Menu>
+    {chosen.map((file) => (
+      <Attachment detail={file.path} key={file.id} name={file.name} onRemove={() => drop(file)} />
     ))}
   </PromptInputHeader>
   <PromptInputTextarea placeholder="Ask about these files…" />
@@ -206,11 +202,54 @@ import { InputGroupButton, Menu, MenuCheckboxItem, MenuContent, MenuTrigger } fr
 </PromptInput>
 ```
 
+### `Attachment`
+
+One file, compact: AI Elements' `Attachment` in its `inline` variant, drawn as Zed draws a context
+pill, with a thin dashed border, the icon and the short name muted, and the rest of the name in a
+tooltip. The cross shows on hover and on keyboard focus, and always under a coarse pointer, which
+cannot hover. It lies over the end of the name, whole in the tooltip, so no pill keeps a gap for it
+and none moves under the pointer reaching for it. It is
+28px, the height of the **+**, so the row is one height.
+
+The same component draws what a message carried once it is sent, without `onRemove`, so without a
+cross, in a row of `Attachments`. Send the files as a data part of the message and draw it through
+`Chat`'s `data`, which the model never reads:
+
+```tsx
+<Chat
+  chat={chat}
+  data={{
+    sources: (part) => (
+      <Attachments>
+        {(part.data as { name: string; path: string }[]).map((file) => (
+          <Attachment detail={file.path} key={file.path} name={file.name} />
+        ))}
+      </Attachments>
+    ),
+  }}
+/>
+```
+
+| `AttachmentProps` | Type | |
+| --- | --- | --- |
+| `name` | `string` | What is drawn, a short name: *shop.shex*. It truncates |
+| `detail` | `ReactNode` | What the name stands for, the path or where it comes from, in a tooltip |
+| `icon` | `ReactNode` | In place of the file icon |
+| `onRemove` | `() => void` | Draws the cross; a sent message's attachments have none |
+| `translations` | `Partial<AttachmentTranslations>` | `remove(name)`, the cross's accessible name |
+
+*What would reverse it:* an attachment with a preview worth seeing, an image, where AI Elements'
+`grid` variant, a thumbnail, is the reference.
+
+*Held by* `packages/ai/src/attachment.test.tsx`, "draws the short name, and the cross only when it can
+be removed", "hides the cross until hover or keyboard focus, and never under a coarse pointer", "says
+what the name stands for in a tooltip, and takes the host's words for the cross".
+
 **`@` names a source from the field**, as Zed's agent panel names context. Give the field
 `mentions` (`{ value, label }`) and `onMention`: typing `@` after a space opens them above the
 composer, narrowed by what follows it; ↑↓ move, <kbd>Enter</kbd> or a press picks, <kbd>Escape</kbd>
 closes. A pick takes the `@…` out of the field and hands the host the item and the field's text
-without it, so the host shows it as a pill here — one place for what a message carries, whichever
+without it, so the host shows it as an `Attachment` here — one place for what a message carries, whichever
 way it was added. It is Ark's `Combobox`, with the field as its input, so <kbd>Enter</kbd> sends
 again once the list is closed.
 
@@ -234,8 +273,7 @@ follows it, and picks one with Enter instead of sending", "leaves an @ inside a 
 to the text", "closes on Escape and keeps what was typed", "picks a name with the pointer, the @ taken
 out where it was typed".
 
-A press outside a pill focuses the field. There are no attachment cards: a source is a connection
-the question reads, not an uploaded file. `Chat`'s `context` stays in the toolbar beside *Send*.
+A press outside an attachment focuses the field. `Chat`'s `context` stays in the toolbar beside *Send*.
 
 *Held by* `packages/ui/src/composites/question.test.tsx`, "is a radio group named by its prompt, a
 choice per radio, outside any questionnaire", "answers with the choice picked, in one press, and draws

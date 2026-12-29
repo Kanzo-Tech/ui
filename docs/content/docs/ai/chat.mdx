@@ -250,7 +250,7 @@ and refuses what keep left unreadable". Why it is shaped this way is [Asking dat
 | `MessageList`, `Message`, `MessageContent` | A turn: `role` declared once, a block across the panel for the person and the page for the model |
 | `Tool`, `ToolHeader`, `ToolContent`, `ToolInput`, `ToolOutput` | One call, bound to its AI SDK part: its name, its state, its input and output |
 | `Reasoning`, `ReasoningTrigger`, `ReasoningContent` | A model's thinking, folded away once it ends |
-| `PromptInput`, `PromptInputHeader`, `PromptInputTextarea`, `PromptInputToolbar`, `PromptInputSubmit` | The composer: a form, so <kbd>Enter</kbd> and the button are one path; the row above the field for the sources a message carries ([A guided chat](/docs/ai/guided#promptinputheader)); the field named by its placeholder; the strip of controls under it; the button that is *Send*, *Stop* or *Retry* by the chat's `status` |
+| `PromptInput`, `PromptInputHeader`, `Attachment`, `Attachments`, `PromptInputTextarea`, `PromptInputToolbar`, `PromptInputSubmit` | The composer: a form, so <kbd>Enter</kbd> and the button are one path; the row above the field for the sources a message carries ([A guided chat](/docs/ai/guided#promptinputheader)), each an `Attachment` in a row of `Attachments`; the field named by its placeholder; the strip of controls under it; the button that is *Send*, *Stop* or *Retry* by the chat's `status` |
 
 What a guided chat adds is [A guided chat](/docs/ai/guided). A transcript of your own keeps the
 composer outside the scroll region:
@@ -285,7 +285,7 @@ composer outside the scroll region:
 | `proposing` | `boolean` | More are on their way: pills in skeleton beside them |
 | `notice` | `ReactNode` | In place of the pills while there are none: why proposing failed, with a retry |
 | `pending` | `ReactNode` | What waits on the reader, just above the composer the whole conversation long — the Assistant's edits to review, as Zed holds *N files changed · Reject all · Keep all* on top of its message editor |
-| `header` | `ReactNode` | What the next message carries, as pills above the field (`PromptInputHeader`), wrapping across the composer — the files a question is asked over, as Zed holds its context above the editor |
+| `header` | `ReactNode` | What the next message carries, above the field (`PromptInputHeader`): the host's **+** and then an [`Attachment`](/docs/ai/guided#attachment) per file, wrapping across the composer, as Zed holds its context above the editor |
 | `mentions`, `onMention` | `PromptInputMention[]`, `(value) => void` | What `@` names in the composer ([`PromptInputTextarea`'s](/docs/ai/guided#promptinputheader)); a pick leaves the draft without its `@…` and hands the host the value, to show with `context` |
 | `context` | `ReactNode` | What the next question is asked over, read-only in the composer beside Send — a pill such as *Subset · 40 nodes*, as Copilot Chat and Cursor show theirs |
 | `describe` | `ProblemProps["describe"]` | The host's words for a failure's code, as `Problem` takes them |

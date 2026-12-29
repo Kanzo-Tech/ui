@@ -48,7 +48,7 @@ export interface PromptInputTextareaProps extends React.ComponentProps<typeof In
   /**
    * What `@` names. Typing `@` opens them under the composer, narrowed by what follows it; picking
    * one takes the `@…` out of the field and hands the host the item and the field's text without it,
-   * so the host shows it where the message's context goes — `PromptInputHeader`'s pills.
+   * so the host shows it where the message's context goes — an `Attachment` in `PromptInputHeader`.
    */
   mentions?: readonly PromptInputMention[];
   /** One was picked: its value, and the text the field holds now that its `@…` is gone. */
@@ -219,14 +219,13 @@ const focusTheField = (event: React.MouseEvent<HTMLDivElement>) => {
 };
 
 /**
- * The row above the field, for what the message will carry — the sources a question is asked over,
- * as pills the host draws, each opening what it holds. AI Elements' `PromptInputHeader`, where their
- * attachments go; the pills are the host's, and there are no attachment cards.
+ * The row above the field, for what the message will carry — the host's **+**, then each file as an
+ * `Attachment`, as Zed's agent panel holds its context. AI Elements' `PromptInputHeader`, where their
+ * attachments go.
  *
- * It wraps, as the toolbar does: a row of sources in a narrow panel takes a second line rather than
- * running past the composer's edge. A menu a pill opens anchors to that pill, and what it picks is
- * the pill's rather than text in the field — so the toolbar's reason for living under the field does
- * not reach it.
+ * It wraps: a row of sources in a narrow panel takes a second line rather than running past the
+ * composer's edge. The **+**'s menu anchors to it, and what it picks is an attachment rather than
+ * text in the field — so the toolbar's reason for living under the field does not reach it.
  */
 export const PromptInputHeader = (props: React.ComponentProps<typeof InputGroupAddon>) => {
   const { className, slot, ...rest } = props;
