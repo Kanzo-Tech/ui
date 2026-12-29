@@ -64,6 +64,15 @@ interface Look {
   failed: boolean;
 }
 
+/**
+ * How a call that returned ended, in the host's words: a result can be a failure the SDK cannot see —
+ * a program that came back with errors is `output-available` to it. `failed` draws it as a failure.
+ */
+export interface ToolOutcome {
+  label: string;
+  failed?: boolean;
+}
+
 /** Whether a call in `state` is still working: one left in it once the answer stopped never settles. */
 export const working = (state: State) => LOOK[state].working;
 
@@ -98,6 +107,11 @@ const useCall = (name: string) => {
  * the reader has already opened or closed it, in which case their choice stands. The state sits on a wrapper
  * rather than on the collapsible because Ark writes its own `data-state` (`open`/`closed`) there.
  *
+ **No card**, as Zed's agent panel draws a tool call: a title line that folds, and the body under it
+ * at the column's full width. A bordered card per call boxed each step of the work inside the fold
+ * that already groups them, and in a side panel the frame took the width the body needed. *What
+ * would reverse it:* a call drawn alone among words, where nothing else sets it apart.
+ *
  * `stopped` says the call will never settle; `Chat` derives it, since the part alone cannot say so.
  * `opens={false}` leaves a settled call closed until the reader opens it (an approval still opens): a call that is one step among the work
  * `Chat` folds away, where the answer below it is what is for the reader, not each step's rows.
@@ -107,13 +121,16 @@ export function Tool(
     part: ToolPart;
     stopped?: boolean;
     opens?: boolean;
+    /** How the call ended, read from its result by the host; the state's word, *Done*, without it. */
+    outcome?: ToolOutcome;
     translations?: Partial<ToolTranslations>;
   },
 ) {
-  const { part, stopped = false, opens = true, translations, className, children, slot, ...rest } = props;
+  const { part, stopped = false, opens = true, outcome, translations, className, children, slot, ...rest } = props;
   const t = { ...ENGLISH, ...translations };
   const halted = stopped && !LOOK[part.state].settled;
-  const look = halted ? STOPPED : LOOK[part.state];
+  const told = part.state === "output-available" ? outcome : undefined;
+  const look = halted ? STOPPED : told?.failed ? LOOK["output-error"] : LOOK[part.state];
   const asks = !halted && part.state === "approval-requested";
   // A step folded among the work opens only to be approved: its result is not what the reader reads.
   const forReader = asks || (opens && look.settled);
@@ -127,9 +144,9 @@ export function Tool(
   }, [forReader]);
 
   return (
-    <Ctx.Provider value={{ part, look, label: halted ? t.stopped : t[part.state] }}>
+    <Ctx.Provider value={{ part, look, label: halted ? t.stopped : (told?.label ?? t[part.state]) }}>
       <ark.div
-        className={cn("group/tool w-full overflow-hidden rounded-xl border bg-card shadow-xs/5", className)}
+        className={cn("group/tool w-full min-w-0", className)}
         data-failed={look.failed || undefined}
         data-state={part.state}
         data-stopped={look === STOPPED || undefined}
@@ -160,7 +177,7 @@ export function Tool(
 }
 
 /**
- * The tool's name, its state as a pill, and the chevron the whole row toggles. Under 20rem — a
+ * The tool's name, its state as a pill, and the chevron the whole row toggles. Under 16rem — a
  * card in a side panel — the pill keeps its mark and drops its words, so the name is read whole.
  * *What would reverse it:* a state a reader cannot tell from its mark alone.
  */
@@ -171,7 +188,7 @@ export function ToolHeader(props: React.ComponentProps<typeof CollapsibleTrigger
   return (
     <CollapsibleTrigger
       className={cn(
-        "@container flex min-h-[24px] w-full items-center gap-2.5 px-3 py-2.5 text-sm",
+        "@container -mx-1.5 flex min-h-[24px] w-[calc(100%+--spacing(3))] items-center gap-2 rounded-md px-1.5 py-1 text-sm",
         "transition-colors hover:bg-accent motion-reduce:transition-none!",
         "[&_svg:not([class*='size-'])]:size-4",
         className,
@@ -188,7 +205,7 @@ export function ToolHeader(props: React.ComponentProps<typeof CollapsibleTrigger
           the screen reader and the tooltip. */}
       <Badge data-state={part.state} pill size="sm" slot="tool-badge" title={label} variant={look.tone}>
         {mark(look)}
-        <span className="@max-xs:sr-only">{label}</span>
+        <span className="@max-[16rem]:sr-only">{label}</span>
       </Badge>
       <CollapsibleIndicator className="shrink-0 text-muted-foreground" />
     </CollapsibleTrigger>
@@ -199,7 +216,7 @@ export function ToolContent(props: React.ComponentProps<typeof CollapsibleConten
   const { className, slot, ...rest } = props;
   return (
     <CollapsibleContent
-      className={cn("flex min-w-0 flex-col gap-4 border-t px-3 py-3", className)}
+      className={cn("flex min-w-0 flex-col gap-3 pt-2 pb-1", className)}
       {...rest}
       slot={slot ?? "tool-content"}
     />

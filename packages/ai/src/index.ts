@@ -33,7 +33,7 @@ export { Conversation, ConversationContent, ConversationScrollButton } from "./c
 export { Message, MessageContent, MessageList } from "./message.js";
 export type { MessageProps } from "./message.js";
 export { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "./tool.js";
-export type { ToolPart, ToolTranslations } from "./tool.js";
+export type { ToolOutcome, ToolPart, ToolTranslations } from "./tool.js";
 export { Reasoning, ReasoningContent, ReasoningTrigger } from "./reasoning.js";
 export type { ReasoningProps } from "./reasoning.js";
 export {

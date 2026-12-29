@@ -76,6 +76,18 @@ describe("Tool", () => {
     expect(badge().textContent).toContain("Done");
   });
 
+  it("says how a returned call ended in the host's words, a failure the SDK cannot see drawn as one", () => {
+    const { rerender } = render(<Tool outcome={{ label: "1 error", failed: true }} part={part("output-available")} />);
+    const badge = () => document.querySelector("[data-slot=tool-badge]") as HTMLElement;
+    expect(badge().textContent).toContain("1 error");
+    expect(root().getAttribute("data-failed")).toBe("true");
+    rerender(<Tool outcome={{ label: "Checked" }} part={part("output-available")} />);
+    expect(badge().textContent).toContain("Checked");
+    expect(root().getAttribute("data-failed")).toBeNull();
+    rerender(<Tool outcome={{ label: "Checked" }} part={part("input-available")} />);
+    expect(badge().textContent).toContain("Running");
+  });
+
   it("takes its state labels from translations", () => {
     const { rerender } = render(<Tool part={part("input-available")} translations={{ "input-available": "En curso" }} />);
     const badge = () => document.querySelector("[data-slot=tool-badge]") as HTMLElement;

@@ -53,13 +53,31 @@ Each part is drawn from the AI SDK's own message parts, so nothing is translated
 | `text`, from the person | the words as typed |
 | `text`, from the model | markdown, streamed: an emphasis or a fence still open mid-stream is closed until it arrives |
 | `reasoning` | folded away — it opens while the model thinks, lingers a second, and folds to *Thought for N seconds* |
-| a tool call | a frame with the tool's name and the SDK's state, its input as a JSON tree, its output under it |
+| a tool call | a title line with the tool's name and the SDK's state, folding the body under it at the column's width, as Zed draws a call: its input as a JSON tree, its output under it |
 
 A reasoning fold opens while it streams and a tool frame when its call settles, **unless the reader
 already toggled it**. The tool's label is the SDK's own state (*Preparing*, *Running*, *Awaiting
 approval*, *Done*, *Failed*, *Denied*), in four tones, with `errorText` for a failure. One state is
 not the SDK's: **Stopped**, a call still at work in a message no longer streaming, drawn still rather
 than spinning forever. `Tool` takes the same `stopped`.
+
+**How a call ended can be the host's to say.** A result can be a failure the SDK cannot see — a
+program checked and returned with errors is `output-available` to it, and *Done* in green. `outcome`
+reads the result and answers `{ label, failed? }`, asked only of a call whose result arrived:
+
+```tsx
+<Chat
+  chat={chat}
+  outcome={(part) => {
+    const { errors } = part.output as { errors: unknown[] };
+    return errors.length ? { label: `${errors.length} errors`, failed: true } : { label: "Checked" };
+  }}
+/>
+```
+
+*Held by* `packages/ai/src/tool.test.tsx`, "says how a returned call ended in the host's words, a
+failure the SDK cannot see drawn as one"; `packages/ai/src/chat.test.tsx`, "asks the host how a
+returned call ended, and draws its steps without reasoning's rail".
 
 *What would reverse it:* the AI SDK giving an aborted call a state of its own. Then `stopped` goes
 and the part says it alone.
@@ -278,6 +296,7 @@ composer outside the scroll region:
 | --- | --- | --- |
 | `chat` | `useAgentChat(...)`'s return, or `useChat(...)`'s | The conversation |
 | `tools` | `ChatToolRenderers` | `Record<string, (part: ToolPart, call: { stopped: boolean }) => ReactNode>` — how the host draws its tools, at every state |
+| `outcome` | `(part: ToolPart) => ToolOutcome \| undefined` | How a returned call ended, from its result: `{ label, failed? }` in place of *Done* |
 | `data` | `ChatDataRenderers` | `Record<string, (part, message: { stopped: boolean }) => ReactNode>` — how the host draws its data parts, by name |
 | `empty` | `ReactNode` | What the panel says before the first question |
 | `proposals` | `readonly Proposal<V>[]` | Questions to start from, a Task's offers taken whole; given at all, even empty, the strip keeps its row |

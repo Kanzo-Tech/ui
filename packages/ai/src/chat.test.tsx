@@ -114,6 +114,23 @@ describe("Chat", () => {
     expect(document.querySelector("[data-slot=tool-badge]")?.textContent).toBe("Detenida");
   });
 
+  it("asks the host how a returned call ended, and draws its steps without reasoning's rail", async () => {
+    const chat = {
+      ...idle,
+      status: "ready",
+      messages: [{ id: "a", role: "assistant", parts: [{ type: "tool-check", toolCallId: "c", state: "output-available", input: {}, output: { errors: ["rides is a Mount"] } }] }],
+    };
+    const outcome = (part: { output?: unknown }) => {
+      const errors = (part.output as { errors: string[] }).errors;
+      return errors.length ? { label: `${errors.length} error`, failed: true } : { label: "Checked" };
+    };
+    render(<Chat chat={chat as never} outcome={outcome} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Used 1 tool/ }));
+    expect(document.querySelector("[data-slot=tool-badge]")?.textContent).toBe("1 error");
+    expect(document.querySelector("[data-slot=tool]")?.getAttribute("data-failed")).toBe("true");
+    expect(document.querySelector("[data-slot=chat-work] .border-s")).toBeNull();
+  });
+
   it("hands the host's renderer every state, and says whether the call will ever settle", async () => {
     const calls: { state: string; stopped: boolean }[] = [];
     const query = (state: string, status: string) => ({

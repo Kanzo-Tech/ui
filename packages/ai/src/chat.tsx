@@ -24,7 +24,7 @@ import { Reasoning, ReasoningContent, ReasoningTrigger } from "./reasoning.js";
 import type { Proposal } from "./task/index.js";
 import { Working } from "./working.js";
 import type { KeptChat } from "./kept-chat.js";
-import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput, type ToolPart, type ToolTranslations, working } from "./tool.js";
+import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput, type ToolOutcome, type ToolPart, type ToolTranslations, working } from "./tool.js";
 
 /** Every word `Chat` draws — its own, its submit button's and its tool calls' states. English by default. */
 export interface ChatTranslations extends PromptInputSubmitTranslations, ToolTranslations {
@@ -163,6 +163,11 @@ interface ChatOwnProps<M extends UIMessage> {
    */
   label?: (part: ToolPart) => React.ReactNode;
   /**
+   * How a call that returned ended, read from its result: Assistant's `check` says *1 error* when
+   * fossil found one, where the state alone says *Done*. Asked only of a call whose result arrived.
+   */
+  outcome?: (part: ToolPart) => ToolOutcome | undefined;
+  /**
    * Tools whose result the answer places — Ask's `show`, its chart. Called, each is a step of the
    * work like any other; its result carries a `ref`, and a line of the answer that is that ref in
    * double brackets (`[[chart-1]]`) is where the host's renderer draws it, with no frame. One the
@@ -226,7 +231,7 @@ function placesOf(text: string, streaming: boolean): ({ words: string; streaming
  * text as markdown, `reasoning` folded away, every tool call in its frame with the SDK's state.
  */
 export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
-  const { chat, tools = {}, data = {}, label, answers = [], empty, proposing = false, notice, context, header, pending, mentions, onMention, describe, after, translations, className } = props;
+  const { chat, tools = {}, data = {}, label, outcome, answers = [], empty, proposing = false, notice, context, header, pending, mentions, onMention, describe, after, translations, className } = props;
   // One shape for both arms: a string's message is its text, unless the host says otherwise.
   const proposals = props.proposals as readonly Proposal<unknown>[] | undefined;
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
@@ -404,7 +409,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                         const stopped = !streaming && working(part.state);
                         if (!folded && answers.includes(getToolName(part))) return draw ? <React.Fragment key={key}>{draw(part, { stopped })}</React.Fragment> : null;
                         return (
-                          <Tool key={key} opens={!folded} part={part} stopped={stopped} translations={translations}>
+                          <Tool key={key} opens={!folded} outcome={part.state === "output-available" ? outcome?.(part) : undefined} part={part} stopped={stopped} translations={translations}>
                             <ToolHeader>{label?.(part)}</ToolHeader>
                             <ToolContent>
                               {draw ? (
@@ -469,7 +474,10 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
                       <>
                         <Reasoning part={{ type: "reasoning", text: "", state: doing ? "streaming" : "done" }} slot="chat-work">
                           <ReasoningTrigger>{line}</ReasoningTrigger>
-                          <ReasoningContent className="flex flex-col gap-2 whitespace-normal">{work.map(([part, i]) => drawn(part, i, true))}</ReasoningContent>
+                          {/* The steps at the column's width, without reasoning's rail: Zed draws its
+                              calls so, and the rail ate a narrow panel's width for a line that said
+                              nothing the fold's own line does not. */}
+                          <ReasoningContent className="ms-0 flex flex-col gap-2 whitespace-normal border-s-0 ps-0">{work.map(([part, i]) => drawn(part, i, true))}</ReasoningContent>
                         </Reasoning>
                         {composed}
                         {unplaced.map((answer) => {
