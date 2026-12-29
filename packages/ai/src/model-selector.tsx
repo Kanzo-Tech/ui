@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, CloudIcon, HardDriveIcon } from "lucide-react";
-import { Badge, Button, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@kanzo-tech/ui";
+import { Button, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@kanzo-tech/ui";
 
 /** One model a connection serves. `id` is unique across every connection the selector holds. */
 export interface ModelOption {
@@ -33,8 +33,6 @@ export interface ModelSelectorTranslations {
   /** The trigger's accessible name. */
   label: string;
   local: string;
-  /** The trigger's badge for a model whose questions leave the browser for somewhere not local. */
-  leaves: string;
   /** A connection whose questions leave, by who receives them. */
   sent: (to: string) => string;
 }
@@ -42,7 +40,6 @@ export interface ModelSelectorTranslations {
 const ENGLISH: ModelSelectorTranslations = {
   label: "Choose a model",
   local: "Local",
-  leaves: "Leaves the browser",
   sent: (to) => `Sent to ${to}`,
 };
 
@@ -55,21 +52,23 @@ export interface ModelSelectorProps {
 }
 
 /**
- * **The model picker under a composer** — Zed's agent panel picker, models grouped under the
- * provider that serves them, each group saying where a question goes: *Local*, or *Sent to
- * Anthropic*. Whether the data leaves is said on the choice itself, not behind it (#210), and the
- * trigger keeps it as a badge, *Local* or *Leaves the browser*, and an icon — a drive for local, a
- * cloud for the rest — that still says it where the badge's words do not fit. It never says local on a
- * guess: the connection carries what the host verified, and an endpoint it could not place is named
- * by its host, as one that leaves. Open WebUI has its admin declare each connection *Local* or
- * *External*; declared, it can be wrong, so here it is the host's finding.
+ * **The model picker under a composer**, drawn as Claude's and T3 Chat's are: the trigger is the
+ * model's name and a chevron, quiet beside the send button, and the menu lists the models under
+ * the connection that serves them, each row saying where a question to it goes, *Local* or *Sent
+ * to api.anthropic.com*. Whether the data leaves is said on the choice itself, not behind it
+ * (#210); on the trigger it is the icon before the name, a drive for local and a cloud for the
+ * rest, and the full sentence in its title. The trigger carried a badge, *Local* or *Leaves the
+ * browser*, beside the name, and in a docked panel the badge was what stayed when the name gave way,
+ * so the trigger named a destination rather than a model (Ángel: "el selector es feo... basate en
+ * claude o en t3chat"). It never says local on a guess: the connection carries what the host
+ * verified, and an endpoint it could not place is named by its host, as one that leaves.
  *
- * One `MenuRadioGroup` per connection, each labelled by its heading, so a screen reader hears the
- * destination with the group; picking in any group picks the one value. Over `Menu`, so it is a menu
+ * One `MenuRadioGroup` per connection, each labelled by its name, so a screen reader hears the
+ * connection with the group; picking in any group picks the one value. Over `Menu`, so it is a menu
  * to assistive technology and keyboard alike.
  *
- * *What would reverse it:* enough models that a menu stops being enough — AI Elements' own selector
- * is a `Command` palette with search, for that.
+ * *What would reverse it:* enough models that a menu stops being enough — T3 Chat's own picker is
+ * a searchable list, for that.
  */
 export function ModelSelector({ connections, value, onValueChange, translations }: ModelSelectorProps) {
   const t = { ...ENGLISH, ...translations };
@@ -78,33 +77,35 @@ export function ModelSelector({ connections, value, onValueChange, translations 
   return (
     <Menu positioning={{ placement: "top-end" }}>
       <MenuTrigger asChild>
-        {/* One line at any width, giving way in order: the name truncates, then goes under 16rem
-            of `PromptInputTools`; the badge saying where a question goes stays, its words going
-            only under 9rem, where the drive or the cloud still says it. */}
-        <Button aria-label={t.label} className="min-w-0" size="sm" title={owner && where(owner, t)} variant="ghost">
-          {owner?.local ? <HardDriveIcon aria-hidden /> : <CloudIcon aria-hidden />}
-          <span className="truncate @max-[16rem]/tools:hidden">{picked?.name}</span>
-          {owner && (
-            <Badge className="shrink-0 @max-[9rem]/tools:sr-only" size="sm" variant={owner.local ? "secondary" : "outline"}>
-              {owner.local ? t.local : t.leaves}
-            </Badge>
-          )}
-          <ChevronDownIcon aria-hidden className="text-muted-foreground" />
+        {/* The name truncates and never goes: the icon before it says where a question goes. */}
+        <Button
+          aria-label={t.label}
+          className="min-w-0 gap-1.5 px-2 font-normal text-muted-foreground hover:text-foreground"
+          size="sm"
+          title={owner && where(owner, t)}
+          variant="ghost"
+        >
+          <Where local={owner?.local ?? false} />
+          <span className="truncate">{picked?.name}</span>
+          <ChevronDownIcon aria-hidden className="opacity-60" />
         </Button>
       </MenuTrigger>
-      <MenuContent className="w-72">
+      <MenuContent className="w-64">
         {connections.map((connection) => (
           <MenuRadioGroup
-            heading={`${connection.name} · ${where(connection, t)}`}
+            heading={connection.name}
             key={connection.id}
             onValueChange={(details) => onValueChange(details.value)}
             value={picked?.id ?? ""}
           >
             {connection.models.map((model) => (
               <MenuRadioItem disabled={model.disabled} key={model.id} value={model.id}>
-                <span className="flex min-w-0 flex-col py-0.5">
+                <span className="flex min-w-0 flex-col gap-0.5 py-0.5">
                   <span className="truncate">{model.name}</span>
-                  {model.description && <span className="text-muted-foreground text-xs">{model.description}</span>}
+                  <span className="flex items-center gap-1 text-muted-foreground text-xs [&_svg]:size-3">
+                    <Where local={connection.local} />
+                    <span className="truncate">{model.description ?? where(connection, t)}</span>
+                  </span>
                 </span>
               </MenuRadioItem>
             ))}
@@ -114,5 +115,7 @@ export function ModelSelector({ connections, value, onValueChange, translations 
     </Menu>
   );
 }
+
+const Where = ({ local }: { local: boolean }) => (local ? <HardDriveIcon aria-hidden /> : <CloudIcon aria-hidden />);
 
 const where = (connection: ModelConnection, t: ModelSelectorTranslations) => (connection.local ? t.local : t.sent(connection.to));

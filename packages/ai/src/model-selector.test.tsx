@@ -9,16 +9,16 @@ const CONNECTIONS: ModelConnection[] = [
 ];
 
 describe("ModelSelector", () => {
-  it("groups the models under their connection, each group saying where a question goes", async () => {
+  it("names the model on the trigger, and groups the models under their connection, each row saying where a question goes", async () => {
     const pick = vi.fn();
     render(<ModelSelector connections={CONNECTIONS} onValueChange={pick} value="sonnet" />);
     const trigger = screen.getByRole("button", { name: "Choose a model" });
     expect(trigger.textContent).toContain("claude-sonnet-5-6");
     expect(trigger.getAttribute("title")).toBe("Sent to Anthropic");
-    expect(trigger.querySelector("[data-slot=badge]")?.textContent).toBe("Leaves the browser");
+    expect(trigger.querySelector("[data-slot=badge]")).toBeNull();
     await userEvent.click(trigger);
     const groups = await screen.findAllByRole("group");
-    expect(groups.map((g) => g.textContent)).toEqual(["Ollama · Localqwen3-32b", "Anthropic · Sent to Anthropicclaude-sonnet-5-6claude-haiku-5-5"]);
+    expect(groups.map((g) => g.textContent)).toEqual(["Ollamaqwen3-32bLocal", "Anthropicclaude-sonnet-5-6Sent to Anthropicclaude-haiku-5-5Sent to Anthropic"]);
     const items = screen.getAllByRole("menuitemradio");
     expect(items.map((i) => i.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
     await userEvent.click(items[0]!);
@@ -37,11 +37,10 @@ describe("ModelSelector", () => {
   });
 
   it("takes the host's words for where a question goes", async () => {
-    render(<ModelSelector connections={CONNECTIONS} onValueChange={() => {}} translations={{ local: "Local", leaves: "Sale del navegador", sent: (to) => `Enviado a ${to}` }} value="qwen" />);
+    render(<ModelSelector connections={CONNECTIONS} onValueChange={() => {}} translations={{ local: "Local", sent: (to) => `Enviado a ${to}` }} value="qwen" />);
     const trigger = screen.getByRole("button", { name: "Choose a model" });
     expect(trigger.getAttribute("title")).toBe("Local");
-    expect(trigger.querySelector("[data-slot=badge]")?.textContent).toBe("Local");
     await userEvent.click(trigger);
-    expect(await screen.findByText("Anthropic · Enviado a Anthropic")).not.toBeNull();
+    expect(await screen.findAllByText("Enviado a Anthropic")).toHaveLength(2);
   });
 });

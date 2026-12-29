@@ -251,12 +251,14 @@ describe("Chat", () => {
     expect(document.querySelectorAll("[data-slot=suggestions] [data-slot=skeleton]").length).toBe(0);
   });
 
-  it("draws the strip just above the composer, outside the transcript", () => {
-    render(<Chat chat={idle as never} empty={<p>Ask about your graph.</p>} proposals={[offer("First?")]} />);
-    const strip = document.querySelector("[data-slot=suggestions]");
-    expect(strip?.closest("[data-slot=conversation-content]")).toBeNull();
+  it("lists the questions to start from under the empty state, or just above a boxed composer", () => {
+    const { rerender } = render(<Chat chat={idle as never} empty={<p>Ask about your graph.</p>} proposals={[offer("First?")]} />);
+    const strip = () => document.querySelector("[data-slot=suggestions]");
+    expect(strip()?.closest("[data-slot=chat-empty]")?.textContent).toContain("Ask about your graph.");
+    rerender(<Chat chat={idle as never} composer="box" empty={<p>Ask about your graph.</p>} proposals={[offer("First?")]} />);
+    expect(strip()?.closest("[data-slot=chat-empty]")).toBeNull();
     // The last thing above the composer: its row's next sibling is the composer.
-    expect(strip?.parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+    expect(strip()?.parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
   });
 
   it("draws the host's notice in place of the pills when proposing failed, keeping the strip's row", () => {

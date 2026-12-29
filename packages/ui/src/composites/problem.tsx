@@ -175,7 +175,9 @@ function Item(props: {
       </DiagnosticHeader>
       <DiagnosticContent>
         {row.detail ? (
-          <DiagnosticDescription className="whitespace-pre-wrap">{row.detail}</DiagnosticDescription>
+          // A word longer than the card, a provider's URL in its refusal, breaks rather than running
+          // past the card's edge (Ángel's Assistant, a 404 naming a docs link).
+          <DiagnosticDescription className="wrap-break-word whitespace-pre-wrap">{row.detail}</DiagnosticDescription>
         ) : null}
         {row.help ? <DiagnosticDescription>{row.help}</DiagnosticDescription> : null}
         {row.children.length > 0 ? (
