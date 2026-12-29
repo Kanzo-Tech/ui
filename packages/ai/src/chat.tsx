@@ -217,12 +217,27 @@ const refOf = (part: ToolPart): string | undefined => {
 const PLACE = /^[ \t]*\[\[([\w-]+)\]\][ \t]*$/gm;
 
 /**
+ * `text` without a place half-written at its end (`[[cha`), and the blanks and line break before it.
+ * Found from the last `[`, not by a pattern that starts with the blanks: one run at every offset of a
+ * long run of tabs, which is quadratic on what a model writes (CodeQL, polynomial regex).
+ */
+function withoutHalfPlace(text: string): string {
+  const open = text.lastIndexOf("[");
+  if (open === -1 || !/^[\w-]*\]?$/.test(text.slice(open + 1))) return text;
+  const start = text[open - 1] === "[" ? open - 1 : open;
+  let end = start;
+  while (end > 0 && (text[end - 1] === " " || text[end - 1] === "\t")) end--;
+  if (text[end - 1] === "\n") end--;
+  return text.slice(0, end);
+}
+
+/**
  * An answer's words cut at each line that places a chart: the words, and the refs between them. While
  * the words still stream, a place half-written at their end (`[[cha`) is held back rather than shown as
  * brackets, and only the last words stream.
  */
 function placesOf(text: string, streaming: boolean): ({ words: string; streaming: boolean } | { ref: string })[] {
-  const shown = streaming ? text.replace(/\n?[ \t]*\[\[?[\w-]*\]?$/, "") : text;
+  const shown = streaming ? withoutHalfPlace(text) : text;
   const pieces: ({ words: string; streaming: boolean } | { ref: string })[] = [];
   let from = 0;
   for (const place of shown.matchAll(PLACE)) {
