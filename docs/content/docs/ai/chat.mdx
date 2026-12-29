@@ -258,6 +258,33 @@ once, validated, and drawn", "is saved at the end of every turn, whole, through 
 empty in place of a chat it cannot read, and never saves over it", "saves one at a time, in order,
 and refuses what keep left unreadable". Why it is shaped this way is [Asking data](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#a-chat-is-kept-in-the-ai-sdks-shape).
 
+## Choosing the model
+
+`ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Its models are grouped
+under the connection that serves them, as Zed's picker groups them under their provider, and each
+group says where a question goes: *Local*, or *Sent to Anthropic*. The trigger keeps that as its
+icon, a drive or a cloud, when only the icon fits.
+
+```tsx
+<ModelSelector
+  connections={[
+    { id: "ollama", name: "Ollama", local: true, to: "192.168.1.20", models: [{ id: "qwen3-32b", name: "qwen3-32b" }] },
+    { id: "anthropic", name: "Anthropic", local: false, to: "Anthropic", models: [{ id: "claude-sonnet-5-6", name: "claude-sonnet-5-6" }] },
+  ]}
+  onValueChange={setModel}
+  value={model}
+/>
+```
+
+**`local` is the host's finding, never a guess.** Set it only where the host verified the endpoint is
+on its own network, as keasy's server does by resolving the name and finding a loopback or private
+address; anything else is named by `to`, as a question that leaves. Open WebUI has its admin declare
+each connection *Local* or *External*, and a declaration can be wrong.
+
+*Held by* `packages/ai/src/model-selector.test.tsx`, "groups the models under their connection, each
+group saying where a question goes", "offers a model that is not set up without letting it be
+picked", "takes the host's words for where a question goes".
+
 ## The parts
 
 `Chat` is the one door; its parts are exported for a transcript that is not `Chat`'s:

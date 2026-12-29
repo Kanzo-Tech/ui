@@ -54,7 +54,7 @@ export type { PromptInputMention, PromptInputSubmitProps, PromptInputSubmitTrans
 // `Suggestions`: neither knows a model exists.
 export { Working, type WorkingProps } from "./working.js";
 export { ModelSelector } from "./model-selector.js";
-export type { ModelOption, ModelSelectorProps, ModelSelectorTranslations } from "./model-selector.js";
+export type { ModelConnection, ModelOption, ModelSelectorProps, ModelSelectorTranslations } from "./model-selector.js";
 export { Checkpoint, CheckpointIcon, CheckpointTrigger } from "./checkpoint.js";
 export type { CheckpointTranslations, CheckpointTriggerProps } from "./checkpoint.js";
 

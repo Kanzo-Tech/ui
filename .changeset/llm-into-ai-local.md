@@ -10,4 +10,4 @@
 - A Task can no longer declare `grammar`: no Task used it.
 - The `llm/unavailable`, `llm/truncated` and `llm/silent` problems are removed: nothing throws them. A cut-off answer reads `rawFinishReason: "length"` from `generateText`; pass `abortSignal: AbortSignal.timeout(ms)` to bound a call.
 
-`ModelSelector` is new on `@kanzo-tech/ai`: the model picker under a composer, each model by its name and one line on what it is for.
+`ModelSelector` is new on `@kanzo-tech/ai`: the model picker under a composer, its models grouped under the connection that serves them, each group saying where a question goes, *Local* or *Sent to Anthropic*, from the `local` and `to` the host verified.
