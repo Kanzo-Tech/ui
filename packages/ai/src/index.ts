@@ -43,7 +43,7 @@ export {
   PromptInputTextarea,
   PromptInputToolbar,
 } from "./prompt-input.js";
-export type { PromptInputSubmitProps, PromptInputSubmitTranslations } from "./prompt-input.js";
+export type { PromptInputMention, PromptInputSubmitProps, PromptInputSubmitTranslations, PromptInputTextareaProps } from "./prompt-input.js";
 
 // The parts a conversation whose turns the host decides is drawn with, beyond the transcript's: work
 // under way, said; a model in the page, as it loads; and a point in the transcript the host can go

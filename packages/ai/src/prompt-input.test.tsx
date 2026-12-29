@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type React from "react";
+import * as React from "react";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 import { InputGroupButton, Menu, MenuCheckboxItem, MenuContent, MenuTrigger } from "@kanzo-tech/ui";
@@ -179,5 +179,78 @@ describe("PromptInput", () => {
 
     await user.click(screen.getByRole("menuitem", { name: "orders.parquet" }));
     expect(document.activeElement).not.toBe(screen.getByPlaceholderText("Ask about your data…"));
+  });
+
+  describe("names context with @", () => {
+    const SOURCES = [
+      { value: "s1", label: "orders.parquet" },
+      { value: "s2", label: "customers.csv" },
+      { value: "s3", label: "order_lines.parquet" },
+    ];
+    const Mentioning = (props: { onSubmit: (e: React.FormEvent) => void; onMention: (value: string, text: string) => void }) => {
+      const [draft, setDraft] = React.useState("");
+      return (
+        <PromptInput onSubmit={props.onSubmit}>
+          <PromptInputTextarea
+            mentions={SOURCES}
+            onChange={(event) => setDraft(event.target.value)}
+            onMention={(value, text) => {
+              props.onMention(value, text);
+              setDraft(text);
+            }}
+            placeholder="Ask about your data…"
+            value={draft}
+          />
+        </PromptInput>
+      );
+    };
+
+    it("opens the names after an @, narrowed by what follows it, and picks one with Enter instead of sending", async () => {
+      const user = userEvent.setup();
+      const onSubmit = submitHandler();
+      const onMention = vi.fn();
+      render(<Mentioning onMention={onMention} onSubmit={onSubmit} />);
+      const field = screen.getByPlaceholderText("Ask about your data…");
+      await user.type(field, "join @ord");
+      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["orders.parquet", "order_lines.parquet"]);
+      await user.keyboard("{ArrowDown}{Enter}");
+      expect(onMention).toHaveBeenCalledWith("s3", "join ");
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect((field as HTMLTextAreaElement).value).toBe("join ");
+      expect(screen.queryByRole("option")).toBeNull();
+      await user.keyboard("{Enter}");
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves an @ inside a word, and the arrows, to the text", async () => {
+      const user = userEvent.setup();
+      render(<Mentioning onMention={vi.fn()} onSubmit={submitHandler()} />);
+      const field = screen.getByPlaceholderText("Ask about your data…");
+      await user.type(field, "mail me at ana@ord");
+      expect(screen.queryByRole("option")).toBeNull();
+      expect(field.getAttribute("role")).toBeNull();
+    });
+
+    it("closes on Escape and keeps what was typed", async () => {
+      const user = userEvent.setup();
+      const onMention = vi.fn();
+      render(<Mentioning onMention={onMention} onSubmit={submitHandler()} />);
+      const field = screen.getByPlaceholderText("Ask about your data…");
+      await user.type(field, "@cust");
+      expect(screen.getAllByRole("option")).toHaveLength(1);
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("option")).toBeNull();
+      expect((field as HTMLTextAreaElement).value).toBe("@cust");
+      expect(onMention).not.toHaveBeenCalled();
+    });
+
+    it("picks a name with the pointer, the @ taken out where it was typed", async () => {
+      const user = userEvent.setup();
+      const onMention = vi.fn();
+      render(<Mentioning onMention={onMention} onSubmit={submitHandler()} />);
+      await user.type(screen.getByPlaceholderText("Ask about your data…"), "compare @cu");
+      await user.click(screen.getByRole("option", { name: "customers.csv" }));
+      expect(onMention).toHaveBeenCalledWith("s2", "compare ");
+    });
   });
 });

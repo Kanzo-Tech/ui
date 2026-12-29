@@ -227,6 +227,34 @@ import { InputGroupButton, Menu, MenuCheckboxItem, MenuContent, MenuTrigger } fr
 </PromptInput>
 ```
 
+**`@` names a source from the field**, as Zed's agent panel names context. Give the field
+`mentions` (`{ value, label }`) and `onMention`: typing `@` after a space opens them above the
+composer, narrowed by what follows it; ↑↓ move, <kbd>Enter</kbd> or a press picks, <kbd>Escape</kbd>
+closes. A pick takes the `@…` out of the field and hands the host the item and the field's text
+without it, so the host shows it as a pill here — one place for what a message carries, whichever
+way it was added. It is Ark's `Combobox`, with the field as its input, so <kbd>Enter</kbd> sends
+again once the list is closed.
+
+```tsx
+<PromptInputTextarea
+  mentions={files.map((file) => ({ value: file.id, label: file.name }))}
+  onMention={(id, text) => {
+    choose(id);
+    setDraft(text);
+  }}
+  onChange={(e) => setDraft(e.target.value)}
+  value={draft}
+/>
+```
+
+*What would reverse it:* a mention that must stay in the text as a token, as Zed's does; a textarea
+cannot hold one, and that is a rich editor.
+
+*Held by* `packages/ai/src/prompt-input.test.tsx`, "opens the names after an @, narrowed by what
+follows it, and picks one with Enter instead of sending", "leaves an @ inside a word, and the arrows,
+to the text", "closes on Escape and keeps what was typed", "picks a name with the pointer, the @ taken
+out where it was typed".
+
 A press outside a pill focuses the field. There are no attachment cards: a source is a connection
 the question reads, not an uploaded file. `Chat`'s `context` stays in the toolbar beside *Send*.
 

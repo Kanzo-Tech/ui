@@ -18,6 +18,9 @@ export default function Example() {
   });
   const [draft, setDraft] = useState("");
 
+  // Every file, for `@` to name: picking one ticks it in its connection's pill.
+  const mentions = CONNECTIONS.flatMap((c) => c.files.map((file) => ({ value: `${c.id}/${file}`, label: file })));
+
   const toggle = (connection: string, file: string, checked: boolean) =>
     setChosen((all) => ({
       ...all,
@@ -50,7 +53,17 @@ export default function Example() {
           </Menu>
         ))}
       </PromptInputHeader>
-      <PromptInputTextarea onChange={(event) => setDraft(event.target.value)} placeholder="Ask about these files…" value={draft} />
+      <PromptInputTextarea
+        mentions={mentions}
+        onChange={(event) => setDraft(event.target.value)}
+        onMention={(value, text) => {
+          const [connection = "", file = ""] = value.split("/");
+          if (!chosen[connection]?.includes(file)) toggle(connection, file, true);
+          setDraft(text);
+        }}
+        placeholder="Ask about these files… @ names one"
+        value={draft}
+      />
       <PromptInputToolbar>
         <PromptInputSubmit disabled={!draft.trim()} />
       </PromptInputToolbar>

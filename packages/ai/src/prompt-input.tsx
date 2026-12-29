@@ -1,11 +1,16 @@
 "use client";
 
+import { createListCollection } from "@ark-ui/react/collection";
+import { Combobox as ArkCombobox, useCombobox } from "@ark-ui/react/combobox";
 import { ark } from "@ark-ui/react/factory";
 import { RefreshCcwIcon, SendIcon, SquareIcon } from "lucide-react";
-import type React from "react";
+import * as React from "react";
 import { tv } from "tailwind-variants";
 import {
   cn,
+  ComboboxContent,
+  ComboboxItem,
+  ComboboxList,
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -33,7 +38,29 @@ export const PromptInput = (props: React.ComponentProps<typeof ark.form>) => {
   );
 };
 
-export const PromptInputTextarea = (props: React.ComponentProps<typeof InputGroupTextarea>) => {
+/** Something the reader can name with `@` in the composer: what the host calls it, and what it shows. */
+export interface PromptInputMention {
+  value: string;
+  label: string;
+}
+
+export interface PromptInputTextareaProps extends React.ComponentProps<typeof InputGroupTextarea> {
+  /**
+   * What `@` names. Typing `@` opens them under the composer, narrowed by what follows it; picking
+   * one takes the `@…` out of the field and hands the host the item and the field's text without it,
+   * so the host shows it where the message's context goes — `PromptInputHeader`'s pills.
+   */
+  mentions?: readonly PromptInputMention[];
+  /** One was picked: its value, and the text the field holds now that its `@…` is gone. */
+  onMention?: (value: string, text: string) => void;
+}
+
+export const PromptInputTextarea = (props: PromptInputTextareaProps) => {
+  const { mentions, onMention, ...rest } = props;
+  return mentions ? <MentionTextarea {...rest} mentions={mentions} onMention={onMention} /> : <Textarea {...rest} />;
+};
+
+const Textarea = (props: React.ComponentProps<typeof InputGroupTextarea>) => {
   const { className, onKeyDown, rows = 1, slot, ...rest } = props;
 
   return (
@@ -60,6 +87,117 @@ export const PromptInputTextarea = (props: React.ComponentProps<typeof InputGrou
       {...rest}
       slot={slot ?? "prompt-input-textarea"}
     />
+  );
+};
+
+/** An `@` at the start of the field or after a space, and the word after it, ending at the caret. */
+const AT = /(?:^|\s)@([^\s@]*)$/;
+
+/**
+ * **`@` is Ark's `Combobox` over the field, not a second list.** Zed's agent panel names context with
+ * `@` in its message editor; the library's combobox is the listbox, its keys and its ARIA, and the
+ * field is its input, so ↑↓ move through the names, Enter picks and Escape closes while it is open,
+ * and Enter sends once it is not — the combobox prevents the key it used, which the field's own
+ * Enter already defers to.
+ *
+ * The field stays the host's: the machine's input value is the host's `value`, `selectionBehavior:
+ * "preserve"` keeps a pick from writing a label into it, and `openOnKeyPress: false` leaves ↑↓ to
+ * the caret until an `@` opens the list. The list anchors to the composer, not the caret: a
+ * textarea gives no caret rectangle, and measuring one is a mirror element this would own.
+ *
+ * What would reverse it: a mention that must stay in the text as a token (Zed's crease), which a
+ * textarea cannot hold; that is a rich editor, and `CodeEditor` already is one.
+ */
+const MentionTextarea = (props: React.ComponentProps<typeof InputGroupTextarea> & Required<Pick<PromptInputTextareaProps, "mentions">> & Pick<PromptInputTextareaProps, "onMention">) => {
+  const { mentions, onMention, value, onChange, onSelect, ...rest } = props;
+  const field = React.useRef<HTMLTextAreaElement>(null);
+  const [at, setAt] = React.useState<{ from: number; query: string } | null>(null);
+  const text = String(value ?? "");
+  const query = at?.query.toLowerCase();
+  const found = React.useMemo(
+    () => (query === undefined ? [] : mentions.filter((m) => m.label.toLowerCase().includes(query))),
+    [mentions, query],
+  );
+  const collection = React.useMemo(
+    () => createListCollection({ items: found, itemToValue: (m) => m.value, itemToString: (m) => m.label }),
+    [found],
+  );
+  const read = (el: HTMLTextAreaElement) => {
+    const before = el.value.slice(0, el.selectionStart ?? el.value.length);
+    const match = AT.exec(before);
+    setAt(match ? { from: before.length - match[1]!.length - 1, query: match[1]! } : null);
+  };
+  const combobox = useCombobox({
+    collection,
+    inputValue: text,
+    value: [],
+    open: found.length > 0,
+    inputBehavior: "autohighlight",
+    selectionBehavior: "preserve",
+    openOnKeyPress: false,
+    openOnClick: false,
+    positioning: {
+      placement: "top-start",
+      getAnchorElement: () => field.current?.closest("[data-slot=prompt-input]") ?? field.current,
+    },
+    onOpenChange: ({ open }) => {
+      if (!open) setAt(null);
+    },
+    onSelect: ({ itemValue }) => {
+      if (!at || itemValue === undefined) return;
+      onMention?.(itemValue, text.slice(0, at.from) + text.slice(at.from + 1 + at.query.length));
+      setAt(null);
+    },
+  });
+  // The first name is ready for Enter as the list opens and each time typing narrows it, as Zed's
+  // is: the machine's `autohighlight` runs on its own input events, and the field's are the host's.
+  const first = found[0]?.value;
+  const highlighted = combobox.highlightedValue;
+  React.useEffect(() => {
+    if (first !== undefined && !found.some((m) => m.value === highlighted)) combobox.setHighlightValue(first);
+  });
+  // The machine's props are typed for an `<input>`; its handlers read nothing an input has and a
+  // textarea lacks, so the field takes them as its own.
+  const input = combobox.getInputProps() as unknown as React.ComponentProps<"textarea">;
+
+  return (
+    <>
+      <Textarea
+        {...rest}
+        aria-activedescendant={input["aria-activedescendant"]}
+        aria-autocomplete={input["aria-autocomplete"]}
+        aria-controls={input["aria-controls"]}
+        aria-expanded={input["aria-expanded"]}
+        id={input.id}
+        onBlur={input.onBlur}
+        onChange={(event) => {
+          onChange?.(event);
+          read(event.currentTarget);
+        }}
+        onKeyDown={(event) => {
+          if (found.length > 0) input.onKeyDown?.(event);
+          rest.onKeyDown?.(event);
+        }}
+        onSelect={(event) => {
+          onSelect?.(event);
+          read(event.currentTarget);
+        }}
+        ref={field}
+        role={found.length > 0 ? "combobox" : undefined}
+        value={value}
+      />
+      <ArkCombobox.RootProvider value={combobox} className="hidden">
+        <ComboboxContent>
+          <ComboboxList>
+            {found.map((m) => (
+              <ComboboxItem item={m} key={m.value} showIndicator={false}>
+                {m.label}
+              </ComboboxItem>
+            ))}
+          </ComboboxList>
+        </ComboboxContent>
+      </ArkCombobox.RootProvider>
+    </>
   );
 };
 
