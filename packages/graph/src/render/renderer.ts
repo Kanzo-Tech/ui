@@ -18,8 +18,10 @@ import { holdDevice, webglBox } from "./webgl";
 /* cosmos.gl 3.x traps that typecheck: `setConfig` resets to defaults first (use `setConfigPartial`);
  * `getConnectedLinkIndices` is not a neighbourhood (`getNeighboringPointIndices` is); an index is a
  * buffer position, a `dense_id` only because vertices upload in id order; `highlightedPointIndices`
- * greys no links; `graph.ready` never fails (hence `./webgl`'s deadline). Reverse a line when a
- * cosmos.gl release changes it. */
+ * greys no links; `graph.ready` never fails (hence `./webgl`'s deadline); `isReady` is true up to
+ * 500 ms before the points exist, and a setter then throws instead of queueing (hence `up`; 3.6
+ * sets it last, and changes `linkBlending: false` to opaque links). Reverse a line when a cosmos.gl
+ * release changes it. */
 
 export interface RendererEvents {
   /** After every frame and every camera move — where the overlays repaint. */
@@ -107,6 +109,7 @@ export function createRenderer(host: HTMLDivElement, store: GraphStore, events: 
   /** The geometry whose positions this canvas uploaded and rendered: the only one it can write back. */
   let shown: Geometry | null = null;
   let seen: Seen = { snapshot: store.getSnapshot(), options: store.getOptions() };
+  let up = false; // `ready` settled; until then `dirty` holds the frame (the `isReady` trap above)
 
   const size = () => store.getSnapshot().geometry?.size ?? 0;
 
@@ -166,7 +169,7 @@ export function createRenderer(host: HTMLDivElement, store: GraphStore, events: 
   const { camera, taken } = createCamera(graph, host, fail);
 
   const schedule = () => {
-    if (frame) return;
+    if (frame || !up) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       draw();
@@ -293,12 +296,12 @@ export function createRenderer(host: HTMLDivElement, store: GraphStore, events: 
   }
 
   // cosmos.gl 3.4 queues every setter and command until its device exists (`ensureDevice`), and its
-  // two synchronous hit tests answer `[]` until then; only the canvas element has to wait for `ready`.
+  // two synchronous hit tests answer `[]` until then; these two queue, and the frame waits for `up`.
   graph.setConfigPartial(appearance(look, host));
   graph.render();
   const release = holdDevice(graph, host, {
     fail,
-    ready: camera.ready,
+    ready: () => ((up = true), camera.ready(), schedule()),
     // The GPU's copy of the positions went with the context, so there is nothing for `keep` to read back.
     lost: () => (shown = null),
     restored: () => events.onRestore?.(),
