@@ -488,6 +488,18 @@ const baseTheme = EditorView.theme({
   "&.cm-merge-b .cm-deletedText, .cm-deletedChunk .cm-deletedText": { background: "color-mix(in oklab, var(--destructive) 24%, transparent)" },
   ".cm-changedLineGutter": { background: "var(--success)" },
   ".cm-deletedLineGutter": { background: "var(--destructive)" },
+  // `collapseUnchanged`'s fold of the lines a diff left alone, as one quiet row in the theme's muted
+  // step, the way Zed draws its unchanged run. The package's own is a fixed gradient per facet —
+  // `#f3f3f3` on light, which is the white band a dark page got whenever the facet stayed light.
+  // `background`, the shorthand, because the default is a `background` gradient a colour alone
+  // would sit under.
+  ".cm-collapsedLines": {
+    background: "var(--muted)",
+    color: "var(--muted-foreground)",
+    fontSize: "var(--kanzo-font-size-small)",
+    padding: "0.125rem 0.75rem",
+  },
+  ".cm-collapsedLines:hover": { background: "var(--accent)", color: "var(--foreground)" },
   // The buttons are a row of their own at the chunk's top, as Zed and Cursor draw theirs — not the
   // package's absolute corner, which lies over the end of a line: over the first inserted line when
   // the chunk deletes nothing, since the deletion block is then the buttons alone.
