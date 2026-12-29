@@ -302,6 +302,17 @@ describe("Chat", () => {
     expect(screen.queryByRole("button", { name: "Edit message" })).toBeNull();
   });
 
+  it("draws what the message carries above the field, and the controls beside Send as one group", () => {
+    render(<Chat chat={idle as never} context={<button type="button">Model</button>} header={<span>orders.csv</span>} />);
+    const field = screen.getByPlaceholderText("Ask anything…");
+    const header = document.querySelector('[data-slot="prompt-input-header"]');
+    expect(header?.textContent).toBe("orders.csv");
+    expect(header!.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tools = document.querySelector('[data-slot="prompt-input-tools"]');
+    expect(tools?.textContent).toBe("Model");
+    expect(tools?.nextElementSibling?.getAttribute("data-slot")).toBe("prompt-input-submit");
+  });
+
   it("shows what the next question is asked over in the composer, beside Send", () => {
     render(<Chat chat={idle as never} context={<span>Subset · 40 nodes</span>} />);
     const toolbar = document.querySelector('[data-slot="prompt-input-toolbar"]');

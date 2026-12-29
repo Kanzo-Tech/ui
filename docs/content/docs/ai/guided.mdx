@@ -17,6 +17,7 @@ and these:
 | `ChainOfThought`, `ChainOfThoughtStep` | The steps of the work — done, under way, waiting on the reader, still to come — as a list | `ChainOfThought` |
 | `Sources` and its parts | What the thread rests on, folded above the transcript: the reader's words about the data and the sources picked | `Sources` |
 | `PromptInputHeader` | The row above the composer's field, for the sources a message carries | `PromptInputHeader` |
+| `PromptInputTools` | The controls beside *Send* as one group that wraps on its own, so *Send* stays at the end of the last line (AI Elements' `PromptInputTools`) | `PromptInputHeader` |
 
 The rest of a turn is `@kanzo-tech/ui`: a decision is a [`Question`](/docs/forms/question), a
 model's offers are `Suggestions` (each rationale its `description`, `pending` pills in skeleton), and

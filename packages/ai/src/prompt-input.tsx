@@ -234,7 +234,7 @@ export const PromptInputHeader = (props: React.ComponentProps<typeof InputGroupA
   return (
     <InputGroupAddon
       align="block-start"
-      className={cn("min-w-0 flex-wrap gap-1", className)}
+      className={cn("min-w-0 flex-wrap gap-1 *:max-w-full *:overflow-hidden", className)}
       onClick={focusTheField}
       {...rest}
       slot={slot ?? "prompt-input-header"}
@@ -259,10 +259,33 @@ export const PromptInputToolbar = (props: React.ComponentProps<typeof InputGroup
   return (
     <InputGroupAddon
       align="block-end"
-      className={cn("min-w-0 flex-wrap gap-1", className)}
+      // `items-end`: a submit beside `PromptInputTools` that wrapped sits on its last line, where
+      // the caret's sentence ends, not between two lines of controls.
+      className={cn("min-w-0 flex-wrap items-end gap-1", className)}
       onClick={focusTheField}
       {...rest}
       slot={slot ?? "prompt-input-toolbar"}
+    />
+  );
+};
+
+/**
+ * The controls on the toolbar's reading side — a picker, an attachment, the context a message
+ * carries — as one group that wraps on its own, so the submit beside it stays at the end of the
+ * toolbar's last line. AI Elements' `PromptInputTools`, in their footer beside the submit. Without
+ * it the controls and the submit wrapped as equals: in a narrow panel one control took a line of
+ * its own and the submit hung beside whichever line was left. Basis zero, so the group gives the
+ * submit its room before it takes any.
+ */
+export const PromptInputTools = (props: React.ComponentProps<typeof ark.div>) => {
+  const { className, slot, ...rest } = props;
+
+  return (
+    <ark.div
+      // A control wider than the group is held to it rather than run past the composer's edge.
+      className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-1 *:max-w-full *:overflow-hidden", className)}
+      {...rest}
+      data-slot={slot ?? "prompt-input-tools"}
     />
   );
 };

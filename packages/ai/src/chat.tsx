@@ -12,11 +12,13 @@ import { MessageMarkdown } from "./markdown.js";
 import { Message, MessageContent, MessageList } from "./message.js";
 import {
   PromptInput,
+  PromptInputHeader,
   type PromptInputMention,
   PromptInputSubmit,
   type PromptInputSubmitTranslations,
   PromptInputTextarea,
   PromptInputToolbar,
+  PromptInputTools,
 } from "./prompt-input.js";
 import { Reasoning, ReasoningContent, ReasoningTrigger } from "./reasoning.js";
 import type { Proposal } from "./task/index.js";
@@ -128,6 +130,14 @@ interface ChatOwnProps<M extends UIMessage> {
    */
   context?: React.ReactNode;
   /**
+   * What the next message carries, as pills above the field (`PromptInputHeader`) — the files a
+   * question is asked over, as Zed's agent panel holds its context above the message editor. Apart
+   * from `context` because the two wrap differently: a row of pills takes as many lines as it needs
+   * across the whole composer, and the controls beside Send stay one short row. Put in `context`,
+   * five pills and a picker wrapped one to a line in a narrow panel and pushed Send to the corner.
+   */
+  header?: React.ReactNode;
+  /**
    * What is waiting on the reader, drawn just above the composer whether or not the transcript has
    * started — the Assistant's edits to review, as Zed's agent panel holds *N files changed · Reject
    * all · Keep all* on top of its message editor. The host draws it whole; nothing here reads it.
@@ -215,7 +225,7 @@ function placesOf(text: string, streaming: boolean): ({ words: string; streaming
  * text as markdown, `reasoning` folded away, every tool call in its frame with the SDK's state.
  */
 export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
-  const { chat, tools = {}, data = {}, label, answers = [], empty, proposing = false, notice, context, pending, mentions, onMention, describe, after, translations, className } = props;
+  const { chat, tools = {}, data = {}, label, answers = [], empty, proposing = false, notice, context, header, pending, mentions, onMention, describe, after, translations, className } = props;
   // One shape for both arms: a string's message is its text, unless the host says otherwise.
   const proposals = props.proposals as readonly Proposal<unknown>[] | undefined;
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
@@ -256,6 +266,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
             else ask(draft);
           }}
         >
+          {header !== undefined && <PromptInputHeader>{header}</PromptInputHeader>}
           <PromptInputTextarea
             mentions={mentions}
             onChange={(event) => setDraft(event.target.value)}
@@ -267,7 +278,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
             value={draft}
           />
           <PromptInputToolbar>
-            {context}
+            <PromptInputTools>{context}</PromptInputTools>
             <PromptInputSubmit status={chat.status} translations={translations} />
           </PromptInputToolbar>
         </PromptInput>
@@ -524,9 +535,13 @@ function ChatFrame(props: ChatFrameProps) {
         <ConversationContent>{children}</ConversationContent>
         <ConversationScrollButton />
       </Conversation>
-      {strip}
-      {pending}
-      {composer}
+      {/* The foot is inset as the transcript is (`ConversationContent`'s `px-4`): flush, a composer
+          in a docked panel ran into the panel's edges and its corner into the panel's own. */}
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        {strip}
+        {pending}
+        {composer}
+      </div>
     </ark.div>
   );
 }
@@ -564,6 +579,7 @@ export function ChatSkeleton(props: ChatSkeletonProps) {
         <PromptInput inert>
           <PromptInputTextarea disabled placeholder={t.placeholder} />
           <PromptInputToolbar>
+            <PromptInputTools />
             <PromptInputSubmit disabled />
           </PromptInputToolbar>
         </PromptInput>
