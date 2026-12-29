@@ -1,13 +1,11 @@
-import { jsonSchema, isStepCount, tool, ToolLoopAgent, type JSONSchema7, type LanguageModel, type StepResult, type Tool, type ToolSet } from "ai";
-import { answerRelation, ask, askAnswer, fieldsOf, found, valuesOf, type AskInput } from "./ask.js";
+import { jsonSchema, isStepCount, tool, ToolLoopAgent, type LanguageModel, type Tool, type ToolSet } from "ai";
+import { answerRelation, askAnswer, checkSpec, fieldsOf, found, valuesOf, type AskInput, type AskSpec } from "./ask.js";
 import { readSql } from "./ask-sql.js";
 import { readingSchema, specOf, type AskReading } from "./ask-reading.js";
-import { readAnswer, type QueryRow } from "./read.js";
-import { verify } from "../task/index.js";
-import type { AskOutput } from "./ask-chat.js";
+import { readAnswer, type AnswerOutput, type QueryRow } from "./read.js";
 import type { Engine as PageEngine } from "@kanzo-tech/mosaic/engine";
 
-/** The graph and the page's engine the agent runs on — as `useAskChat`'s — which reads its statements and its answers' tiles. */
+/** The graph and the page's engine the agent runs on, which reads its statements and its answers' tiles. */
 export type AskOver = Pick<AskInput, "graph"> & { readonly engine: PageEngine };
 
 /**
@@ -20,18 +18,19 @@ export type AskOver = Pick<AskInput, "graph"> & { readonly engine: PageEngine };
  * cells), and it flagged street names a query read («8 Ave & E 14 St») while passing any 29 that any
  * cell held — a false alarm and a false assurance at once. What would bring one back: a provider
  * that cites the tool result each figure came from, as Anthropic's search-result citations do for text.
- * The same agent runs on a model in the page and on one a host reaches; only the model, how far a
- * host lets it go (`steps`) and how many rows it reads (`rows`), change.
+ * **One agent, whatever the model**: a model in the page (Qwen through WebLLM) and one a host reaches
+ * are the same `ToolLoopAgent` with the same tools; only the model, how far a host lets it go
+ * (`steps`) and how many rows it reads (`rows`), change. There is no path of the page's own: a small
+ * model's misses are the agent's to measure, not a second pipeline's to cover.
  *
- * Its tools are Ask's own pieces, so there is one way to look up a value, one way to run a statement
- * and one way to draw an answer: `found` is the lookup the reading does, `readSql` the oracle the
- * second reading's statement passes (one `SELECT`, the page's tables, no table function), and `show`
- * is the reading the page's model writes, made a spec and read as the `AnswerCard` every Ask answer
- * is — so a chart the agent shows goes on a dashboard as any other answer does.
+ * Its tools are one way each: `find` looks a value up (`found`), `query` runs a statement through
+ * `readSql` (one `SELECT`, the page's tables, no table function), and `show` takes a short reading
+ * (`specOf`) that the graph makes a spec, checks (`checkSpec`) and reads as the `AnswerCard` — so a
+ * chart the agent shows goes on a dashboard as any other tile does.
  *
- * **What would reverse it:** a held-out set of analysis questions where a model in the page, given
- * these tools, answers wrong without a word more often than the one-shot reading does on the same
- * questions — then the page keeps the reading and only a reached model runs this.
+ * **What would reverse it:** a held-out set of analysis questions where the model in the page, given
+ * these tools, answers wrong without a word so often that the page is better off with no answer —
+ * then the page offers the reached model only, still with this agent.
  */
 
 /** What the agent is given: the graph and its engine, the model, and how many steps it may take. */
@@ -39,12 +38,6 @@ export interface AskAgentOptions extends AskOver {
   readonly model: LanguageModel;
   /** At most this many model calls, the last one the answer. A model in the page is given fewer. */
   readonly steps?: number;
-  /**
-   * Who decides the steps. `"agent"` (the default): the model, up to `steps`. `"search"`: the loop —
-   * one `find`, then `query` until a statement reads rows (at most `SEARCH_QUERIES`), then the answer.
-   * The same tools and the same loop; only who picks the next tool changes.
-   */
-  readonly mode?: "agent" | "search";
   /**
    * How many of a statement's rows the model reads, by default {@link ROWS}. The person reads them all
    * (up to the engine's cap): the tool's output is every row, and only what goes to the model
@@ -60,27 +53,6 @@ export const ROWS = 20;
 
 /** The model calls a host lets the agent make when it names none: a lookup, a few statements and the answer. */
 const STEPS = 8;
-
-/** The statements a search may write: one, and one more when the first is refused or reads nothing. */
-const SEARCH_QUERIES = 2;
-
-/** Whether a step's `query` read rows: what ends a search. */
-const read = (step: Pick<StepResult<ToolSet>, "toolResults">) =>
-  step.toolResults.some((r) => {
-    const output = r.output as AskQueryOutput | undefined;
-    return typeof output === "object" && output !== null && "rows" in output && output.rows.length > 0;
-  });
-
-/**
- * A search's steps, fixed by the loop: `find` first, `query` until one reads rows, then the answer
- * with no tool. A small model given the choice measured looping on an empty `find` and ending on a
- * tool call; here it only ever writes the next argument, which is what the one-shot reading asked of it.
- */
-function searchStep({ stepNumber, steps }: { stepNumber: number; steps: readonly Pick<StepResult<ToolSet>, "toolResults">[] }) {
-  if (stepNumber === 0) return { activeTools: ["find" as const], toolChoice: { type: "tool" as const, toolName: "find" as const } };
-  if (stepNumber > SEARCH_QUERIES || read(steps.at(-1)!)) return { activeTools: [], toolChoice: "none" as const };
-  return { activeTools: ["query" as const], toolChoice: { type: "tool" as const, toolName: "query" as const } };
-}
 
 const INSTRUCTIONS = `You answer questions about a graph's data by running DuckDB SQL over its tables, then answering in a few plain sentences.
 Each vertex type is a table of its name, its key the column id and its properties the others; each edge type is a table of two columns, src and dst, the ids of its source and its destination.
@@ -121,6 +93,9 @@ export type AskQueryOutput = { readonly rows: readonly QueryRow[]; readonly coun
 /** What `find` hands back: where values named in some words are written, or why none are. */
 export type AskFindOutput = readonly { readonly table: string; readonly property: string; readonly value: string }[] | string;
 
+/** An answer as `show` read it: the card's rows, with the spec they were read for. */
+type AskOutput = AnswerOutput & { readonly spec: AskSpec };
+
 /** What `show` hands back: the answer as its card draws it, or why the reading is not one. */
 export type AskShowOutput = (AskOutput & { readonly ref: string }) | { readonly refused: string };
 
@@ -159,24 +134,8 @@ function readBack(output: AskQueryOutput | AskShowOutput, rows: number) {
   };
 }
 
-/**
- * `show`'s schema: the reading's, over every type of the graph and its commonest values — and a
- * pinned value written as `Type.property=value` with any value, since `find` may have found one that
- * is not among the commonest.
- */
-function showSchema(input: Pick<AskInput, "graph">, values: Readonly<Record<string, readonly string[]>>): JSONSchema7 {
-  const { graph } = input;
-  const schema = readingSchema({ graph, question: "", engine: undefined as never }, { types: graph.vertexTypes.map((t) => t.type), values, found: [] });
-  const fields = graph.vertexTypes.flatMap((t) => fieldsOf(graph, t.type).map((f) => `${t.type}.${f.name}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  const filters = schema.properties!.filters as JSONSchema7;
-  const items = (filters.items as JSONSchema7 | undefined)?.anyOf as JSONSchema7[] | undefined;
-  const is = items?.find((f) => (f.properties as Record<string, unknown> | undefined)?.is);
-  if (is && fields.length) is.properties = { is: { type: "string", pattern: `^(${fields.join("|")})=.+$` } };
-  return schema;
-}
-
 /** The agent's tools over `input`: `find`, `query` and `show`; the model reads `rows` of each statement. */
-export function askTools(input: AskOver, options: { rows?: number; values?: Readonly<Record<string, readonly string[]>> } = {}): AskTools {
+export function askTools(input: AskOver, options: { rows?: number } = {}): AskTools {
   const rows = options.rows ?? ROWS;
   // What refused each statement already run: Qwen3.5-9B sent one failing statement seven times over.
   const refused = new Map<string, string>();
@@ -186,7 +145,7 @@ export function askTools(input: AskOver, options: { rows?: number; values?: Read
       description: "Find how values named in some words are written in the data: which table and property hold them.",
       inputSchema: jsonSchema<{ words: string }>({ type: "object", properties: { words: { type: "string" } }, required: ["words"], additionalProperties: false }),
       execute: async ({ words }, { abortSignal }): Promise<AskFindOutput> => {
-        const values = (await found({ ...input, question: words }, abortSignal)).map((f) => ({ table: f.type, property: f.property, value: f.value }));
+        const values = (await found(words, input, abortSignal)).map((f) => ({ table: f.type, property: f.property, value: f.value }));
         // An empty list said nothing: Qwen3.5-9B asked again for the same words six times running.
         return values.length ? values : `No value in the data is written as any of «${words}». find looks up values, not tables or properties: those are listed in the instructions.`;
       },
@@ -204,7 +163,7 @@ export function askTools(input: AskOver, options: { rows?: number; values?: Read
       execute: async ({ sql }): Promise<AskQueryOutput> => {
         const again = refused.get(sql.trim());
         if (again !== undefined) return { refused: `This exact statement already failed: ${again} Write a different one.` };
-        const read = await readSql(sql, { ...input, question: "" });
+        const read = await readSql(sql, input);
         if ("refused" in read) refused.set(sql.trim(), read.refused);
         return "refused" in read ? read : { rows: read.rows, count: read.rows.length };
       },
@@ -213,14 +172,14 @@ export function askTools(input: AskOver, options: { rows?: number; values?: Read
     show: tool({
       description:
         "Show the person the answer as a chart, a figure or a table, once a query has found it: what is measured, what it is broken down by or lists, and its filters, in the names of the tables. Use it when the answer compares, breaks down or ranks; the person can add it to a dashboard.",
-      inputSchema: jsonSchema<AskReading>(showSchema(input, options.values ?? {})),
+      inputSchema: jsonSchema<AskReading>(readingSchema(input.graph)),
       execute: async (reading, { abortSignal }): Promise<AskShowOutput> => {
         const read = specOf(reading, input.graph);
         if ("wrong" in read) return { refused: read.wrong };
         if ("ways" in read) return { refused: "The types it names are linked more than one way; a query can show it instead." };
         const { spec } = read;
-        const verdict = await verify(ask, spec, { ...input, question: "" });
-        if (!verdict.ok) return { refused: "findings" in verdict ? verdict.findings.map((f) => f.message).join(" ") : verdict.decision.question };
+        const wrong = await checkSpec(spec, input);
+        if (wrong.length > 0) return { refused: wrong.map((f) => f.message).join(" ") };
         const answer = askAnswer(spec, input, `agent-${++shown}`);
         if (!answer) return { refused: "Its pattern is not the graph's." };
         const output = await readAnswer(answer, answerRelation(spec.match, input.graph), { ...input, signal: abortSignal });
@@ -234,15 +193,13 @@ export function askTools(input: AskOver, options: { rows?: number; values?: Read
 /** The agent: the schema in its instructions, `askTools`, and at most `steps` model calls. */
 export async function askAgent(options: AskAgentOptions, signal?: AbortSignal): Promise<ToolLoopAgent<never, AskTools>> {
   const values = await valuesOf(options.graph, options.engine, signal);
-  const search = options.mode === "search";
-  const steps = search ? SEARCH_QUERIES + 2 : (options.steps ?? STEPS);
+  const steps = options.steps ?? STEPS;
   return new ToolLoopAgent({
     model: options.model,
     instructions: `${INSTRUCTIONS}\n\n${schemaOf(options, values)}`,
-    tools: askTools(options, { rows: options.rows, values }),
+    tools: askTools(options, { rows: options.rows }),
     stopWhen: isStepCount(steps),
     // The last call answers: a loop that ends on a tool call ends with nothing to show.
-    prepareStep: (step) =>
-      search ? searchStep(step) : step.stepNumber === steps - 1 ? { toolChoice: "none" as const, activeTools: [] } : {},
+    prepareStep: ({ stepNumber }) => (stepNumber === steps - 1 ? { toolChoice: "none" as const, activeTools: [] } : {}),
   });
 }

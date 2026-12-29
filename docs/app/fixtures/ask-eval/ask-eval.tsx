@@ -1,14 +1,14 @@
 "use client";
 
-import { MosaicProvider, useMosaic } from "@kanzo-tech/mosaic/react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { MosaicProvider } from "@kanzo-tech/mosaic/react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { attachWritten } from "@/lib/attach-graph";
-import { Question, QuestionChoice, QuestionChoices, QuestionPrompt, Show, Skeleton } from "@kanzo-tech/ui";
+import { Show, Skeleton } from "@kanzo-tech/ui";
 import { engine, type Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
 import { Dashboard, FilterBar, type DashboardSpec } from "@kanzo-tech/analytics";
-import { Chat, ModelBadge } from "@kanzo-tech/ai";
-import { AnswerCard, AskSteps, useAskChat, type AskOutput, type AskTurn, type AskWork } from "@kanzo-tech/ai/data";
+import { Chat, ModelBadge, useAgentChat } from "@kanzo-tech/ai";
+import { AnswerCard, askAgent, type AskShowOutput } from "@kanzo-tech/ai/data";
 import { configureLocalModel, loadLocalModel, localModel, localModelLoad, watchLocalModel } from "@kanzo-tech/ai/local";
 
 /**
@@ -24,13 +24,12 @@ import { configureLocalModel, loadLocalModel, localModel, localModelLoad, watchL
  *   keasy's. A test that registered a script for that id has registered its provider, which
  *   `localModel` resolves as it resolves WebLLM's.
  *
- * Ask's three parts as keasy draws them (`web/src/components/ask-parts.tsx`): the answer's card, the
- * steps, and a decision as `Question` — the two readings differing, or a type reached two ways — which
- * the runner records and never answers. Each of the last two also carries its data as `data-ask-*`,
- * the SQL of both readings and the options with what each read, so a result says why it asked.
+ * Ask as keasy runs it: `askAgent`, the one agent every model runs, behind `Chat`, with each chart
+ * `show` draws as its `AnswerCard`. A query step is drawn as `Chat` draws any tool; the runner reads
+ * the reply and the cards.
  *
- * Nothing else: no offers, no chips, no dashboard to add to. They are not what a case scores, and a
- * model asked for offers beside the question is a model slower to answer it.
+ * Nothing else: no offers, no dashboard to add to. They are not what a case scores, and a model
+ * asked for offers beside the question is a model slower to answer it.
  */
 
 /** The model a run measures unless `?model=` names another: what keasy's pages run. */
@@ -140,43 +139,39 @@ function Ask({ attached, model }: { attached: Attached; model: string }) {
   useEffect(() => {
     loadLocalModel().catch(() => {}); // Not lost: the badge says it failed, and why.
   }, [model]);
-  // Under the page's one selection: an answer is read under its filter, and must reach its pattern.
-  const { selection } = useMosaic();
-  const chat = useAskChat({ model: asked, engine: attached.engine, graph: attached.graph, selection });
+  // The agent is built once its schema's commonest values are read; until then the panel is a skeleton.
+  const [agent, setAgent] = useState<Awaited<ReturnType<typeof askAgent>> | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    askAgent({ model: asked, graph: attached.graph, engine: attached.engine }, controller.signal).then(
+      (built) => !controller.signal.aborted && setAgent(built),
+      () => {}, // An abort: the panel is gone.
+    );
+    return () => controller.abort();
+  }, [asked, attached]);
 
   return (
     <aside aria-label="Ask" className="flex min-h-0 flex-col border-s p-2">
-      <Chat
-        chat={chat}
-        context={<ModelBadge load={load} />}
-        data={{
-          answer: (part, { stopped }) => <AnswerCard answer={part.data as AskOutput} graph={attached.graph} stopped={stopped} />,
-          steps: (part) => (
-            <div data-ask-steps={JSON.stringify(part.data)}>
-              <AskSteps steps={part.data as AskWork} />
-            </div>
-          ),
-          ask: (part) => {
-            const { decision } = part.data as AskTurn;
-            if (!decision) return null;
-            return (
-              <div data-ask-decision={JSON.stringify(decision)}>
-                <Question name={decision.id} value={null}>
-                  <QuestionPrompt>{decision.question}</QuestionPrompt>
-                  <QuestionChoices>
-                    {decision.options.map((option) => (
-                      <QuestionChoice key={option.id} value={option.id}>
-                        {option.label}
-                      </QuestionChoice>
-                    ))}
-                  </QuestionChoices>
-                </Question>
-              </div>
-            );
-          },
-        }}
-        translations={{ placeholder: PLACEHOLDER }}
-      />
+      {agent ? <Panel agent={agent} graph={attached.graph} load={<ModelBadge load={load} />} /> : <Skeleton className="h-full" />}
     </aside>
+  );
+}
+
+/** The chat over the agent: its charts drawn as answer cards, placed where the reply places them. */
+function Panel({ agent, graph, load }: { agent: Awaited<ReturnType<typeof askAgent>>; graph: Graph; load: ReactNode }) {
+  const chat = useAgentChat(agent);
+  return (
+    <Chat
+      answers={["show"]}
+      chat={chat}
+      context={load}
+      tools={{
+        show: (part, { stopped }) => {
+          const output = part.state === "output-available" ? (part.output as AskShowOutput) : undefined;
+          return output && !("refused" in output) ? <AnswerCard answer={output} graph={graph} stopped={stopped} /> : null;
+        },
+      }}
+      translations={{ placeholder: PLACEHOLDER }}
+    />
   );
 }

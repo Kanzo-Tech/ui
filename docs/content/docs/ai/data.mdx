@@ -1,28 +1,30 @@
 ---
 title: Ask your data
-description: Ask — questions about data answered with a dashboard tile over a pattern of the graph, from a spec the model fills out of enums the page generated, read by the graph's own match — the types it may answer about, the chat it runs in, the questions to start from, and the card each answer is drawn in — @kanzo-tech/ai/data.
+description: Ask — an agent over the page's DuckDB that looks values up, runs its own SQL and shows charts the graph checks, each a dashboard tile drawn in its card, whatever model answers; the questions to start from, and the card each chart is drawn in — @kanzo-tech/ai/data.
 ---
 
-`@kanzo-tech/ai/data` is `Chat` pointed at data. A question gets one answer, a **dashboard tile over
-a pattern**. The model fills a **spec** (the pattern, how it is shown, its conditions) out of enums the
-page generated from the graph, and writes no SQL: the graph's own `match` reads it, as a
-[dashboard's pattern](/docs/analytics/dashboard#patterns) is read
-([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx)). The live
-version is the **Ask** panel of [Discover](/docs/showcases/keasy#discover): a recorded model, every
-tile read for real.
+`@kanzo-tech/ai/data` is `Chat` pointed at data. **Ask is one agent**, the AI SDK's `ToolLoopAgent`,
+the same whatever model answers it: a model in the page (Qwen through WebLLM, `localModel`) or one
+the host reaches. It looks up how values are written (`find`), runs its own DuckDB SQL over the
+graph's tables (`query`), and **shows a chart** (`show`): a short reading the graph makes a
+[dashboard tile over a pattern](/docs/analytics/dashboard#patterns), checks with its own `match`,
+and reads on the page's engine. Then it answers in words, each chart placed where it belongs. The
+live version is the **Ask** panel of [Discover](/docs/showcases/keasy#discover): a recorded model,
+every tile read for real.
 
 | | For |
 | --- | --- |
-| `useAskChat` | The chat: one run of the `ask` Task per question, its answer read on the page's engine — `Chat` draws it |
-| `askOffers` | Questions to start from, read off the graph's schema with no model, each checked by Ask's oracles |
-| `ask` | The Task — linker, schema, oracles — for a host that runs it with `runTask` outside a chat |
-| `AnswerCard` | The card an answer is drawn in: the dashboard's own tile, with *Filter the page to these rows* and *Add to the dashboard* in its header |
+| `askAgent` | The agent: the graph's tables in its instructions, its three tools, at most `steps` model calls — `useAgentChat` runs it and `Chat` draws it |
+| `askTools` | The same three tools, for a host that builds its own agent |
+| `askOffers` | Questions to start from, read off the graph's schema with no model, each checked by the graph |
+| `questionOf` | A spec in words, as a reader would ask it: what a pill sends |
+| `AnswerCard` | The card a chart is drawn in: the dashboard's own tile, with *Filter the page to these rows* and *Add to the dashboard* in its header |
 
 ## Usage
 
 ```tsx
-import { Chat, ChatSkeleton } from "@kanzo-tech/ai";
-import { AnswerCard, askEdit, askOffers, useAskChat, type AnswerCardProps, type AskOutput } from "@kanzo-tech/ai/data";
+import { Chat, ChatSkeleton, useAgentChat } from "@kanzo-tech/ai";
+import { AnswerCard, askAgent, askOffers, questionOf, type AnswerCardProps, type AskShowOutput } from "@kanzo-tech/ai/data";
 import { localModel } from "@kanzo-tech/ai/local";
 import { DiagnosticList, Problem } from "@kanzo-tech/ui";
 import type { Engine } from "@kanzo-tech/mosaic/engine";
@@ -35,8 +37,14 @@ const model = localModel();
 
 ```tsx
 function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Graph; dashboards: Dashboards; onAdd: AnswerCardProps["onAdd"] }) {
+  // Built once the schema's commonest values are read, which its instructions list.
+  const agent = useQuery({ queryKey: ["agent", jobId], queryFn: ({ signal }) => askAgent({ model, engine, graph }, signal) });
+  return agent.data ? <AskChat agent={agent.data} {...{ engine, graph, dashboards, onAdd }} /> : <ChatSkeleton />;
+}
+
+function AskChat({ agent, engine, graph, dashboards, onAdd }) {
+  const chat = useAgentChat(agent);
   const { selection } = useMosaic();
-  const chat = useAskChat({ model, engine, graph, selection });
   // Cached per data space and per filter.
   const offers = useQuery({
     queryKey: ["offers", jobId, String(selection.predicate(null))],
@@ -44,6 +52,7 @@ function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Grap
   });
   return (
     <Chat
+      answers={["show"]}
       chat={chat}
       notice={
         offers.isError && (
@@ -52,35 +61,79 @@ function Ask({ engine, graph, dashboards, onAdd }: { engine: Engine; graph: Grap
           </DiagnosticList>
         )
       }
-      message={askEdit}
+      message={(spec) => ({ text: questionOf(spec) })}
       proposals={offers.data ?? []}
       proposing={offers.isFetching}
-      data={{
-        answer: (part, { stopped }) => (
-          <AnswerCard answer={part.data as AskOutput} dashboards={dashboards} graph={graph} onAdd={onAdd} stopped={stopped} />
-        ),
+      tools={{
+        show: (part, { stopped }) => {
+          const output = part.state === "output-available" ? (part.output as AskShowOutput) : undefined;
+          return output && !("refused" in output) ? (
+            <AnswerCard answer={output} dashboards={dashboards} graph={graph} onAdd={onAdd} stopped={stopped} />
+          ) : null;
+        },
       }}
     />
   );
 }
 ```
 
-`graph` is the page's `Graph`, and it is all Ask is given: each field's kind and role, and the
-commonest values of few-valued properties, read once per graph. Until the graph is read, draw
-`<ChatSkeleton />`, the same layout. `askOffers` is a promise, so the host caches it (TanStack Query,
-keyed per data space and filter); a failure is drawn in the pills' place through `notice`
+`graph` is the page's `Graph`, and it is all Ask is given: its tables, each field's kind, and the
+commonest values of few-valued properties, read once per agent. `answers={["show"]}` tells `Chat`
+that a chart is part of the answer, placed by its `[[ref]]` line, and not a step folded away
+([Answers](/docs/ai/chat)). `askOffers` is a promise, so the host caches it (TanStack Query, keyed
+per data space and filter); a failure is drawn in the pills' place through `notice`
 ([Before the first question](/docs/ai/chat#before-the-first-question)).
 
 ## What the model is told
 
-Ask is offered each type with its fields as a [dashboard](/docs/analytics/dashboard) reads them
-(`patternColumns`, `fieldStats`, `plotRelation`), and the first six commonest values of a
-few-valued property. Nothing is read from the engine for the fields, so the model, the dashboard and
-the card are told the same figures, and *Add to the dashboard* adds a tile the dashboard can draw.
+Ask's instructions list each vertex type as a table of its name, its key `id` and its properties,
+each edge type as a table of `src` and `dst`, and the first six commonest values of a few-valued
+property. A chart's fields are what a [dashboard](/docs/analytics/dashboard) reads them as
+(`patternColumns`, `fieldStats`, `plotRelation`): nothing is read from the engine for them, so the
+model, the dashboard and the card are told the same figures, and *Add to the dashboard* adds a tile
+the dashboard can draw.
 
 *Held by* `packages/ai/src/data/answer.test.ts`, "describes a pattern's fields from the graph, each
 variable.property, beside a column per vertex for its index"; "reads nothing from the engine: what a
 field is and holds is the graph's".
+
+## The agent
+
+`askAgent(options, signal?)` is a `ToolLoopAgent`; run it with `useAgentChat` and draw it with `Chat`.
+
+1. **`find(words)`** looks up how values named in some words are written: every distinct value of
+   every text property, matched whole or spelt alike, never a word inside a longer value.
+2. **`query({ title, sql })`** runs one `SELECT` over the page's tables on the page's engine. A
+   second statement, a table function or a table that is not the graph's is refused with why, and the
+   model writes another. The person reads every row (up to 1,000); the model reads the first `rows`
+   and is told how many there were, so it draws no conclusion from part of a list as if it were whole.
+3. **`show(reading)`** draws a chart: what is measured, what it is broken down by or lists, its
+   filters and its ranking, in the tables' names. The graph makes it a spec along the one shortest
+   path between the types it names, checks it (`ask/alternate`, `ask/unnamed`, `ask/no-match`,
+   `ask/unmatched`, a tile `parseTile` refuses), and reads it on the page's engine **under the page's
+   chips**. What is wrong goes back to the model as the tool's answer, at its pointer; two shortest
+   paths are refused, for a query to answer instead. Its output is an `AskShowOutput`, the answer
+   `AnswerCard` draws and a `ref`, `chart-1`, that the reply places.
+
+The last model call answers with no tool, so a turn never ends on a call. Every number in the reply
+comes from a query's rows or a chart's; no check compares the words with the rows, for the reason
+`ask-agent.ts` gives.
+
+| Option | Type | |
+| --- | --- | --- |
+| `model` | `LanguageModel` | The host's — `localModel(…)`, or one it reaches. Nothing here names a model |
+| `engine` | `Engine` | The page's — `engine()` — which reads every statement and every chart |
+| `graph` | `Graph` | The graph the tables and patterns are — the provider's |
+| `steps` | `number` | At most this many model calls, the last the answer (8) |
+| `rows` | `number` | How many of a statement's rows the model reads (20). A host whose model leaves the page sets it, since it is what of the data leaves with each step |
+
+*Held by* `packages/ai/src/data/ask-agent.test.ts`, "runs the model's statement on the engine and
+hands the rows back before it answers"; "hands back what refused a statement that reads outside the
+page's tables"; "hands the person every row and the model the first `rows`, told how many there were";
+"shows a breakdown as the answer its card draws, read on the page's engine".
+`packages/ai/src/data/ask.test.ts`, "says what the graph refuses: an unnamed vertex, an edge it lacks, a
+property, a count, a chip out of reach". `packages/ai/src/data/ask-reading.test.ts`, "reaches a type
+the reading names along the one shortest path, which the oracles accept".
 
 ## The answer
 
@@ -91,10 +144,10 @@ interface Answer {
 }
 ```
 
-An answer is a pattern and a [dashboard tile](/docs/analytics/dashboard-spec#tile) holding the whole
-question, conditions (`where`) and ranking (`top`) included, so an added answer is still *Physics
-prizes by university*. The model writes an `AskSpec`, the tile without the `id` and `span` the page
-gives, plus `match`:
+A chart is a pattern and a [dashboard tile](/docs/analytics/dashboard-spec#tile) holding the whole
+question, conditions (`where`) and ranking (`top`) included, so an added chart is still *Physics
+prizes by university*. `show`'s reading becomes an `AskSpec`, the tile without the `id` and `span`
+the page gives, plus `match`:
 
 ```json
 {
@@ -107,158 +160,33 @@ gives, plus `match`:
 }
 ```
 
-`match` is a vertex, then an edge and a vertex, any number of times, each named; the first is what
-is counted, and every field is `variable.property`. The schema's enums hold only the types and edges
-within three edges of the linked types, so a provider decoding against it cannot invent one.
-
-**An answer compiles with what a dashboard compiles with**: `relationOver`, `plotRelation` and
-[`tileQuery`](/docs/analytics/dashboard-spec#reading-it-back), under the page's crossfilter. **What
-the spec cannot say gets no answer**: a ratio, a window or a pattern the graph does not match is
-said to the reader, with no SQL fallback.
+**A chart compiles with what a dashboard compiles with**: `relationOver`, `plotRelation` and
+[`tileQuery`](/docs/analytics/dashboard-spec#reading-it-back), under the page's crossfilter. A chip
+on another pattern reaches it as it reaches a tile; one with no way across keeps none of its rows,
+and the card says so.
 
 *Held by* `packages/ai/src/data/answer.test.ts`, "reads its tile's rows with the one compiler the
 dashboard's tile reads"; "reads across the pattern's edges: whom the women know, by gender, ranked";
 "counts the pattern's first vertex once, whatever rows its edges make: who knows anyone, by gender".
-
-## Ask
-
-`useAskChat(options)` is `useChat` over a transport that runs the `ask` Task once per question, in
-the page, and writes a `data-answer` part (as asked, then again once read) with the answer in words
-above it, and its steps as it goes. There is no tool loop:
-
-1. **The linker** keeps the types the question names, their neighbours, the previous answer's type
-   and the types the page's chips are on, so a small model reads a small vocabulary.
-2. **The model fills the spec**, `{ match, show, where?, top? }`, once, with `generate` and
-   `Output.object`. A follow-up (*and in Germany?*) is told the previous spec.
-3. **The pattern is matched**: `ask/alternate`, `ask/unnamed`, `ask/no-match` and `ask/unmatched` are findings at
-   their pointer, and the model repairs, three attempts in all. When none holds, the reply says it
-   could not answer, and the findings are the write step's detail.
-4. **The tile compiles** with `parseTile`.
-5. **It is read** on the page's engine under the page's chips.
-6. **The answer is said in words** — unless it is one figure, which its card says alone: the same
-   number in words above it would be the answer twice, and no model is asked. By the `explain` Task: the model is given the question, what the
-   query read and its first 20 rows, and writes one to three sentences. Its oracle, `cites`, holds
-   every figure it writes to one the rows (or the question) hold, as written — rounded to its
-   decimals, or a share as a percentage — so a sum it did in its head is refused; and `whole` holds an
-   answer of five rows or fewer to every row's figure, the row with no value too. Two attempts; when
-   neither holds, when the model fails on it (the card is read; only a stop ends the turn), and for a spec edited with a chip, which asks no model, the sentence is written from
-   the rows with `Intl` (*Physics leads with 230, then Chemistry with 200.*). The card is titled as the
-   question reads (*Nodes by kind, where hall is amber*) unless the spec titles it.
-
-**The steps are a `data-steps` part**, an `AskWork`, `{ steps, ms? }`, rewritten in place under one
-id: `read` the question, `write` the query, `run` it (with its `sql`, the statement the card reads,
-and how many rows), `answer` in words, each `active` then `complete`, and `ms` once the turn is done.
-Draw it with `AskSteps`, a `Reasoning` fold over a `ChainOfThought`: open while Ask works, folded to
-*Ran 1 query · 3.2 s* once it is done, or *Ran no query* when the turn ended before one ran. The SQL
-is the statement as it is, wrapped, in a box that scrolls past a few lines. What the oracles found is
-worded for the model and stays with it: a question Ask could not answer says so in one sentence.
-
-It reads through `engine.query`, not the coordinator's queue, which a hidden tab never flushes, and
-*Stop* rejects the wait at once. A chip on another pattern reaches the answer as it reaches a tile;
-one with no way across keeps none of its rows, and the reply says so.
-
-| Option | Type | |
-| --- | --- | --- |
-| `model` | `LanguageModel` | The host's — `localModel(…)`. Nothing here names a model |
-| `engine` | `Pick<Engine, "query">` | The page's — `engine()` — so an answer is read on its one connection, outside the queue |
-| `graph` | `Graph` | The graph the patterns are read over — the provider's |
-| `selection` | `Selection` | The page's crossfilter: an answer must reach its chips, and is read under them |
-| `translations` | `Partial<AskChatTranslations>` | Every word the replies write: `leading`, the sentence after a chart, from its leading groups; `empty`, `hidden` and `failed`; `rows` and `again`, the steps' details |
-
-The options are read anew on every question. Each turn keeps its spec as a `data-ask` part, an
-`AskTurn`. An answer is a TanStack Query query keyed by its statement, so the same answer under the
-same chips is read once; it never retries and *Stop* cancels it. A `data-answer` part holds an
-`AnswerOutput`, `{ answer, rows?, truncated?, under?, unanswered? }` (1,000-row cap; `under` the
-clauses it was read under; `unanswered` those its pattern cannot answer); `AskOutput` adds the spec.
-
-**A decision is a data part, answered by the option's id.** When an oracle needs the person, the
-turn ends with a `data-ask` part holding a `Decision`. Draw it with the [question part](/docs/ai/chat)
-and send `askEdit(turn.spec, { [decision.id]: option })`:
-
-```tsx
-ask: (part) => {
-  const turn = part.data as AskTurn;
-  if (!turn.decision) return null;
-  return (
-    <Question name={turn.decision.id} onValueChange={(d) => chat.sendMessage(askEdit(turn.spec, { [turn.decision!.id]: String(d.value) }))}>
-      <QuestionPrompt>{turn.decision.question}</QuestionPrompt>
-      <QuestionChoices>
-        {turn.decision.options.map((o) => <QuestionChoice key={o.id} value={o.id}>{o.label}</QuestionChoice>)}
-      </QuestionChoices>
-    </Question>
-  );
-},
-```
-
-*Held by* `packages/ai/src/data/ask-chat.test.ts`, "answers with the tile the Task's spec is, read on
-the page's engine, and words written from its rows"; "shows its steps as it goes — the question read,
-the query written and run with its SQL, the answer written"; "writes the template's words when the
-model's cite a figure the rows do not hold"; "words a bar chart's leading groups with Intl,
-ties named together, through its translations"; "asks a decision as a data part, and settles it by
-the option the reply picks, not by its words"; "reads an answer asked again under the same chips
-once, on the host's client"; "ends the read with the chat's signal, keeps nothing of it, and reads
-again when asked again". `packages/ai/src/data/ask.test.ts`, "answers with the pattern the model wrote:
-prizes by university, under a chip on the prizes"; "sends a field the pattern does not have back, at
-its pointer, and takes the repair". `packages/ai/src/data/page-clauses.test.ts`, "crosses a chip on
-another pattern by the vertex both hold, as the page's tiles are crossed"; "carries a chip along the
-graph's one shortest path to a pattern that holds none of its vertices".
-
-**A chat with Ask is kept as every chat is** ([A chat kept](/docs/ai/chat#a-chat-kept)), and keeps
-structure only: `keep` defaults to `askKeep`, which cuts an answer's `rows` and leaves its spec, tile
-and clauses, and keeps the steps without their SQL or counts. On load each answer is read again under the page's chips as they are then. The reply
-sentence is kept as written and names figures, so have `keep` drop it where a figure must not be
-stored. Ask's three data parts are read through its own schemas; you pass no `dataPartSchemas`.
-
-*Held by* `packages/ai/src/data/ask-chat.test.ts`, "keeps the structure of an answer and none of its
-rows, and reads them again when the chat is loaded"; "keeps a turn's steps and not their SQL or counts";
-"writes the template's words when the model fails on them, the card already read". `packages/ai/src/data/explain.test.ts`, "refuses
-a figure the rows do not hold — a sum done in its head among them — and an empty answer"; "reads a figure with either separator, and a hyphen between numbers as no minus"; "holds an answer of a few rows to every one of them, the row with no value too";
-`packages/ai/src/data/ask-steps.test.tsx`, "is open on the step in hand while Ask works, and says how
-long it took once it is done".
-
-*Held by* `packages/ai/src/data/ask-parts.test.ts`, "reads back an answer and its turn as Ask wrote
-them, and nothing they do not hold"; "refuses an answer whose tile a dashboard would not read, or
-whose pattern is not one".
-
-## The chips
-
-**`AskChips` draws what an answer was read as, each part editable**: what is counted, what a chart is
-by, and each condition. Each chip offers values computed from the graph and accepted by Ask's
-oracles; taking one sends the edited spec, asked as it is, with no model call.
-
-```tsx
-answer: (part, { stopped }) => {
-  const answer = part.data as AskOutput;
-  return (
-    <>
-      <AnswerCard answer={answer} graph={graph} stopped={stopped} />
-      {answer.rows && <AskChips onChange={(next) => chat.sendMessage(askEdit(next))} over={{ graph, engine }} spec={answer.spec} />}
-    </>
-  );
-},
-```
-
-`verify(task, value, input)` from `@kanzo-tech/ai/task` is the same check without a model, for any Task.
-
-*Held by* `packages/ai/src/data/ask.test.ts`, "offers each slot's other values, as whole specs, a
-condition's as the graph answers them"; "offers a condition only any until its values are read".
-`packages/ai/src/data/ask-chat.test.ts`, "asks an edited spec as it is, with no model in between".
+`packages/ai/src/data/page-clauses.test.ts`, "crosses a chip on another pattern by the vertex both
+hold, as the page's tiles are crossed"; "carries a chip along the graph's one shortest path to a
+pattern that holds none of its vertices".
 
 ## The questions
 
 **`askOffers(options)` reads them off the graph's schema, with no model**, one type at a time: each
 type's chart — by one of its categories, else across an edge by a category of what it reaches and
 does not hold itself — then the count of each type not asked about, then the rest, until there are
-`count` (4), each checked by Ask's oracles. A category already offered waits at the back, so four
+`count` (4), each checked by the graph. A category already offered waits at the back, so four
 pills are four types while there are four with something to ask. A category is a few-valued categorical
-property its vertices share — a name that tells each apart is not one. The model's own offers took
-25–42 s for four on an Apple M4 Pro, and named values the data may not hold. Pressing a pill sends that spec itself,
-so a pill is always one the chat can answer. The page's chips are in its input: under a filter on
-one type, a type is offered only if one shortest path reaches the filtered one, since an answer over
-several (a person who wrote a comment, or liked it) would not say which it read.
+property its vertices share — a name that tells each apart is not one. Each is sent as the question
+`questionOf` words (*Laureates by gender*), which the agent answers as any other. The page's chips
+are in its input: under a filter on one type, a type is offered only if one shortest path reaches the
+filtered one, since an answer over several (a person who wrote a comment, or liked it) would not say
+which it read.
 
 *Held by* `packages/ai/src/data/ask.test.ts`, "offers questions read off the schema, no model asked,
-each one the oracles hold".
+each one the oracles hold"; "words a spec as a reader would ask it, in the graph's names".
 
 ## The answer card
 
@@ -309,7 +237,7 @@ which its pattern could not answer.
 
 | Prop | Type | |
 | --- | --- | --- |
-| `answer` | `AnswerOutput` | What a `data-answer` part holds, read or still being read |
+| `answer` | `AnswerOutput` | What `show` hands back, read or still being read |
 | `graph` | `Graph` | The graph Ask was given |
 | `stopped` | `boolean` | The read will never land — `Chat`'s `stopped` |
 | `dashboards` | `Dashboards` | The host's dashboards, as it draws them: whether the tile is on its pattern's. With `onAdd` |
@@ -370,7 +298,7 @@ Its reads are queries on your `QueryClient`, so one `QueryClientProvider` sits a
 </QueryClientProvider>
 ```
 
-The types are exported as `Answer`, `AnswerRelation`, `UnansweredClause`,
-`AnswerOutput`, `QueryRow`, `AskChatOptions`, `AskChatTranslations`, `AskMessage`,
-`AskOutput`, `AskTurn`, `AskChip`, `AskChipsProps`, `AskInput`, `AskSpec`, `AskContext`,
-`AnswerAdded`, `AnswerCardProps` and `AnswerCardTranslations`.
+The types are exported as `Answer`, `AnswerRelation`, `UnansweredClause`, `AnswerOutput`,
+`QueryRow`, `AskAgentOptions`, `AskQueryInput`, `AskQueryOutput`, `AskShowOutput`,
+`AskReading`, `AskInput`, `AskSpec`, `AnswerAdded`, `AnswerCardProps` and
+`AnswerCardTranslations`.

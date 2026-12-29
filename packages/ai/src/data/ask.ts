@@ -1,42 +1,35 @@
 import type { Engine, Graph, Pattern, VertexPattern } from "@kanzo-tech/graphar";
 import {
-  DASHBOARD_AGGREGATES,
-  DASHBOARD_CHART_TYPES,
   measureLabel,
   fieldStats,
   parseTile,
   patternColumns,
-  TILE_ROWS,
   type Condition,
   type FieldStat,
   type Tile,
 } from "@kanzo-tech/analytics";
 import type { Finding } from "@kanzo-tech/ui";
-import { jsonSchema, type JSONSchema7 } from "ai";
-import { defineTask } from "../task/index.js";
 import type { Answer, AnswerRelation } from "./answer.js";
 
 /**
- * **Ask as a Task** — `design/tasks#ask-from-agent-to-form`. The model fills a spec — the
- * pattern it reads, how it is shown, what it is narrowed to — as SQL/PGQ writes a `MATCH`: a vertex,
- * then an edge and a vertex, each vertex named, and every field `variable.property`. Nothing is
- * chosen for it and nothing of it is resolved here: the graph's own `match` is the oracle, and a
- * pattern or a field the graph does not have is a diagnostic at its pointer before anything runs.
+ * **What Ask's `show` writes, and what checks it.** A spec — the pattern it reads, how it is shown,
+ * what it is narrowed to — as SQL/PGQ writes a `MATCH`: a vertex, then an edge and a vertex, each
+ * vertex named, and every field `variable.property`. Nothing of it is resolved here: the graph's own
+ * `match` is the oracle (`checkSpec`), and a pattern or a field the graph does not have is a finding at
+ * its pointer before anything runs.
  */
 
 /**
- * What Ask is asked: the question, the graph and the page it is on. What each type and property is
- * and holds is the graph's — its descriptions, and the values it is asked for (`Graph.values`).
+ * What a spec is read over: the graph, the engine it is attached on, and the page it is on. What each
+ * type and property is and holds is the graph's — its descriptions, and the values it is asked for
+ * (`Graph.values`).
  */
 export interface AskInput {
-  readonly question: string;
   readonly graph: Graph;
   /** The engine the graph is attached on: what a property's values are read on. */
   readonly engine: Engine;
   /** The vertex types of each relation the page's chips are on: the answer must reach one of each. */
   readonly under?: readonly (readonly string[])[];
-  /** The spec this question follows up: *and in Germany?* is that spec with one more where. */
-  readonly previous?: AskSpec;
 }
 
 /** A tile as the model writes one: without what only the page gives it — its id, its width, its origin — and with its conditions and its ranking beside it. */
@@ -56,17 +49,6 @@ export interface AskSpec {
 }
 
 /**
- * The vocabulary a question is answered in: the types it names and their neighbours, and the
- * commonest values of their few-valued properties, by `Type.property`.
- */
-export interface AskContext {
-  readonly types: readonly string[];
-  readonly values: Readonly<Record<string, readonly string[]>>;
-  /** The values the question names, searched for among every value of every text property ({@link found}). */
-  readonly found: readonly AskFound[];
-}
-
-/**
  * **A value the question names, found in the data** — where it is, and the words it was found by,
  * so what the model is offered can be traced back to the question. `whole`: the value is those
  * words; `word`: the value holds that word (*Bilbao* in *Bilbao Airport*); `alike`: a one-word value
@@ -79,9 +61,6 @@ export interface AskFound {
   readonly words: string;
   readonly how: "whole" | "alike";
 }
-
-/** How far a pattern may go from what is measured: a question three edges away is rare, four a guess. */
-const HOPS = 3;
 
 /** At most this many distinct values, and a property's commonest are offered: past it, a name is not a category. */
 const VALUED = 50;
@@ -148,72 +127,9 @@ export function valuesOf(graph: Graph, engine: Engine, signal?: AbortSignal): Pr
   return read;
 }
 
-/** The types a pattern holds, in its order. */
-const typesIn = (pattern: Pattern) => pattern.flatMap((element, i) => (i % 2 === 0 ? [(element as VertexPattern).type] : []));
-
 /** The named vertices of a pattern: each variable, and its type. */
 const variablesOf = (pattern: Pattern) =>
   new Map(pattern.flatMap((element, i) => (i % 2 === 0 && element.as !== undefined ? [[element.as, (element as VertexPattern).type] as const] : [])));
-
-const words = (text: string) =>
-  text
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((w) => w.length > 2)
-    .map((w) => w.replace(/(ies)$/, "y").replace(/(es|s)$/, ""));
-
-/** Every type `types` reaches along at most `hops` edges, either way. */
-function near(graph: Graph, types: Iterable<string>, hops: number): Set<string> {
-  const reached = new Set(types);
-  for (let n = 0; n < hops; n++) {
-    // The ends reached before this hop: a type reached on it is not walked from until the next.
-    const from = new Set(reached);
-    for (const e of graph.edgeTypes) {
-      if (from.has(e.srcType) || from.has(e.dstType)) reached.add(e.srcType).add(e.dstType);
-    }
-  }
-  return reached;
-}
-
-/** Every type a pattern from an offered one reaches: their properties are what the fields end on. */
-export const reachedOf = (graph: Graph, context: AskContext) => near(graph, context.types, HOPS);
-
-/**
- * The linker: the types the question names — by the type's name, a property's or a value's — with
- * the types one edge away, so a question across an edge has both ends. A question that names nothing
- * is offered every type: on a small graph that is the whole of it, and a miss is better said by the
- * oracle than guessed here.
- */
-export async function link(input: AskInput, signal?: AbortSignal): Promise<AskContext> {
-  const { graph, engine } = input;
-  const [values, foundValues] = await Promise.all([valuesOf(graph, engine, signal), found(input, signal)]);
-  const asked = new Set(words(input.question));
-  const hits = (text: string) => words(text).some((w) => asked.has(w));
-  const all = graph.vertexTypes.map((t) => t.type);
-  const valued = new Set(foundValues.map((f) => f.type));
-  const named = new Set(all.filter((type) => hits(type) || valued.has(type) || fieldsOf(graph, type).some((f) => hits(f.name))));
-  // A chip on one type names it; one on the graph view's every vertex names none in particular.
-  const under = (input.under ?? []).flatMap((types) => (types.length === 1 ? types : []));
-  for (const type of [...typesIn(input.previous?.match ?? []), ...under]) named.add(type);
-  if (named.size === 0) return { types: all, values, found: foundValues };
-  const linked = near(graph, named, 1);
-  return { types: all.filter((t) => linked.has(t)), values, found: foundValues };
-}
-
-/**
- * `link`, once per input: the Ask Task and its second reading (`askSql`) are asked the same question,
- * and read the same context rather than search every value twice.
- */
-const linkedOf = new WeakMap<AskInput, Promise<AskContext>>();
-export function linked(input: AskInput, signal?: AbortSignal): Promise<AskContext> {
-  const known = linkedOf.get(input);
-  if (known) return known;
-  const context = link(input, signal);
-  linkedOf.set(input, context);
-  context.catch(() => linkedOf.delete(input));
-  return context;
-}
 
 /** A value this long is a sentence, not something a question names. */
 const SHORT = 60;
@@ -262,9 +178,9 @@ const quoted = (text: string) => `'${text.replace(/'/g, "''")}'`;
  * would reverse it is a graph whose text columns make this query slower than the model's answer — then
  * the values are indexed once per graph rather than read per question.
  */
-export async function found(input: Pick<AskInput, "question" | "graph" | "engine">, signal?: AbortSignal): Promise<AskFound[]> {
-  const { graph, engine } = input;
-  const tokens = plain(input.question);
+export async function found(question: string, over: Pick<AskInput, "graph" | "engine">, signal?: AbortSignal): Promise<AskFound[]> {
+  const { graph, engine } = over;
+  const tokens = plain(question);
   const terms = new Map<string, { how: AskFound["how"]; words: string }>();
   for (let n = Math.min(4, tokens.length); n >= 1; n--) {
     for (let i = 0; i + n <= tokens.length; i++) {
@@ -351,18 +267,6 @@ export const typeWords = (type: string) => plural(spaced(type));
  * variable and any other's after its type's (*laureate gender*); a measure is worded as the tile's
  * title words it (`measureLabel`). English, as the graph's names are.
  */
-/**
- * The previous answer as every reading is told it — context, not the reading: a question that only adds
- * or changes a condition, a grouping or a ranking of it (*and in Germany?*, *by year instead*) continues
- * it, and any other is read on its own. Put as the reading to change, every question came back as a
- * follow-up: *Awards per year* after *How many women?* read as the women again.
- */
-export function previousLine(input: AskInput): string {
-  return input.previous
-    ? `The previous question was read as: "${questionOf(input.previous)}". If this question only adds or changes a condition, a grouping or a ranking of it, change that reading; otherwise read this question on its own.`
-    : "";
-}
-
 /** The far ends a one-sided comparison is a `between` of (`ask-reading.ts`): said as no end at all. */
 const FAR = new Set<unknown>([-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, "0001-01-01", "9999-12-31", 1, 9999]);
 
@@ -504,246 +408,13 @@ function compiles(spec: AskSpec): Finding<string> | undefined {
   }
 }
 
-const ASK = `You answer a question about data by filling a spec of one dashboard tile. Write "match", the pattern the answer reads: a vertex { as, type }, then an edge { edge, direction } and the vertex it reaches, and so on — "out" walks an edge from its source to its destination, "in" the other way. Its first vertex is what is counted or described. Name every vertex with a short lowercase word, and write every field as variable.property — "university.name". Use only the types, edges, properties and values listed.`;
-
-/** A regular expression's literal text. */
-const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** A variable, as the schema allows one: a short lowercase word. */
-const VARIABLE = "^[a-z][A-Za-z0-9]*$";
-
 /**
- * **The schema a spec is written in**, over the types the linker offers and the ones within reach of
- * them: a vertex's type and an edge's name are enums of theirs, and a field is a variable and one of
- * their properties' names. Which variable holds which type is the pattern's, so the graph's `match`
- * checks the rest. The spec is a property of an object, not the schema's root: a tool's input schema
- * must be an object. `askOutput` takes the spec back out.
+ * **Every check a spec owes before it is shown**: the graph's `match` reads its pattern, every field
+ * and count is the pattern's, it reaches the page's chips, and its tile is one a dashboard reads. What
+ * is wrong goes back to the model as the tool's answer, each finding at its pointer.
  */
-export function askSchema(context: AskContext, graph: Graph): JSONSchema7 {
-  const reached = near(graph, context.types, HOPS);
-  const types = graph.vertexTypes.filter((t) => reached.has(t.type));
-  const edges = [...new Set(graph.edgeTypes.filter((e) => reached.has(e.srcType) && reached.has(e.dstType)).map((e) => e.edgeType))];
-  const properties = [...new Set(types.flatMap((t) => t.properties.map((p) => p.name)))];
-  const object = (shape: Record<string, JSONSchema7>, required: string[], description?: string): JSONSchema7 => ({
-    type: "object",
-    ...(description ? { description } : {}),
-    properties: shape,
-    required,
-    additionalProperties: false,
-  });
-  const scalar: JSONSchema7 = { type: ["string", "number", "boolean"] };
-  const field: JSONSchema7 = { type: "string", pattern: `^[a-z][A-Za-z0-9]*\\.(${properties.map(literally).join("|")})$`, description: "variable.property" };
-  const variable: JSONSchema7 = { type: "string", pattern: VARIABLE };
-  const measure = object(
-    {
-      op: { type: "string", enum: [...DASHBOARD_AGGREGATES, "value"] },
-      field: { ...field, description: "What the aggregate reads; none for count." },
-      equals: { ...scalar, description: "For share: the value whose share of rows is measured." },
-      variable: { ...variable, description: "For count: count this vertex of the pattern, not the first." },
-    },
-    ["op"],
-  );
-  const title = { type: "string", description: "A title, when the derived one would not read well." } as const;
-  const spec = object(
-    {
-      match: {
-        type: "array",
-        minItems: 1,
-        items: {
-          anyOf: [
-            object({ as: variable, type: { type: "string", enum: types.map((t) => t.type) } }, ["as", "type"], "A vertex."),
-            // A graph whose types reach no edge has no edge to name: an empty `enum` admits nothing.
-            ...(edges.length ? [object({ edge: { type: "string", enum: edges }, direction: { type: "string", enum: ["out", "in"] } }, ["edge", "direction"], "An edge.")] : []),
-          ],
-        },
-      },
-      where: {
-        type: "array",
-        items: {
-          anyOf: [
-            object({ field, in: { type: "array", items: scalar, minItems: 1 } }, ["field", "in"]),
-            object(
-              { field, between: { type: "array", items: { type: ["number", "string"] }, minItems: 2, maxItems: 2 } },
-              ["field", "between"],
-              "Inclusive. A time as an ISO date.",
-            ),
-            object({ field, contains: { type: "string" } }, ["field", "contains"]),
-          ],
-        },
-      },
-      show: {
-        anyOf: [
-          object({ kind: { type: "string", const: "stat" }, measure, trend: field, title }, ["kind", "measure"], "One figure."),
-          object(
-            {
-              kind: { type: "string", const: "chart" },
-              type: { type: "string", enum: [...DASHBOARD_CHART_TYPES] },
-              x: field,
-              y: measure,
-              color: field,
-              facet: field,
-              title,
-            },
-            ["kind", "type", "x", "y"],
-            "A chart of y by x. dot and regression plot rows: their y is { op: value }.",
-          ),
-          object(
-            { kind: { type: "string", const: "table" }, columns: { type: "array", items: field, minItems: 1 }, title },
-            ["kind", "columns"],
-            "The rows, as these columns.",
-          ),
-        ],
-      },
-      top: { type: "integer", minimum: 1, maximum: TILE_ROWS, description: "A bar chart's bars ranked first by y, or a table's first rows: keep these many." },
-    },
-    ["match", "show"],
-  );
-  return object({ spec }, ["spec"]);
-}
-
-/** `askSchema` as the Task's output: the model writes `{ spec }`, and the Task reads the spec. */
-const askOutput = (schema: JSONSchema7) =>
-  jsonSchema<AskSpec>(schema, {
-    validate: (value) =>
-      typeof value === "object" && value !== null && "spec" in value
-        ? { success: true, value: value.spec as AskSpec }
-        : { success: false, error: new TypeError("An answer is { spec }: the spec of one dashboard tile.") },
-  });
-
-/** The values `found` for the question, as both readings' prompts list them. */
-export const foundLines = (context: AskContext) =>
-  context.found.length
-    ? [
-        "Values the question names, found in the data — a condition keeps one as it is written here:",
-        ...context.found.map((f) => `- ${f.type}.${f.property} = ${JSON.stringify(f.value)} (${f.how === "whole" ? "named" : "spelt like"} «${f.words}»)`),
-      ]
-    : [];
-
-/** The Ask Task: the question's types linked, the spec asked for, its pattern matched and its tile compiled. */
-export const ask = defineTask<AskInput, AskSpec, AskContext>({
-  name: "ask",
-  context: linked,
-  instructions: ASK,
-  prompt: (input, context) => {
-    const { graph } = input;
-    const reached = reachedOf(graph, context);
-    return [
-      `Question: ${input.question}`,
-      previousLine(input),
-      input.previous ? `The previous answer's spec, for a question that continues it: ${JSON.stringify(input.previous)}.` : "",
-      "Types and their properties:",
-      ...graph.vertexTypes
-        .filter((t) => reached.has(t.type))
-        .map(
-          (t) =>
-            `- ${t.type}: ${fieldsOf(graph, t.type)
-              .map((f) => {
-                const values = context.values[`${t.type}.${f.name}`];
-                return `${f.name} (${f.kind}${values?.length ? `: ${values.join(", ")}` : ""})`;
-              })
-              .join("; ")}`,
-        ),
-      ...foundLines(context),
-      "Edges, from source to destination:",
-      ...graph.edgeTypes.filter((e) => reached.has(e.srcType) && reached.has(e.dstType)).map((e) => `- ${e.srcType} -${e.edgeType}-> ${e.dstType}`),
-    ]
-      .filter(Boolean)
-      .join("\n");
-  },
-  output: (input, context) => askOutput(askSchema(context, input.graph)),
-  target: (input) => (input.previous ? { set: "" } : { add: "/answers" }),
-  verify: [matches, compiles],
-});
-
-/** One slot of a spec a person can change, and what it can change to: the chips on an answer. */
-export interface AskChip {
-  /** What the slot is: `count`, `x`, or `where.<n>`. */
-  readonly slot: string;
-  /** How the slot reads: *Counting*, *By*, or the field a where is on. */
-  readonly label: string;
-  /** What it holds now. */
-  readonly value: string;
-  /** Every other value it can hold, each the whole spec with it — only those the oracles accept. */
-  readonly options: readonly { readonly label: string; readonly spec: AskSpec }[];
-}
-
-/** How many other fields a chip offers: the pattern's, in its order. */
-const CHIP_FIELDS = 12;
-
-/**
- * The values each condition of `spec` could keep instead, by field: the commonest values of the
- * property it is on, asked of the graph. What `askAlternatives` offers a condition's chip.
- */
-export async function askValues(spec: AskSpec, over: Pick<AskInput, "graph" | "engine">, signal?: AbortSignal): Promise<Record<string, readonly string[]>> {
-  const { graph, engine } = over;
-  const variables = variablesOf(spec.match);
-  const fields = [...new Set((spec.where ?? []).filter((c) => "in" in c).map((c) => c.field))];
-  const read = await Promise.all(
-    fields.map(async (field) => {
-      const [variable = "", property = ""] = field.split(".", 2);
-      const type = variables.get(variable);
-      return [field, type === undefined ? [] : await valuesRead(engine, graph.values(type, property, { limit: CHIP_FIELDS }).sql, signal)] as const;
-    }),
-  );
-  return Object.fromEntries(read);
-}
-
-/**
- * The chips of `spec`: what is counted, what a chart is by, and each condition — each with the
- * values it could hold instead, computed and checked, never asked of a model. What is counted is any
- * vertex the pattern names; what a chart is by, any field of the pattern but a number; what a
- * condition keeps, the values `askValues` read for it, or none. An option the oracles refuse is not
- * offered: taking a chip re-reads the answer at once, with no question in between.
- */
-export function askAlternatives(spec: AskSpec, input: AskInput, values: Readonly<Record<string, readonly string[]>> = {}): AskChip[] {
-  const holds = (next: AskSpec) => matches(next, input).length === 0 && compiles(next) === undefined;
-  const offered = (candidates: readonly (readonly [string, AskSpec])[]) =>
-    candidates.filter(([, next]) => holds(next)).map(([label, next]) => ({ label, spec: next }));
-  const variables = variablesOf(spec.match);
-  const fields = answerRelation(spec.match, input.graph).fields;
-  const show = spec.show;
-  const chips: AskChip[] = [];
-  const measure = show.kind === "stat" ? show.measure : show.kind === "chart" ? show.y : undefined;
-  if (measure?.op === "count" && variables.size > 1) {
-    const counted = measure.variable ?? spec.match[0]!.as!;
-    const counting = (variable: string): AskSpec => {
-      const y = { ...measure, variable };
-      return { ...spec, show: show.kind === "stat" ? { ...show, measure: y } : { ...show, y } } as AskSpec;
-    };
-    chips.push({
-      slot: "count",
-      label: "Counting",
-      value: counted,
-      options: offered([...variables.keys()].filter((v) => v !== counted).map((v) => [v, counting(v)] as const)),
-    });
-  }
-  if (show.kind === "chart") {
-    chips.push({
-      slot: "x",
-      label: "By",
-      value: show.x,
-      options: offered(
-        fields
-          .filter((f) => f.name !== show.x && f.kind !== "numeric")
-          .slice(0, CHIP_FIELDS)
-          .map((f) => [f.name, { ...spec, show: { ...show, x: f.name } }] as const),
-      ),
-    });
-  }
-  (spec.where ?? []).forEach((condition, n) => {
-    if (!("in" in condition)) return;
-    const others = (values[condition.field] ?? []).filter((v) => !condition.in.includes(v));
-    const where = (next: AskSpec["where"]) => ({ ...spec, where: next });
-    const swap = (c: Condition) => where(spec.where!.map((each, i) => (i === n ? c : each)));
-    chips.push({
-      slot: `where.${n}`,
-      label: condition.field,
-      value: condition.in.join(" or "),
-      options: offered([
-        ...others.map((v) => [String(v), swap({ field: condition.field, in: [v] })] as const),
-        ["any", where(spec.where!.filter((_, i) => i !== n))] as const,
-      ]),
-    });
-  });
-  return chips;
+export async function checkSpec(spec: AskSpec, input: AskInput): Promise<Finding<string>[]> {
+  const wrong = matches(spec, input);
+  const tile = wrong.length === 0 ? compiles(spec) : undefined;
+  return tile ? [...wrong, tile] : wrong;
 }

@@ -15,7 +15,7 @@ One pattern and the surfaces built on it, one door each:
 | `AssistProvider` + `Assist` | A field the model helps fill: ghost text in a `Textarea`, whole values under an `Input`, items for a `TagsInput` | [Assist](/docs/ai/assist) |
 | `Chat` + `useAgentChat` | A conversation, whole: transcript, streaming markdown, reasoning, tool calls, the composer | [Chat](/docs/ai/chat) |
 | `Working`, `ModelBadge`, `Checkpoint`, `ChainOfThought`, `Sources` | A conversation whose turns are the host's, from Chat's parts and these: work under way, a model in the page as it loads, a point to go back to, the steps of the work, the sources a thread rests on — and `@kanzo-tech/ui`'s `Question` for a decision | [A guided chat](/docs/ai/guided) |
-| `useAskChat` + `AnswerCard` | A conversation with data: Ask, which answers with a dashboard tile over a relation of the page's DuckDB, and the card each answer is drawn in — `@kanzo-tech/ai/data` | [Ask your data](/docs/ai/data) |
+| `askAgent` + `AnswerCard` | A conversation with data: Ask, an agent that looks values up, runs SQL on the page's DuckDB and shows charts, and the card each chart is drawn in — `@kanzo-tech/ai/data` | [Ask your data](/docs/ai/data) |
 
 `Chat` is the door, and it is the whole conversation wired: five compounds a host used to assemble
 by hand became one. The parts it draws with — the scrolling transcript, the message, the tool frame,

@@ -1,12 +1,10 @@
 import type { Graph, Pattern } from "@kanzo-tech/graphar";
-import type { Finding } from "@kanzo-tech/ui";
 import type { Condition } from "@kanzo-tech/analytics";
-import { jsonSchema, type JSONSchema7 } from "ai";
-import { defineTask, type Decision, type Oracle } from "../task/index.js";
-import { fieldsOf, foundLines, linked, previousLine, questionOf, reachedOf, typeWords, type AskContext, type AskInput, type AskSpec } from "./ask.js";
+import type { JSONSchema7 } from "ai";
+import { fieldsOf, type AskSpec } from "./ask.js";
 
 /**
- * **What the model writes for Ask: a short reading of the question, never a join.** What is counted
+ * **What the agent's `show` takes: a short reading of the answer, never a join.** What is counted
  * or measured, the values that pin it, what it is broken down by or lists — each name an enum of the
  * question's context — and the code makes it a spec (`specOf`): every type the reading names is
  * reached from the measured one along the graph's one shortest path, as the crossfilter carries a
@@ -28,7 +26,7 @@ import { fieldsOf, foundLines, linked, previousLine, questionOf, reachedOf, type
 export interface AskReading {
   /** How the model read the question, in its words, before the reading: what it attends to first. */
   readonly reading: string;
-  readonly answer: "number" | "breakdown" | "list" | "ask" | "none";
+  readonly answer: "number" | "breakdown" | "list";
   /** What is counted — a type — or the numeric property aggregated, `Type.property`. */
   readonly measure: { readonly agg: "count" | "sum" | "avg" | "min" | "max"; readonly of: string };
   /** What a breakdown is by, `Type.property`. */
@@ -211,65 +209,19 @@ function conditionOf(graph: Graph, filter: { field: string; op: string; value: s
 }
 
 /**
- * The decision two shortest paths raise: one option per spec, its words the spec's, and its id the
- * spec itself as JSON — what the reply carries back, and the transport asks with no model.
+ * **`show`'s schema: every name an enum of the graph's** — its types, and their properties as
+ * `Type.property`. A pinned value is `Type.property=value` with any value: `find` looks values up in
+ * all of the data, so no list of the commonest could hold them.
  */
-const waysOf = (ways: readonly AskSpec[]): Decision => ({
-  id: WAY,
-  question: "The data links these two ways. Which did you mean?",
-  // Each way named by the types it walks: the question reads the same both ways, so the words alone
-  // offered two identical options (Qwen3-4B on WebGPU, `nobel-universities-in-view`, at fcd4325).
-  options: ways.map((spec) => ({ id: JSON.stringify(spec), label: `${questionOf(spec)}, through ${spec.match.flatMap((v) => ("type" in v ? [typeWords(v.type)] : [])).join(" and ")}` })),
-});
-
-/** The id of the decision two paths raise. */
-export const WAY = "way";
-
-/**
- * The oracle the graph is: the reading is a spec along one shortest path. What is wrong goes back to
- * the model; two paths are the person's to choose.
- */
-const reads: Oracle<AskInput, AskReading> = (reading, input) => {
-  if (reading.answer === "ask" || reading.answer === "none") return undefined;
-  const read = specOf(reading, input.graph);
-  const refuse = (message: string): Finding<string> => ({ severity: "violation", rule: { id: "reads", label: "Reads the graph" }, place: "", message });
-  return "wrong" in read ? refuse(read.wrong) : "ways" in read ? { decision: waysOf(read.ways) } : undefined;
-};
-
-const RULES = `Answer kinds: "number" is one number (how many, what average); "breakdown" is a number per value of one property (by, per, top N); "list" is the values of one property for the rows that match (which, who, list).
-If the question can be read two different ways over this data, answer "ask". If the data cannot answer it (a property it needs does not exist, or it asks why), answer "none". Never guess a property that is not listed. Ask only when the two readings would give different answers: a question that names its values plainly is not ambiguous, and most questions are not.`;
-
-const READING = `You read a question about a graph's data as a short structured reading. Use only the names offered.
-measure.of is what is counted (a type) or the numeric property aggregated. group is the property a breakdown is by; show is the property a list shows. A filter "is" pins a value found in the data; a comparison filters a number or a date. Paths between types are found for you: never mention them. top keeps the first n, ordered by the measure.
-First write in "reading" how you read the question, in a few words; then the reading itself.
-${RULES}
-Examples, over a graph of Book (title, year, pages), Author (name, country) and Book -writtenBy-> Author:
-"How many books by Italian authors?" → {"reading":"count books whose author's country is Italy","answer":"number","measure":{"agg":"count","of":"Book"},"group":null,"show":null,"filters":[{"is":"Author.country=Italy"}],"top":null}
-"How many books from before 1950?" → {"reading":"count books, year before 1950","answer":"number","measure":{"agg":"count","of":"Book"},"group":null,"show":null,"filters":[{"field":"Book.year","op":"<","value":"1950"}],"top":null}
-"Books by French authors" → {"reading":"list book titles whose author's country is France","answer":"list","measure":{"agg":"count","of":"Book"},"group":null,"show":"Book.title","filters":[{"is":"Author.country=France"}],"top":null}
-"Average pages per country" → {"reading":"average pages, broken down by author country","answer":"breakdown","measure":{"agg":"avg","of":"Book.pages"},"group":"Author.country","show":null,"filters":[],"top":null}`;
-
-/** The names a reading may use, from the context: the types it reaches, their properties, and the values found or commonest. */
-function namesOf(input: AskInput, context: AskContext) {
-  const { graph } = input;
-  const reached = reachedOf(graph, context);
-  const types = graph.vertexTypes.filter((t) => reached.has(t.type)).map((t) => t.type);
+export function readingSchema(graph: Graph): JSONSchema7 {
+  const types = graph.vertexTypes.map((t) => t.type);
   const fields = types.flatMap((type) => fieldsOf(graph, type).map((f) => ({ name: `${type}.${f.name}`, kind: f.kind })));
-  const values = [
-    ...context.found.map((f) => `${f.type}.${f.property}=${f.value}`),
-    ...Object.entries(context.values).flatMap(([field, values]) => (reached.has(typeOf(field)) ? values.map((v) => `${field}=${v}`) : [])),
-  ];
-  return { types, fields, values: [...new Set(values)] };
-}
-
-/** The reading's schema: every name an enum of the context's. */
-export function readingSchema(input: AskInput, context: AskContext): JSONSchema7 {
-  const { types, fields, values } = namesOf(input, context);
+  const pinned = fields.map((f) => f.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const numeric = fields.filter((f) => f.kind === "numeric").map((f) => f.name);
   const compared = fields.filter((f) => f.kind !== "categorical").map((f) => f.name);
   const nullable = (names: readonly string[]): JSONSchema7 => (names.length ? { anyOf: [{ type: "string", enum: [...names] }, { type: "null" }] } : { type: "null" });
   const filter: JSONSchema7[] = [
-    ...(values.length ? [{ type: "object", properties: { is: { type: "string", enum: values } }, required: ["is"], additionalProperties: false } as JSONSchema7] : []),
+    ...(pinned.length ? [{ type: "object", properties: { is: { type: "string", pattern: `^(${pinned.join("|")})=.+$` } }, required: ["is"], additionalProperties: false } as JSONSchema7] : []),
     ...(compared.length
       ? [
           {
@@ -285,7 +237,7 @@ export function readingSchema(input: AskInput, context: AskContext): JSONSchema7
     type: "object",
     properties: {
       reading: { type: "string" },
-      answer: { type: "string", enum: ["number", "breakdown", "list", "ask", "none"] },
+      answer: { type: "string", enum: ["number", "breakdown", "list"] },
       measure: {
         type: "object",
         properties: { agg: { type: "string", enum: ["count", "sum", "avg", "min", "max"] }, of: { type: "string", enum: [...types, ...numeric] } },
@@ -301,41 +253,3 @@ export function readingSchema(input: AskInput, context: AskContext): JSONSchema7
     additionalProperties: false,
   };
 }
-
-/** The reading's prompt: the question, the types it reaches with their properties, the values found, and the edges. */
-function prompt(input: AskInput, context: AskContext): string {
-  const { graph } = input;
-  const reached = reachedOf(graph, context);
-  return [
-    `Question: ${input.question}`,
-    previousLine(input),
-    "Types and their properties:",
-    ...graph.vertexTypes
-      .filter((t) => reached.has(t.type))
-      .map((t) => `- ${t.type}: ${fieldsOf(graph, t.type).map((f) => {
-        const values = context.values[`${t.type}.${f.name}`];
-        return `${f.name} (${f.kind}${values?.length ? `: ${values.join(", ")}` : ""})`;
-      }).join("; ")}`),
-    ...foundLines(context),
-    "Edges, from source to destination:",
-    ...graph.edgeTypes.filter((e) => reached.has(e.srcType) && reached.has(e.dstType)).map((e) => `- ${e.srcType} -${e.edgeType}-> ${e.dstType}`),
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-/** The Task the model is asked for Ask: the question read short, made a spec by the graph. */
-export const askReading = defineTask<AskInput, AskReading, AskContext>({
-  name: "ask-reading",
-  context: linked,
-  instructions: READING,
-  prompt,
-  output: (input, context) =>
-    jsonSchema<AskReading>(readingSchema(input, context), {
-      validate: (value) =>
-        typeof value === "object" && value !== null && "answer" in value && "measure" in value
-          ? { success: true, value: value as AskReading }
-          : { success: false, error: new TypeError("An answer is a reading: { reading, answer, measure, group, show, filters, top }.") },
-    }),
-  verify: [reads],
-});

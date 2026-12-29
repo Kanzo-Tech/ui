@@ -15,5 +15,3 @@ export const NOBEL: Graph = await attachFixture("nobel", NOBEL_ENGINE);
 export const answering = (...values: unknown[]) =>
   scriptedModel({ turns: values.map((object, i) => ({ once: i < values.length - 1, reply: { object } })) });
 
-/** `answering` as Ask is answered: each spec is the `spec` of the object its schema's root is. */
-export const asking = (...specs: unknown[]) => answering(...specs.map((spec) => ({ spec })));

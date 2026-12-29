@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { verify } from "../task/index.js";
-import { ask, questionOf, type AskInput, type AskSpec } from "./ask.js";
+import { checkSpec, questionOf, type AskInput, type AskSpec } from "./ask.js";
 import { specOf, type AskReading } from "./ask-reading.js";
 import { NOBEL, NOBEL_ENGINE } from "../testing/nobel.js";
 
 const reading = (r: Partial<AskReading>): AskReading => ({ reading: "", answer: "number", measure: { agg: "count", of: "Laureate" }, group: null, show: null, filters: [], top: null, ...r });
-const input: AskInput = { question: "?", graph: NOBEL, engine: NOBEL_ENGINE };
+const input: AskInput = { graph: NOBEL, engine: NOBEL_ENGINE };
 
 describe("specOf", () => {
   it("makes two comparisons of one field one range, said without a far end", () => {
@@ -32,7 +31,7 @@ describe("specOf", () => {
         show: { kind: "table", columns: ["laureate.name"] },
       },
     });
-    expect(await verify(ask, (read as { spec: never }).spec, input)).toEqual({ ok: true });
+    expect(await checkSpec((read as { spec: AskSpec }).spec, input)).toEqual([]);
   });
 
   it("meets two branches at the measured type, and counts it by name", async () => {
@@ -40,10 +39,10 @@ describe("specOf", () => {
     expect(read).toMatchObject({ spec: { show: { kind: "chart", x: "category.name", y: { op: "count", variable: "laureate" } } } });
     const { match } = (read as unknown as { spec: { match: { type?: string }[] } }).spec;
     expect(match.filter((_, i) => i % 2 === 0).map((v) => v.type)).toEqual(["Category", "LaureateAward", "Laureate", "Country"]);
-    expect(await verify(ask, (read as { spec: never }).spec, input)).toEqual({ ok: true });
+    expect(await checkSpec((read as { spec: AskSpec }).spec, input)).toEqual([]);
   });
 
-  it("asks the person when a type is reached two shortest ways, one spec per way", () => {
+  it("finds each shortest way a type is reached, one spec per way, for show to refuse", () => {
     // An award reaches a country through its laureate's birthplace and through its university's.
     const read = specOf(reading({ measure: { agg: "count", of: "LaureateAward" }, filters: [{ is: "Country.name=Japan" }] }), NOBEL);
     expect("ways" in read && read.ways.map((s) => s.match.flatMap((e) => ("edge" in e ? [e.edge] : [])))).toEqual([

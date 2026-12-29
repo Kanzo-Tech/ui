@@ -53,12 +53,12 @@ import {
   TagsInputItemText,
   toast,
 } from "@kanzo-tech/ui";
-import { Chat, ChatSkeleton } from "@kanzo-tech/ai";
+import { Chat, ChatSkeleton, useAgentChat } from "@kanzo-tech/ai";
 import type { Proposal } from "@kanzo-tech/ai/task";
-import { AnswerCard, askEdit, AskChips, askOffers, AskSteps, useAskChat, type AskOutput, type AskReading, type AskSpec, type AskWork } from "@kanzo-tech/ai/data";
+import { AnswerCard, askAgent, type AskReading, type AskShowOutput } from "@kanzo-tech/ai/data";
 import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { promptOf } from "@kanzo-tech/testing";
-import { Query, Selection as MosaicSelection, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
+import { Query, count, isNotNull, numbers, sql, type TableExpr } from "@kanzo-tech/mosaic";
 import { type Engine } from "@kanzo-tech/mosaic/engine";
 import type { Graph } from "@kanzo-tech/graphar";
 import { useChartQuery } from "@kanzo-tech/analytics";
@@ -938,31 +938,31 @@ export function GraphSettings() {
 // ── Ask ──────────────────────────────────────────────────────────────────────
 
 /**
- * The Ask panel — `@kanzo-tech/ai`'s `Chat` over `useAskChat`, whose model is a recording and whose
- * answers are read on the corpus for real.
+ * The Ask panel — `@kanzo-tech/ai`'s `Chat` over `askAgent`, whose model is a recording and whose
+ * charts are read on the corpus for real.
  *
  * The split is deliberate and it is the only honest way to show this without a model: the
- * **spec** is canned, the **answer** is not. The recording matches a question to an intent and
- * writes the intent's spec — what is counted, how it is shown, what it is narrowed to, every name
- * one the schema offered. The relation is the resolver's, the oracles check it, and the page's
- * engine reads it under the page's crossfilter, so the tile is what the archive holds under the
- * filter you set, and the sentence after it is written from the rows that came back. Nothing here
+ * **reading** is canned, the **answer** is not. The recording matches a question to an intent and
+ * calls the agent's `show` with the intent's reading — what is counted, how it is shown, what it is
+ * narrowed to, every name one the schema offered. The graph makes it a spec, checks it, and the
+ * page's engine reads it under the page's crossfilter, so the tile is what the archive holds under
+ * the filter you set. The recording's sentence names no figure: the card holds them. Nothing here
  * pretends to have understood anything it did not.
  *
  * Everything around the model is the real path, and it is the whole of what a host writes:
- * the attached `Graph` for what may be asked — every type's facts are its own — `useAskChat`,
- * `askOffers` for the pills, `ChatSkeleton` while the graph loads, and `AnswerCard`. Swapping the
- * recording for `localModel(…)` changes one line.
+ * the attached `Graph` for what may be asked — every type's facts are its own — `askAgent` and
+ * `useAgentChat`, `askOffers` for the pills, `ChatSkeleton` while the graph loads, and `AnswerCard`.
+ * Swapping the recording for `localModel(…)` changes one line.
  */
 interface Intent {
   /** Words that select this intent. */
   match: string[];
   /** The question it was recorded for, which selects it before any word does. */
   question: string;
-  /** The reading the recording writes for it: what Ask's model is asked for first. */
+  /** The reading the recording shows for it: what `show` is called with. */
   reading: AskReading;
-  /** The same question as SQL over Ask's short names: its second reading, which must read the same rows. */
-  sql: string;
+  /** What the recording says before the chart: no figure, since the card holds them. */
+  words: string;
 }
 
 /** Five years back from the world's own today, which is 14 September 1312 and never the clock. */
@@ -976,25 +976,25 @@ const INTENTS: Intent[] = [
     match: ["old", "oldest", "long ago", "years", "before", "closed before"],
     question: "How many contracts closed more than five years ago?",
     reading: reading({ filters: [{ is: `${TYPE}.kind=contract` }, { field: `${TYPE}.closed`, op: "<=", value: FIVE_YEARS_BACK }] }),
-    sql: `SELECT count(*) FROM ${TYPE} WHERE kind = 'contract' AND closed <= DATE '${FIVE_YEARS_BACK}'`,
+    words: "Contracts closed more than five years ago, under your filter:",
   },
   {
     match: ["amber", "hall", "tenant", "whose"],
     question: "What does the Amber Hall hold, by kind?",
     reading: reading({ answer: "breakdown", group: `${TYPE}.kind`, filters: [{ is: `${TYPE}.hall=amber` }], top: 20 }),
-    sql: `SELECT kind, count(*) FROM ${TYPE} WHERE hall = 'amber' GROUP BY 1`,
+    words: "What the Amber Hall holds, by kind:",
   },
   {
     match: ["hub", "connected", "busiest", "central", "biggest", "most work"],
     question: "What holds the archive together?",
     reading: reading({ answer: "breakdown", measure: { agg: "max", of: `${TYPE}.degree` }, group: `${TYPE}.label`, filters: [{ field: `${TYPE}.degree`, op: ">=", value: "60" }], top: 10 }),
-    sql: `SELECT label, max(degree) FROM ${TYPE} WHERE degree >= 60 GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`,
+    words: "The nodes with the most links, which hold the archive together:",
   },
   {
     match: ["contracts", "halls", "spread", "split"],
     question: "How do contracts spread across the halls?",
     reading: reading({ answer: "breakdown", group: `${TYPE}.hall`, filters: [{ is: `${TYPE}.kind=contract` }], top: 10 }),
-    sql: `SELECT hall, count(*) FROM ${TYPE} WHERE kind = 'contract' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`,
+    words: "How the contracts spread across the halls:",
   },
 ];
 
@@ -1010,16 +1010,16 @@ function match(question: string): Intent | null {
 }
 
 /**
- * The recording. Asked a question it recognises, it writes that intent's reading — and, asked the
- * question again as SQL (Ask's second reading, its prompt *You write one DuckDB SELECT*), its SQL.
- * Anything else is said to be outside what it knows.
+ * The recording. Asked a question it recognises, it calls `show` with that intent's reading; once
+ * `show` has answered, it says the intent's words and places the chart. Anything else is said to be
+ * outside what it knows.
  */
 const recording = scriptedModel({
   turns: (call) => {
-    const prompt = promptOf(call);
-    const intent = match(/^Question: (.*)$/m.exec(prompt)?.[1] ?? "");
+    const asked = call.prompt.filter((m) => m.role === "user").at(-1);
+    const intent = match(asked ? promptOf({ prompt: [asked] }) : "");
     if (!intent) return { fail: "That one is outside what this recording knows. Try one of the questions it starts with." };
-    return { object: prompt.includes("You write one DuckDB SELECT") ? { answer: "sql", sql: intent.sql } : intent.reading };
+    return call.prompt.at(-1)?.role === "tool" ? { text: `${intent.words}\n\n[[chart-1]]` } : { tool: "show", input: intent.reading };
   },
 });
 
@@ -1037,7 +1037,7 @@ function AskEmpty() {
           <SparklesIcon />
         </EmptyIndicator>
         <EmptyDescription className="text-xs">
-          Ask about the graph. Every answer is a tile over what is in view — the spec is canned,
+          Ask about the graph. Every chart is a tile over what is in view — the reading is canned,
           the numbers are not.
         </EmptyDescription>
       </EmptyHeader>
@@ -1045,19 +1045,12 @@ function AskEmpty() {
   );
 }
 
-/** Questions to start from, read off the graph's schema, each checked, whole. None on failure, and the chat works without them. */
-function useOffers(engine: Engine, graph: Graph, selection: MosaicSelection) {
-  const [state, setState] = useState<{ questions: Proposal<AskSpec>[]; proposing: boolean }>({ questions: [], proposing: true });
-  useEffect(() => {
-    const abort = new AbortController();
-    askOffers({ engine, graph, selection }).then(
-      (offers) => !abort.signal.aborted && setState({ questions: offers, proposing: false }),
-      () => !abort.signal.aborted && setState({ questions: [], proposing: false }),
-    );
-    return () => abort.abort();
-  }, [engine, graph, selection]);
-  return state;
-}
+/**
+ * The questions to start from: the recording's own, since a pill it cannot answer would be a broken
+ * one. A host with a model reads them off the schema instead, `askOffers`, each sent as the question
+ * `questionOf` words.
+ */
+const STARTERS: Proposal<string>[] = INTENTS.map((intent, n) => ({ id: `intent-${n}`, task: "ask", value: intent.question, target: { add: "" }, verdict: { ok: true }, attempts: 0 }));
 
 /**
  * What the next question is asked over, in the composer: the subset's size while the page holds one,
@@ -1076,33 +1069,35 @@ function SubsetPill({ archive }: { archive: Archive }) {
 }
 
 function AskBody({ archive }: { archive: Archive }) {
-  const { selection } = useMosaic();
   const { graph } = archive;
-  const chat = useAskChat({ model: recording, engine: archive.engine, graph, selection });
-  const over = useMemo(() => ({ graph, engine: archive.engine }), [graph, archive.engine]);
-  const starters = useOffers(archive.engine, graph, selection);
+  // The agent is built once the schema's commonest values are read; until then, the skeleton.
+  const [agent, setAgent] = useState<Awaited<ReturnType<typeof askAgent>> | null>(null);
+  useEffect(() => {
+    const abort = new AbortController();
+    askAgent({ model: recording, engine: archive.engine, graph }, abort.signal).then(
+      (built) => !abort.signal.aborted && setAgent(built),
+      () => {}, // An abort: the panel is gone.
+    );
+    return () => abort.abort();
+  }, [archive.engine, graph]);
+  if (!agent) return <ChatSkeleton className="p-2" empty={<AskEmpty />} />;
+  return <AskChat agent={agent} archive={archive} />;
+}
 
+function AskChat({ agent, archive }: { agent: Awaited<ReturnType<typeof askAgent>>; archive: Archive }) {
+  const chat = useAgentChat(agent);
   return (
     <div className="flex h-full flex-col p-2">
       <Chat
+        answers={["show"]}
         chat={chat}
         context={<SubsetPill archive={archive} />}
         empty={<AskEmpty />}
-        // A pill sends its spec, which the chat asks as it is: the offer the oracles checked.
-        message={askEdit}
-        proposals={starters.questions}
-        proposing={starters.proposing}
-        data={{
-          steps: (part) => <AskSteps steps={part.data as AskWork} />,
-          answer: (part, { stopped }) => {
-            // What the answer was read as, each part a chip: taking one asks the edited spec, no model.
-            const answer = part.data as AskOutput;
-            return (
-              <div className="flex flex-col gap-2">
-                <AnswerCard answer={answer} graph={graph} stopped={stopped} />
-                {answer.rows && <AskChips onChange={(next) => void chat.sendMessage(askEdit(next))} over={over} spec={answer.spec} />}
-              </div>
-            );
+        proposals={STARTERS}
+        tools={{
+          show: (part, { stopped }) => {
+            const output = part.state === "output-available" ? (part.output as AskShowOutput) : undefined;
+            return output && !("refused" in output) ? <AnswerCard answer={output} graph={archive.graph} stopped={stopped} /> : null;
           },
         }}
         translations={{ placeholder: "Ask about your data…" }}

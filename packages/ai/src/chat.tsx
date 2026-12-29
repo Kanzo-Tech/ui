@@ -91,8 +91,8 @@ export type ChatMessage<M extends UIMessage> = NonNullable<Parameters<UseChatHel
  * Questions to start from, while the conversation is empty — a Task's offers (`propose`, or
  * `askOffers`), in a strip just above the composer, taken whole. **Pressing one sends its value, never
  * its words**, so what the Task checked is what is asked: a string as the message's text, anything
- * else as the message `message` makes of it — Ask's spec as `askEdit(spec)`, which the chat asks as
- * it is, with no model in between. The pill reads the message's text. Passing `proposals` at all,
+ * else as the message `message` makes of it — Ask's spec as the question `questionOf(spec)` words.
+ * The pill reads the message's text. Passing `proposals` at all,
  * even empty, holds the strip's row.
  */
 export type ChatProposals<M extends UIMessage, V> =

@@ -17,8 +17,8 @@ import { ANSWERED, DOUBLE } from "./double";
 import { record } from "./record";
 
 /**
- * Ask's cases, asked of the model in the page — end to end: `useAskChat` and `AnswerCard` on the
- * docs' `/fixtures/ask-eval`, the model in its worker on this machine's GPU (WebGPU), and the page's
+ * Ask's cases, asked of the model in the page — end to end: `askAgent` behind `Chat`, and
+ * `AnswerCard` for each chart it shows, on the docs' `/fixtures/ask-eval`, the model in its worker on this machine's GPU (WebGPU), and the page's
  * engine over the case's corpus. Live, never replayed: what is measured is the model. Each case is
  * one line in `results/<label>/ask.jsonl`, scored or failed, and a case that fails is a result, not a
  * failed test — the run fails only when it cannot ask at all.
@@ -49,9 +49,9 @@ const PROFILE = join(dirname(fileURLToPath(import.meta.url)), ".cache", "chromiu
 const COMPOSER = "Ask about your data…";
 
 /**
- * **The fixture's Ask panel** — `Chat` over `useAskChat`, with the model's badge. Its answer cards
- * are `AnswerHarness`'s; what this adds is a turn that ends in words — no answer
- * — which draws no card for that harness to wait on.
+ * **The fixture's Ask panel** — `Chat` over `askAgent`, with the model's badge. Its answer cards
+ * are `AnswerHarness`'s; what this adds is a turn that ends in words alone — the agent's answer when
+ * it shows no chart — which draws no card for that harness to wait on.
  */
 class AskPanel extends ComponentHarness {
   static readonly by: By = { role: "complementary", name: "Ask" };
@@ -87,7 +87,7 @@ class AskPanel extends ComponentHarness {
    * Waits for the turn `send` began to end — the question and a reply in the transcript, and the
    * composer's Stop gone — and says how: a card, words, or the panel's Problem, which rejects.
    */
-  async turn(before: number): Promise<{ card: boolean; words: string; decision?: unknown; steps?: unknown }> {
+  async turn(before: number): Promise<{ card: boolean; words: string }> {
     await this.env.until(async () => {
       if ((await this.host.find({ role: "alert" })).length > 0) return true;
       return (await this.messages()) >= before + 2 && (await this.host.find({ role: "button", name: "Stop" })).length === 0;
@@ -99,14 +99,18 @@ class AskPanel extends ComponentHarness {
     }
     const reply = (await this.host.find({ css: '[data-slot="message"][data-role="assistant"]' })).at(-1)!;
     const card = (await reply.find({ css: '[data-slot="answer-card"]' })).length > 0;
-    // What the page drew beside the card: the decision it asks the person, and the steps with both readings' SQL.
-    const data = async (name: string) => {
-      const [held] = await reply.find({ css: `[data-ask-${name}]` });
-      const json = await held?.getAttribute(`data-ask-${name}`);
-      return json ? (JSON.parse(json) as unknown) : undefined;
-    };
-    return { card, words: (await reply.text()).trim().slice(0, 1500), decision: await data("decision"), steps: await data("steps") };
+    return { card, words: (await reply.text()).trim().slice(0, 1500) };
   }
+}
+
+/**
+ * Whether `words` — a reply with no chart — say `label` and `n`: the label as written and the figure
+ * with its separators dropped. The agent may answer in words, so a figure it read and wrote is scored
+ * as a card's row is.
+ */
+function says(words: string, [label, n]: Pair): boolean {
+  const figures = words.replace(/(\d)[,\s](?=\d{3}\b)/g, "$1");
+  return (label === null || words.includes(label)) && new RegExp(`(^|[^\\d.])${n}(?![\\d]|\\.\\d)`).test(figures);
 }
 
 /** Whether `rows` — an answer's data table — holds a row reading `label` and `n` (separators aside). */
@@ -195,8 +199,7 @@ async function asked(page: Page, c: AskCase): Promise<void> {
   let failure: string | undefined;
   let answered: string | undefined;
   let replied: string | undefined;
-  // Each turn's work as the page drew it: its steps (both readings' SQL) and the decision it asked, if any.
-  const work: { steps?: unknown; decision?: unknown }[] = [];
+  let inWords = false;
   // A case that must end in words — no answer — is scored on the reply.
   const words = c.expects === "refusal";
   try {
@@ -206,22 +209,17 @@ async function asked(page: Page, c: AskCase): Promise<void> {
       await panel.send(question);
       const turn = await panel.turn(before);
       turns.push(Date.now() - asked);
-      work.push({ steps: turn.steps, decision: turn.decision });
-      const last = n === c.ask.length - 1;
-      if (turn.card) {
-        // A refused answer rejects with its Problem's words.
-        answered = await (await answers.answer()).text();
-      } else if (words && last) {
-        replied = turn.words;
-      } else if (turn.decision) {
-        // Ask asked the person — the two readings differed, or a type is reached two ways: no answer.
-        throw new Error(`it asked the person: ${(turn.decision as { question?: string }).question ?? "a decision"}`);
-      } else {
-        throw new Error(`it answered in words, with no card: ${turn.words.split("\n")[0]}`);
-      }
+      // Only the last turn is scored: what it drew, and what it said.
+      if (n < c.ask.length - 1) continue;
+      replied = turn.words;
+      // A refused answer rejects with its Problem's words.
+      if (turn.card) answered = await (await answers.answer()).text();
     }
     if (words) {
-      if (replied === undefined) throw new Error("answered where it should have said it cannot");
+      if (answered !== undefined) throw new Error("drew an answer where it should have said it cannot");
+    } else if (answered === undefined) {
+      // No chart: the reply's words are the answer, scored by the figures they say.
+      inWords = true;
     } else {
       // The rows as the card's data table holds them. An answer that read no rows draws none, so it is
       // given 20 s, not a question's wait.
@@ -234,8 +232,9 @@ async function asked(page: Page, c: AskCase): Promise<void> {
     // A run stopped from outside ends the test under every wait, and that is no result of the model's.
     if (/Target page, context or browser has been closed/.test(failure ?? "")) throw error;
   }
-  const missing = c.holds.filter((pair) => !holds(rows, pair));
-  const present = (c.lacks ?? []).filter((pair) => holds(rows, pair));
+  const held = (pair: Pair) => (inWords ? says(replied ?? "", pair) : holds(rows, pair));
+  const missing = c.holds.filter((pair) => !held(pair));
+  const present = (c.lacks ?? []).filter(held);
   const pass = !failure && missing.length === 0 && present.length === 0;
   record(LABEL, SUITE, {
     case: c.id,
@@ -243,12 +242,12 @@ async function asked(page: Page, c: AskCase): Promise<void> {
     failure,
     answered,
     replied,
+    inWords,
     kept: filtered,
     missing,
     present,
     rows: rows.slice(0, 10),
     turns,
-    work,
     ms: Date.now() - started,
   });
   // The double answers each of its cases rightly, so one that does not pass is the runner's or the
