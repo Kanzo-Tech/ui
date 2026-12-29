@@ -261,8 +261,12 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
           inert={unread}
           onSubmit={(event) => {
             event.preventDefault();
-            if (busy) void chat.stop();
-            else if (chat.status === "error" && !draft.trim()) void chat.regenerate();
+            // Only the button stops an answer. Enter from the field carries no submitter, and the
+            // reader typing the next question while this one streams meant the next one, not Stop —
+            // it stopped the answer and kept the draft, which read as a composer that did nothing.
+            if (busy) {
+              if ((event.nativeEvent as SubmitEvent).submitter) void chat.stop();
+            } else if (chat.status === "error" && !draft.trim()) void chat.regenerate();
             else ask(draft);
           }}
         >

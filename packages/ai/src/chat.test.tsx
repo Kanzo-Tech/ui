@@ -296,6 +296,18 @@ describe("Chat", () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
+  it("stops an answer from the button only: Enter while it streams leaves it and the draft alone", async () => {
+    const stop = vi.fn(async () => {});
+    const streaming = { ...idle, status: "streaming", stop, messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
+    render(<Chat chat={streaming as never} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText("Ask anything…"), "And the women?{Enter}");
+    expect(stop).not.toHaveBeenCalled();
+    expect((screen.getByPlaceholderText("Ask anything…") as HTMLTextAreaElement).value).toBe("And the women?");
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
   it("offers no edit while an answer is on its way", () => {
     const busy = { ...idle, status: "streaming", messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
     render(<Chat chat={busy as never} />);

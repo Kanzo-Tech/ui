@@ -71,7 +71,8 @@ pin and a button takes it back. Growth fires no scroll event, so a resize observ
 
 **The composer is one button that says what pressing it does**: *Send*, *Stop* while streaming, and
 *Retry* after an error with nothing typed. <kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd>
-is a newline. The error is a [`Problem`](/docs/data-display/problem) under the transcript, with
+is a newline. Only the button stops: <kbd>Enter</kbd> while an answer streams leaves the answer and
+the draft as they are, since a reader typing the next question means that one. The error is a [`Problem`](/docs/data-display/problem) under the transcript, with
 `role="alert"`; `describe` gives a code the host's words.
 
 *Held by* `packages/ai/src/chat.test.tsx`, "asks, shows the tool call the model made, and streams the
