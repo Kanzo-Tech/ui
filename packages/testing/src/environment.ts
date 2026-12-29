@@ -70,6 +70,8 @@ export interface Driver {
    * `what` after it. The only way a harness waits: on a state, never on a time.
    */
   until<T>(probe: () => Promise<T | null | undefined | false>, what: string): Promise<T>;
+  /** What the model scripted under `model` was asked, in order; a driver that serves no model has none. */
+  prompts?(model: string): Promise<string[]>;
 }
 
 /**
@@ -121,17 +123,11 @@ export class HarnessEnvironment {
   }
 
   /**
-   * **What the scripted model `id` was asked**, every call's prompt flattened, in order: read off the
-   * model the environment registered for `id` in `@kanzo-tech/ai/local`'s registry, the one the page
-   * resolves every model through. None when no script was registered for `id`.
+   * **What the scripted model `model` was asked**, every call's prompt flattened, in order — by the
+   * key it was scripted under. None when nothing was scripted under it.
    */
-  prompts(id: string): Promise<string[]> {
-    return this.driver.root.evaluate((_, model) => {
-      const registry = (globalThis as { [key: symbol]: { languageModels: Map<string, { model: { prompts?: string[] } }> } | undefined })[
-        Symbol.for("@kanzo-tech/ai/local")
-      ];
-      return [...(registry?.languageModels.get(model)?.model.prompts ?? [])];
-    }, id);
+  prompts(model: string): Promise<string[]> {
+    return this.driver.prompts?.(model) ?? Promise.resolve([]);
   }
 }
 

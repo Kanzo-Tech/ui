@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { dom } from "./dom";
 import { ComponentHarness, type By, type HarnessQuery } from "./environment";
-import { createContext, runInContext } from "node:vm";
-import { initScript } from "./model";
+import { chatCompletions } from "./model";
 
 /** A harness over a plain disclosure: a button named by its label, `aria-expanded` while open. */
 class DisclosureHarness extends ComponentHarness {
@@ -26,36 +25,12 @@ class PanelHarness extends ComponentHarness {
 
 afterEach(() => {
   document.body.innerHTML = "";
-  delete (globalThis as { [key: symbol]: unknown })[Symbol.for("@kanzo-tech/ai/local")];
 });
 
 describe("the dom environment", () => {
-  it("defines no global of its own: a model script is a provider in the registry, asked nothing yet", async () => {
-    const before = Object.getOwnPropertyNames(globalThis);
-    const env = dom(document.body, { models: { "Qwen3-4B-q4f16_1-MLC": { turns: [{ reply: { text: "Four." } }] } } });
-    expect(Object.getOwnPropertyNames(globalThis)).toEqual(before);
-    expect(await env.prompts("Qwen3-4B-q4f16_1-MLC")).toEqual([]);
-    expect(await env.prompts("never-scripted")).toEqual([]);
+  it("reads no prompts where no model is served", async () => {
+    expect(await dom(document.body).prompts("http://model.test/v1/chat/completions")).toEqual([]);
   });
-
-  it("registers a provider per scripted id in the model registry, from a script that closes over nothing", async () => {
-    // What Playwright runs before the page's own scripts: source text, in a realm of its own.
-    const page = createContext({});
-    runInContext(initScript({ "Qwen3-4B-q4f16_1-MLC": { turns: [{ when: "How many", reply: { text: "Four." } }] } }), page);
-    const registry = runInContext('globalThis[Symbol.for("@kanzo-tech/ai/local")]', page) as {
-      languageModels: Map<
-        string,
-        { model: { modelId: string; prompts: string[]; doGenerate(call: object): Promise<{ content: object[] }> }; load(): Promise<void> }
-      >;
-    };
-    const engine = registry.languageModels.get("Qwen3-4B-q4f16_1-MLC")!;
-    expect(engine.model.modelId).toBe("Qwen3-4B-q4f16_1-MLC");
-    await engine.load();
-    const answer = await engine.model.doGenerate({ prompt: [{ role: "user", content: [{ type: "text", text: "How many laureates?" }] }] });
-    expect(answer.content).toEqual([{ type: "text", text: "Four." }]);
-    expect(engine.model.prompts).toEqual(["How many laureates?"]);
-  });
-
   it("locates a part's harness or an element inside the host, and says what it waited for when neither comes", async () => {
     document.body.innerHTML = `<section aria-label="Quest"><h2>Basilisk</h2><button aria-expanded="true">More</button></section>`;
     const env = dom(document.body, { timeout: 50 });
@@ -119,5 +94,45 @@ describe("the dom environment", () => {
       "pointermove 10,10 alt=false",
       "pointerup 10,10 alt=true",
     ]);
+  });
+});
+
+describe("a script served as an OpenAI-compatible model", () => {
+  const ask = (text: string, stream = true) => ({ stream, model: "m", messages: [{ role: "system", content: "Be brief." }, { role: "user", content: [{ type: "text", text }] }] });
+  const chunks = (body: string) =>
+    body
+      .split("\n\n")
+      .filter((line) => line.startsWith("data: ") && line !== "data: [DONE]")
+      .map((line) => JSON.parse(line.slice("data: ".length)) as { choices: { delta: Record<string, unknown>; finish_reason: string | null }[] });
+
+  it("streams the answer as chat.completion.chunks, thinking as reasoning_content, and records the prompt", async () => {
+    const prompts: string[] = [];
+    const answer = chatCompletions({ turns: [{ when: "How many", reply: { text: "Four laureates.", reasoning: "Count them." } }] }, prompts);
+    const { status, contentType, body } = await answer(ask("How many laureates?"));
+    expect([status, contentType]).toEqual([200, "text/event-stream"]);
+    const deltas = chunks(body).map((c) => c.choices[0]!.delta);
+    expect(deltas.flatMap((d) => (d.reasoning_content ? [d.reasoning_content] : [])).join("")).toBe("Count them.");
+    expect(deltas.flatMap((d) => (d.content ? [d.content] : [])).join("")).toBe("Four laureates.");
+    expect(chunks(body).at(-1)!.choices[0]!.finish_reason).toBe("stop");
+    expect(body.trimEnd().endsWith("data: [DONE]")).toBe(true);
+    expect(prompts).toEqual(["Be brief.\nHow many laureates?"]);
+  });
+
+  it("calls a tool as tool_calls, and answers a request with no stream as one chat.completion", async () => {
+    const answer = chatCompletions({ turns: [{ when: "chart", reply: { tool: "show", input: { answer: "number" } } }, { reply: { text: "Done." } }] });
+    const called = chunks((await answer(ask("chart it"))).body);
+    expect(called[0]!.choices[0]!.delta.tool_calls).toEqual([{ index: 0, id: "call-0", type: "function", function: { name: "show", arguments: '{"answer":"number"}' } }]);
+    expect(called.at(-1)!.choices[0]!.finish_reason).toBe("tool_calls");
+    const whole = await answer(ask("anything", false));
+    expect(JSON.parse(whole.body).choices[0].message).toEqual({ role: "assistant", content: "Done." });
+  });
+
+  it("fails as a provider does: a 500 before a word, an error chunk after one", async () => {
+    const before = await chatCompletions({ turns: [{ reply: { fail: "overloaded" } }] })(ask("x"));
+    expect(before.status).toBe(500);
+    expect(JSON.parse(before.body).error.message).toBe("overloaded");
+    const after = await chatCompletions({ turns: [{ reply: { fail: "cut off", after: "Partly" } }] })(ask("x"));
+    expect(after.status).toBe(200);
+    expect(after.body).toContain('"error":{"message":"cut off"');
   });
 });

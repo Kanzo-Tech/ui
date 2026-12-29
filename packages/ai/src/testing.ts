@@ -5,12 +5,12 @@ import { MockLanguageModelV4 } from "ai/test";
 /**
  * **The one model double** — the AI SDK's own `MockLanguageModelV4`, answering from a script of turns
  * with `@kanzo-tech/testing`'s `scripted`. A unit test passes it where a model goes; an end-to-end test
- * registers the script for a model id with `playwright(page, { models })`, which registers the same
- * answering as that id's provider in `/local`'s registry (`design/testing#one-model-double`).
+ * serves the same script at the endpoint the page asks, with `playwright(page, { models })`, which
+ * answers it as an OpenAI-compatible model (`chatCompletions`).
  * Every call is recorded on the mock, `doGenerateCalls` and `doStreamCalls`, as the SDK records it;
  * `promptOf(call)`, from `@kanzo-tech/testing`, flattens what one was told.
  *
- * The script is data, because it crosses into the page. In this process its `turns` may instead be a
+ * The script is data, so the same one can be served over HTTP. In this process its `turns` may instead be a
  * function of the call — an {@link AnsweredScript} — when what it answers is computed, as a recording
  * that matches a question it was not given word for word. `pace` is read when each call begins, so a
  * page may change it between calls.

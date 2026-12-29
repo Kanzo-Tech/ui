@@ -11,8 +11,10 @@ export {
   type TestElement,
 } from "./environment";
 export {
+  chatCompletions,
   promptOf,
   scripted,
+  type ChatCompletionsAnswer,
   type ModelReply,
   type ModelScript,
   type ModelTurn,

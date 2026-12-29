@@ -102,10 +102,10 @@ import { playwright } from "@kanzo-tech/testing";
 
 const env = await playwright(page, {
   models: {
-    "Qwen3-4B-q4f16_1-MLC": {
+    "**/api/ai/chat/completions": {
       turns: [
-        { when: "How many laureates", reply: { object: { spec: { of: "Laureate", show: { kind: "stat", measure: { op: "count" } } } } } },
-        { when: "Offer", reply: { object: { elements: [] } } },
+        { when: "How many laureates", reply: { tool: "show", input: { of: "Laureate", show: { kind: "stat", measure: { op: "count" } } } } },
+        { reply: { text: "There are 1,012 laureates." } },
       ],
     },
   },
@@ -113,32 +113,30 @@ const env = await playwright(page, {
 await page.goto("/ask");
 ```
 
-**Each id gets a provider that answers from its script**, registered in `@kanzo-tech/ai/local`'s
-registry before the page's scripts run, so `localModel(id)` resolves it with no WebGPU and no branch in
-the page's code ([why](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/testing.mdx#a-model-is-resolved-through-one-registry)).
-It answers as [`scriptedModel`](/docs/ai/local#a-model-double) does in a unit test. A `ModelScript` is
-data, because it crosses into the page:
+**Each URL, or glob, is answered from its script as an OpenAI-compatible chat completions endpoint**,
+through Playwright's own `page.route`: the page asks the endpoint it would ask in production, over
+the same wire, and nothing in its code knows a test is running. `chatCompletions(script)` is that
+answer without Playwright, a `(request) => { status, contentType, body }` for any other router. It
+streams as the endpoint does when the request asks for a stream (`chat.completion.chunk` events,
+`reasoning_content`, `tool_calls`, `data: [DONE]`) and answers one `chat.completion` when it does
+not. It answers as [`scriptedModel`](/docs/ai#the-model-double) does in a unit test. A `ModelScript` is data:
 
 - **`turns`** — each call is answered by the first `ModelTurn` whose `when` its prompt (every
   message, flattened) contains; one with no `when` answers any call, and one that is `once` answers
   one and gives way. A call no turn answers fails, naming its prompt.
 - **`reply`**, a `ModelReply` — `{ text, reasoning? }`; `{ object }`, a structured answer as its
   JSON; `{ tool, input }`, a call for an agent; `{ fail, after? }`, a failure, a stream's after
-  writing `after`; `{ hang: true }`, no answer until the call is stopped.
+  writing `after` (a 500 when nothing was written yet); `{ hang: true }`, no answer until the call
+  is stopped.
 - **`pace`** — `{ wait, perWord }` in milliseconds, for a recording; at once without it.
-- **`load`** — `{ fail }`: the model's load fails with these words, as WebLLM's does when a shard
-  cannot be fetched.
 
 What the double was asked, every call's prompt flattened, in order, is the environment's to read:
 
 ```ts
-const prompts = await env.prompts("Qwen3-4B-q4f16_1-MLC");
+const prompts = await env.prompts("**/api/ai/chat/completions");
 ```
 
 `promptOf(call)` is the same flattening for a unit test's call: a `PromptedCall`, any call whose `prompt` is the AI SDK's messages.
-
-A page that cannot run the model at all needs no double: take `navigator.gpu` away before it loads,
-and `localModel` fails as `llm/unavailable`, its own answer.
 
 ## An engine, held to what a reader needs
 
