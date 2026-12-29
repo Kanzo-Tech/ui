@@ -279,6 +279,7 @@ composer outside the scroll region:
 | `proposing` | `boolean` | More are on their way: pills in skeleton beside them |
 | `notice` | `ReactNode` | In place of the pills while there are none: why proposing failed, with a retry |
 | `pending` | `ReactNode` | What waits on the reader, just above the composer the whole conversation long — the Assistant's edits to review, as Zed holds *N files changed · Reject all · Keep all* on top of its message editor |
+| `mentions`, `onMention` | `PromptInputMention[]`, `(value) => void` | What `@` names in the composer ([`PromptInputTextarea`'s](/docs/ai/guided#promptinputheader)); a pick leaves the draft without its `@…` and hands the host the value, to show with `context` |
 | `context` | `ReactNode` | What the next question is asked over, read-only in the composer beside Send — a pill such as *Subset · 40 nodes*, as Copilot Chat and Cursor show theirs |
 | `describe` | `ProblemProps["describe"]` | The host's words for a failure's code, as `Problem` takes them |
 | `translations` | `Partial<ChatTranslations>` | `placeholder` for the composer, `edit` for the pencil that opens a sent message, and `failed`, `unread` and `unsaved`, read before an answer's failure, a kept chat's read and its save; `send`, `stop` and `retry` for the submit button (`PromptInputSubmit`'s own), and a label per tool state plus `stopped` (`Tool`'s own) |

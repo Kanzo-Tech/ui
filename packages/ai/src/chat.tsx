@@ -12,6 +12,7 @@ import { MessageMarkdown } from "./markdown.js";
 import { Message, MessageContent, MessageList } from "./message.js";
 import {
   PromptInput,
+  type PromptInputMention,
   PromptInputSubmit,
   type PromptInputSubmitTranslations,
   PromptInputTextarea,
@@ -135,6 +136,14 @@ interface ChatOwnProps<M extends UIMessage> {
    * the transcript, which is where a message's own output already goes.
    */
   pending?: React.ReactNode;
+  /**
+   * What `@` names in the composer, as `PromptInputTextarea` takes them. A pick takes the `@…` out of
+   * the draft, which is `Chat`'s, and hands the host the item's value to show where the message's
+   * context goes — the composer is `Chat`'s, so the host could not have done the first half.
+   */
+  mentions?: readonly PromptInputMention[];
+  /** One was picked: its value. */
+  onMention?: (value: string) => void;
   /** The host's words for a failure's code, as `Problem` takes them. */
   describe?: ProblemProps["describe"];
   /**
@@ -206,7 +215,7 @@ function placesOf(text: string, streaming: boolean): ({ words: string; streaming
  * text as markdown, `reasoning` folded away, every tool call in its frame with the SDK's state.
  */
 export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
-  const { chat, tools = {}, data = {}, label, answers = [], empty, proposing = false, notice, context, pending, describe, after, translations, className } = props;
+  const { chat, tools = {}, data = {}, label, answers = [], empty, proposing = false, notice, context, pending, mentions, onMention, describe, after, translations, className } = props;
   // One shape for both arms: a string's message is its text, unless the host says otherwise.
   const proposals = props.proposals as readonly Proposal<unknown>[] | undefined;
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
@@ -248,7 +257,12 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
           }}
         >
           <PromptInputTextarea
+            mentions={mentions}
             onChange={(event) => setDraft(event.target.value)}
+            onMention={(value, text) => {
+              setDraft(text);
+              onMention?.(value);
+            }}
             placeholder={t.placeholder}
             value={draft}
           />

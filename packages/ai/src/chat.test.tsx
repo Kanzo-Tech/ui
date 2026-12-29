@@ -283,6 +283,19 @@ describe("Chat", () => {
     expect(sendMessage).toHaveBeenCalledWith({ text: "Count the women.", messageId: "u" });
   });
 
+  it("names context with @ in its composer, keeping the draft without the @ and handing the host the pick", async () => {
+    const onMention = vi.fn();
+    const sendMessage = vi.fn(async () => {});
+    render(<Chat chat={{ ...idle, sendMessage } as never} mentions={[{ value: "f1", label: "orders.parquet" }]} onMention={onMention} />);
+    const user = userEvent.setup();
+    const field = screen.getByPlaceholderText("Ask anything…");
+    await user.type(field, "sum @ord");
+    await user.keyboard("{Enter}");
+    expect(onMention).toHaveBeenCalledWith("f1");
+    expect((field as HTMLTextAreaElement).value).toBe("sum ");
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
   it("offers no edit while an answer is on its way", () => {
     const busy = { ...idle, status: "streaming", messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
     render(<Chat chat={busy as never} />);
