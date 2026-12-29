@@ -270,20 +270,23 @@ export const PromptInputToolbar = (props: React.ComponentProps<typeof InputGroup
 };
 
 /**
- * The controls on the toolbar's reading side — a picker, an attachment, the context a message
- * carries — as one group that wraps on its own, so the submit beside it stays at the end of the
- * toolbar's last line. AI Elements' `PromptInputTools`, in their footer beside the submit. Without
- * it the controls and the submit wrapped as equals: in a narrow panel one control took a line of
- * its own and the submit hung beside whichever line was left. Basis zero, so the group gives the
- * submit its room before it takes any.
+ * The controls beside the submit — an attachment, a picker — as one group on **one line**, the
+ * submit at its end. AI Elements' `PromptInputTools`, in their footer beside the submit; Zed's
+ * message editor keeps the same row in any width. The group gives the submit its room first (basis
+ * zero) and its controls shrink rather than wrap: a picker truncates its name, and under a width
+ * of its own shows only its icon — the group is a size container, `@container/tools`, so a control
+ * reads that width in CSS, measured by nothing here. Wrapping was the first answer, and in a 320 px
+ * panel it stacked one control a line with the submit hanging beside the last.
+ *
+ * What would reverse it: more controls than fit as icons, where VS Code moves the overflow into a
+ * menu; no host has that many.
  */
 export const PromptInputTools = (props: React.ComponentProps<typeof ark.div>) => {
   const { className, slot, ...rest } = props;
 
   return (
     <ark.div
-      // A control wider than the group is held to it rather than run past the composer's edge.
-      className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-1 *:max-w-full *:overflow-hidden", className)}
+      className={cn("@container/tools flex min-w-0 flex-1 items-center gap-1 *:min-w-0", className)}
       {...rest}
       data-slot={slot ?? "prompt-input-tools"}
     />

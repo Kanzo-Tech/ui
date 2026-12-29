@@ -238,7 +238,8 @@ describe("Chat", () => {
     render(<Chat chat={idle as never} empty={<p>Ask about your graph.</p>} proposals={[offer("First?")]} />);
     const strip = document.querySelector("[data-slot=suggestions]");
     expect(strip?.closest("[data-slot=conversation-content]")).toBeNull();
-    expect(strip?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+    // The last thing above the composer: its row's next sibling is the composer.
+    expect(strip?.parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
   });
 
   it("draws the host's notice in place of the pills when proposing failed, keeping the strip's row", () => {
@@ -253,11 +254,11 @@ describe("Chat", () => {
     const { rerender } = render(<Chat chat={idle as never} pending={<p>2 files changed</p>} proposals={[offer("First?")]} />);
     const waiting = () => screen.getByText("2 files changed");
     expect(waiting().closest("[data-slot=conversation-content]")).toBeNull();
-    expect(waiting().nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+    expect(waiting().parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
     const talked = { ...idle, messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Edit it." }] }] };
     rerender(<Chat chat={talked as never} pending={<p>2 files changed</p>} proposals={[offer("First?")]} />);
     expect(screen.queryByRole("button", { name: "First?" })).toBeNull();
-    expect(waiting().nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+    expect(waiting().parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
   });
 
   it("edits a sent message in place and sends it again over the turns after it, or puts it back on Escape", async () => {

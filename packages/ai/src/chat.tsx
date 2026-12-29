@@ -258,6 +258,7 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
       className={className}
       composer={
         <PromptInput
+          className={BAR}
           inert={unread}
           onSubmit={(event) => {
             event.preventDefault();
@@ -515,6 +516,15 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
   );
 }
 
+/**
+ * **The composer is the panel's foot, not a box inside it**: no border but a line above, no corner,
+ * no shadow, as Zed's agent panel draws its message editor. A rounded box inset in a docked panel
+ * read as a second panel; in a narrow one it ran into the edges. The line takes the focus colour
+ * that the box's border took, so focus still shows. What would reverse it: a `Chat` floating over
+ * content rather than docked, where the box is what separates it.
+ */
+const BAR = "rounded-none border-0 border-t bg-transparent shadow-none focus-within:ring-0";
+
 interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
   /** Between the transcript and the composer: the questions to start from, while there are any. */
   strip?: React.ReactNode;
@@ -539,13 +549,14 @@ function ChatFrame(props: ChatFrameProps) {
         <ConversationContent>{children}</ConversationContent>
         <ConversationScrollButton />
       </Conversation>
-      {/* The foot is inset as the transcript is (`ConversationContent`'s `px-4`): flush, a composer
-          in a docked panel ran into the panel's edges and its corner into the panel's own. */}
-      <div className="flex flex-col gap-3 px-4 pb-4">
-        {strip}
-        {pending}
-        {composer}
-      </div>
+      {/* What sits above the composer is inset as the transcript is (`ConversationContent`'s `px-4`). */}
+      {(strip || pending) && (
+        <div className="flex flex-col gap-3 px-4">
+          {strip}
+          {pending}
+        </div>
+      )}
+      {composer}
     </ark.div>
   );
 }
@@ -580,7 +591,7 @@ export function ChatSkeleton(props: ChatSkeletonProps) {
     <ChatFrame
       aria-busy
       composer={
-        <PromptInput inert>
+        <PromptInput className={BAR} inert>
           <PromptInputTextarea disabled placeholder={t.placeholder} />
           <PromptInputToolbar>
             <PromptInputTools />

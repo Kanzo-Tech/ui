@@ -69,6 +69,10 @@ settle; a settled one keeps its state".
 **The transcript follows a stream only while the reader is at the tail**: scrolling up releases the
 pin and a button takes it back. Growth fires no scroll event, so a resize observer measures again.
 
+**The composer is the panel's foot**: no box, a line above it, as Zed's agent panel draws its message
+editor, with the controls beside *Send* in one line whatever the width — a picker's name truncates,
+and in a very narrow panel only its icon is left (`PromptInputTools` is a size container).
+
 **The composer is one button that says what pressing it does**: *Send*, *Stop* while streaming, and
 *Retry* after an error with nothing typed. <kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd>
 is a newline. Only the button stops: <kbd>Enter</kbd> while an answer streams leaves the answer and
