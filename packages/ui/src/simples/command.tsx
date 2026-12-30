@@ -238,7 +238,7 @@ export const CommandItem = (
 
   return (
     <ArkCombobox.Item
-      className={cn(comboboxItemVariants({ showIndicator: false }), className)}
+      className={cn(comboboxItemVariants({ showIndicator: false, selection: "mark" }), className)}
       persistFocus
       {...rest}
       data-slot={slot ?? "command-item"}

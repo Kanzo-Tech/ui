@@ -270,7 +270,6 @@ export const comboboxItemVariants = tv({
     "select-none",
     "cursor-default",
     "outline-hidden",
-    "data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground",
     "data-highlighted:bg-accent data-highlighted:text-accent-foreground",
     "data-disabled:pointer-events-none data-disabled:opacity-64",
     "[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -280,9 +279,20 @@ export const comboboxItemVariants = tv({
       true: "pe-8",
       false: "pe-2",
     },
+    // How a picked row is told apart. `fill`: it takes the active row's fill too — a combobox's
+    // one value, where the list opens on it. `mark`: only the active row is filled and a picked
+    // row carries its own check — a palette's, as cmdk and shadcn's `Command` draw it, where with
+    // several picked a shared fill would hide which row Enter acts on.
+    // *What would reverse it:* a combobox of many values, which wants `mark` as well — and then
+    // `fill` has no caller left and goes.
+    selection: {
+      fill: "data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground",
+      mark: "",
+    },
   },
   defaultVariants: {
     showIndicator: true,
+    selection: "fill",
   },
 });
 
