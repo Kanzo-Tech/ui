@@ -264,9 +264,10 @@ and refuses what keep left unreadable". Why it is shaped this way is [Asking dat
 
 `ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Drawn as Claude's
 is, its trigger is the model's name and a chevron, nothing else, with where a question goes in its
-title. Its menu is one list: each model's name over its connection and where a question to it
-goes, *Claude · Sent to api.anthropic.com* or *Ollama · Local*. Give it `onManage` and the menu
-ends with *Manage models…*, for whoever sets the models up.
+title. Its menu is one list, a line per model: its name and a *Local* or *Cloud* badge, with who
+receives a question, *Sent to api.anthropic.com*, in the row's title. The connection is named only
+where two connections serve the same model. Give it `onManage` and the menu ends with *Manage
+models…*, for whoever sets the models up.
 
 ```tsx
 <ModelSelector
@@ -285,7 +286,8 @@ address; anything else is named by `to`, as a question that leaves. Open WebUI h
 each connection *Local* or *External*, and a declaration can be wrong.
 
 *Held by* `packages/ai/src/model-selector.test.tsx`, "names the model on the trigger, and lists every
-model with its connection and where a question to it goes", "ends with the host's way to manage the
+model with a Local or Cloud badge, who receives it in the title", "names the connection only where
+two connections serve the same model", "ends with the host's way to manage the
 models, when it has one", "offers a model that is not set up without letting it be
 picked", "takes the host's words for where a question goes".
 
