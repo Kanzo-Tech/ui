@@ -96,7 +96,7 @@ export type ChatMessage<M extends UIMessage> = NonNullable<Parameters<UseChatHel
 
 /**
  * Questions to start from, while the conversation is empty — a Task's offers (`propose`, or
- * `askOffers`), listed under the empty state (above the composer, for a boxed one), taken whole. **Pressing one sends its value, never
+ * `askOffers`), in a strip just above the composer, taken whole. **Pressing one sends its value, never
  * its words**, so what the Task checked is what is asked: a string as the message's text, anything
  * else as the message `message` makes of it — Ask's spec as the question `questionOf(spec)` words.
  * The pill reads the message's text. Passing `proposals` at all,
@@ -190,8 +190,8 @@ interface ChatOwnProps<M extends UIMessage> {
    * Where the composer stands. `foot` (the default): at the foot of the panel it is docked in, inset
    * from its edges. `box`: in a page rather than docked — a home screen's composer under its
    * heading — and there is no transcript until the first message, so nothing holds room above it:
-   * the page around it is the opening, `empty` is not drawn, and the questions to start from sit
-   * just above the composer. Either way it is the same rounded box.
+   * the page around it is the opening, and `empty` is not drawn. Either way it is the same rounded
+   * box, with the questions to start from just above it.
    */
   composer?: "foot" | "box";
   className?: string;
@@ -289,8 +289,6 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
     setDraft("");
   };
 
-  // A docked chat lists its questions under the empty state, as T3 Chat does; a boxed one, which
-  // draws no empty state, just above its composer.
   const opening = composer === "foot";
   const strip =
         chat.messages.length === 0 &&
@@ -358,10 +356,10 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
       pending={pending}
       slot="chat"
       transcript={opening || chat.messages.length > 0}
-      strip={!opening && strip}
+      strip={strip}
     >
       {chat.messages.length === 0 ? (
-        <ChatOpening empty={empty} strip={strip} />
+        <ChatOpening empty={empty} />
       ) : (
         <MessageList>
           {chat.messages.map((m) => (
@@ -573,11 +571,11 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
 const FOOT = "mx-3 mb-3 w-auto";
 
 /**
- * **The questions to start from are pills, under the empty state**: centred and wrapping, a long
- * one on two lines inside its pill (`Suggestion`), so none runs past a narrow panel's edge. They sat stacked against the field; T3 Chat's list of rows replaced them for a day
- * and Ángel wanted the bubbles back ("las sugerencias me gustaban las burbujas"), so the pills stay
- * and only where they sit changed. A boxed composer, which draws no empty state, keeps them just
- * above it. `min-h-7` is one pill's row, held while they arrive and when proposing failed.
+ * **The questions to start from are pills just above the composer**: centred and wrapping, a long
+ * one on two lines inside its pill (`Suggestion`), so none runs past a narrow panel's edge. They
+ * went under the empty state for a day, and as T3 Chat's list of rows for another; Ángel wanted the
+ * bubbles, and where they were: "me gusta que se coloquen justo encima del chat". `min-h-7` is one
+ * pill's row, held while they arrive and when proposing failed.
  */
 const LIST = "min-h-7 w-full justify-center";
 
@@ -621,12 +619,11 @@ function ChatFrame(props: ChatFrameProps) {
   );
 }
 
-/** What an empty conversation shows, centred in the panel: the host's empty state, then the questions to start from. */
-function ChatOpening({ empty, strip }: { empty: React.ReactNode; strip?: React.ReactNode }) {
+/** What an empty conversation shows, centred in the panel: the host's empty state. */
+function ChatOpening({ empty }: { empty: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" data-slot="chat-empty">
-      {empty && <div className="flex flex-col items-center gap-4">{empty}</div>}
-      {strip}
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" data-slot="chat-empty">
+      {empty}
     </div>
   );
 }
@@ -660,11 +657,11 @@ export function ChatSkeleton(props: ChatSkeletonProps) {
           </PromptInputToolbar>
         </PromptInput>
       }
+      strip={proposals > 0 && <Suggestions className={LIST} pending={proposals} />}
       {...rest}
       slot={slot ?? "chat-skeleton"}
     >
       <ChatOpening
-        strip={proposals > 0 && <Suggestions className={LIST} pending={proposals} />}
         empty={
           empty ?? (
             <>

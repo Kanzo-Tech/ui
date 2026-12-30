@@ -155,9 +155,8 @@ host's renderer every state, and says whether the call will ever settle".
 ## Before the first question
 
 `empty` is what the panel says before anything is asked, and `proposals` are questions to start
-from, as pills under it, centred and wrapping, a long one on two lines inside its pill. A boxed
-composer draws no `empty`, so there they sit just above the composer. Both go once the
-conversation starts.
+from, as pills just above the composer, centred and wrapping, a long one on two lines inside its
+pill. Both go once the conversation starts.
 
 <ComponentPreview componentName="chat" fileName="example-proposals" />
 
@@ -188,14 +187,16 @@ Then the mark comes back, on that host's side.
 under the whole label, and is described by it", "holds room for them as pills in skeleton, busy until
 they have arrived".
 
-The pills sit with the empty state, centred in the panel, not pressed against the composer: stacked
-above the field, three of them in a narrow panel read as buttons belonging to it.
+The strip sits outside the transcript, just above the composer, so pills, skeletons or a failure
+move the composer and never the empty state. They were under the empty state, and a list of rows,
+for a day each; the pills above the field are what was asked for back.
 
-*What would reverse it:* a panel short enough that the empty state and the pills do not fit above
-the composer together. Then they go back above the composer, as they are for a boxed one.
+*What would reverse it:* a panel short enough that a failure's few lines above the composer cost more
+than telling the reader. Then `notice` goes, a failure leaves the strip's row empty again, and the
+failure is the host's to report elsewhere.
 
 *Held by* `packages/ai/src/chat.test.tsx`, "holds room for proposals still arriving, beside the
-ones that have", "lists the questions to start from under the empty state, or just above a boxed composer", "draws the
+ones that have", "draws the strip just above the composer, outside the transcript", "draws the
 host's notice in place of the offers when proposing failed, keeping a row of pills";
 `packages/ai/src/task/task.test.ts`, "offers only what every oracle accepts, with no decision left
 open, at most as many as asked", "throws what stopped the model, rather than offering nothing";
