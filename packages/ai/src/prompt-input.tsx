@@ -3,7 +3,7 @@
 import { createListCollection } from "@ark-ui/react/collection";
 import { Combobox as ArkCombobox, useCombobox } from "@ark-ui/react/combobox";
 import { ark } from "@ark-ui/react/factory";
-import { RefreshCcwIcon, SendIcon, SquareIcon } from "lucide-react";
+import { ArrowUpIcon, RefreshCcwIcon, SquareIcon } from "lucide-react";
 import * as React from "react";
 import { tv } from "tailwind-variants";
 import {
@@ -301,7 +301,10 @@ export interface PromptInputSubmitTranslations {
 
 const ENGLISH: PromptInputSubmitTranslations = { send: "Send", stop: "Stop", retry: "Retry" };
 
-const SEND = { icon: <SendIcon />, label: "send" } as const;
+// An arrow up, as Claude's and T3 Chat's Send are: the message goes up into the transcript. The paper
+// plane was mail's icon and read as odd beside them (Ángel: "el boton de enviar usa un icono
+// canonico?"). What would reverse it: a composer whose message does not join a transcript above it.
+const SEND = { icon: <ArrowUpIcon />, label: "send" } as const;
 
 const STOP = {
   // The stop block inside the spinner it is stopping. A bare square changes only the glyph, and
