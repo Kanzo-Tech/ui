@@ -3,7 +3,7 @@
 import { createListCollection } from "@ark-ui/react/collection";
 import { Combobox as ArkCombobox, useCombobox } from "@ark-ui/react/combobox";
 import { ark } from "@ark-ui/react/factory";
-import { ArrowUpIcon, RefreshCcwIcon, SquareIcon } from "lucide-react";
+import { ArrowUpIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import * as React from "react";
 import { tv } from "tailwind-variants";
 import {
@@ -328,7 +328,10 @@ const SUBMIT: Record<ChatStatus, { icon: React.ReactNode; label: keyof PromptInp
   ready: SEND,
   submitted: STOP,
   streaming: STOP,
-  error: { icon: <RefreshCcwIcon />, label: "retry" },
+  // Do it again is one glyph in the family, RotateCcw, as the graph toolbar's and Streamdown's are;
+  // RefreshCcw's two arrows read as a different verb beside them. What would reverse it: a retry that
+  // means something other than doing the same thing again.
+  error: { icon: <RotateCcwIcon />, label: "retry" },
 };
 
 /**
