@@ -573,9 +573,8 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
 const FOOT = "mx-3 mb-3 w-auto";
 
 /**
- * **The questions to start from are pills, under the empty state**: centred, wrapping, each cut
- * with an ellipsis when it is wider than the panel (`Suggestion`), so none runs past a narrow
- * panel's edge. They sat stacked against the field; T3 Chat's list of rows replaced them for a day
+ * **The questions to start from are pills, under the empty state**: centred and wrapping, a long
+ * one on two lines inside its pill (`Suggestion`), so none runs past a narrow panel's edge. They sat stacked against the field; T3 Chat's list of rows replaced them for a day
  * and Ángel wanted the bubbles back ("las sugerencias me gustaban las burbujas"), so the pills stay
  * and only where they sit changed. A boxed composer, which draws no empty state, keeps them just
  * above it. `min-h-7` is one pill's row, held while they arrive and when proposing failed.
