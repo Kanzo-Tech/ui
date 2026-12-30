@@ -52,14 +52,6 @@ export class TimelineHarness extends ComponentHarness {
     }, null);
   }
 
-  /**
-   * Brushes `[from, to]` without waiting for the range to change: a window over every bar is
-   * cleared, so its range may read what it read before, or nothing.
-   */
-  async brushAcross([from, to]: readonly [unknown, unknown]): Promise<void> {
-    await this.chart.brush({ x: [from, to] });
-  }
-
   /** The brushed range as the group reads it — *1950 – 1960* — or `null` with no window. */
   async range(): Promise<string | null> {
     const [group] = await this.host.find({ role: "group" });

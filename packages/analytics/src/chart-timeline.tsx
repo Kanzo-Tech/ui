@@ -107,12 +107,17 @@ const NO_RANGE = "Brush a range to play";
  * Each step waits for every client of the page to answer the last. *Play time* is a bare icon at the bars' left
  * edge, as Cosmograph's is, and Space on the focused figure plays and pauses.
  *
- * **A window over every bar is no window.** Brushed to both ends it filters nothing, so it is
- * cleared, as the page's chip for it is: otherwise it covered the whole band, every press landed
- * inside it and moved it, and no new range could be drawn. A press outside the window clears it
- * (d3's brush, as in Cosmograph), and so does a double click anywhere on the bars, which is the way
- * out of a window too wide to press beside. The chip's × clears the brush, through the clause's
- * source (`Interval1D.reset`).
+ * **A window over every bar is a window.** Brushed from end to end it stays, and filters as any
+ * window does: a row without the column falls out of it, and over a graph a type without the column
+ * greys. It was cleared, as Cosmograph's reads, until the owner tried it on keasy's bike share map
+ * (2026-12-30): with fourteen bars a window sticks to an end from half a bar away, so a drag begun or
+ * let go near either end vanished, and the band would not take its whole width. Asked whether it
+ * should stay unfiltered or filter, the owner chose filter — Mosaic's and d3's own brush, with nothing
+ * of ours on top. A press outside the window clears it (d3's brush), and so does a double click
+ * anywhere on the bars, which is the way out of a window too wide to press beside; d3's handles at
+ * its edges trim it. The chip's × clears the brush, through the clause's source (`Interval1D.reset`).
+ * *What would reverse it:* a window over every bar that should not hide the rows without the column —
+ * clearing it is then the way, and with it a stick that does not reach an end from half a bar away.
  */
 export function ChartTimeline({
   relation,
@@ -349,8 +354,7 @@ function TimelineWindow({ playable }: { playable: boolean }) {
       stuck.add(interval);
       interval.brush.on("end.stick", ({ selection, sourceEvent }: { selection: [number, number] | null; sourceEvent?: unknown }) => {
         const window = sourceEvent && selection ? stickWindow(brushedBy(interval), selection) : null;
-        if (window && spansAll(brushedBy(interval), window)) interval.publish(null);
-        else if (window) moveWindow(interval, window);
+        if (window) moveWindow(interval, window);
         if (sourceEvent) transport.current.read();
       });
     };
@@ -585,14 +589,6 @@ export function stickWindow(brushed: Pick<Brushed, "scale" | "mark">, extent: re
   const [a, b] = [...extent].sort((x, y) => x - y).map((px) => nearest(edges, brushed.scale, px)) as [number, number];
   const lo = Math.min(a, edges.length - 2);
   return [edges[lo], edges[Math.max(b, lo + 1)]];
-}
-
-/** Whether `window` runs from the first bar's edge to the last's: a window that filters nothing. */
-export function spansAll(brushed: Pick<Brushed, "scale" | "mark">, window: readonly unknown[]): boolean {
-  const edges = edgesOf(brushed);
-  if (edges.length < 2) return false;
-  const [a, b] = window.map((v) => brushed.scale.apply(v)).sort((x, y) => x - y) as [number, number];
-  return a <= brushed.scale.apply(edges[0]) && b >= brushed.scale.apply(edges[edges.length - 1]);
 }
 
 /**
