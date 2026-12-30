@@ -155,7 +155,7 @@ host's renderer every state, and says whether the call will ever settle".
 ## Before the first question
 
 `empty` is what the panel says before anything is asked, and `proposals` are questions to start
-from, listed under it as T3 Chat lists them: a row each, left-aligned, a rule between. A boxed
+from, as pills under it, centred and wrapping, each cut with an ellipsis in a narrow panel. A boxed
 composer draws no `empty`, so there they sit just above the composer. Both go once the
 conversation starts.
 
@@ -175,7 +175,7 @@ const offers = await askOffers({ engine, graph, selection }); // Proposal<AskSpe
 <Chat chat={chat} message={(spec) => ({ text: questionOf(spec) })} proposals={offers} />
 ```
 
-While they come, `proposing` draws rows in skeleton, and the list always holds the room of three rows. **A failure
+While they come, `proposing` draws pills in skeleton so the strip keeps its height. **A failure
 throws**, and the host passes `proposals={[]}` and says why in `notice`, **in the pills' place**;
 the chat works the same. A long pill is cut with an ellipsis, the whole question in its tooltip and
 accessible name, and its rationale is its `description`. The strip is the one every model's offer is
@@ -188,15 +188,15 @@ Then the mark comes back, on that host's side.
 under the whole label, and is described by it", "holds room for them as pills in skeleton, busy until
 they have arrived".
 
-The list sits with the empty state, centred in the panel, not pressed against the composer: as
-pills stacked above the field, three of them in a narrow panel read as buttons belonging to it.
+The pills sit with the empty state, centred in the panel, not pressed against the composer: stacked
+above the field, three of them in a narrow panel read as buttons belonging to it.
 
-*What would reverse it:* a panel short enough that the empty state and the list do not fit above
-the composer together. Then the list goes back above the composer, as it is for a boxed one.
+*What would reverse it:* a panel short enough that the empty state and the pills do not fit above
+the composer together. Then they go back above the composer, as they are for a boxed one.
 
 *Held by* `packages/ai/src/chat.test.tsx`, "holds room for proposals still arriving, beside the
 ones that have", "lists the questions to start from under the empty state, or just above a boxed composer", "draws the
-host's notice in place of the offers when proposing failed, keeping the room of three rows";
+host's notice in place of the offers when proposing failed, keeping a row of pills";
 `packages/ai/src/task/task.test.ts`, "offers only what every oracle accepts, with no decision left
 open, at most as many as asked", "throws what stopped the model, rather than offering nothing";
 `packages/ui/src/simples/suggestions.test.tsx`, "shows the whole label in a tooltip when the label is
