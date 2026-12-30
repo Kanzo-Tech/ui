@@ -6,8 +6,8 @@ import { FilterBarHarness, playwright, TimelineHarness, type HarnessEnvironment 
  * `ChartTimeline`'s window in Chromium, on the docs' example of it (`/docs/analytics/charts`, a
  * timeline over the sightings' hour under the page's filter bar): what jsdom cannot hold, because a
  * brush is drawn through the chart's own scale. The behaviour is Cosmograph's timeline, the
- * reference the owner named on 2026-12-23: a window over every bar filters nothing, a window can
- * always be let go, and its ends stay in the band.
+ * reference the owner named on 2026-12-23: a window can always be let go, and its ends stay in the
+ * band. A window over every bar stays and filters, as Mosaic's brush does (the owner, 2026-12-30).
  */
 
 const ORIGIN = process.env.KANZO_DOCS_URL ?? "http://localhost:3100";
@@ -46,14 +46,14 @@ async function parts() {
 const hasHour = async (bar: FilterBarHarness) => (await bar.chips()).some((chip) => chip.includes("hour"));
 
 describe("ChartTimeline's window", () => {
-  it("clears a window brushed over every bar, which filters nothing, and then takes a new one", async () => {
+  it("keeps a window brushed over every bar, with its chip, and lets it go on a double click", async () => {
     const { timeline, bar } = await parts();
     await timeline.brush([6, 12]);
-    await timeline.brushAcross([0.1, 23.9]);
-    await expect.poll(() => timeline.range(), { timeout: 30_000 }).toBeNull();
-    expect(await hasHour(bar)).toBe(false);
-    await timeline.brush([6, 12]);
-    expect(await timeline.range()).not.toBeNull();
+    await timeline.brush([0.1, 23.9]);
+    expect(await timeline.range()).toBe("0 – 23");
+    await expect.poll(() => hasHour(bar), { timeout: 30_000 }).toBe(true);
+    await timeline.clear();
+    await expect.poll(() => hasHour(bar), { timeout: 30_000 }).toBe(false);
   });
 
   it("lets a window go on a double click, and its chip with it", async () => {

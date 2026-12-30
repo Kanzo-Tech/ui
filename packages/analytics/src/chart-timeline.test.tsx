@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Coordinator } from "@uwdata/mosaic-core";
 import { binSpec } from "@uwdata/mosaic-sql";
-import { BINS, ChartTimeline, closedWindow, edgesOf, rangeOf, readWindow, spansAll, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
+import { BINS, ChartTimeline, closedWindow, edgesOf, rangeOf, readWindow, stepMs, stickWindow, tickLabel } from "./chart-timeline.js";
 
 /** Pixels are years here: an axis of 0 – 600 drawn as 60 bars of 10, the brushed mark's data. */
 const scale = { apply: (v: unknown) => Number(v), type: "linear" };
@@ -57,26 +57,12 @@ describe("stickWindow", () => {
     expect(stickWindow(brushed(), [598, 600])).toEqual([590, 600]);
   });
 
+  it("keeps a window dragged past both ends as every bar, which stays and filters", () => {
+    expect(stickWindow(brushed(), [-3, 604])).toEqual([0, 600]);
+  });
+
   it("has nothing to stick to before the bars are drawn", () => {
     expect(stickWindow({ scale, mark: { data: null } }, [10, 20])).toBeNull();
-  });
-});
-
-describe("spansAll", () => {
-  it("is a window from the first bar's edge to the last's, which filters nothing and is cleared", () => {
-    expect(spansAll(brushed(), [0, 600])).toBe(true);
-    expect(spansAll(brushed(), [600, 0])).toBe(true);
-    // A brush dragged to both ends sticks to them.
-    expect(spansAll(brushed(), stickWindow(brushed(), [-3, 604])!)).toBe(true);
-  });
-
-  it("is no window short of either end, which stays and can be played", () => {
-    expect(spansAll(brushed(), [10, 600])).toBe(false);
-    expect(spansAll(brushed(), [0, 590])).toBe(false);
-  });
-
-  it("is never true before the bars are drawn", () => {
-    expect(spansAll({ scale, mark: { data: null } }, [0, 600])).toBe(false);
   });
 });
 
