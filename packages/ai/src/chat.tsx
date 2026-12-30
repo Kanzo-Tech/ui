@@ -96,7 +96,7 @@ export type ChatMessage<M extends UIMessage> = NonNullable<Parameters<UseChatHel
 
 /**
  * Questions to start from, while the conversation is empty — a Task's offers (`propose`, or
- * `askOffers`), in a strip just above the composer, taken whole. **Pressing one sends its value, never
+ * `askOffers`), listed under the empty state (above the composer, for a boxed one), taken whole. **Pressing one sends its value, never
  * its words**, so what the Task checked is what is asked: a string as the message's text, anything
  * else as the message `message` makes of it — Ask's spec as the question `questionOf(spec)` words.
  * The pill reads the message's text. Passing `proposals` at all,
@@ -187,11 +187,11 @@ interface ChatOwnProps<M extends UIMessage> {
   before?: (message: M, messages: readonly M[]) => React.ReactNode;
   translations?: Partial<ChatTranslations>;
   /**
-   * How the composer is drawn. `foot` (the default): the panel's foot, a line above it, for a `Chat`
-   * docked in a panel. `box`: a rounded box, for a `Chat` standing in a page rather than docked —
-   * a home screen's composer under its heading — and there is no transcript until the first
-   * message, so nothing holds room above it: the page around it is the opening, and `empty` is
-   * not drawn.
+   * Where the composer stands. `foot` (the default): at the foot of the panel it is docked in, inset
+   * from its edges. `box`: in a page rather than docked — a home screen's composer under its
+   * heading — and there is no transcript until the first message, so nothing holds room above it:
+   * the page around it is the opening, `empty` is not drawn, and the questions to start from sit
+   * just above the composer. Either way it is the same rounded box.
    */
   composer?: "foot" | "box";
   className?: string;
@@ -289,12 +289,43 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
     setDraft("");
   };
 
+  // A docked chat lists its questions under the empty state, as T3 Chat does; a boxed one, which
+  // draws no empty state, just above its composer.
+  const opening = composer === "foot";
+  const strip =
+        chat.messages.length === 0 &&
+        (proposals !== undefined || proposing) && (
+          <Suggestions
+            className={LIST}
+            pending={proposing ? PILLS - (proposals?.length ?? 0) : 0}
+          >
+            {proposals?.map((p) => {
+              const sent = message(p.value);
+              const words = wordsOf(sent);
+              return (
+                <Suggestion
+                  description={p.rationale}
+                  key={p.id}
+                  onSelect={() => {
+                    void chat.sendMessage(sent);
+                    setDraft("");
+                  }}
+                  value={words}
+                >
+                  {words}
+                </Suggestion>
+              );
+            })}
+            {!proposing && !proposals?.length && notice}
+          </Suggestions>
+        );
+
   return (
     <ChatFrame
       className={className}
       composer={
         <PromptInput
-          className={composer === "foot" ? BAR : undefined}
+          className={composer === "foot" ? FOOT : undefined}
           inert={unread}
           onSubmit={(event) => {
             event.preventDefault();
@@ -326,38 +357,11 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
       }
       pending={pending}
       slot="chat"
-      transcript={composer === "foot" || chat.messages.length > 0}
-      strip={
-        chat.messages.length === 0 &&
-        (proposals !== undefined || proposing) && (
-          <Suggestions
-            className="min-h-7 w-full justify-center"
-            pending={proposing ? PILLS - (proposals?.length ?? 0) : 0}
-          >
-            {proposals?.map((p) => {
-              const sent = message(p.value);
-              const words = wordsOf(sent);
-              return (
-                <Suggestion
-                  description={p.rationale}
-                  key={p.id}
-                  onSelect={() => {
-                    void chat.sendMessage(sent);
-                    setDraft("");
-                  }}
-                  value={words}
-                >
-                  {words}
-                </Suggestion>
-              );
-            })}
-            {!proposing && !proposals?.length && notice}
-          </Suggestions>
-        )
-      }
+      transcript={opening || chat.messages.length > 0}
+      strip={!opening && strip}
     >
       {chat.messages.length === 0 ? (
-        <ChatOpening empty={empty} />
+        <ChatOpening empty={empty} strip={strip} />
       ) : (
         <MessageList>
           {chat.messages.map((m) => (
@@ -560,15 +564,22 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
 }
 
 /**
- * **The composer is the panel's foot, not a box inside it**: no border but a line above, no corner,
- * no shadow, as Zed's agent panel draws its message editor. A rounded box inset in a docked panel
- * read as a second panel; in a narrow one it ran into the edges. The line takes the focus colour
- * that the box's border took, so focus still shows. A `Chat` standing in a page rather than docked
- * keeps the box (`composer="box"`): there nothing else gives it a shape, and a lone line with loose
- * controls under a heading read as broken (Ángel, on keasy's New graph). What would reverse it: a
- * panel whose edges the foot does not reach, where it would float as loose as the line did.
+ * **The composer is a rounded box, docked or not**, inset from the panel's edges at its foot, as
+ * Claude's and T3 Chat's are. It was the panel's foot, Zed's way: no border but a line above, no
+ * corner, no shadow. In keasy's Ask that read as a line with loose controls under a gap (Ángel: "el
+ * chat se ve feo... basate en claude o en t3chat"), the complaint the page's composer had already
+ * made. What would reverse it: a panel so narrow that the inset costs the field its line.
  */
-const BAR = "rounded-none border-0 border-t bg-transparent shadow-none focus-within:ring-0";
+const FOOT = "mx-3 mb-3 w-auto";
+
+/**
+ * **The questions to start from are pills, under the empty state**: centred and wrapping, a long
+ * one on two lines inside its pill (`Suggestion`), so none runs past a narrow panel's edge. They sat stacked against the field; T3 Chat's list of rows replaced them for a day
+ * and Ángel wanted the bubbles back ("las sugerencias me gustaban las burbujas"), so the pills stay
+ * and only where they sit changed. A boxed composer, which draws no empty state, keeps them just
+ * above it. `min-h-7` is one pill's row, held while they arrive and when proposing failed.
+ */
+const LIST = "min-h-7 w-full justify-center";
 
 interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
   /** Between the transcript and the composer: the questions to start from, while there are any. */
@@ -610,11 +621,12 @@ function ChatFrame(props: ChatFrameProps) {
   );
 }
 
-/** What an empty conversation shows, centred in the panel: the host's empty state. */
-function ChatOpening({ empty }: { empty: React.ReactNode }) {
+/** What an empty conversation shows, centred in the panel: the host's empty state, then the questions to start from. */
+function ChatOpening({ empty, strip }: { empty: React.ReactNode; strip?: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" data-slot="chat-empty">
-      {empty}
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" data-slot="chat-empty">
+      {empty && <div className="flex flex-col items-center gap-4">{empty}</div>}
+      {strip}
     </div>
   );
 }
@@ -640,7 +652,7 @@ export function ChatSkeleton(props: ChatSkeletonProps) {
     <ChatFrame
       aria-busy
       composer={
-        <PromptInput className={BAR} inert>
+        <PromptInput className={FOOT} inert>
           <PromptInputTextarea disabled placeholder={t.placeholder} />
           <PromptInputToolbar>
             <PromptInputTools />
@@ -648,11 +660,11 @@ export function ChatSkeleton(props: ChatSkeletonProps) {
           </PromptInputToolbar>
         </PromptInput>
       }
-      strip={proposals > 0 && <Suggestions className="min-h-7 w-full justify-center" pending={proposals} />}
       {...rest}
       slot={slot ?? "chat-skeleton"}
     >
       <ChatOpening
+        strip={proposals > 0 && <Suggestions className={LIST} pending={proposals} />}
         empty={
           empty ?? (
             <>

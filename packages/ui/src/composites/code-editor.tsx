@@ -503,7 +503,18 @@ const baseTheme = EditorView.theme({
   // The buttons are a row of their own at the chunk's top, as Zed and Cursor draw theirs — not the
   // package's absolute corner, which lies over the end of a line: over the first inserted line when
   // the chunk deletes nothing, since the deletion block is then the buttons alone.
-  ".cm-deletedChunk .cm-chunkButtons": { position: "static", display: "flex", justifyContent: "flex-end", gap: "0.25rem", padding: "0.125rem 0.5rem" },
+  // Held at the visible end of the row, not the content's: as wide as its buttons, pushed to the
+  // end, and sticky against the scroller's edge, so a line wider than the editor does not carry
+  // Reject out of sight (Ángel's Assistant at 320px: Undo was past the right edge, behind a scroll).
+  ".cm-deletedChunk .cm-chunkButtons": {
+    position: "sticky",
+    insetInlineEnd: 0,
+    display: "flex",
+    width: "max-content",
+    marginInlineStart: "auto",
+    gap: "0.25rem",
+    padding: "0.125rem 0.5rem",
+  },
   // A chunk that only inserts: its row of buttons is not a deletion, so it takes no destructive wash.
   ".cm-deletedChunk:has(> .cm-chunkButtons:only-child)": { backgroundColor: "transparent" },
   ".cm-deletedChunk .cm-chunkButtons button": {

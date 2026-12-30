@@ -40,12 +40,15 @@ export interface AttachmentProps extends Omit<React.ComponentProps<"span">, "chi
  * panel draws a context pill: a thin dashed border, square corners rounded a little, the icon and the
  * name in the muted colour, so the row reads as what the message rests on and not as text in it.
  *
- * The cross shows on hover and on keyboard focus, and always under a coarse pointer, which has no
- * hover to reveal it. It lies over the end of the name rather than beside it: a space kept for it
- * read as a gap after every name (measured at 320px, three pills took two lines where they fit one),
- * and a space opened on hover shifted the pills after it under the pointer. The name it covers is
- * whole in the tooltip. It is `InputGroupButton`'s 24px icon size, the floor 2.5.8 sets, with that
- * button's 44px touch area; the pill is 28px, the composer's **+**, so the row is one height.
+ * The cross takes the icon's place, on hover and on keyboard focus, and always under a coarse
+ * pointer, which has no hover to reveal it: no circle behind it, and the pill keeps its width, so
+ * nothing under the pointer moves. It lay over the end of the name, on the background's colour,
+ * and covered the name it removed (Ángel: "bastante feo lo de hover, la verdad, la x"); a space kept
+ * for it beside the name read as a gap after every name (measured at 320px, three pills took two
+ * lines where they fit one), and a space opened on hover shifted the pills after it. The icon says
+ * what kind of file it is, which the name's extension says again; the name is what says which. It
+ * is `InputGroupButton`'s 24px icon size, the floor 2.5.8 sets, with that button's 44px touch
+ * area, centred on the 14px icon; the pill is 28px, the composer's **+**, so the row is one height.
  *
  * *What would reverse it:* an attachment with a preview worth seeing (an image), where AI Elements'
  * `grid` variant, a thumbnail, is the reference.
@@ -57,25 +60,33 @@ export const Attachment = (props: AttachmentProps) => {
     <span
       className={cn(
         "group/attachment relative inline-flex min-w-0 max-w-48 items-center gap-1 rounded-md border border-dashed p-px px-2 text-muted-foreground text-xs",
-        "[&>svg]:size-3.5 [&>svg]:shrink-0",
         className,
       )}
       {...rest}
       data-slot={slot ?? "attachment"}
     >
-      {icon ?? <FileIcon aria-hidden />}
-      <span className="truncate leading-[24px]">{name}</span>
-      {onRemove && (
-        <InputGroupButton
-          aria-label={t.remove(name)}
-          className="absolute end-px bg-background opacity-0 focus-visible:opacity-100 group-hover/attachment:opacity-100 pointer-coarse:opacity-100"
-          onClick={onRemove}
-          size="icon-sm"
-          variant="ghost"
+      <span className="relative flex size-3.5 shrink-0 items-center justify-center">
+        <span
+          className={cn(
+            "contents *:size-3.5",
+            onRemove && "group-hover/attachment:*:invisible group-has-focus-visible/attachment:*:invisible pointer-coarse:*:invisible",
+          )}
         >
-          <XIcon />
-        </InputGroupButton>
-      )}
+          {icon ?? <FileIcon aria-hidden />}
+        </span>
+        {onRemove && (
+          <InputGroupButton
+            aria-label={t.remove(name)}
+            className="absolute -inset-[5px] size-6 text-foreground opacity-0 hover:bg-transparent focus-visible:opacity-100 group-hover/attachment:opacity-100 pointer-coarse:opacity-100"
+            onClick={onRemove}
+            size="icon-sm"
+            variant="ghost"
+          >
+            <XIcon />
+          </InputGroupButton>
+        )}
+      </span>
+      <span className="truncate leading-[24px]">{name}</span>
     </span>
   );
   if (!detail) return pill;

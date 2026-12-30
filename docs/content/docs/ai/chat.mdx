@@ -155,7 +155,9 @@ host's renderer every state, and says whether the call will ever settle".
 ## Before the first question
 
 `empty` is what the panel says before anything is asked, and `proposals` are questions to start
-from, `Suggestions` above the composer. Both go once the conversation starts.
+from, as pills under it, centred and wrapping, a long one on two lines inside its pill. A boxed
+composer draws no `empty`, so there they sit just above the composer. Both go once the
+conversation starts.
 
 <ComponentPreview componentName="chat" fileName="example-proposals" />
 
@@ -175,7 +177,7 @@ const offers = await askOffers({ engine, graph, selection }); // Proposal<AskSpe
 
 While they come, `proposing` draws pills in skeleton so the strip keeps its height. **A failure
 throws**, and the host passes `proposals={[]}` and says why in `notice`, **in the pills' place**;
-the chat works the same. A long pill is cut with an ellipsis, the whole question in its tooltip and
+the chat works the same. A long pill takes two lines, then an ellipsis, the whole question in its tooltip and
 accessible name, and its rationale is its `description`. The strip is the one every model's offer is
 drawn in, `Assist`'s included, with no leading mark because the panel already says a model wrote it.
 
@@ -186,16 +188,15 @@ Then the mark comes back, on that host's side.
 under the whole label, and is described by it", "holds room for them as pills in skeleton, busy until
 they have arrived".
 
-The strip sits outside the transcript, so pills, skeletons or a failure move the composer and never
-the empty state.
+The pills sit with the empty state, centred in the panel, not pressed against the composer: stacked
+above the field, three of them in a narrow panel read as buttons belonging to it.
 
-*What would reverse it:* a panel short enough that a failure's few lines above the composer cost more
-than telling the reader. Then `notice` goes, a failure leaves the strip's row empty again, and the
-failure is the host's to report elsewhere.
+*What would reverse it:* a panel short enough that the empty state and the pills do not fit above
+the composer together. Then they go back above the composer, as they are for a boxed one.
 
 *Held by* `packages/ai/src/chat.test.tsx`, "holds room for proposals still arriving, beside the
-ones that have", "draws the strip just above the composer, outside the transcript", "draws the
-host's notice in place of the pills when proposing failed, keeping the strip's row";
+ones that have", "lists the questions to start from under the empty state, or just above a boxed composer", "draws the
+host's notice in place of the offers when proposing failed, keeping a row of pills";
 `packages/ai/src/task/task.test.ts`, "offers only what every oracle accepts, with no decision left
 open, at most as many as asked", "throws what stopped the model, rather than offering nothing";
 `packages/ui/src/simples/suggestions.test.tsx`, "shows the whole label in a tooltip when the label is
@@ -260,12 +261,11 @@ and refuses what keep left unreadable". Why it is shaped this way is [Asking dat
 
 ## Choosing the model
 
-`ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Its models are grouped
-under the connection that serves them, as Zed's picker groups them under their provider, and each
-group says where a question goes: *Local*, or *Sent to Anthropic*. The trigger keeps it as a badge,
-*Local* or *Leaves the browser*, on the same line as the model's name: the name truncates and goes
-first, under 16rem of tools, and the badge's words only under 9rem, where its drive or cloud icon
-still says it.
+`ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Drawn as Claude's
+is, its trigger is the model's name and a chevron, nothing else, with where a question goes in its
+title. Its menu is one list: each model's name over its connection and where a question to it
+goes, *Claude · Sent to api.anthropic.com* or *Ollama · Local*. Give it `onManage` and the menu
+ends with *Manage models…*, for whoever sets the models up.
 
 ```tsx
 <ModelSelector
@@ -283,8 +283,9 @@ on its own network, as keasy's server does by resolving the name and finding a l
 address; anything else is named by `to`, as a question that leaves. Open WebUI has its admin declare
 each connection *Local* or *External*, and a declaration can be wrong.
 
-*Held by* `packages/ai/src/model-selector.test.tsx`, "groups the models under their connection, each
-group saying where a question goes", "offers a model that is not set up without letting it be
+*Held by* `packages/ai/src/model-selector.test.tsx`, "names the model on the trigger, and lists every
+model with its connection and where a question to it goes", "ends with the host's way to manage the
+models, when it has one", "offers a model that is not set up without letting it be
 picked", "takes the host's words for where a question goes".
 
 ## The parts
@@ -337,7 +338,7 @@ composer outside the scroll region:
 | `mentions`, `onMention` | `PromptInputMention[]`, `(value) => void` | What `@` names in the composer ([`PromptInputTextarea`'s](/docs/ai/guided#promptinputheader)); a pick leaves the draft without its `@…` and hands the host the value, to show with `context` |
 | `context` | `ReactNode` | What the next question is asked over, read-only in the composer beside Send — a pill such as *Subset · 40 nodes*, as Copilot Chat and Cursor show theirs |
 | `before`, `after` | `(message, messages) => ReactNode` | What the host says of a turn once it is over: `before` above each of the person's messages — *Restore checkpoint* above a request that changed the project, as Zed draws it — and `after` under each of the model's |
-| `composer` | `"foot" \| "box"` | `foot` (default): the panel's foot, a line above it, for a docked chat. `box`: a rounded box for a chat standing in a page, a home screen's composer under its heading, with no transcript, and no `empty`, until the first message |
+| `composer` | `"foot" \| "box"` | `foot` (default): at the foot of the panel it is docked in, a rounded box inset from its edges. `box`: a rounded box for a chat standing in a page, a home screen's composer under its heading, with no transcript, and no `empty`, until the first message |
 | `describe` | `ProblemProps["describe"]` | The host's words for a failure's code, as `Problem` takes them |
 | `translations` | `Partial<ChatTranslations>` | `placeholder` for the composer, `edit` for the pencil that opens a sent message, and `failed`, `unread` and `unsaved`, read before an answer's failure, a kept chat's read and its save; `send`, `stop` and `retry` for the submit button (`PromptInputSubmit`'s own), and a label per tool state plus `stopped` (`Tool`'s own) |
 | `className` | `string` | On the root |
