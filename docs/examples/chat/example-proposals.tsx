@@ -5,7 +5,7 @@ import { defineTask, propose, type Proposal } from "@kanzo-tech/ai/task";
 import { jsonSchema, ToolLoopAgent } from "ai";
 import { Button } from "@kanzo-tech/ui";
 import { useEffect, useState } from "react";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { PACE } from "@/lib/model-call";
 
 // The questions a model would offer for the board. The last is long on purpose: in a panel this

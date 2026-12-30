@@ -1,5 +1,4 @@
 import { APICallError, jsonSchema } from "ai";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
 import type { Finding } from "@kanzo-tech/ui";
 import { promptOf } from "@kanzo-tech/testing";
 import { answering } from "../testing/nobel.js";
@@ -137,20 +136,3 @@ describe("a Task's model call", () => {
   });
 });
 
-describe("a Task held to a grammar", () => {
-  it("asks for text with the grammar beside the prompt, and checks it as any artefact", async () => {
-    const model = scriptedModel({
-      turns: [{ once: true, reply: { text: "People : Person from Usr" } }, { reply: { text: "People : Person from User" } }],
-    });
-    const mapping = defineTask<string, string>({
-      name: "mapping",
-      instructions: "Write the mapping.",
-      prompt: (sources) => sources,
-      grammar: () => 'root ::= "People : Person from " ("User" | "Usr")',
-      verify: [(text) => (text.endsWith("User") ? undefined : { severity: "violation", rule: { id: "unknown-source", label: "Unknown source" }, place: "", message: "Usr is not a source" })],
-    });
-    const proposal = await runTask(mapping, "User", { model });
-    expect(model.doGenerateCalls[0]?.providerOptions).toEqual({ kanzo: { grammar: 'root ::= "People : Person from " ("User" | "Usr")' } });
-    expect(proposal).toMatchObject({ value: "People : Person from User", attempts: 2, verdict: { ok: true } });
-  });
-});

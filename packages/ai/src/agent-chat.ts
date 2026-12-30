@@ -1,7 +1,7 @@
 "use client";
 
 import { type UseChatHelpers, type UseChatOptions, useChat } from "@ai-sdk/react";
-import { type Agent, DirectChatTransport, type InferAgentUIMessage, type ToolSet, type UIMessage } from "ai";
+import { type Agent, DirectChatTransport, type InferAgentUIMessage, smoothStream, type ToolSet, type UIMessage } from "ai";
 import type { ChatTransport } from "ai";
 import * as React from "react";
 import { useKept, type KeptChat, type KeptChatOptions } from "./kept-chat.js";
@@ -41,7 +41,25 @@ export function useAgentChat<TOOLS extends ToolSet>(
   agent: Agent<never, TOOLS>,
   options?: AgentChatOptions<InferAgentUIMessage<Agent<never, TOOLS>>>,
 ): AgentChat<InferAgentUIMessage<Agent<never, TOOLS>>> {
-  return useTransportChat((onError) => new DirectChatTransport({ agent, onError }), options, agent.tools);
+  return useTransportChat((onError) => new DirectChatTransport({ agent: smoothed(agent), onError }), options, agent.tools);
+}
+
+/**
+ * **The agent's words released one at a time, at a steady pace** — the AI SDK's own `smoothStream`.
+ * A provider sends text in bursts: keasy's relay to Claude measured 5 to 11 network frames a call
+ * with gaps of up to 3.5 s, and a burst drawn as it lands reads as the answer arriving in blows.
+ * Words are held only as long as the next ones take to come, so nothing finishes later.
+ * `DirectChatTransport` passes no stream option to the agent, so its `stream` is where the transform
+ * goes; a transform the caller passes wins.
+ */
+function smoothed<TOOLS extends ToolSet>(agent: Agent<never, TOOLS>): Agent<never, TOOLS> {
+  return {
+    version: agent.version,
+    id: agent.id,
+    tools: agent.tools,
+    generate: (options) => agent.generate(options),
+    stream: (options) => agent.stream({ ...options, experimental_transform: options.experimental_transform ?? smoothStream({ chunking: "word" }) }),
+  };
 }
 
 /**

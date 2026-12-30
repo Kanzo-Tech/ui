@@ -13,9 +13,6 @@ export interface ProblemDataMap {
   "graph/no-positions": Record<string, never>;
   "graph/nothing-to-draw": Record<string, never>;
   "graph/too-large": { readonly count: number; readonly limit: number };
-  "llm/unavailable": { readonly reason: string };
-  "llm/truncated": { readonly reason?: string };
-  "llm/silent": { readonly after: number; readonly stage?: string };
   "session/absent": Record<string, never>;
   "idp/unreachable": { readonly status?: number };
   "idp/silent": { readonly after: number };
@@ -39,9 +36,6 @@ export const PROBLEMS: Readonly<Record<keyof ProblemDataMap, { readonly status?:
   "graph/no-positions": { title: "The graph has no positions", data: {  } },
   "graph/nothing-to-draw": { title: "The graph is empty", data: {  } },
   "graph/too-large": { title: "The graph is too large to draw", data: { count: "number", limit: "number" } },
-  "llm/unavailable": { title: "The model cannot run here", data: { reason: "string" } },
-  "llm/truncated": { title: "The answer was cut off", data: { reason: "string" } },
-  "llm/silent": { title: "The model made no progress", data: { after: "number", stage: "string" } },
   "session/absent": { status: 401, title: "Nobody is signed in", data: {  } },
   "idp/unreachable": { status: 502, title: "The identity provider is unreachable", data: { status: "number" } },
   "idp/silent": { status: 504, title: "The identity provider did not answer", data: { after: "number" } },

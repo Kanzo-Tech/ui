@@ -2,30 +2,36 @@
 
 import { ark } from "@ark-ui/react/factory";
 import * as React from "react";
+import { PencilIcon } from "lucide-react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import type { UseChatHelpers } from "@ai-sdk/react";
-import { cn, DiagnosticList, Problem, type ProblemProps, Skeleton, Suggestion, Suggestions } from "@kanzo-tech/ui";
+import { Button, cn, DiagnosticList, Problem, type ProblemProps, Skeleton, Suggestion, Suggestions } from "@kanzo-tech/ui";
 import { PILLS } from "./pills.js";
 import { Conversation, ConversationContent, ConversationScrollButton } from "./conversation.js";
 import { MessageMarkdown } from "./markdown.js";
 import { Message, MessageContent, MessageList } from "./message.js";
 import {
   PromptInput,
+  PromptInputHeader,
+  type PromptInputMention,
   PromptInputSubmit,
   type PromptInputSubmitTranslations,
   PromptInputTextarea,
   PromptInputToolbar,
+  PromptInputTools,
 } from "./prompt-input.js";
-import { Reasoning } from "./reasoning.js";
+import { Reasoning, ReasoningContent, ReasoningTrigger } from "./reasoning.js";
 import type { Proposal } from "./task/index.js";
 import { Working } from "./working.js";
 import type { KeptChat } from "./kept-chat.js";
-import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput, type ToolPart, type ToolTranslations, working } from "./tool.js";
+import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput, type ToolOutcome, type ToolPart, type ToolTranslations, working } from "./tool.js";
 
 /** Every word `Chat` draws — its own, its submit button's and its tool calls' states. English by default. */
 export interface ChatTranslations extends PromptInputSubmitTranslations, ToolTranslations {
   /** The composer's placeholder. */
   placeholder: string;
+  /** The button that opens one of the reader's sent messages to edit and send again. */
+  edit: string;
   /** Announced to a screen reader with the error that stopped an answer. */
   failed: string;
   /** Where the answer will be, from the question sent until the model's first word. */
@@ -34,14 +40,24 @@ export interface ChatTranslations extends PromptInputSubmitTranslations, ToolTra
   unread: string;
   /** Announced with the failure of a kept chat's last save. */
   unsaved: string;
+  /** The folded work's line while it goes on and no step has a line of its own yet. */
+  working: string;
+  /** The folded work's line once it is done: how many calls it made, by tool name. */
+  worked: (calls: Readonly<Record<string, number>>) => string;
 }
 
 const ENGLISH: Omit<ChatTranslations, keyof PromptInputSubmitTranslations | keyof ToolTranslations> = {
   placeholder: "Ask anything…",
+  edit: "Edit message",
   failed: "The answer stopped:",
   waiting: "Thinking…",
   unread: "The conversation could not be opened:",
   unsaved: "The conversation was not saved:",
+  working: "Working…",
+  worked: (calls) => {
+    const n = Object.values(calls).reduce((a, b) => a + b, 0);
+    return `Used ${n} tool${n === 1 ? "" : "s"}`;
+  },
 };
 
 /**
@@ -82,8 +98,8 @@ export type ChatMessage<M extends UIMessage> = NonNullable<Parameters<UseChatHel
  * Questions to start from, while the conversation is empty — a Task's offers (`propose`, or
  * `askOffers`), in a strip just above the composer, taken whole. **Pressing one sends its value, never
  * its words**, so what the Task checked is what is asked: a string as the message's text, anything
- * else as the message `message` makes of it — Ask's spec as `askEdit(spec)`, which the chat asks as
- * it is, with no model in between. The pill reads the message's text. Passing `proposals` at all,
+ * else as the message `message` makes of it — Ask's spec as the question `questionOf(spec)` words.
+ * The pill reads the message's text. Passing `proposals` at all,
  * even empty, holds the strip's row.
  */
 export type ChatProposals<M extends UIMessage, V> =
@@ -113,9 +129,71 @@ interface ChatOwnProps<M extends UIMessage> {
    * it changes where the selection is made, never here.
    */
   context?: React.ReactNode;
+  /**
+   * What the next message carries, above the field (`PromptInputHeader`) — the host's **+** first,
+   * then each file as an `Attachment`, as Zed's agent panel holds its context above the message
+   * editor; the row under the field is left to the model and Send. Apart
+   * from `context` because the two wrap differently: a row of pills takes as many lines as it needs
+   * across the whole composer, and the controls beside Send stay one short row. Put in `context`,
+   * five pills and a picker wrapped one to a line in a narrow panel and pushed Send to the corner.
+   */
+  header?: React.ReactNode;
+  /**
+   * What is waiting on the reader, drawn just above the composer whether or not the transcript has
+   * started — the Assistant's edits to review, as Zed's agent panel holds *N files changed · Reject
+   * all · Keep all* on top of its message editor. The host draws it whole; nothing here reads it.
+   * Unlike the strip of questions, it stays once the conversation starts, because what waits is
+   * what the conversation made. What would reverse it: a second host whose waiting thing belongs in
+   * the transcript, which is where a message's own output already goes.
+   */
+  pending?: React.ReactNode;
+  /**
+   * What `@` names in the composer, as `PromptInputTextarea` takes them. A pick takes the `@…` out of
+   * the draft, which is `Chat`'s, and hands the host the item's value to show where the message's
+   * context goes — the composer is `Chat`'s, so the host could not have done the first half.
+   */
+  mentions?: readonly PromptInputMention[];
+  /** One was picked: its value. */
+  onMention?: (value: string) => void;
   /** The host's words for a failure's code, as `Problem` takes them. */
   describe?: ProblemProps["describe"];
+  /**
+   * A step's line in the folded work, by its call: what the call is for, in the reader's words — Ask's
+   * `query` says its `title`. Also the work's line while that call runs. The tool's name by default.
+   */
+  label?: (part: ToolPart) => React.ReactNode;
+  /**
+   * How a call that returned ended, read from its result: Assistant's `check` says *1 error* when
+   * fossil found one, where the state alone says *Done*. Asked only of a call whose result arrived.
+   */
+  outcome?: (part: ToolPart) => ToolOutcome | undefined;
+  /**
+   * Tools whose result the answer places — Ask's `show`, its chart. Called, each is a step of the
+   * work like any other; its result carries a `ref`, and a line of the answer that is that ref in
+   * double brackets (`[[chart-1]]`) is where the host's renderer draws it, with no frame. One the
+   * answer never placed is drawn under it once it is written.
+   */
+  answers?: readonly string[];
+  /**
+   * Drawn under each assistant message once it is written — what the host says of an answer. Gets
+   * the message and the transcript, so it can read the question the message answers.
+   */
+  after?: (message: M, messages: readonly M[]) => React.ReactNode;
+  /**
+   * Drawn above each message of the reader's once its turn is over — what the host says of a
+   * request, as Zed draws *Restore checkpoint* above a message that changed the project. Gets the
+   * message and the transcript. Not while the turn it opened is still being answered.
+   */
+  before?: (message: M, messages: readonly M[]) => React.ReactNode;
   translations?: Partial<ChatTranslations>;
+  /**
+   * Where the composer stands. `foot` (the default): at the foot of the panel it is docked in, inset
+   * from its edges. `box`: in a page rather than docked — a home screen's composer under its
+   * heading — and there is no transcript until the first message, so nothing holds room above it:
+   * the page around it is the opening, and `empty` is not drawn. Either way it is the same rounded
+   * box, with the questions to start from just above it.
+   */
+  composer?: "foot" | "box";
   className?: string;
 }
 
@@ -129,6 +207,50 @@ const wordsOf = <M extends UIMessage>(message: ChatMessage<M>): string =>
         .flatMap((part) => (part.type === "text" && part.text ? [part.text] : []))
         .join(" ");
 
+/** The `ref` an `answers` call's result carries: the name its answer places it by. */
+const refOf = (part: ToolPart): string | undefined => {
+  const ref = part.state === "output-available" ? (part.output as { ref?: unknown } | null)?.ref : undefined;
+  return typeof ref === "string" ? ref : undefined;
+};
+
+/** A line that is a chart's place, and nothing else: `[[chart-1]]`. */
+const PLACE = /^[ \t]*\[\[([\w-]+)\]\][ \t]*$/gm;
+
+/**
+ * `text` without a place half-written at its end (`[[cha`), and the blanks and line break before it.
+ * Found from the last `[`, not by a pattern that starts with the blanks: one run at every offset of a
+ * long run of tabs, which is quadratic on what a model writes (CodeQL, polynomial regex).
+ */
+function withoutHalfPlace(text: string): string {
+  const open = text.lastIndexOf("[");
+  if (open === -1 || !/^[\w-]*\]?$/.test(text.slice(open + 1))) return text;
+  const start = text[open - 1] === "[" ? open - 1 : open;
+  let end = start;
+  while (end > 0 && (text[end - 1] === " " || text[end - 1] === "\t")) end--;
+  if (text[end - 1] === "\n") end--;
+  return text.slice(0, end);
+}
+
+/**
+ * An answer's words cut at each line that places a chart: the words, and the refs between them. While
+ * the words still stream, a place half-written at their end (`[[cha`) is held back rather than shown as
+ * brackets, and only the last words stream.
+ */
+function placesOf(text: string, streaming: boolean): ({ words: string; streaming: boolean } | { ref: string })[] {
+  const shown = streaming ? withoutHalfPlace(text) : text;
+  const pieces: ({ words: string; streaming: boolean } | { ref: string })[] = [];
+  let from = 0;
+  for (const place of shown.matchAll(PLACE)) {
+    const words = shown.slice(from, place.index).trim();
+    if (words) pieces.push({ words, streaming: false });
+    pieces.push({ ref: place[1]! });
+    from = place.index + place[0].length;
+  }
+  const last = shown.slice(from).trim();
+  if (last || streaming) pieces.push({ words: last, streaming });
+  return pieces;
+}
+
 /**
  * A conversation with a model, whole: the transcript, the model's reasoning and calls as they
  * happen, markdown that streams, and a composer that sends, stops and retries. A host brings the
@@ -138,14 +260,16 @@ const wordsOf = <M extends UIMessage>(message: ChatMessage<M>): string =>
  * text as markdown, `reasoning` folded away, every tool call in its frame with the SDK's state.
  */
 export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
-  const { chat, tools = {}, data = {}, empty, proposing = false, notice, context, describe, translations, className } = props;
+  const { chat, tools = {}, data = {}, label, outcome, answers = [], empty, proposing = false, notice, context, header, pending, mentions, onMention, describe, after, before, translations, composer = "foot", className } = props;
   // One shape for both arms: a string's message is its text, unless the host says otherwise.
   const proposals = props.proposals as readonly Proposal<unknown>[] | undefined;
   const message = (props.message ?? ((value: string) => ({ text: value }))) as (value: unknown) => ChatMessage<M>;
   const t = { ...ENGLISH, ...translations };
   const [draft, setDraft] = React.useState("");
+  const [editing, setEditing] = React.useState<{ id: string; text: string } | null>(null);
   const busy = chat.status === "submitted" || chat.status === "streaming";
   const last = chat.messages.at(-1);
+  const lastAsked = [...chat.messages].reverse().find((m) => m.role === "user");
   const kept = chat.kept;
   if (kept?.state === "loading") {
     return (
@@ -165,36 +289,12 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
     setDraft("");
   };
 
-  return (
-    <ChatFrame
-      className={className}
-      composer={
-        <PromptInput
-          inert={unread}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (busy) void chat.stop();
-            else if (chat.status === "error" && !draft.trim()) void chat.regenerate();
-            else ask(draft);
-          }}
-        >
-          <PromptInputTextarea
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={t.placeholder}
-            value={draft}
-          />
-          <PromptInputToolbar>
-            {context}
-            <PromptInputSubmit status={chat.status} translations={translations} />
-          </PromptInputToolbar>
-        </PromptInput>
-      }
-      slot="chat"
-      strip={
+  const opening = composer === "foot";
+  const strip =
         chat.messages.length === 0 &&
         (proposals !== undefined || proposing) && (
           <Suggestions
-            className="min-h-7 w-full justify-center"
+            className={LIST}
             pending={proposing ? PILLS - (proposals?.length ?? 0) : 0}
           >
             {proposals?.map((p) => {
@@ -216,58 +316,217 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
             })}
             {!proposing && !proposals?.length && notice}
           </Suggestions>
-        )
+        );
+
+  return (
+    <ChatFrame
+      className={className}
+      composer={
+        <PromptInput
+          className={composer === "foot" ? FOOT : undefined}
+          inert={unread}
+          onSubmit={(event) => {
+            event.preventDefault();
+            // Only the button stops an answer. Enter from the field carries no submitter, and the
+            // reader typing the next question while this one streams meant the next one, not Stop —
+            // it stopped the answer and kept the draft, which read as a composer that did nothing.
+            if (busy) {
+              if ((event.nativeEvent as SubmitEvent).submitter) void chat.stop();
+            } else if (chat.status === "error" && !draft.trim()) void chat.regenerate();
+            else ask(draft);
+          }}
+        >
+          {header !== undefined && <PromptInputHeader>{header}</PromptInputHeader>}
+          <PromptInputTextarea
+            mentions={mentions}
+            onChange={(event) => setDraft(event.target.value)}
+            onMention={(value, text) => {
+              setDraft(text);
+              onMention?.(value);
+            }}
+            placeholder={t.placeholder}
+            value={draft}
+          />
+          <PromptInputToolbar>
+            <PromptInputTools>{context}</PromptInputTools>
+            <PromptInputSubmit status={chat.status} translations={translations} />
+          </PromptInputToolbar>
+        </PromptInput>
       }
+      pending={pending}
+      slot="chat"
+      transcript={opening || chat.messages.length > 0}
+      strip={strip}
     >
       {chat.messages.length === 0 ? (
         <ChatOpening empty={empty} />
       ) : (
         <MessageList>
           {chat.messages.map((m) => (
-            <Message key={m.id} role={m.role}>
-              <MessageContent>
-                {m.parts.map((part, i) => {
-                  const key = `${m.id}-${i}`;
-                  const streaming = busy && m === last;
-                  if (part.type === "text") {
-                    return m.role === "user" ? (
-                      <p className="whitespace-pre-wrap break-words" key={key}>
-                        {part.text}
-                      </p>
-                    ) : (
-                      <MessageMarkdown key={key} streaming={streaming && part.state === "streaming"}>
-                        {part.text}
-                      </MessageMarkdown>
-                    );
-                  }
-                  if (part.type === "reasoning") return <Reasoning key={key} part={part} />;
-                  if (part.type.startsWith("data-")) {
-                    const draw = data[part.type.slice("data-".length)];
-                    return draw ? <React.Fragment key={key}>{draw(part as Parameters<typeof draw>[0], { stopped: !streaming })}</React.Fragment> : null;
-                  }
-                  if (isToolUIPart(part)) {
-                    const draw = tools[getToolName(part)];
-                    const stopped = !streaming && working(part.state);
+            <React.Fragment key={m.id}>
+            {before && m.role === "user" && !(busy && m === lastAsked) && before(m, chat.messages)}
+            <Message role={m.role}>
+              {editing?.id === m.id ? (
+                /**
+                 * **A sent message edits in place, and sending it again drops every turn after it.**
+                 * Zed's agent panel opens the message where it stands and regenerates from there;
+                 * the AI SDK's `sendMessage({ text, messageId })` is that operation — it replaces the
+                 * message and what followed it — so nothing here keeps a branch. The editor is the
+                 * composer itself, so Enter, Shift+Enter and the button behave as they do below;
+                 * Escape puts the message back. What would reverse it: a host that must keep the
+                 * turns an edit replaces, which is a branch the SDK does not model.
+                 */
+                <PromptInput
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!editing.text.trim()) return;
+                    void chat.sendMessage({ text: editing.text, messageId: m.id });
+                    setEditing(null);
+                  }}
+                  slot="chat-edit"
+                >
+                  <PromptInputTextarea
+                    autoFocus
+                    onChange={(event) => setEditing({ id: m.id, text: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setEditing(null);
+                    }}
+                    value={editing.text}
+                  />
+                  <PromptInputToolbar>
+                    <PromptInputSubmit translations={translations} />
+                  </PromptInputToolbar>
+                </PromptInput>
+              ) : (
+                <MessageContent className={m.role === "user" ? "relative pe-10" : undefined}>
+                  {m.role === "user" && !busy && !unread && (
+                    <Button
+                      aria-label={t.edit}
+                      className="absolute end-1.5 top-1.5 opacity-0 focus-visible:opacity-100 group-hover/message:opacity-100"
+                      onClick={() => setEditing({ id: m.id, text: wordsOf(m) })}
+                      size="icon-sm"
+                      variant="ghost"
+                    >
+                      <PencilIcon />
+                    </Button>
+                  )}
+                  {(() => {
+                    const streaming = busy && m === last;
+                    const drawn = (part: M["parts"][number], i: number, folded: boolean): React.ReactNode => {
+                      const key = `${m.id}-${i}`;
+                      if (part.type === "text") {
+                        if (m.role === "user")
+                          return (
+                            <p className="whitespace-pre-wrap break-words" key={key}>
+                              {part.text}
+                            </p>
+                          );
+                        return (
+                          <MessageMarkdown className={folded ? "text-muted-foreground text-sm" : undefined} key={key} streaming={streaming && part.state === "streaming"}>
+                            {part.text}
+                          </MessageMarkdown>
+                        );
+                      }
+                      if (part.type === "reasoning")
+                        return folded ? (
+                          <p className="whitespace-pre-wrap break-words text-muted-foreground text-sm" key={key}>
+                            {part.text}
+                          </p>
+                        ) : (
+                          <Reasoning key={key} part={part} />
+                        );
+                      if (part.type.startsWith("data-")) {
+                        const draw = data[part.type.slice("data-".length)];
+                        return draw ? <React.Fragment key={key}>{draw(part as Parameters<typeof draw>[0], { stopped: !streaming })}</React.Fragment> : null;
+                      }
+                      if (isToolUIPart(part)) {
+                        const draw = tools[getToolName(part)];
+                        const stopped = !streaming && working(part.state);
+                        if (!folded && answers.includes(getToolName(part))) return draw ? <React.Fragment key={key}>{draw(part, { stopped })}</React.Fragment> : null;
+                        return (
+                          <Tool key={key} opens={!folded} outcome={part.state === "output-available" ? outcome?.(part) : undefined} part={part} stopped={stopped} translations={translations}>
+                            <ToolHeader>{label?.(part)}</ToolHeader>
+                            <ToolContent>
+                              {draw ? (
+                                draw(part, { stopped })
+                              ) : (
+                                <>
+                                  <ToolInput />
+                                  <ToolOutput />
+                                </>
+                              )}
+                            </ToolContent>
+                          </Tool>
+                        );
+                      }
+                      return null;
+                    };
+                    const parts = m.parts.map((part, i) => [part, i] as const);
+                    const end = m.role === "assistant" ? parts.reduce((at, [part], i) => (isToolUIPart(part) ? i : at), -1) : -1;
+                    if (end < 0) return parts.map(([part, i]) => drawn(part, i, false));
+                    // **The work folded into one line, the answer under it** — as Databricks Genie's
+                    // *Analysis*, Hex's threads and Claude's own tool use fold theirs: the steps, the
+                    // words between them and any thinking are open while the work goes on, its line
+                    // saying what it does now; once the answer begins they fold away into how many calls
+                    // they made, and each call is closed, its line what it was for.
+                    //
+                    // **The answer is one stretch of words, streamed** — as T3 Chat and Claude write
+                    // theirs — with each chart where the words place it: the model shows its charts as
+                    // steps of the work, then writes, and a line `[[ref]]` is the chart whose result
+                    // carries that `ref`. Drawn where it was called instead, each chart cost the answer
+                    // a pause: the words up to it, the call, the next model call, the words after.
+                    const work = parts.slice(0, end + 1);
+                    const rest = parts.slice(end + 1);
+                    const answerParts = parts.flatMap(([part]) => (isToolUIPart(part) && answers.includes(getToolName(part)) && refOf(part) ? [part] : []));
+                    const placed = new Set<string>();
+                    const composed = rest.flatMap(([part, i]): React.ReactNode[] => {
+                      if (part.type !== "text") return [drawn(part, i, false)];
+                      return placesOf(part.text, streaming && part.state === "streaming").map((piece, at) => {
+                        const key = `${m.id}-${i}-${at}`;
+                        if ("words" in piece)
+                          return (
+                            <MessageMarkdown key={key} streaming={piece.streaming}>
+                              {piece.words}
+                            </MessageMarkdown>
+                          );
+                        const chart = answerParts.find((answer) => refOf(answer) === piece.ref);
+                        if (!chart) return null;
+                        placed.add(piece.ref);
+                        const draw = tools[getToolName(chart)];
+                        return draw ? <React.Fragment key={key}>{draw(chart, { stopped: false })}</React.Fragment> : null;
+                      });
+                    });
+                    // A chart the words never placed is still the answer's: under them, once they are written.
+                    const unplaced = streaming ? [] : answerParts.filter((answer) => !placed.has(refOf(answer)!));
+                    const answering = rest.some(([part]) => part.type === "text" && part.text);
+                    // What it does now: the call under way, by its line; between calls, the model is thinking.
+                    const now = work.find(([part]) => isToolUIPart(part) && working(part.state))?.[0];
+                    const calls: Record<string, number> = {};
+                    for (const [part] of work) if (isToolUIPart(part)) calls[getToolName(part)] = (calls[getToolName(part)] ?? 0) + 1;
+                    const doing = streaming && !answering;
+                    const line = doing ? (now && isToolUIPart(now) ? label?.(now) ?? getToolName(now) : t.working) : t.worked(calls);
                     return (
-                      <Tool key={key} part={part} stopped={stopped} translations={translations}>
-                        <ToolHeader />
-                        <ToolContent>
-                          {draw ? (
-                            draw(part, { stopped })
-                          ) : (
-                            <>
-                              <ToolInput />
-                              <ToolOutput />
-                            </>
-                          )}
-                        </ToolContent>
-                      </Tool>
+                      <>
+                        <Reasoning part={{ type: "reasoning", text: "", state: doing ? "streaming" : "done" }} slot="chat-work">
+                          <ReasoningTrigger>{line}</ReasoningTrigger>
+                          {/* The steps at the column's width, without reasoning's rail: Zed draws its
+                              calls so, and the rail ate a narrow panel's width for a line that said
+                              nothing the fold's own line does not. */}
+                          <ReasoningContent className="ms-0 flex flex-col gap-2 whitespace-normal border-s-0 ps-0">{work.map(([part, i]) => drawn(part, i, true))}</ReasoningContent>
+                        </Reasoning>
+                        {composed}
+                        {unplaced.map((answer) => {
+                          const draw = tools[getToolName(answer)];
+                          return draw ? <React.Fragment key={`${m.id}-${answer.toolCallId}`}>{draw(answer, { stopped: false })}</React.Fragment> : null;
+                        })}
+                      </>
                     );
-                  }
-                  return null;
-                })}
-              </MessageContent>
+                  })()}
+                  {after && m.role === "assistant" && !(busy && m === last) && after(m, chat.messages)}
+                </MessageContent>
+              )}
             </Message>
+            </React.Fragment>
           ))}
           {/* Sent, and nothing back yet: the answer's place, held where it will be — the busy Send
               button alone says nothing in the transcript, which is where the reader is looking. */}
@@ -302,11 +561,33 @@ export function Chat<M extends UIMessage, V = string>(props: ChatProps<M, V>) {
   );
 }
 
+/**
+ * **The composer is a rounded box, docked or not**, inset from the panel's edges at its foot, as
+ * Claude's and T3 Chat's are. It was the panel's foot, Zed's way: no border but a line above, no
+ * corner, no shadow. In keasy's Ask that read as a line with loose controls under a gap (Ángel: "el
+ * chat se ve feo... basate en claude o en t3chat"), the complaint the page's composer had already
+ * made. What would reverse it: a panel so narrow that the inset costs the field its line.
+ */
+const FOOT = "mx-3 mb-3 w-auto";
+
+/**
+ * **The questions to start from are pills just above the composer**: centred and wrapping, a long
+ * one on two lines inside its pill (`Suggestion`), so none runs past a narrow panel's edge. They
+ * went under the empty state for a day, and as T3 Chat's list of rows for another; Ángel wanted the
+ * bubbles, and where they were: "me gusta que se coloquen justo encima del chat". `min-h-7` is one
+ * pill's row, held while they arrive and when proposing failed.
+ */
+const LIST = "min-h-7 w-full justify-center";
+
 interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
   /** Between the transcript and the composer: the questions to start from, while there are any. */
   strip?: React.ReactNode;
+  /** Between the strip and the composer: what waits on the reader, the whole conversation long. */
+  pending?: React.ReactNode;
   /** Below the transcript: the composer, live or inert. */
   composer: React.ReactNode;
+  /** Whether the transcript is drawn at all. Not, a boxed composer's before the first message. */
+  transcript?: boolean;
 }
 
 /**
@@ -317,14 +598,22 @@ interface ChatFrameProps extends React.ComponentProps<typeof ark.div> {
  * two the same way for them to match.
  */
 function ChatFrame(props: ChatFrameProps) {
-  const { strip, composer, children, className, slot, ...rest } = props;
+  const { strip, pending, composer, transcript = true, children, className, slot, ...rest } = props;
   return (
     <ark.div className={cn("flex h-full min-h-0 flex-1 flex-col gap-3", className)} {...rest} data-slot={slot}>
-      <Conversation>
-        <ConversationContent>{children}</ConversationContent>
-        <ConversationScrollButton />
-      </Conversation>
-      {strip}
+      {transcript && (
+        <Conversation>
+          <ConversationContent>{children}</ConversationContent>
+          <ConversationScrollButton />
+        </Conversation>
+      )}
+      {/* What sits above the composer is inset as the transcript is (`ConversationContent`'s `px-4`). */}
+      {(strip || pending) && (
+        <div className="flex flex-col gap-3 px-4">
+          {strip}
+          {pending}
+        </div>
+      )}
       {composer}
     </ark.div>
   );
@@ -360,14 +649,15 @@ export function ChatSkeleton(props: ChatSkeletonProps) {
     <ChatFrame
       aria-busy
       composer={
-        <PromptInput inert>
+        <PromptInput className={FOOT} inert>
           <PromptInputTextarea disabled placeholder={t.placeholder} />
           <PromptInputToolbar>
+            <PromptInputTools />
             <PromptInputSubmit disabled />
           </PromptInputToolbar>
         </PromptInput>
       }
-      strip={proposals > 0 && <Suggestions className="min-h-7 w-full justify-center" pending={proposals} />}
+      strip={proposals > 0 && <Suggestions className={LIST} pending={proposals} />}
       {...rest}
       slot={slot ?? "chat-skeleton"}
     >

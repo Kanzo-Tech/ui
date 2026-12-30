@@ -66,10 +66,6 @@ row graph/no-positions      = -   ; "The graph has no positions"             ; -
 row graph/nothing-to-draw   = -   ; "The graph is empty"                     ; - .
 row graph/too-large         = -   ; "The graph is too large to draw"         ; count: number, limit: number .
 
-row llm/unavailable         = -   ; "The model cannot run here"              ; reason: string .
-row llm/truncated           = -   ; "The answer was cut off"                 ; reason?: string .
-row llm/silent              = -   ; "The model made no progress"             ; after: number, stage?: string .
-
 row session/absent          = 401 ; "Nobody is signed in"                    ; - .
 
 row idp/unreachable         = 502 ; "The identity provider is unreachable"   ; status?: number .

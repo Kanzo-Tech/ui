@@ -212,7 +212,7 @@ describe("GraphCounts", () => {
     expect(counts()?.textContent).toBe("16 of 20 nodes placed · 3 of 20 edges");
   });
 
-  it("leaves what the page's filter keeps to the FilterBar readout, and says what it draws", async () => {
+  it("leaves what the page's filter keeps to the FilterBar readout, and says what it draws of every edge", async () => {
     const corpus = await attach();
     const crossfilter = pageSelection();
     render(
@@ -228,7 +228,8 @@ describe("GraphCounts", () => {
       await settle(corpus);
     });
     // Person 1–4 by score; Place and Tag have no `score`, so the clause keeps none of them.
-    expect(counts()?.textContent).toBe("20 nodes · 3 edges");
+    // Of every edge, so a filter keeping one end of each reads as 0 of 20 rather than a graph with none.
+    expect(counts()?.textContent).toBe("20 nodes · 3 of 20 edges");
   });
 });
 

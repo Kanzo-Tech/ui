@@ -525,7 +525,7 @@ a card's surface by hand. Renders nothing when there is no category to key. `tra
 Takes `React.ComponentProps<typeof ark.p>` (`GraphCountsProps`). `aria-busy` is set while the graph
 loads. `translations` (`GraphCountsTranslations`) are the sentence's patterns over its figures —
 `nodes(count)`, `placedNodes(count, total, placed)`, `hidden(count)`, `edges(count)`,
-`placedEdges(count, total)` — with `placed`, `placedHint(x, y)` and the `separator`.
+`edgesOf(count, total)` (under bound positions, or while a filter greys) — with `placed`, `placedHint(x, y)` and the `separator`.
 
 ### GraphStatus
 

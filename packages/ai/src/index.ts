@@ -1,8 +1,8 @@
 // @kanzo-tech/ai — the surfaces that know a model is on the other end. Two capabilities, one door
 // each: a field the model helps fill (`AssistProvider` + `Assist`) and a conversation with one
 // (`Chat`, over `useAgentChat`). The parts a conversation is drawn with are exported beside it, for a host
-// that draws a transcript `Chat` does not. The model behind them is the AI SDK, reached through
-// `@kanzo-tech/llm`'s two doors and imported from `ai` by name. Asking questions of data — an agent that answers with a dashboard tile, and
+// that draws a transcript `Chat` does not. The model behind them is the AI SDK, reached
+// directly and imported from `ai` by name, whichever provider a host picks. Asking questions of data — an agent that answers with a dashboard tile, and
 // the card it is drawn in — is `@kanzo-tech/ai/data`, because it needs `@kanzo-tech/analytics`
 // and its peers, which this barrel must not.
 //
@@ -33,7 +33,7 @@ export { Conversation, ConversationContent, ConversationScrollButton } from "./c
 export { Message, MessageContent, MessageList } from "./message.js";
 export type { MessageProps } from "./message.js";
 export { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "./tool.js";
-export type { ToolPart, ToolTranslations } from "./tool.js";
+export type { ToolOutcome, ToolPart, ToolTranslations } from "./tool.js";
 export { Reasoning, ReasoningContent, ReasoningTrigger } from "./reasoning.js";
 export type { ReasoningProps } from "./reasoning.js";
 export {
@@ -42,16 +42,19 @@ export {
   PromptInputSubmit,
   PromptInputTextarea,
   PromptInputToolbar,
+  PromptInputTools,
 } from "./prompt-input.js";
-export type { PromptInputSubmitProps, PromptInputSubmitTranslations } from "./prompt-input.js";
+export { Attachment, Attachments } from "./attachment.js";
+export type { AttachmentProps, AttachmentTranslations } from "./attachment.js";
+export type { PromptInputMention, PromptInputSubmitProps, PromptInputSubmitTranslations, PromptInputTextareaProps } from "./prompt-input.js";
 
 // The parts a conversation whose turns the host decides is drawn with, beyond the transcript's: work
-// under way, said; a model in the page, as it loads; and a point in the transcript the host can go
+// under way, said; the model to ask, picked; and a point in the transcript the host can go
 // back to. A question put to the person is `@kanzo-tech/ui`'s `Question`, and what a model offers its
 // `Suggestions`: neither knows a model exists.
 export { Working, type WorkingProps } from "./working.js";
-export { ModelBadge } from "./model-badge.js";
-export type { ModelBadgeProps, ModelBadgeTranslations } from "./model-badge.js";
+export { ModelSelector } from "./model-selector.js";
+export type { ModelConnection, ModelOption, ModelSelectorProps, ModelSelectorTranslations } from "./model-selector.js";
 export { Checkpoint, CheckpointIcon, CheckpointTrigger } from "./checkpoint.js";
 export type { CheckpointTranslations, CheckpointTriggerProps } from "./checkpoint.js";
 
@@ -66,10 +69,12 @@ export type { SourcesTranslations, SourcesTriggerProps } from "./sources.js";
 export { useTask } from "./use-task.js";
 export type { TaskList, TaskListState, UseTaskOptions } from "./use-task.js";
 
-// An agent in the page is `useAgentChat`, which keeps what it threw. An agent behind the host's own
-// HTTP route is `useChat`, imported from `@ai-sdk/react` — a required peer, so already installed —
-// and not passed through here: a name on this barrel is ours or it is not on it.
-export { useAgentChat } from "./agent-chat.js";
+// An agent in the page is `useAgentChat`, which keeps what it threw. A transport the host builds
+// itself — an agent made per request from what the page holds when it is sent — is
+// `useTransportChat`, the same hook under it. An agent behind the host's own HTTP route is `useChat`,
+// imported from `@ai-sdk/react` — a required peer, so already installed — and not passed through
+// here: a name on this barrel is ours or it is not on it.
+export { useAgentChat, useTransportChat } from "./agent-chat.js";
 export type { AgentChat, AgentChatOptions } from "./agent-chat.js";
 // A chat is kept as the AI SDK keeps one — the `UIMessage[]` of an id — through the host's `load`
 // and `save`, which the chat hooks take. `useKeptChat` is the same for a transcript the host draws

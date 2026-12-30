@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Chat, ChatSkeleton } from "./chat.js";
 import type { Proposal } from "./task/index.js";
 import { useChat } from "@ai-sdk/react";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "./testing.js";
 
 /** A Task's offer of `value`, accepted, as `propose` hands one over. */
 const offer = <V,>(value: V, rationale?: string): Proposal<V> => ({
@@ -93,23 +93,45 @@ describe("Chat", () => {
     const user = userEvent.setup();
     render(<Harness draw />);
     await user.type(screen.getByPlaceholderText("Ask anything…"), "count{Enter}");
+    // Once answered, the work is one line, and the call one step in it, each opened by the reader.
+    const work = await screen.findByRole("button", { name: /Used 1 tool/ });
+    if (work.getAttribute("aria-expanded") !== "true") await user.click(work);
+    await user.click(await screen.findByText("query"));
     expect(await screen.findByText('Rows: {"rows":4}')).not.toBeNull();
     // The host's drawing is the whole result: the input's JSON is not drawn above it a second time.
     expect(document.querySelector("[data-slot=tool-input]")).toBeNull();
   });
 
-  it("hands its translations to the submit button and its tool calls", () => {
+  it("hands its translations to the submit button and its tool calls", async () => {
     const chat = {
       ...idle,
       status: "ready",
       messages: [{ id: "a", role: "assistant", parts: [{ type: "tool-query", toolCallId: "c", state: "input-available", input: {} }] }],
     };
-    render(<Chat chat={chat as never} translations={{ send: "Enviar", stopped: "Detenida" }} />);
+    render(<Chat chat={chat as never} translations={{ send: "Enviar", stopped: "Detenida", worked: () => "Una consulta" }} />);
     expect(screen.getByRole("button", { name: "Enviar" })).not.toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: /Una consulta/ }));
     expect(document.querySelector("[data-slot=tool-badge]")?.textContent).toBe("Detenida");
   });
 
-  it("hands the host's renderer every state, and says whether the call will ever settle", () => {
+  it("asks the host how a returned call ended, and draws its steps without reasoning's rail", async () => {
+    const chat = {
+      ...idle,
+      status: "ready",
+      messages: [{ id: "a", role: "assistant", parts: [{ type: "tool-check", toolCallId: "c", state: "output-available", input: {}, output: { errors: ["rides is a Mount"] } }] }],
+    };
+    const outcome = (part: { output?: unknown }) => {
+      const errors = (part.output as { errors: string[] }).errors;
+      return errors.length ? { label: `${errors.length} error`, failed: true } : { label: "Checked" };
+    };
+    render(<Chat chat={chat as never} outcome={outcome} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Used 1 tool/ }));
+    expect(document.querySelector("[data-slot=tool-badge]")?.textContent).toBe("1 error");
+    expect(document.querySelector("[data-slot=tool]")?.getAttribute("data-failed")).toBe("true");
+    expect(document.querySelector("[data-slot=chat-work] .border-s")).toBeNull();
+  });
+
+  it("hands the host's renderer every state, and says whether the call will ever settle", async () => {
     const calls: { state: string; stopped: boolean }[] = [];
     const query = (state: string, status: string) => ({
       ...idle,
@@ -120,9 +142,80 @@ describe("Chat", () => {
     const { rerender } = render(<Chat chat={query("input-available", "streaming") as never} tools={tools} />);
     // The answer stopped with the call still at `input-available`: it will never settle.
     rerender(<Chat chat={query("input-available", "ready") as never} tools={tools} />);
+    if (document.querySelector("[data-slot=tool]") === null) await userEvent.setup().click(screen.getByRole("button", { name: /Used 1 tool/ }));
     expect(calls.at(0)).toEqual({ state: "input-available", stopped: false });
     expect(calls.at(-1)).toEqual({ state: "input-available", stopped: true });
     expect(document.querySelector("[data-slot=tool]")?.getAttribute("data-stopped")).toBe("true");
+  });
+
+  it("folds the work into one line and draws the answer as one stretch of words, each chart where they place it", () => {
+    const parts = [
+      { type: "tool-query", toolCallId: "a", state: "output-available", input: { title: "Rides by station age" }, output: {} },
+      { type: "text", text: "My first ratio was wrong.", state: "done" },
+      { type: "tool-query", toolCallId: "b", state: "output-available", input: { title: "Electric share by age" }, output: {} },
+      { type: "tool-show", toolCallId: "c", state: "output-available", input: { title: "Share by year" }, output: { ref: "chart-1" } },
+      { type: "text", text: "Newer stations see more electric rides.\n\n[[chart-1]]\n\nStations from 2020 lead.", state: "done" },
+    ];
+    const chat = { ...idle, status: "ready", messages: [{ id: "m", role: "assistant", parts }] };
+    render(
+      <Chat
+        answers={["show"]}
+        chat={chat as never}
+        label={(part) => (part.input as { title: string }).title}
+        tools={{ show: () => <p>the chart</p> }}
+        translations={{ worked: (calls) => `Ran ${calls.query} queries` }}
+      />,
+    );
+    const work = screen.getByRole("button", { name: /Ran 2 queries/ });
+    expect(work.getAttribute("aria-expanded")).toBe("false");
+    const answer = screen.getByText("Newer stations see more electric rides.");
+    const chart = screen.getByText("the chart");
+    const after = screen.getByText("Stations from 2020 lead.");
+    // The folded work, then the answer as it was written: words, the chart its line places, words.
+    expect(work.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(answer.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chart.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/\[\[/)).toBeNull();
+    expect(screen.queryByText("My first ratio was wrong.")).toBeNull();
+  });
+
+  it("holds back a place half-written while the words stream, and draws a chart they never placed once they are done", () => {
+    const parts = [
+      { type: "tool-show", toolCallId: "c", state: "output-available", input: {}, output: { ref: "chart-1" } },
+      { type: "text", text: "Newer stations lead.\n\n[[cha", state: "streaming" },
+    ];
+    const streaming = { ...idle, status: "streaming", messages: [{ id: "m", role: "assistant", parts }] };
+    const { rerender } = render(<Chat answers={["show"]} chat={streaming as never} tools={{ show: () => <p>the chart</p> }} />);
+    expect(screen.queryByText(/\[\[/)).toBeNull();
+    expect(screen.queryByText("the chart")).toBeNull();
+    const done = { ...idle, status: "ready", messages: [{ id: "m", role: "assistant", parts: [parts[0], { type: "text", text: "Newer stations lead.", state: "done" }] }] };
+    rerender(<Chat answers={["show"]} chat={done as never} tools={{ show: () => <p>the chart</p> }} />);
+    expect(screen.getByText("the chart")).not.toBeNull();
+  });
+
+  it("keeps a chart shown before the work's last step folded with the work, so the answer does not arrive chart by chart", async () => {
+    const parts = [
+      { type: "tool-show", toolCallId: "a", state: "output-available", input: { title: "A first draft" }, output: {} },
+      { type: "tool-query", toolCallId: "b", state: "input-available", input: { title: "Electric share by age" } },
+    ];
+    const chat = { ...idle, status: "streaming", messages: [{ id: "m", role: "assistant", parts }] };
+    const { container } = render(
+      <Chat
+        answers={["show"]}
+        chat={chat as never}
+        label={(part) => (part.input as { title: string }).title}
+        tools={{ show: () => <p>the chart</p> }}
+      />,
+    );
+    const fold = container.querySelector("[data-slot='chat-work']")!;
+    const trigger = fold.querySelector("button")!;
+    // The work is open while it runs, by itself: Ark syncs the open prop a tick late, so a press
+    // here would race it and close what was opening.
+    await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("true"));
+    // A step of the work, by its line — not drawn as the answer under the fold while the work runs.
+    const draft = await screen.findByText("A first draft");
+    expect(fold.contains(draft)).toBe(true);
+    for (const chart of screen.queryAllByText("the chart")) expect(fold.contains(chart)).toBe(true);
   });
 
   it("draws a data part through the host's renderer by its name, and says when its message is written no more", () => {
@@ -162,15 +255,115 @@ describe("Chat", () => {
     render(<Chat chat={idle as never} empty={<p>Ask about your graph.</p>} proposals={[offer("First?")]} />);
     const strip = document.querySelector("[data-slot=suggestions]");
     expect(strip?.closest("[data-slot=conversation-content]")).toBeNull();
-    expect(strip?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+    // The last thing above the composer: its row's next sibling is the composer.
+    expect(strip?.parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
   });
 
-  it("draws the host's notice in place of the pills when proposing failed, keeping the strip's row", () => {
+  it("draws the host's notice in place of the offers when proposing failed, keeping a row of pills", () => {
     render(<Chat chat={idle as never} notice={<p>Proposing failed.</p>} proposing={false} proposals={[]} />);
     const strip = document.querySelector("[data-slot=suggestions]");
     expect(strip?.textContent).toBe("Proposing failed.");
     expect(strip?.className).toContain("min-h-7");
     expect(document.querySelector("[data-slot=suggestion]")).toBeNull();
+  });
+
+  it("holds what waits on the reader just above the composer, before the conversation and once it has started", () => {
+    const { rerender } = render(<Chat chat={idle as never} pending={<p>2 files changed</p>} proposals={[offer("First?")]} />);
+    const waiting = () => screen.getByText("2 files changed");
+    expect(waiting().closest("[data-slot=conversation-content]")).toBeNull();
+    expect(waiting().parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+    const talked = { ...idle, messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Edit it." }] }] };
+    rerender(<Chat chat={talked as never} pending={<p>2 files changed</p>} proposals={[offer("First?")]} />);
+    expect(screen.queryByRole("button", { name: "First?" })).toBeNull();
+    expect(waiting().parentElement?.nextElementSibling?.contains(screen.getByPlaceholderText("Ask anything…"))).toBe(true);
+  });
+
+  it("edits a sent message in place and sends it again over the turns after it, or puts it back on Escape", async () => {
+    const sendMessage = vi.fn(async () => {});
+    const talked = {
+      ...idle,
+      sendMessage,
+      messages: [
+        { id: "u", role: "user", parts: [{ type: "text", text: "Count the laureates." }] },
+        { id: "a", role: "assistant", parts: [{ type: "text", text: "There are 1,000.", state: "done" }] },
+      ],
+    };
+    render(<Chat chat={talked as never} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    const editor = screen.getByDisplayValue("Count the laureates.");
+    await user.keyboard("{Escape}");
+    expect(editor.isConnected).toBe(false);
+    expect(screen.getByText("Count the laureates.")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Edit message" }));
+    await user.clear(screen.getByDisplayValue("Count the laureates."));
+    await user.keyboard("Count the women.{Enter}");
+    expect(sendMessage).toHaveBeenCalledWith({ text: "Count the women.", messageId: "u" });
+  });
+
+  it("names context with @ in its composer, keeping the draft without the @ and handing the host the pick", async () => {
+    const onMention = vi.fn();
+    const sendMessage = vi.fn(async () => {});
+    render(<Chat chat={{ ...idle, sendMessage } as never} mentions={[{ value: "f1", label: "orders.parquet" }]} onMention={onMention} />);
+    const user = userEvent.setup();
+    const field = screen.getByPlaceholderText("Ask anything…");
+    await user.type(field, "sum @ord");
+    await user.keyboard("{Enter}");
+    expect(onMention).toHaveBeenCalledWith("f1");
+    expect((field as HTMLTextAreaElement).value).toBe("sum ");
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("stops an answer from the button only: Enter while it streams leaves it and the draft alone", async () => {
+    const stop = vi.fn(async () => {});
+    const streaming = { ...idle, status: "streaming", stop, messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
+    render(<Chat chat={streaming as never} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText("Ask anything…"), "And the women?{Enter}");
+    expect(stop).not.toHaveBeenCalled();
+    expect((screen.getByPlaceholderText("Ask anything…") as HTMLTextAreaElement).value).toBe("And the women?");
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a boxed composer with nothing above it until the first message", () => {
+    const { container, rerender } = render(<Chat chat={idle as never} composer="box" empty={<p>Hello</p>} />);
+    const form = container.querySelector("form");
+    expect(form?.className).not.toContain("rounded-none");
+    expect(container.querySelector("[data-slot=chat-empty]")).toBeNull();
+    expect(screen.queryByText("Hello")).toBeNull();
+    const asked = { ...idle, messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
+    rerender(<Chat chat={asked as never} composer="box" />);
+    expect(screen.getByText("Count.")).not.toBeNull();
+  });
+
+  it("draws the host's word above a message of the reader's once its turn is over, and not while it is answered", () => {
+    const turn = [
+      { id: "u", role: "user", parts: [{ type: "text", text: "Count." }] },
+      { id: "a", role: "assistant", parts: [{ type: "text", text: "Three." }] },
+    ];
+    const before = (m: { id: string }) => <span data-testid="before">{m.id}</span>;
+    const { rerender } = render(<Chat before={before} chat={{ ...idle, messages: turn } as never} />);
+    expect(screen.getAllByTestId("before").map((e) => e.textContent)).toEqual(["u"]);
+    rerender(<Chat before={before} chat={{ ...idle, status: "streaming", messages: turn } as never} />);
+    expect(screen.queryByTestId("before")).toBeNull();
+  });
+
+  it("offers no edit while an answer is on its way", () => {
+    const busy = { ...idle, status: "streaming", messages: [{ id: "u", role: "user", parts: [{ type: "text", text: "Count." }] }] };
+    render(<Chat chat={busy as never} />);
+    expect(screen.queryByRole("button", { name: "Edit message" })).toBeNull();
+  });
+
+  it("draws what the message carries above the field, and the controls beside Send as one group", () => {
+    render(<Chat chat={idle as never} context={<button type="button">Model</button>} header={<span>orders.csv</span>} />);
+    const field = screen.getByPlaceholderText("Ask anything…");
+    const header = document.querySelector('[data-slot="prompt-input-header"]');
+    expect(header?.textContent).toBe("orders.csv");
+    expect(header!.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tools = document.querySelector('[data-slot="prompt-input-tools"]');
+    expect(tools?.textContent).toBe("Model");
+    expect(tools?.nextElementSibling?.getAttribute("data-slot")).toBe("prompt-input-submit");
   });
 
   it("shows what the next question is asked over in the composer, beside Send", () => {

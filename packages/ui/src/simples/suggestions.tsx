@@ -27,7 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
  * composite role without its keyboard contract always is.
  *
  * Wraps by default, and a pill never outgrows the row: one longer than the strip is as wide as the
- * strip and cut with an ellipsis — see `Suggestion`. A caller that wants one scrolling line passes
+ * strip, its label on two lines at most — see `Suggestion`. A caller that wants one scrolling line passes
  * `flex-nowrap overflow-x-auto`.
  *
  * **`pending` holds room for pills still on their way** — a model's offers arrive one by one — as
@@ -82,11 +82,15 @@ export interface SuggestionProps extends Omit<ButtonProps, "onSelect" | "value">
  * Children default to the value. Give it children when the label and the value differ — the value
  * is what gets committed either way.
  *
- * **A label longer than the strip is cut, never clipped.** `Button` is `whitespace-nowrap`, so a
- * model's sentence in a narrow panel used to run past the panel's edge. The pill is at most the
- * strip's width and its label truncates with an ellipsis; the whole label is in a tooltip, which
- * opens only when the label is cut — a tooltip repeating what the pill already says is noise. The
- * accessible name is the whole label either way: the ellipsis is paint, not text.
+ * **A label longer than the strip wraps to a second line, and only past that is it cut.**
+ * `Button` is `whitespace-nowrap`, so a model's sentence in a narrow panel used to run past the
+ * panel's edge; then it was held to one line and cut with an ellipsis, and in keasy's 320px Ask
+ * panel most of a question was the ellipsis (Ángel, on text cut in the narrow panel). The pill is at
+ * most the strip's width, its label wraps inside it, and a third line is cut; the whole label is in
+ * a tooltip, which opens only when the label is cut — a tooltip repeating what the pill already says
+ * is noise. The accessible name is the whole label either way: the ellipsis is paint, not text.
+ * *What would reverse it:* a strip that must stay one row tall, which passes `flex-nowrap
+ * overflow-x-auto` and loses nothing to a second line.
  *
  * **A `description` is the one other thing a pill can say**, and it says it in the same tooltip:
  * under the whole label when the label is cut, alone when it is not. It costs no box, so a strip in
@@ -107,7 +111,7 @@ export const Suggestion = (props: SuggestionProps) => {
   React.useLayoutEffect(() => {
     const element = label.current;
     if (!element) return;
-    const measure = () => setCut(element.scrollWidth > element.clientWidth);
+    const measure = () => setCut(element.scrollHeight > element.clientHeight);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
@@ -132,7 +136,7 @@ export const Suggestion = (props: SuggestionProps) => {
             {...rest}
             slot={slot ?? "suggestion"}
           >
-            <span className="min-w-0 truncate" ref={label}>
+            <span className="line-clamp-2 min-w-0 whitespace-normal text-balance" ref={label}>
               {content}
             </span>
           </Button>

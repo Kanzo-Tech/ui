@@ -6,9 +6,9 @@ import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { useAgentChat } from "./agent-chat.js";
 import { Chat } from "./chat.js";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "./testing.js";
 
-const limited = new Problem("llm/unavailable", "This browser cannot run the model: it has no WebGPU", { reason: "webgpu" });
+const limited = new Problem("engine/lost", "The page's DuckDB stopped answering", { reason: "worker terminated" });
 
 function Harness(props: { agent: ToolLoopAgent; seen?: (error: unknown) => void }) {
   const chat = useAgentChat(props.agent);
@@ -30,7 +30,7 @@ describe("useAgentChat", () => {
     render(<Harness agent={agent} seen={(e) => (error = e)} />);
     await userEvent.setup().type(screen.getByPlaceholderText("Ask anything…"), "count{Enter}");
     await waitFor(() => expect(error).toBe(limited));
-    expect(document.querySelector("[data-slot=chat-error] [data-slot=diagnostic]")?.getAttribute("data-code")).toBe("llm/unavailable");
+    expect(document.querySelector("[data-slot=chat-error] [data-slot=diagnostic]")?.getAttribute("data-code")).toBe("engine/lost");
   });
 
   it("is the AI SDK's conversation otherwise: it asks, and the answer streams in", async () => {

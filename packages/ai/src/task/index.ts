@@ -3,13 +3,12 @@
  * oracles check it, and a bounded loop sends what they found back or turns it into a question for the
  * person. No React and no tools: the model answers with `Output.object`, which a constraining provider
  * decodes against the schema, and the loop is this module's — Instructor's pattern on the AI SDK. Every
- * call goes through `@kanzo-tech/llm`'s `generate`, asked once: the only retries are the loop's own,
- * each carrying what the oracles found.
+ * call is `generateText` with `maxRetries: 0`: the only retries are the loop's own, each carrying what
+ * the oracles found.
  */
 
-import { generate } from "@kanzo-tech/llm";
 import type { Finding } from "@kanzo-tech/ui";
-import { Output, type FlexibleSchema, type LanguageModel } from "ai";
+import { generateText, Output, type FlexibleSchema, type LanguageModel } from "ai";
 
 /** Where a proposal lands when accepted: an LSP `TextEdit`, or a JSON Patch operation's path. */
 export type Target =
@@ -80,12 +79,6 @@ export interface TaskDefinition<I, A, C = string> {
   readonly prompt: (input: I, context: C) => string;
   /** The artefact's schema — the context's enums in it — as `Output.object` takes it. */
   readonly output?: (input: I, context: C) => FlexibleSchema<A>;
-  /**
-   * For an artefact that is text in a language — a Fossil mapping — in place of `output`: the EBNF
-   * every token is held to, passed as `providerOptions.kanzo.grammar`. `@kanzo-tech/llm/local` holds
-   * the model to it; a model that is not local writes freely, and the oracles judge it the same.
-   */
-  readonly grammar?: (input: I, context: C) => string;
   readonly target?: (input: I) => Target;
   readonly verify?: readonly Oracle<I, A>[];
   /**
@@ -115,7 +108,7 @@ const isDecision = (f: Said): f is { decision: Decision } => "decision" in f;
 
 /** `task`, which must declare the schema its artefact is decoded against. */
 function required<I, A, C>(task: TaskDefinition<I, A, C>): TaskDefinition<I, A, C> & { output: NonNullable<TaskDefinition<I, A, C>["output"]> } {
-  if (!task.output) throw new TypeError(`Task \`${task.name}\` declares neither an output schema nor a grammar`);
+  if (!task.output) throw new TypeError(`Task \`${task.name}\` declares no output schema`);
   return task as TaskDefinition<I, A, C> & { output: NonNullable<TaskDefinition<I, A, C>["output"]> };
 }
 
@@ -160,8 +153,7 @@ export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, 
 
   onState?.("linking");
   const context = task.context ? await task.context(input, signal) : ("" as C);
-  const grammar = task.grammar?.(input, context);
-  const schema = grammar === undefined ? required(task).output(input, context) : undefined;
+  const schema = required(task).output(input, context);
   const asked = task.prompt(input, context);
 
   let feedback = "";
@@ -169,11 +161,7 @@ export async function runTask<I, A, C>(task: TaskDefinition<I, A, C>, input: I, 
   for (let attempt = 1; attempt <= attempts; attempt++) {
     onState?.(attempt === 1 ? "drafting" : "repairing");
     const prompt = feedback ? `${asked}\n\n${feedback}` : asked;
-    const value = (
-      schema === undefined
-        ? (await generate({ model, system: task.instructions, prompt, providerOptions: { kanzo: { grammar: grammar! } }, abortSignal: signal })).text
-        : (await generate({ model, system: task.instructions, prompt, output: Output.object({ schema }), abortSignal: signal })).output
-    ) as A;
+    const { output: value } = await generateText({ model, system: task.instructions, prompt, output: Output.object({ schema }), abortSignal: signal, maxRetries: 0 });
 
     onState?.("verifying");
     const { wrong, decisions } = await check(task, value, input);
@@ -207,8 +195,9 @@ export async function propose<I, A, C>(
   const { model, signal, count } = options;
   const target = task.target?.(input) ?? { add: "" };
   const context = task.context ? await task.context(input, signal) : ("" as C);
-  const { output } = await generate({
+  const { output } = await generateText({
     model,
+    maxRetries: 0,
     system: task.instructions,
     prompt: `${task.prompt(input, context)}\n\nOffer ${count}, different from one another.`,
     // At least one: held to the schema, a local model answered `[]` without the floor (Qwen3-4B, Ask's

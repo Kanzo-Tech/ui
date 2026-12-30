@@ -1,15 +1,15 @@
 import type { Locator, Page } from "playwright-core";
 import { HarnessEnvironment, type By, type Driver, type Modifier, type Point, type TestElement } from "./environment";
-import { initScript, type ModelScript } from "./model";
+import { chatCompletions, type ModelScript } from "./model";
 
 export interface EnvironmentOptions {
   /** How long a harness waits for a state before it fails, in milliseconds. Default 10 000. */
   timeout?: number;
   /**
-   * A model double per model id, registered as that id's provider in `@kanzo-tech/llm/local`'s
-   * registry: `localModel(id)` — and `localModel()`, which asks the first id registered — answers from
-   * the script in place of the model, on every page this one loads from now on, and the product's
-   * code never knows.
+   * A model double per OpenAI-compatible endpoint the page reaches, keyed by the URL of its
+   * `chat/completions` as Playwright's `page.route` matches one (a URL or a glob):
+   * every request the page sends there is answered from the script, on every page this one loads from
+   * now on, and the product's code never knows — it asks the address it always asks.
    */
   models?: Readonly<Record<string, ModelScript>>;
 }
@@ -18,16 +18,26 @@ export interface EnvironmentOptions {
 const POLL = 50;
 
 /**
- * **The environment for a Playwright page.** It registers a provider per scripted model with
- * `addInitScript`, before the page's own scripts run, which `localModel` resolves when it is first
- * asked — so it is called *before* the page navigates. It imports nothing of Playwright's at run
+ * **The environment for a Playwright page.** It answers each scripted model's endpoint with
+ * `page.route`, so it is called *before* the page navigates, and records what each was asked
+ * (`prompts(url)`, by the key it was scripted under). It imports nothing of Playwright's at run
  * time, only its types.
  */
 export async function playwright(page: Page, options: EnvironmentOptions = {}): Promise<HarnessEnvironment> {
-  await page.addInitScript({ content: initScript(options.models ?? {}) });
+  const asked = new Map<string, string[]>();
+  for (const [url, script] of Object.entries(options.models ?? {})) {
+    const prompts: string[] = [];
+    asked.set(url, prompts);
+    const answer = chatCompletions(script, prompts);
+    await page.route(url, async (route) => {
+      const { status, contentType, body } = await answer(route.request().postDataJSON());
+      await route.fulfill({ status, contentType, body });
+    });
+  }
   const timeout = options.timeout ?? 10_000;
   const driver: Driver = {
     root: handle(page, page.locator(":root")),
+    prompts: async (model) => [...(asked.get(model) ?? [])],
     async until(probe, what) {
       const deadline = Date.now() + timeout;
       for (;;) {

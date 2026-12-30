@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@kanzo-tech/ui";
 import { daysOverdue, overdueQuests } from "@/example/quests";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { afterTool, offered, PACE } from "@/lib/model-call";
 
 interface Late {

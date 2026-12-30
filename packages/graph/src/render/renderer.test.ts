@@ -317,10 +317,13 @@ describe("the camera at load", () => {
     let up: () => void = () => {};
     device.ready = () => new Promise<void>((resolve) => (up = resolve));
     await drawing();
+    // The background's first paint, which cosmos.gl queues; no frame, so no fit.
+    expect(commands()).toEqual(["render"]);
     calls.length = 0;
     up();
     await frame();
-    expect(calls).toEqual(["fit"]);
+    expect(count("fit")).toBe(1);
+    expect(count("positions")).toBe(1);
   });
 
   it("stops re-framing when the reader takes the camera, and starts again with Frame", async () => {
@@ -635,6 +638,26 @@ describe("the arrangement outlives the canvas", () => {
     expect(constructed[1]).toMatchObject({ enableSimulation: false });
     expect(calls.some((call) => /enableSimulation/.test(call))).toBe(false);
     expect(store.getSnapshot().motion).toBe("settled");
+  });
+
+  it("draws nothing over the kept arrangement until cosmos.gl's ready settles, and all of it once it has", async () => {
+    // cosmos.gl 3.4 says `isReady` before its points exist, and a setter in that window throws: the
+    // next canvas, built over a loaded store, met it with its first frame and stayed empty.
+    const { host, renderer, store } = await drawing({});
+    hook(0, "onSimulationEnd")();
+    const moved = Array.from(Float32Array.from(uploaded.positions ?? [], (v) => v + 1));
+    detach(host, renderer);
+    let up: () => void = () => {};
+    device.ready = () => new Promise<void>((resolve) => (up = resolve));
+    await reattach(store);
+    expect(commands()).toEqual(["render"]);
+    up();
+    await frame();
+    expect(Array.from(uploaded.positions ?? [])).toEqual(moved);
+    expect(count("links")).toBe(1);
+    expect(count("colors")).toBe(1);
+    expect(count("sizes")).toBe(1);
+    expect(uploaded.view).toEqual({ center: [4, 3], zoom: 1 });
   });
 
   it("keeps a paused layout paused, and resumes a running one with a reheat", async () => {

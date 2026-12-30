@@ -4,10 +4,10 @@ import { Suggestion, Suggestions } from "./suggestions";
 
 const LONG = "Which regions have more than twice as many contracts closed late as on time this year?";
 
-/** jsdom lays nothing out; a label is "cut" when its content is wider than its box. */
+/** jsdom lays nothing out; a label is "cut" when its content is taller than its two lines. */
 function widths(scroll: number, client: number) {
-  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scroll);
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(client);
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(scroll);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(client);
 }
 
 async function point(name: string) {
@@ -22,7 +22,7 @@ async function point(name: string) {
 describe("a suggestion longer than its strip", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("is as wide as the strip at most, its label cut with an ellipsis, and named in full", () => {
+  it("is as wide as the strip at most, its label on two lines before it is cut, and named in full", () => {
     render(
       <Suggestions>
         <Suggestion value={LONG} />
@@ -30,7 +30,7 @@ describe("a suggestion longer than its strip", () => {
     );
     const pill = screen.getByRole("button", { name: LONG });
     expect(pill.className).toContain("max-w-full");
-    expect(pill.querySelector("span")?.className).toContain("truncate");
+    expect(pill.querySelector("span")?.className).toContain("line-clamp-2");
   });
 
   it("shows the whole label in a tooltip when the label is cut", async () => {

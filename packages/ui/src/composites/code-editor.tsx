@@ -478,6 +478,52 @@ const baseTheme = EditorView.theme({
   // colour, the passive one goes neutral — and `--foreground` at 17% is the house's neutral wash
   // (`bg-foreground/17`, a selected table row). It also takes the collision off `bg-warning/17`,
   // which `Highlight` uses for a search-term mark in prose.
+  // `@codemirror/merge`'s diff, in the theme's tokens instead of its fixed greens and reds: what the
+  // change adds is a success wash, what it removes a destructive one, and the words that changed a
+  // stronger step of each. Its Accept and Reject are `mergeControls`' buttons; these rules only
+  // place them and undo the package's `border: none` and white ink, which outrank a class.
+  "&.cm-merge-b .cm-changedLine, .cm-inlineChangedLine": { backgroundColor: "color-mix(in oklab, var(--success) 10%, transparent)" },
+  "&.cm-merge-b .cm-changedText": { background: "color-mix(in oklab, var(--success) 26%, transparent)" },
+  ".cm-deletedChunk": { backgroundColor: "color-mix(in oklab, var(--destructive) 8%, transparent)", paddingInlineStart: "0.75rem" },
+  "&.cm-merge-b .cm-deletedText, .cm-deletedChunk .cm-deletedText": { background: "color-mix(in oklab, var(--destructive) 24%, transparent)" },
+  ".cm-changedLineGutter": { background: "var(--success)" },
+  ".cm-deletedLineGutter": { background: "var(--destructive)" },
+  // `collapseUnchanged`'s fold of the lines a diff left alone, as one quiet row in the theme's muted
+  // step, the way Zed draws its unchanged run. The package's own is a fixed gradient per facet —
+  // `#f3f3f3` on light, which is the white band a dark page got whenever the facet stayed light.
+  // `background`, the shorthand, because the default is a `background` gradient a colour alone
+  // would sit under.
+  ".cm-collapsedLines": {
+    background: "var(--muted)",
+    color: "var(--muted-foreground)",
+    fontSize: "var(--kanzo-font-size-small)",
+    padding: "0.125rem 0.75rem",
+  },
+  ".cm-collapsedLines:hover": { background: "var(--accent)", color: "var(--foreground)" },
+  // The buttons are a row of their own at the chunk's top, as Zed and Cursor draw theirs — not the
+  // package's absolute corner, which lies over the end of a line: over the first inserted line when
+  // the chunk deletes nothing, since the deletion block is then the buttons alone.
+  // Held at the visible end of the row, not the content's: as wide as its buttons, pushed to the
+  // end, and sticky against the scroller's edge, so a line wider than the editor does not carry
+  // Reject out of sight (Ángel's Assistant at 320px: Undo was past the right edge, behind a scroll).
+  ".cm-deletedChunk .cm-chunkButtons": {
+    position: "sticky",
+    insetInlineEnd: 0,
+    display: "flex",
+    width: "max-content",
+    marginInlineStart: "auto",
+    gap: "0.25rem",
+    padding: "0.125rem 0.5rem",
+  },
+  // A chunk that only inserts: its row of buttons is not a deletion, so it takes no destructive wash.
+  ".cm-deletedChunk:has(> .cm-chunkButtons:only-child)": { backgroundColor: "transparent" },
+  ".cm-deletedChunk .cm-chunkButtons button": {
+    color: "var(--btn-fg)",
+    border: "var(--stroke) solid var(--btn-edge)",
+    borderRadius: "var(--radius-field)",
+    margin: 0,
+    fontFamily: "var(--font-sans)",
+  },
   ".cm-selectionMatch": { backgroundColor: "color-mix(in oklab, var(--foreground) 17%, transparent)" },
   ".cm-foldGutter .cm-gutterElement": { cursor: "pointer", color: "var(--faint)" },
   ".cm-foldPlaceholder": { background: "var(--muted)", border: "1px solid var(--border)", color: "var(--muted-foreground)", borderRadius: "var(--radius-sm)", padding: "0 4px" },

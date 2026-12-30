@@ -1,28 +1,29 @@
 ---
 title: Assist
-description: A field the model helps fill. One proposal for the field's value, drawn the way the control calls for — ghost text at the caret of a Textarea, whole values under an Input, items for a TagsInput.
+description: A field the model helps fill. One proposal for the field's value, drawn the way the control calls for — whole values under an Input or a Textarea, items for a TagsInput, and ghost text at the caret of AssistEditor.
 ---
 
-<ComponentPreview componentName="assist" fileName="example-textarea" />
+<ComponentPreview componentName="assist" fileName="example-input" />
 
 ## Usage
 
 ```tsx
-import { Field, FieldHelper, FieldLabel, Textarea } from "@kanzo-tech/ui";
+import { Field, FieldHelper, FieldLabel, Input } from "@kanzo-tech/ui";
 import { Assist, AssistProvider } from "@kanzo-tech/ai";
-import { localModel } from "@kanzo-tech/llm/local";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-const model = localModel("Qwen3-4B-q4f16_1-MLC");
+// The host's server, which holds the key and relays to the model it is configured with.
+const model = createOpenAICompatible({ name: "workspace", baseURL: "/api/ai" })("default");
 ```
 
 ```tsx
 <AssistProvider model={model} context="A notice board for a village hall.">
   <Field>
-    <FieldLabel>Notice</FieldLabel>
-    <Assist value={notice} onValueChange={setNotice}>
-      <Textarea rows={4} />
+    <FieldLabel>Title</FieldLabel>
+    <Assist value={title} onValueChange={setTitle}>
+      <Input />
     </Assist>
-    <FieldHelper>What the party is walking into.</FieldHelper>
+    <FieldHelper>What the notice is about, in a line.</FieldHelper>
   </Field>
 </AssistProvider>
 ```
@@ -37,47 +38,26 @@ about, where telemetry goes. `Assist` wraps one plain control and wires its valu
 
 | Control | `value` | The proposal | Asked |
 | --- | --- | --- | --- |
-| `Textarea` | `string` | a continuation, as ghost text at the caret | after a pause in typing, or from the ✨ |
-| `Input` | `string` | whole values, as chips under the field; one replaces the value | from the ✨ |
+| `Input`, `Textarea` | `string` | whole values, as chips under the field; one replaces the value | from the ✨ |
 | `TagsInput` | `string[]` | items, as chips; one is added, and one already there is never offered | from the ✨ |
+| `AssistEditor` | `string` | a continuation, as ghost text at the caret | after a pause in typing, or from the ✨ |
 
 <Callout type="info">
-**A line takes candidates, a paragraph takes a continuation.** A ghost over an `<input>` shows only
-what fits the width left, so a long offer would be taken blind; every one-line field in the wild
-offers a list.
+**Ghost text needs an editor.** A ghost over an `<input>` shows only what fits the width left, and
+one over a `<textarea>` is a second element painted to the textarea's metrics, which is what `Assist`
+did until 2026-12: a mirror that had to follow every font, padding, scroll and direction the field
+could take. CodeMirror draws inline content as part of its document view, so the continuation is
+`AssistEditor`, `@kanzo-tech/ui`'s `CodeEditor` with its `inlineSuggestion` extension, and every
+plain control gets candidates.
 
-**What would reverse it:** a single-line field whose offers are reliably short enough to fit, measured
-rather than assumed — or a browser giving an `<input>` a way to scroll text it does not contain.
+**What would reverse it:** a browser giving a `<textarea>` a way to draw text it does not contain.
 
-*Held by* `packages/ai/src/assist.test.tsx`, "offers ghost text after a pause, and Tab takes it" and
-"offers candidates under the field from the ✨, and a chip replaces the value".
+*Held by* `packages/ai/src/editor.test.tsx`, "draws the continuation as ghost text, and Tab takes
+it", and `packages/ai/src/assist.test.tsx`, "offers candidates under the field from the ✨, and a
+chip replaces the value".
 </Callout>
 
-### A continuation — `Textarea`
-
-| Key | Takes |
-| --- | --- |
-| `Tab` | the whole continuation |
-| `Ctrl` / `⌘` + → | one word; the rest stays on offer |
-| `Alt` + `]` / `Alt` + `[` | the next alternative, or back to the previous one |
-| `Esc` | nothing — and the ✨ asks again |
-
-**The offer is made at the caret**, and drawn there. **It survives typing that agrees with it**:
-while what is typed is a prefix of the offer, nothing new is asked (LSP's `filterText` rule).
-*Held by* `packages/ai/src/offers.test.ts`, "asks nothing new while it survives, and reports the one
-it lost as ignored" and "survives typing ahead of a stream still arriving, and not once it has ended".
-
-**Alternatives are the invoked case.** `Alt` + `]` asks for an offer different from the ones already
-made at that point, and keeps them, so `Alt` + `[` goes back without asking again. *Held by*
-`packages/ai/src/offers.test.ts`, "keeps the offers made at the same point, and asks for one that
-differs from them".
-
-**An offer that does not fit makes the field taller** while it is on the table (`rows` is a floor).
-A live region announces once that an offer is ready; the ghost is `aria-hidden`.
-
-### Whole values — `Input`
-
-<ComponentPreview componentName="assist" fileName="example-input" />
+### Whole values — `Input`, `Textarea`
 
 The ✨ asks; candidates stream into a strip under the field as each completes. A chip replaces the
 value, its ✕ drops it, and the ✨ again asks for a different set. The strip shows while the field has
@@ -87,11 +67,11 @@ leaves a value, not a selection.
 
 **Candidates are the `candidates` [Task](/docs/ai/tasks)'s proposals**, asked as structured output,
 each a `Proposal<string>` with a rationale (the chip's `description`) and a `target`: `{ replace }`
-in an `Input`, `{ add }` in a `TagsInput`, `{ insert }` at the caret for a continuation. While the
+in an `Input`, `{ add }` in a `TagsInput`. While the
 model writes the strip holds skeleton pills; a failure or nothing found is said in words, because the
 reader pressed the ✨ and is owed an answer ([the strip](/docs/ai/chat#before-the-first-question)).
 
-*Held by* `packages/ai/src/assist.test.tsx`, "drops a chip with its ✕, as a rejection", "says so under the field and hands the provider's onFailure the thrown value".
+*Held by* `packages/ai/src/assist.test.tsx`, "drops a chip with its ✕, as a rejection".
 
 ### Items — `TagsInput`
 
@@ -99,16 +79,48 @@ reader pressed the ✨ and is owed an answer ([the strip](/docs/ai/chat#before-t
 
 The same strip; a chip adds, and a value already held or already offered is never shown.
 
+### A continuation — `AssistEditor`
+
+<ComponentPreview componentName="assist" fileName="example-editor" />
+
+```tsx
+import { AssistEditor } from "@kanzo-tech/ai/editor";
+
+<AssistEditor label="Notice" description="What the party is walking into." value={notice} onValueChange={setNotice} />
+```
+
+Its own entry, because CodeMirror is an optional peer: a host of `AssistEditor` installs
+`@kanzo-tech/ui/editor`'s peers ([Code editor](/docs/forms/code-editor)).
+
+| Key | Takes |
+| --- | --- |
+| `Tab` | the whole continuation |
+| `Ctrl` / `⌘` + → | one word; the rest stays on offer |
+| `Esc` | nothing — and the ✨ asks again |
+
+**The offer is made at the caret**, drawn there as a CodeMirror widget decoration, and gone at the
+next edit or caret move, as an editor's inline completion is. An answer to a document that has since
+changed is dropped. A model that restates the text before continuing has the echo dropped.
+A live region announces once that an offer is ready; the ghost is `aria-hidden`.
+
+*Held by* `packages/ai/src/editor.test.tsx`, "takes one word with Ctrl+→, and lets the rest go with
+Esc", "drops a restated value before showing it", and `packages/ui/src/composites/inline-suggestion.test.ts`,
+"lets go on Escape and on any edit, and drops an answer to a document that has changed".
+
+There are no alternatives at one point: `Alt` + `]` went with the mirror. **What would bring them
+back:** readers asking for them; `continuation` still takes the offers to differ from.
+
 ## The ✨ is a mark, not a door
 
 A field the model can help with must **look** like one, so the ✨ sits inside the control's box:
 quiet at rest, lit while something is on offer, busy while asking. **After a take, with nothing else
 on offer, it is *Undo AI suggestion***, until the reader edits (IBM Carbon's revert state). Nothing
-keys off `:hover`, and the name carries the state: *AI assist*, *Accept suggestion*, *Suggest
-different values*, *Undo AI suggestion*.
+keys off `:hover`, and the name carries the state: *AI assist*, *Accept suggestion* (in
+`AssistEditor`, where pressing it takes the ghost), *Suggest different values*, *Undo AI suggestion*.
 
-*Held by* `packages/ai/src/assist.test.tsx`, "marks the field at rest, busy while asking, and lit
-while offering" and "puts the old value back from the ✨ right after a suggestion was taken".
+*Held by* `packages/ai/src/assist.test.tsx`, "offers candidates under it, and puts the old value
+back from the ✨ right after one was taken", and `packages/ai/src/editor.test.tsx`, "marks the field
+busy while asking and lit while offering, and the lit ✨ takes it".
 
 ## What the model is told
 
@@ -123,8 +135,11 @@ nothing. Written under a field with `FieldDescription`, the description is on sc
 never told it.
 </Callout>
 
-*Held by* `packages/ai/src/assist.test.tsx`, "tells the model what the field is: its label, its
-description and the form".
+`AssistEditor` is not a native control, so it takes its name and description as `label` and
+`description`, and its `label` is the editor's accessible name.
+
+*Held by* `packages/ai/src/editor.test.tsx`, "tells the model the field, its description, its own
+context and the form's".
 
 **What the label cannot say goes in the field's `context`**: facts such as accepted values and
 limits, told under *Field context*. A function is read when the field asks:
@@ -135,8 +150,6 @@ limits, told under *Field context*. A function is read when the field asks:
 </Assist>
 ```
 
-*Held by* `packages/ai/src/assist.test.tsx`, "tells the model the field's own context, read when the
-field asks".
 
 ## What happened to a proposal
 
@@ -172,10 +185,9 @@ reads none of it".
 ## When asking fails
 
 A failure is said under the field (its message, or the `failed` translation), and the provider's
-`onFailure` receives the thrown value whole, `llm/unavailable` included
-([failures](/docs/ai/llm#failures)). Each ask is made once and never retried.
+`onFailure` receives the thrown value whole. Each ask is made once and never retried.
 
-*Held by* `packages/ai/src/assist.test.tsx`, "says so under the field and hands the provider's
+*Held by* `packages/ai/src/editor.test.tsx`, "says so under the field and hands the provider's
 onFailure the thrown value", "asks once: an error the SDK would retry is the failure, not a retry after it".
 
 ## API
@@ -184,7 +196,7 @@ onFailure the thrown value", "asks once: an error the SDK would retry is the fai
 
 | Prop | Type | |
 | --- | --- | --- |
-| `model` | `LanguageModel` | What every field below asks — `localModel(…)` |
+| `model` | `LanguageModel` | What every field below asks — any AI SDK provider's |
 | `context` | `string \| () => string \| undefined` | What the rest of the form says; a function is read when a field asks |
 | `onEvent` | `(event: AssistEvent) => void` | Each proposal's life |
 | `includeText` | `boolean` | Whether an event carries the `proposal` text. Default `false` |
@@ -199,9 +211,19 @@ onFailure the thrown value", "asks once: an error the SDK would retry is the fai
 | `onValueChange` | `(value) => void` | Called with the same type |
 | `instructions` | `string` | One sentence for the model about this field, beyond its label and description |
 | `context` | `string \| () => string \| undefined` | Facts the label cannot say, read when the field asks |
-| `children` | `ReactElement` | The control: `Textarea`, `Input` or `TagsInput` |
+| `children` | `ReactElement` | The control: `Input`, `Textarea` or `TagsInput` |
 
-The types are `AssistProviderProps`, `AssistProps`, `AssistTranslations` and `AssistEvent`;
+### AssistEditor
+
+| Prop | Type | |
+| --- | --- | --- |
+| `value`, `onValueChange` | `string`, `(value: string) => void` | The field's text |
+| `label` | `string` | Its name, read by a person and by the model |
+| `description` | `string` | Its helper text |
+| `instructions`, `context` | as on `Assist` | |
+| `placeholder`, `minHeight`, `maxHeight`, `className` | | `CodeEditor`'s |
+
+The types are `AssistProviderProps`, `AssistProps`, `AssistEditorProps`, `AssistTranslations` and `AssistEvent`;
 `Proposal` is `@kanzo-tech/ai/task`'s. Every word is a key of `AssistTranslations`
 ([Locale](/docs/locale#the-words)).
 

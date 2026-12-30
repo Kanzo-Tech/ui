@@ -48,3 +48,21 @@ describe("a palette summoned by its key", () => {
     expect(chip.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe("a palette's rows", () => {
+  it("fill only the active row, so a picked row is told by its own mark", () => {
+    render(
+      <Command collection={collection} multiple value={["ana"]}>
+        <CommandContent>
+          <CommandList>
+            <CommandItem item={collection.items[0]}>Ana</CommandItem>
+          </CommandList>
+        </CommandContent>
+      </Command>
+    );
+    const row = screen.getByText("Ana").closest("[data-slot=command-item]");
+    expect(row?.getAttribute("data-state")).toBe("checked");
+    expect(row?.className).not.toContain("data-[state=checked]:bg-accent");
+    expect(row?.className).toContain("data-highlighted:bg-accent");
+  });
+});

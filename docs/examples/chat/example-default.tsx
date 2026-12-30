@@ -1,7 +1,7 @@
 "use client";
 
 import { Chat, useAgentChat } from "@kanzo-tech/ai";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
+import { scriptedModel } from "@kanzo-tech/ai/testing";
 import { ToolLoopAgent } from "ai";
 import { useState } from "react";
 import { daysOverdue, FEATURED, overdueQuests, partyOf, questLabel } from "@/example/quests";
@@ -29,7 +29,7 @@ const ANSWERS: Record<string, { reasoning: string; text: string }> = {
 };
 
 export default function Example() {
-  // In a product the model is `localModel(…)`; here it is a mock, so the page needs no
+  // In a product the model is the host's; here it is a mock, so the page needs no
   // network. Everything after it — the agent, useAgentChat, Chat — is what a product runs.
   const [pace] = useState(() => ({ perWord: 40 }));
   const [agent] = useState(

@@ -2,9 +2,7 @@
 // instructions; the field describes itself through its accessible name and description, which is
 // what a person filling it in reads too.
 
-import { stream } from "@kanzo-tech/llm";
-import { type LanguageModel, jsonSchema } from "ai";
-import type { ContinuationRequest } from "./engine.js";
+import { type LanguageModel, jsonSchema, streamText } from "ai";
 import { defineTask, propose, type Proposal } from "./task/index.js";
 
 /** What the model is told about the field it is filling. */
@@ -36,6 +34,17 @@ const CONTINUE = `You complete text inside a form field, like an editor's inline
 Reply with ONLY the text to insert at <caret/>: no quotes, no commentary, never repeat text that is already there.
 Keep the language, tone and format of the existing text. Stop at a natural point: the end of the sentence for an automatic suggestion; up to a short paragraph when explicitly asked.`;
 
+/** What a continuation is asked with: the text, the caret, who asked, and what to differ from. */
+export interface ContinuationRequest {
+  value: string;
+  position: number;
+  /** The reader pressed the ✨ (`invoked`), or paused (`automatic`). */
+  trigger: "invoked" | "automatic";
+  /** Continuations already offered at this point; an alternative must differ from them. */
+  avoid: string[];
+  signal: AbortSignal;
+}
+
 /** One continuation at the caret, streamed. */
 export async function* continuation(
   model: LanguageModel,
@@ -46,12 +55,19 @@ export async function* continuation(
   const differ = avoid.length
     ? `\nOffer something different from these earlier suggestions:\n${avoid.map((a) => `- ${a.trim()}`).join("\n")}`
     : "";
-  yield* stream({
+  const result = streamText({
     model,
     system: CONTINUE,
     prompt: `${brief(field)}\nRequest: ${trigger}${differ}\n\nText:\n${text}`,
     abortSignal: signal,
-  }).text;
+    maxRetries: 0,
+  });
+  // `fullStream` and not `textStream`: the SDK ends a failed stream as if it had finished and says so
+  // only as an `error` part, and a refused call must not read as a model with nothing to say.
+  for await (const part of result.fullStream) {
+    if (part.type === "text-delta") yield part.text;
+    else if (part.type === "error") throw part.error;
+  }
 }
 
 const CANDIDATES = `You suggest values for a form field. Each value must be complete and ready to enter as-is, in the language of the form.`;

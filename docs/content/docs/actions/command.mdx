@@ -64,6 +64,11 @@ fed by a local array or a server search without changing its markup.
 The root is `flex-1` with `min-h-0`, so it needs a parent that gives it a height — a flex
 column of fixed height inline, or `CommandDialogContent`.
 
+Only the active row is filled, as in cmdk's palette. A picked row, one of several under `multiple`,
+shows it with a check of its own inside `CommandItem`, so the fill still says which row Enter acts
+on. *Held by* `packages/ui/src/simples/command.test.tsx`, "fill only the active row, so a picked
+row is told by its own mark".
+
 ## In a dialog
 
 `CommandDialog` is the Dialog root plus the one thing a palette adds: **`hotkey`**, the key that

@@ -57,7 +57,7 @@ function entryPoints(pkgDir: string): Entry[] {
   return found;
 }
 
-const ENTRIES = ["ui", "theme", "mosaic", "graph", "ai", "llm", "auth", "navigation", "testing"].flatMap((name) =>
+const ENTRIES = ["ui", "theme", "mosaic", "graph", "ai", "auth", "navigation", "testing"].flatMap((name) =>
   entryPoints(join(REPO, "packages", name)),
 );
 
@@ -135,7 +135,7 @@ describe("one meaning", () => {
    */
   const UNSETTLED: Record<string, string> = {
     Link: "`@kanzo-tech/ui`'s styled anchor, and `@kanzo-tech/navigation/next`'s guarded `next/link`",
-    Tool: "`@kanzo-tech/graph`'s canvas tool, `@kanzo-tech/ai`'s tool-call part, and the AI SDK's `Tool` that `@kanzo-tech/llm` re-exports",
+    Tool: "`@kanzo-tech/graph`'s canvas tool, `@kanzo-tech/ai`'s tool-call part, and the AI SDK's `Tool`",
   };
 
   it("gives each name one meaning across every entry, and shadows none of the language's", () => {

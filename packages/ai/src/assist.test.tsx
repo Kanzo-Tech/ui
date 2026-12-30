@@ -1,10 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   Field,
-  FieldHelper,
   FieldLabel,
   Input,
   TagsInput,
@@ -18,142 +17,11 @@ import {
 } from "@kanzo-tech/ui";
 import { Assist, AssistProvider } from "./assist.js";
 import type { AssistEvent } from "./engine.js";
-import { scriptedModel } from "@kanzo-tech/llm/testing";
-import { promptOf } from "@kanzo-tech/testing";
-import { APICallError } from "ai";
-import { MockLanguageModelV4 } from "ai/test";
+import { scriptedModel } from "./testing.js";
 
-const ghostText = () => document.querySelector("[data-slot=assist-ghost] .text-faint")?.textContent ?? "";
 const mark = () => screen.getByRole("button", { name: /AI assist|Accept suggestion|Suggest different values|Undo AI suggestion/ });
 
-function Notice(props: { model: ReturnType<typeof scriptedModel>; onEvent?: (e: AssistEvent) => void; initial?: string }) {
-  const [value, setValue] = useState(props.initial ?? "");
-  return (
-    <AssistProvider context="A notice board for a village hall." model={props.model} onEvent={props.onEvent}>
-      <Field>
-        <FieldLabel>Notice</FieldLabel>
-        <Assist onValueChange={setValue} value={value}>
-          <Textarea />
-        </Assist>
-        <FieldHelper>What the party is walking into.</FieldHelper>
-      </Field>
-      <output data-testid="value">{value}</output>
-    </AssistProvider>
-  );
-}
-
 const value = () => screen.getByTestId("value").textContent;
-
-describe("Assist on a Textarea — a continuation at the caret", () => {
-  it("offers ghost text after a pause, and Tab takes it", async () => {
-    const model = scriptedModel({ turns: [{ reply: { text: " at the ford." } }] });
-    const onEvent = vi.fn();
-    render(<Notice model={model} onEvent={onEvent} />);
-    const field = screen.getByRole("textbox", { name: "Notice" });
-
-    fireEvent.change(field, { target: { value: "Three hounds seen", selectionStart: 17 } });
-    await waitFor(() => expect(ghostText()).toBe(" at the ford."), { timeout: 2000 });
-
-    fireEvent.keyDown(field, { key: "Tab" });
-    expect(value()).toBe("Three hounds seen at the ford.");
-    expect(onEvent.mock.calls.map(([e]) => e.kind)).toEqual(["shown", "accepted"]);
-    expect(onEvent.mock.calls[0]?.[0].field).toBe("Notice");
-  });
-
-  it("tells the model what the field is: its label, its description and the form", async () => {
-    const model = scriptedModel({ turns: [{ reply: { text: " more" } }] });
-    render(<Notice model={model} />);
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Three hounds", selectionStart: 12 } });
-    await waitFor(() => expect(model.doStreamCalls).toHaveLength(1), { timeout: 2000 });
-    const prompt = promptOf(model.doStreamCalls[0]!);
-    expect(prompt).toContain("Field: Notice");
-    expect(prompt).toContain("What the party is walking into.");
-    expect(prompt).toContain("A notice board for a village hall.");
-    expect(prompt).toContain("Three hounds<caret/>");
-  });
-
-  it("tells the model the field's own context, read when the field asks", async () => {
-    const model = scriptedModel({ turns: [{ reply: { text: " at the ford." } }] });
-    let holds = "Accepts: hounds, wolves.";
-    function Sighting() {
-      const [value, setValue] = useState("");
-      return (
-        <AssistProvider context="A notice board for a village hall." model={model}>
-          <Field>
-            <FieldLabel>Sighting</FieldLabel>
-            <Assist context={() => holds} onValueChange={setValue} value={value}>
-              <Textarea />
-            </Assist>
-          </Field>
-        </AssistProvider>
-      );
-    }
-    render(<Sighting />);
-    holds = "Accepts: hounds, wolves, boars.";
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Three hounds", selectionStart: 12 } });
-    await waitFor(() => expect(model.doStreamCalls).toHaveLength(1), { timeout: 2000 });
-    const prompt = promptOf(model.doStreamCalls[0]!);
-    expect(prompt).toContain("Field context:\nAccepts: hounds, wolves, boars.");
-    expect(prompt.indexOf("Field context:")).toBeLessThan(prompt.indexOf("Form context:"));
-  });
-
-  it("takes one word with Ctrl+→, and lets the rest go with Esc", async () => {
-    const model = scriptedModel({ turns: [{ reply: { text: " at the ford." } }] });
-    const onEvent = vi.fn();
-    render(<Notice model={model} onEvent={onEvent} />);
-    const field = screen.getByRole("textbox");
-    fireEvent.change(field, { target: { value: "Three hounds seen", selectionStart: 17 } });
-    await waitFor(() => expect(ghostText()).toBe(" at the ford."), { timeout: 2000 });
-
-    fireEvent.keyDown(field, { key: "ArrowRight", ctrlKey: true });
-    expect(value()).toBe("Three hounds seen at");
-    await waitFor(() => expect(ghostText()).toBe(" the ford."));
-
-    fireEvent.keyDown(field, { key: "Escape" });
-    expect(ghostText()).toBe("");
-    expect(onEvent.mock.calls.map(([e]) => e.kind)).toEqual(["shown", "partial", "rejected"]);
-  });
-
-  it("asks for an alternative with Alt+], and goes back with Alt+[", async () => {
-    const model = scriptedModel({ turns: [{ once: true, reply: { text: " at the ford." } }, { reply: { text: " by the mill." } }] });
-    render(<Notice model={model} />);
-    const field = screen.getByRole("textbox");
-    fireEvent.change(field, { target: { value: "Three hounds seen", selectionStart: 17 } });
-    await waitFor(() => expect(ghostText()).toBe(" at the ford."), { timeout: 2000 });
-
-    fireEvent.keyDown(field, { key: "]", altKey: true });
-    await waitFor(() => expect(ghostText()).toBe(" by the mill."));
-    expect(promptOf(model.doStreamCalls[1]!)).toContain("- at the ford.");
-
-    fireEvent.keyDown(field, { key: "[", altKey: true });
-    await waitFor(() => expect(ghostText()).toBe(" at the ford."));
-  });
-
-  it("puts the old value back from the ✨ right after a suggestion was taken", async () => {
-    const model = scriptedModel({ turns: [{ reply: { text: " at the ford." } }] });
-    render(<Notice model={model} />);
-    const field = screen.getByRole("textbox");
-    fireEvent.change(field, { target: { value: "Three hounds seen", selectionStart: 17 } });
-    await waitFor(() => expect(ghostText()).not.toBe(""), { timeout: 2000 });
-    fireEvent.keyDown(field, { key: "Tab" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Undo AI suggestion" }));
-    expect(value()).toBe("Three hounds seen");
-  });
-
-  it("marks the field at rest, busy while asking, and lit while offering", async () => {
-    // A pause before the first word, so the busy state is there to be seen.
-    const model = scriptedModel({ turns: [{ reply: { text: " at the ford." } }], pace: { wait: 300 } });
-    render(<Notice initial="Three hounds seen" model={model} />);
-    expect(mark().getAttribute("aria-busy")).toBe("false");
-    expect(mark().getAttribute("data-offering")).toBeNull();
-
-    await userEvent.click(mark());
-    await waitFor(() => expect(mark().getAttribute("aria-busy")).toBe("true"));
-    await waitFor(() => expect(mark().getAttribute("data-offering")).toBe("true"));
-    expect(mark().getAttribute("aria-busy")).toBe("false");
-  });
-});
 
 function Title(props: {
   model: ReturnType<typeof scriptedModel>;
@@ -316,53 +184,32 @@ describe("Assist on a TagsInput — values to add", () => {
   });
 });
 
-describe("Assist when the model fails", () => {
-  function failing(thrown: unknown) {
-    const model = new MockLanguageModelV4({
-      doStream: async () => {
-        throw thrown;
-      },
-    });
-    const onFailure = vi.fn();
-    function Failing() {
-      const [value, setValue] = useState("");
+describe("Assist on a Textarea — whole values too", () => {
+  it("offers candidates under it, and puts the old value back from the ✨ right after one was taken", async () => {
+    // One candidate, so taking it empties the strip and the ✨ turns to putting the old value back.
+    const one = { object: { elements: [CANDIDATES.object.elements[1]] } };
+    const model = scriptedModel({ turns: [{ reply: one }] });
+    function Notice() {
+      const [value, setValue] = useState("Three hounds seen");
       return (
-        <AssistProvider model={model} onFailure={onFailure}>
+        <AssistProvider model={model}>
           <Field>
             <FieldLabel>Notice</FieldLabel>
             <Assist onValueChange={setValue} value={value}>
               <Textarea />
             </Assist>
           </Field>
+          <output data-testid="value">{value}</output>
         </AssistProvider>
       );
     }
-    render(<Failing />);
-    const field = screen.getByRole("textbox", { name: "Notice" });
-    fireEvent.change(field, { target: { value: "Three hounds seen", selectionStart: 17 } });
-    return { model, onFailure };
-  }
-
-  it("says so under the field and hands the provider's onFailure the thrown value", async () => {
-    const thrown = Object.assign(new Error("the model refused"), { code: "llm/refused" });
-    const { onFailure } = failing(thrown);
-    await waitFor(() => expect(onFailure).toHaveBeenCalled(), { timeout: 2000 });
-    expect(onFailure.mock.calls[0]?.[0]).toBe(thrown);
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "the model refused");
-    expect(ghostText()).toBe("");
-  });
-
-  it("asks once: an error the SDK would retry is the failure, not a retry after it", async () => {
-    const thrown = new APICallError({
-      message: "Timeout",
-      url: "http://model/v1/chat/completions",
-      requestBodyValues: {},
-      statusCode: 504,
-      isRetryable: true,
-    });
-    const { model, onFailure } = failing(thrown);
-    await waitFor(() => expect(onFailure).toHaveBeenCalled(), { timeout: 2000 });
-    expect(onFailure.mock.calls[0]?.[0]).toBe(thrown);
-    expect(model.doStreamCalls).toHaveLength(1);
+    render(<Notice />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("textbox", { name: "Notice" }));
+    await user.click(mark());
+    await user.click(await screen.findByRole("button", { name: "Herd dog taken at the ford" }));
+    expect(value()).toBe("Herd dog taken at the ford");
+    await user.click(screen.getByRole("button", { name: "Undo AI suggestion" }));
+    expect(value()).toBe("Three hounds seen");
   });
 });

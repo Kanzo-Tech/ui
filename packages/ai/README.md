@@ -4,8 +4,8 @@ artefact that oracles check; a field the model helps fill; and a conversation, w
 ## In the chain
 
 It is the last link before the product. It draws with `@kanzo-tech/ui`'s parts and reaches the
-model through [`@kanzo-tech/llm`](https://kanzo-tech.github.io/ui/docs/ai/llm), a model in the page;
-its `/data` door, Ask, answers with an `@kanzo-tech/analytics` tile over a relation of the page's
+model through the AI SDK — any provider it has, a local server (Ollama, LM Studio, vLLM) as much as a
+cloud one; its `/data` door, Ask, answers with an `@kanzo-tech/analytics` tile over a relation of the page's
 DuckDB, read through `@kanzo-tech/mosaic`. Nothing in `@kanzo-tech/ui` may depend on it.
 
 ## Reference
@@ -29,18 +29,20 @@ pnpm add @kanzo-tech/ai ai @ai-sdk/react @kanzo-tech/ui @ark-ui/react lucide-rea
 @import "@kanzo-tech/ai/tailwind.css";
 ```
 
-`@kanzo-tech/llm` comes with it. `@kanzo-tech/ai/data` needs `@kanzo-tech/analytics`,
+`@kanzo-tech/ai/data` needs `@kanzo-tech/analytics`,
 `@kanzo-tech/mosaic` and `@tanstack/react-query` as well, optional peers a host that only chats
 never installs.
 
 ## Example
 
 ```tsx
-import { localModel } from "@kanzo-tech/llm/local";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { ToolLoopAgent } from "ai";
 import { Chat, useAgentChat } from "@kanzo-tech/ai";
 
-const agent = new ToolLoopAgent({ model: localModel("Qwen3-4B-q4f16_1-MLC") });
+// Any AI SDK model: here an OpenAI-compatible one behind the host's own server, which holds the key.
+const model = createOpenAICompatible({ name: "workspace", baseURL: "/api/ai" })("default");
+const agent = new ToolLoopAgent({ model });
 
 export function Conversation() {
   const chat = useAgentChat(agent);

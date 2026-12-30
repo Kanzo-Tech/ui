@@ -4,11 +4,10 @@ import { ark } from "@ark-ui/react/factory";
 import { Undo2Icon, XIcon } from "lucide-react";
 import * as React from "react";
 import type { LanguageModel } from "ai";
-import { Button, ButtonGroup, cn, Kbd, Suggestion, Suggestions } from "@kanzo-tech/ui";
+import { Button, ButtonGroup, cn, Suggestion, Suggestions } from "@kanzo-tech/ui";
 import { AiMark } from "./ai-mark.js";
-import { type AssistEvent, useCandidates, useContinuation } from "./engine.js";
-import { askable, nextWord } from "./offers.js";
-import { type FieldBrief, candidates, continuation } from "./proposals.js";
+import { type AssistEvent, useCandidates } from "./engine.js";
+import { type FieldBrief, candidates } from "./proposals.js";
 import { PILLS } from "./pills.js";
 import type { Proposal } from "./task/index.js";
 
@@ -18,7 +17,7 @@ import type { Proposal } from "./task/index.js";
 export interface AssistTranslations {
   /** The ✨ at rest. */
   assist: string;
-  /** The ✨ while a continuation is on offer — pressing it takes it. */
+  /** The ✨ while a continuation is on offer in `AssistEditor` — pressing it takes it. */
   accept: string;
   /** The ✨ while candidates are on offer — pressing it asks for others. */
   others: string;
@@ -28,8 +27,6 @@ export interface AssistTranslations {
   acceptKey: string;
   /** Beside the `Esc` key. */
   dismissKey: string;
-  /** Beside `Alt ]`. */
-  nextKey: string;
   /** Read once, by a screen reader, when a continuation lands. */
   announcement: string;
   /** When the model had nothing to offer. */
@@ -47,7 +44,6 @@ const ENGLISH: AssistTranslations = {
   revert: "Undo AI suggestion",
   acceptKey: "accept",
   dismissKey: "dismiss",
-  nextKey: "next",
   announcement: "Suggestion ready. Press Tab to accept, Escape to dismiss.",
   empty: "Nothing to suggest.",
   failed: "Couldn’t suggest anything.",
@@ -56,7 +52,7 @@ const ENGLISH: AssistTranslations = {
 
 // ── The provider ─────────────────────────────────────────────────────────────
 
-interface AssistSettings {
+export interface AssistSettings {
   model: LanguageModel;
   context?: () => string | undefined;
   onEvent?: (event: AssistEvent) => void;
@@ -67,8 +63,15 @@ interface AssistSettings {
 
 const Settings = React.createContext<AssistSettings | null>(null);
 
+/** The provider's settings, for `AssistEditor`; not on the barrel. */
+export function useAssistSettings(): AssistSettings {
+  const settings = React.useContext(Settings);
+  if (!settings) throw new Error("an assisted field must render inside <AssistProvider>");
+  return settings;
+}
+
 export interface AssistProviderProps {
-  /** The model every assisted field below asks — `localModel(…)`, from `@kanzo-tech/llm/local`. */
+  /** The model every assisted field below asks: any AI SDK `LanguageModel`, the host's configured one. */
   model: LanguageModel;
   /**
    * What the rest of the form says, for every field below: read at the moment a field asks, so it
@@ -85,8 +88,7 @@ export interface AssistProviderProps {
   includeText?: boolean;
   /**
    * Called with what the model's stream threw, whole, when a field's ask fails — on the first
-   * attempt, never retried. A page that cannot run `localModel` arrives as a `Problem` coded
-   * `llm/unavailable`. The field also says so under itself.
+   * attempt, never retried. The field also says so under itself.
    */
   onFailure?: (error: unknown) => void;
   translations?: Partial<AssistTranslations>;
@@ -143,13 +145,6 @@ function describe(el: Control | null, given: Omit<FieldBrief, "name" | "descript
 
 // ── Geometry ─────────────────────────────────────────────────────────────────
 
-const METRICS = [
-  "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
-  "textTransform", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
-  "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth",
-] as const;
-
-const px = (v: string) => Number.parseFloat(v) || 0;
 
 /** The box `el` occupies inside `root`, as logical insets. */
 function insets(el: HTMLElement, root: HTMLElement, rtl: boolean) {
@@ -161,23 +156,6 @@ function insets(el: HTMLElement, root: HTMLElement, rtl: boolean) {
     insetInlineStart: rtl ? outer.right - box.right : box.left - outer.left,
     insetInlineEnd: rtl ? box.left - outer.left : outer.right - box.right,
   };
-}
-
-/** The ghost mirror wears the field's real metrics, so it aligns whatever the size or className. */
-function mirror(el: Control, root: HTMLElement) {
-  const cs = getComputedStyle(el);
-  const rtl = cs.direction === "rtl";
-  // A scrolling textarea takes its scrollbar from the inline-end side in both directions.
-  const gutter = el.offsetWidth - el.clientWidth - px(cs.borderLeftWidth) - px(cs.borderRightWidth);
-  const box = insets(el, root, rtl);
-  const metrics: Record<string, string | number> = {
-    ...box,
-    insetInlineEnd: box.insetInlineEnd + (gutter > 0 ? gutter : 0),
-    borderStyle: "solid",
-    borderColor: "transparent",
-  };
-  for (const k of METRICS) metrics[k] = cs[k as keyof CSSStyleDeclaration] as string;
-  return { metrics: metrics as React.CSSProperties, rtl };
 }
 
 /** Room for the ✨ inside the control's box, so typed text never runs under it. */
@@ -202,8 +180,9 @@ const mergeRefs =
 
 export interface AssistProps<V extends string | string[]> {
   /**
-   * The field's value. A string is a text field — a `Textarea` gets a continuation at the caret, an
-   * `Input` gets whole values to replace it with; a list is a tags field, and gets values to add.
+   * The field's value. A string is a text field — an `Input` or a `Textarea` gets whole values to
+   * replace it with; a list is a tags field, and gets values to add. Prose continued at the caret is
+   * `AssistEditor`, from `@kanzo-tech/ai/editor`.
    */
   value: V;
   onValueChange: (value: V) => void;
@@ -223,12 +202,11 @@ export interface AssistProps<V extends string | string[]> {
 /**
  * A model-assisted field. Wrap the control; that is all.
  *
- * What it offers is one thing — a **proposal** for the field's value — drawn the way the control
- * calls for: a `Textarea` holds prose, so the proposal is a continuation drawn as ghost text at the
- * caret (Tab takes it, Ctrl/⌘+→ a word, Alt+] / Alt+[ the alternatives, Esc lets it go); a one-line
- * `Input` cannot show text beyond its width, so it gets whole values as a strip of candidates under
- * it; a `TagsInput` gets candidates to add. The ✨ inside the control marks it as assisted, asks,
- * takes, and — right after something was taken — puts the old value back.
+ * What it offers is one thing — **candidates** for the field's value, a strip of whole values under
+ * it: an `Input` or a `Textarea` takes one in place of what it holds, a `TagsInput` adds it. The ✨
+ * inside the control marks it as assisted, asks, and — right after something was taken — puts the old
+ * value back. Ghost text at the caret needs an editor that can draw it, so it is `AssistEditor`, on
+ * CodeMirror, from `@kanzo-tech/ai/editor`.
  */
 export function Assist<V extends string | string[]>(props: AssistProps<V>) {
   const settings = React.useContext(Settings);
@@ -276,57 +254,44 @@ function useEvents(settings: AssistSettings, control: () => Control | null) {
   );
 }
 
-// ── A text field: continuation (Textarea) or candidates (Input) ──────────────
+// ── A text field: candidates (Input, Textarea) ──────────────────────────────
 
 function TextAssist(props: Inner<string>) {
   const { value, onValueChange, instructions, context, children, className, settings } = props;
   const { t } = settings;
   const rootRef = React.useRef<HTMLDivElement>(null);
   const fieldRef = React.useRef<Control | null>(null);
-  const [multiline, setMultiline] = React.useState(false);
-  const [shape, setShape] = React.useState<{ metrics: React.CSSProperties; rtl: boolean; mark: React.CSSProperties }>(
-    { metrics: {}, rtl: false, mark: {} },
-  );
-  const [caret, setCaret] = React.useState(value.length);
+  const [mark, setMark] = React.useState<React.CSSProperties>({});
   const [active, setActive] = React.useState(false);
-  /** The value before the last proposal was taken; the ✨ puts it back until the reader edits. */
+  /** The value before the last candidate was taken; the ✨ puts it back until the reader edits. */
   const [before, setBefore] = React.useState<string | null>(null);
-  const landing = React.useRef<number | null>(null);
 
   const control = React.useCallback(() => fieldRef.current, []);
   const report = useEvents(settings, control);
   const brief = () => describe(fieldRef.current, briefOf(instructions, context, settings));
 
-  const completion = useContinuation({
-    source: (request) => (sensitive(fieldRef.current) ? nothing() : continuation(settings.model, brief(), request)),
-    onEvent: report,
-  });
   const list = useCandidates({
     source: ({ signal }) =>
       sensitive(fieldRef.current) ? nothing() : candidates(settings.model, brief(), { value, existing: [value], signal, count: 6, list: false }),
     existing: [value],
     onEvent: report,
   });
-  useReported(settings, completion);
   useReported(settings, list);
-  const ghost = multiline ? completion.ghost : "";
 
   React.useLayoutEffect(() => {
     const el = fieldRef.current;
     const root = rootRef.current;
     if (!el || !root) return;
-    setMultiline(el instanceof HTMLTextAreaElement);
     el.style.paddingInlineEnd = MARK_ROOM;
     const sync = () => {
-      const m = mirror(el, root);
-      const box = insets(el, root, m.rtl);
+      const box = insets(el, root, getComputedStyle(el).direction === "rtl");
       // Bottom-end in a textarea, where the eye lands after a paragraph; vertically centred in a
       // one-line field, as an input's own addons are.
-      const mark: React.CSSProperties =
+      setMark(
         el instanceof HTMLTextAreaElement
           ? { insetInlineEnd: box.insetInlineEnd + 4, insetBlockEnd: box.insetBlockEnd + 4 }
-          : { insetInlineEnd: box.insetInlineEnd + 2, insetBlockStart: box.insetBlockStart, height: el.offsetHeight };
-      setShape({ ...m, mark });
+          : { insetInlineEnd: box.insetInlineEnd + 2, insetBlockStart: box.insetBlockStart, height: el.offsetHeight },
+      );
     };
     sync();
     if (typeof ResizeObserver === "undefined") return;
@@ -336,112 +301,26 @@ function TextAssist(props: Inner<string>) {
     return () => ro.disconnect();
   }, []);
 
-  // Where the caret must land after WE changed the value; the browser puts it anywhere otherwise.
-  React.useLayoutEffect(() => {
-    const el = fieldRef.current;
-    const at = landing.current;
-    if (!el || at === null) return;
-    landing.current = null;
-    el.setSelectionRange(at, at);
-    setCaret(at);
-  }, [value]);
-
-  /** A selection is not an insertion point, so an offer cannot survive one. */
-  const syncCaret = React.useCallback(() => {
-    const el = fieldRef.current;
-    if (!el || landing.current !== null) return;
-    const start = el.selectionStart ?? el.value.length;
-    if ((el.selectionEnd ?? start) !== start) {
-      completion.dismiss("ignored");
-      return;
-    }
-    setCaret(start);
-  }, [completion]);
-
-  React.useEffect(() => {
-    const onSelectionChange = () => {
-      if (document.activeElement === fieldRef.current) syncCaret();
-    };
-    document.addEventListener("selectionchange", onSelectionChange);
-    return () => document.removeEventListener("selectionchange", onSelectionChange);
-  }, [syncCaret]);
-
-  const put = (next: string, at: number) => {
-    landing.current = at;
-    onValueChange(next);
-  };
-
-  const accept = () => {
-    if (!ghost) return;
-    setBefore(value);
-    put(value.slice(0, caret) + ghost + value.slice(caret), caret + ghost.length);
-    completion.settle("accepted", ghost);
-    fieldRef.current?.focus();
-  };
-
-  const acceptWord = () => {
-    const word = nextWord(ghost);
-    if (!word) return;
-    const next = value.slice(0, caret) + word + value.slice(caret);
-    put(next, caret + word.length);
-    completion.settle("partial", word);
-    completion.setValue(next, caret + word.length);
-  };
-
   const pick = (text: string) => {
     setBefore(value);
-    put(text, text.length);
+    onValueChange(text);
     list.take(text);
   };
 
   const revert = () => {
     if (before === null) return;
-    put(before, before.length);
+    onValueChange(before);
     setBefore(null);
     fieldRef.current?.focus();
   };
 
-  const request = () => {
-    const el = fieldRef.current;
-    const at = el && el === document.activeElement ? (el.selectionStart ?? caret) : caret;
-    setCaret(at);
-    completion.ask(value, at);
-    el?.focus();
-    el?.setSelectionRange(at, at);
-  };
-
   const onChange = (e: React.ChangeEvent<Control>) => {
-    const el = e.target;
-    const at = el.selectionStart ?? el.value.length;
-    setCaret(at);
     setBefore(null);
-    onValueChange(el.value);
-    if (multiline) completion.setValue(el.value, at);
+    onValueChange(e.target.value);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<Control>) => {
-    if (e.defaultPrevented) return;
-    if (!multiline) {
-      if (e.key === "Escape" && list.items.length > 0) list.cancel();
-      return;
-    }
-    // Forward, not right: "next word" is mirrored under RTL.
-    const forward = shape.rtl ? "ArrowLeft" : "ArrowRight";
-    if (e.altKey && (e.key === "]" || e.key === "[" || e.code === "BracketRight" || e.code === "BracketLeft")) {
-      e.preventDefault();
-      completion.cycle(e.key === "]" || e.code === "BracketRight" ? 1 : -1);
-      return;
-    }
-    if (!ghost) return;
-    if (e.key === "Tab") {
-      e.preventDefault();
-      accept();
-    } else if (e.key === forward && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      acceptWord();
-    } else if (e.key === "Escape") {
-      completion.dismiss("rejected");
-    }
+    if (!e.defaultPrevented && e.key === "Escape" && list.items.length > 0) list.cancel();
   };
 
   const child = children as React.ReactElement<Record<string, unknown>>;
@@ -450,17 +329,11 @@ function TextAssist(props: Inner<string>) {
     value,
     onChange: merge(own.onChange as never, onChange),
     onKeyDown: merge(own.onKeyDown as never, onKeyDown),
-    onClick: merge(own.onClick as never, syncCaret),
-    onKeyUp: merge(own.onKeyUp as never, syncCaret),
-    onSelect: merge(own.onSelect as never, syncCaret),
     ref: mergeRefs(own.ref as React.Ref<Control>, fieldRef),
-    "aria-keyshortcuts": ghost ? "Tab Escape Alt+]" : undefined,
   });
 
-  const offering = multiline ? ghost.length > 0 : list.items.length > 0;
-  const busy = (multiline ? completion.status : list.status) === "loading" && !offering;
+  const offering = list.items.length > 0;
   const reverting = before !== null && !offering;
-  const canAsk = !multiline || askable(value);
 
   return (
     <ark.div
@@ -473,12 +346,11 @@ function TextAssist(props: Inner<string>) {
       ref={rootRef}
     >
       {field}
-      {multiline && <Ghost caret={caret} field={fieldRef} ghost={ghost} metrics={shape.metrics} value={value} />}
       {!sensitive(fieldRef.current) && (
         <ark.span
-          className={cn("absolute flex items-center", shape.mark.insetInlineEnd === undefined && "invisible")}
+          className={cn("absolute flex items-center", mark.insetInlineEnd === undefined && "invisible")}
           data-slot="assist-mark"
-          style={shape.mark}
+          style={mark}
         >
           {reverting ? (
             <AiMark label={t.revert} onClick={revert}>
@@ -486,102 +358,16 @@ function TextAssist(props: Inner<string>) {
             </AiMark>
           ) : (
             <AiMark
-              busy={busy}
-              disabled={!offering && !canAsk}
-              label={offering ? (multiline ? t.accept : t.others) : t.assist}
+              busy={list.status === "loading" && !offering}
+              label={offering ? t.others : t.assist}
               offering={offering}
-              onClick={multiline ? (offering ? accept : request) : list.press}
+              onClick={list.press}
             />
           )}
         </ark.span>
       )}
-      {multiline ? (
-        <>
-          {ghost && <Keys t={t} />}
-          <span aria-live="polite" className="sr-only" data-slot="assist-status">
-            {ghost ? t.announcement : ""}
-          </span>
-          <Failure error={completion.error} status={completion.status} t={t} />
-        </>
-      ) : (
-        active && <Candidates list={list} onPick={pick} t={t} />
-      )}
+      {active && <Candidates list={list} onPick={pick} t={t} />}
     </ark.div>
-  );
-}
-
-/** The continuation drawn where it lands, over the field; the field grows to hold it. */
-function Ghost(props: {
-  field: React.RefObject<Control | null>;
-  ghost: string;
-  value: string;
-  caret: number;
-  metrics: React.CSSProperties;
-}) {
-  const { field, ghost, value, caret, metrics } = props;
-  const boxRef = React.useRef<HTMLDivElement>(null);
-
-  // `rows` is a floor: while an offer is on the table the field takes the height it needs, and
-  // gives it back when there is none — what a textarea does anyway when you type into it.
-  React.useLayoutEffect(() => {
-    const el = field.current;
-    const box = boxRef.current;
-    if (!el || !box) return;
-    if (!ghost) {
-      el.style.removeProperty("min-height");
-      return;
-    }
-    const cs = getComputedStyle(el);
-    const needed = box.scrollHeight + px(cs.borderTopWidth) + px(cs.borderBottomWidth);
-    if (needed > el.getBoundingClientRect().height + 1) el.style.setProperty("min-height", `${needed}px`);
-  }, [field, ghost, value]);
-
-  React.useLayoutEffect(() => {
-    const el = field.current;
-    const box = boxRef.current;
-    if (!el || !box) return;
-    const sync = () => {
-      box.scrollLeft = el.scrollLeft;
-      box.scrollTop = el.scrollTop;
-    };
-    sync();
-    el.addEventListener("scroll", sync);
-    return () => el.removeEventListener("scroll", sync);
-  }, [caret, field, ghost, value]);
-
-  const at = Math.min(caret, value.length);
-  return (
-    <ark.div
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute overflow-hidden whitespace-pre-wrap break-words text-transparent",
-        !ghost && "invisible",
-      )}
-      data-slot="assist-ghost"
-      ref={boxRef}
-      style={metrics}
-    >
-      <span className="invisible">{value.slice(0, at)}</span>
-      <span className="text-faint">{ghost}</span>
-      <span className="invisible">{value.slice(at)}</span>
-    </ark.div>
-  );
-}
-
-/** The keys, while there is something to take: the visible twin of the screen-reader announcement. */
-function Keys({ t }: { t: AssistTranslations }) {
-  return (
-    <ark.span className="inline-flex flex-wrap items-center gap-3 text-muted-foreground text-xs" data-slot="assist-keys">
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <Kbd>Tab</Kbd> {t.acceptKey}
-      </span>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <Kbd>Alt ]</Kbd> {t.nextKey}
-      </span>
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        <Kbd>Esc</Kbd> {t.dismissKey}
-      </span>
-    </ark.span>
   );
 }
 

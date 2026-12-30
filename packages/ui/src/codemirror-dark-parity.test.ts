@@ -45,7 +45,19 @@ import { describe, expect, it } from "vitest";
  * - **Nothing about whether our override is *good*** — only that it exists.
  */
 const require_ = createRequire(import.meta.url);
-const VIEW = join(dirname(require_.resolve("@codemirror/view")), "index.js");
+/**
+ * Every package whose base theme we draw over, with the fewest `&light`/`&dark` rules a fetch of
+ * it may find. `@codemirror/merge` is here because its collapsed run of unchanged lines was the
+ * second gap of the same kind: `&light .cm-collapsedLines` is a `#f3f3f3` gradient, and on a dark
+ * page whose editor had not been handed `appearance` it drew a white band across the diff.
+ */
+const SOURCES = {
+  "@codemirror/view": { file: join(dirname(require_.resolve("@codemirror/view")), "index.js"), least: 10 },
+  "@codemirror/merge": { file: join(dirname(require_.resolve("@codemirror/merge")), "index.js"), least: 4 },
+};
+const CASES = Object.entries(SOURCES).flatMap(([name, { file, least }]) =>
+  (["light", "dark"] as const).map((half) => ({ name, file, least, half })),
+);
 const THEME = join(process.cwd(), "src/composites/code-editor.tsx");
 
 /** The class a `&light …` / `&dark …` rule ultimately targets — the last `.cm-*` in its selector. */
@@ -59,20 +71,16 @@ const targets = (source: string, half: "light" | "dark"): string[] => {
   return [...out].sort();
 };
 
-const HALVES = ["light", "dark"] as const;
-
 describe("CodeMirror's own defaults are all overridden", () => {
-  it.each(HALVES)("finds the base theme's %s rules at all", (half) => {
+  it.each(CASES)("finds $name's base-theme $half rules at all", ({ file, least, half }) => {
     // A regex over somebody else's dist that quietly matches nothing reports the same green as a
-    // real pass. Ten is under today's count with room for upstream deleting a few.
-    expect(targets(readFileSync(VIEW, "utf8"), half).length).toBeGreaterThanOrEqual(10);
+    // real pass. Each floor is under today's count with room for upstream deleting a few.
+    expect(targets(readFileSync(file, "utf8"), half).length).toBeGreaterThanOrEqual(least);
   });
 
-  it.each(HALVES)("declares a rule for every class CodeMirror styles for %s mode", (half) => {
+  it.each(CASES)("declares a rule for every class $name styles for $half mode", ({ file, half }) => {
     const theme = readFileSync(THEME, "utf8");
-    const missing = targets(readFileSync(VIEW, "utf8"), half).filter(
-      (cls) => !theme.includes(`.${cls}`),
-    );
+    const missing = targets(readFileSync(file, "utf8"), half).filter((cls) => !theme.includes(`.${cls}`));
     expect(
       missing,
       `These carry a \`&${half}\` default that the facet selects on a ${half} page, and nothing\n` +

@@ -4,6 +4,7 @@ import { ark } from "@ark-ui/react/factory";
 import { cn, FormatNumber } from "@kanzo-tech/ui";
 import type { ReactNode } from "react";
 import { tv } from "tailwind-variants";
+import { greyedOf } from "../core/kept";
 import { useGraphSnapshot, useGraphState } from "../react/use-graph-state";
 
 /**
@@ -23,8 +24,8 @@ export interface GraphCountsTranslations {
   hidden: (count: ReactNode) => ReactNode;
   /** *8K edges*. */
   edges: (count: ReactNode) => ReactNode;
-  /** *0 of 316.8K edges*, under bound positions. */
-  placedEdges: (count: ReactNode, total: ReactNode) => ReactNode;
+  /** *0 of 316.8K edges*: under bound positions, or while a filter greys part of the graph. */
+  edgesOf: (count: ReactNode, total: ReactNode) => ReactNode;
   /** Between two pieces. */
   separator: string;
 }
@@ -40,7 +41,7 @@ const ENGLISH: GraphCountsTranslations = {
   placedHint: (x, y) => `On the map: vertices with a value in ${x} and ${y}. The rest have no position.`,
   hidden: (count) => <>{count} hidden by other filters</>,
   edges: (count) => <>{count} edges</>,
-  placedEdges: (count, total) => (
+  edgesOf: (count, total) => (
     <>
       {count} of {total} edges
     </>
@@ -69,7 +70,9 @@ function Count({ value }: { value: number | null | undefined }) {
  * **What is drawn, in one sentence** — "5K nodes · 8K edges". Not what the filters keep: that is
  * the page's one count, the `FilterBar` readout at the top of the page, and this said it too
  * ("1.2K match"), as did the legend and a toolbar box — four figures for one thing. What only this
- * sentence says stays: edges are those whose two ends are drawn, so they shrink with the filter, and
+ * sentence says stays: edges are those whose two ends are drawn, so they shrink with the filter — said
+ * *of* every loaded edge while one greys, since "20 nodes · 0 edges" read as a graph with no edges
+ * when the filter kept only one end of each (keasy's buyers, 8 people of 20 nodes) — and
  * *M hidden by other filters* counts what the canvas's pick holds that another filter hides. A
  * figure not yet known is "—", and the numbers are compact in the nearest `LocaleProvider`'s locale.
  *
@@ -91,6 +94,7 @@ export function GraphCounts({ className, slot, translations, ...rest }: GraphCou
   const edges = useGraphState((s) => s.drawn?.edges);
   const busy = useGraphState((s) => s.status === "loading");
   const bound = useGraphSnapshot((s) => s.geometry?.bound === true);
+  const greyed = useGraphState(greyedOf);
   const placed = useGraphState((s) => s.drawn?.placed.reduce((sum, n) => sum + n, 0));
   const links = useGraphState((s) => s.drawn?.links);
   const x = useGraphState((s) => s.options.x);
@@ -111,7 +115,7 @@ export function GraphCounts({ className, slot, translations, ...rest }: GraphCou
         </>
       )}
       {t.separator}
-      {bound ? t.placedEdges(<Count value={edges} />, <Count value={links} />) : t.edges(<Count value={edges} />)}
+      {bound || greyed ? t.edgesOf(<Count value={edges} />, <Count value={links} />) : t.edges(<Count value={edges} />)}
     </ark.p>
   );
 }

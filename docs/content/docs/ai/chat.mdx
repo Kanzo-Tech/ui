@@ -9,10 +9,11 @@ description: A conversation with a model, whole — the transcript, markdown tha
 
 ```tsx
 import { Chat, useAgentChat } from "@kanzo-tech/ai";
-import { localModel } from "@kanzo-tech/llm/local";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { ToolLoopAgent } from "ai";
 
-const agent = new ToolLoopAgent({ model: localModel("Qwen3-4B-q4f16_1-MLC"), tools: { query } });
+const model = createOpenAICompatible({ name: "workspace", baseURL: "/api/ai" })("default");
+const agent = new ToolLoopAgent({ model, tools: { query } });
 ```
 
 ```tsx
@@ -26,8 +27,12 @@ function Ask() {
 `DirectChatTransport`, with `useChat`'s options less the transport, keeping the agent of its first
 render (draw [`ChatSkeleton`](#before-it-can-be-drawn) until you can build it). **It keeps what the
 agent threw**: `useChat` rebuilds an `Error` from the stream's words and loses a `Problem`'s `code`
-and `data`, while `useAgentChat`'s `error` is the thrown value, whole. For an agent behind your own
-HTTP route use `useChat` from `@ai-sdk/react`; `Chat` reads only `messages`, `status`, `error`,
+and `data`, while `useAgentChat`'s `error` is the thrown value, whole. When the agent depends on
+what the page holds at the moment a message is sent — the model picked then, a document read then —
+build the transport yourself and pass it to `useTransportChat(make, options?, tools?)`, the same hook
+under `useAgentChat`: `make` receives the `onError` to report through and returns your
+`ChatTransport`, built once. For an agent behind your own HTTP route use `useChat` from
+`@ai-sdk/react`; `Chat` reads only `messages`, `status`, `error`,
 `sendMessage`, `stop` and `regenerate`, so either drives it.
 
 *What would reverse it:* `useChat` passing the thrown value through itself. Then `useAgentChat` is
@@ -48,13 +53,31 @@ Each part is drawn from the AI SDK's own message parts, so nothing is translated
 | `text`, from the person | the words as typed |
 | `text`, from the model | markdown, streamed: an emphasis or a fence still open mid-stream is closed until it arrives |
 | `reasoning` | folded away — it opens while the model thinks, lingers a second, and folds to *Thought for N seconds* |
-| a tool call | a frame with the tool's name and the SDK's state, its input as a JSON tree, its output under it |
+| a tool call | a title line with the tool's name and the SDK's state, folding the body under it at the column's width, as Zed draws a call: its input as a JSON tree, its output under it |
 
 A reasoning fold opens while it streams and a tool frame when its call settles, **unless the reader
 already toggled it**. The tool's label is the SDK's own state (*Preparing*, *Running*, *Awaiting
 approval*, *Done*, *Failed*, *Denied*), in four tones, with `errorText` for a failure. One state is
 not the SDK's: **Stopped**, a call still at work in a message no longer streaming, drawn still rather
 than spinning forever. `Tool` takes the same `stopped`.
+
+**How a call ended can be the host's to say.** A result can be a failure the SDK cannot see — a
+program checked and returned with errors is `output-available` to it, and *Done* in green. `outcome`
+reads the result and answers `{ label, failed? }`, asked only of a call whose result arrived:
+
+```tsx
+<Chat
+  chat={chat}
+  outcome={(part) => {
+    const { errors } = part.output as { errors: unknown[] };
+    return errors.length ? { label: `${errors.length} errors`, failed: true } : { label: "Checked" };
+  }}
+/>
+```
+
+*Held by* `packages/ai/src/tool.test.tsx`, "says how a returned call ended in the host's words, a
+failure the SDK cannot see drawn as one"; `packages/ai/src/chat.test.tsx`, "asks the host how a
+returned call ended, and draws its steps without reasoning's rail".
 
 *What would reverse it:* the AI SDK giving an aborted call a state of its own. Then `stopped` goes
 and the part says it alone.
@@ -65,9 +88,14 @@ settle; a settled one keeps its state".
 **The transcript follows a stream only while the reader is at the tail**: scrolling up releases the
 pin and a button takes it back. Growth fires no scroll event, so a resize observer measures again.
 
+**The composer is the panel's foot**: no box, a line above it, as Zed's agent panel draws its message
+editor, with the controls beside *Send* in one line whatever the width — a picker's name truncates,
+and in a very narrow panel only its icon is left (`PromptInputTools` is a size container).
+
 **The composer is one button that says what pressing it does**: *Send*, *Stop* while streaming, and
 *Retry* after an error with nothing typed. <kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd>
-is a newline. The error is a [`Problem`](/docs/data-display/problem) under the transcript, with
+is a newline. Only the button stops: <kbd>Enter</kbd> while an answer streams leaves the answer and
+the draft as they are, since a reader typing the next question means that one. The error is a [`Problem`](/docs/data-display/problem) under the transcript, with
 `role="alert"`; `describe` gives a code the host's words.
 
 *Held by* `packages/ai/src/chat.test.tsx`, "asks, shows the tool call the model made, and streams the
@@ -75,6 +103,17 @@ answer as markdown"; `packages/ai/src/conversation.test.tsx`, "releases the pin 
 scrolls up, and stays released while it grows", "takes the pin back when the log stops overflowing,
 though nothing scrolled"; `packages/ai/src/reasoning.test.tsx`, "stops opening
 itself once the reader has said otherwise".
+
+**A sent message edits in place, and sending it again replaces every turn after it**, as Zed's agent
+panel regenerates from the message it opens. The pencil on the person's block opens it in a
+composer of its own; <kbd>Enter</kbd> sends it with the SDK's `sendMessage({ text, messageId })`,
+<kbd>Escape</kbd> puts it back. No edit is offered while an answer is on its way.
+
+*What would reverse it:* a host that must keep the turns an edit replaces — a branch, which the SDK
+does not model.
+
+*Held by* `packages/ai/src/chat.test.tsx`, "edits a sent message in place and sends it again over the
+turns after it, or puts it back on Escape", "offers no edit while an answer is on its way".
 
 ## Drawing a tool's result
 
@@ -116,26 +155,28 @@ host's renderer every state, and says whether the call will ever settle".
 ## Before the first question
 
 `empty` is what the panel says before anything is asked, and `proposals` are questions to start
-from, `Suggestions` above the composer. Both go once the conversation starts.
+from, as pills just above the composer, centred and wrapping, a long one on two lines inside its
+pill. Both go once the conversation starts.
 
 <ComponentPreview componentName="chat" fileName="example-proposals" />
 
 **Questions to start from are a Task's proposals**, `propose(task, input, { model, count })` from
 `@kanzo-tech/ai/task`, kept only when every oracle accepts them. **Pressing a pill sends its value,
 never its words**: a string as text, any other value through `message`. Ask's are
-[`askOffers`](/docs/ai/data#the-questions), read off the graph's schema, sent with `askEdit`. There is no template fallback.
+[`askOffers`](/docs/ai/data#the-questions), read off the graph's schema, each sent as the question
+`questionOf` words. There is no template fallback.
 
 ```tsx
 const offered = await propose(questions, material, { model, count: 3, signal }); // Proposal<string>[]
 <Chat chat={chat} proposals={offered} proposing={false} />
 
 const offers = await askOffers({ engine, graph, selection }); // Proposal<AskSpec>[]
-<Chat chat={chat} message={askEdit} proposals={offers} />
+<Chat chat={chat} message={(spec) => ({ text: questionOf(spec) })} proposals={offers} />
 ```
 
 While they come, `proposing` draws pills in skeleton so the strip keeps its height. **A failure
 throws**, and the host passes `proposals={[]}` and says why in `notice`, **in the pills' place**;
-the chat works the same. A long pill is cut with an ellipsis, the whole question in its tooltip and
+the chat works the same. A long pill takes two lines, then an ellipsis, the whole question in its tooltip and
 accessible name, and its rationale is its `description`. The strip is the one every model's offer is
 drawn in, `Assist`'s included, with no leading mark because the panel already says a model wrote it.
 
@@ -146,8 +187,9 @@ Then the mark comes back, on that host's side.
 under the whole label, and is described by it", "holds room for them as pills in skeleton, busy until
 they have arrived".
 
-The strip sits outside the transcript, so pills, skeletons or a failure move the composer and never
-the empty state.
+The strip sits outside the transcript, just above the composer, so pills, skeletons or a failure
+move the composer and never the empty state. They were under the empty state, and a list of rows,
+for a day each; the pills above the field are what was asked for back.
 
 *What would reverse it:* a panel short enough that a failure's few lines above the composer cost more
 than telling the reader. Then `notice` goes, a failure leaves the strip's row empty again, and the
@@ -155,7 +197,7 @@ failure is the host's to report elsewhere.
 
 *Held by* `packages/ai/src/chat.test.tsx`, "holds room for proposals still arriving, beside the
 ones that have", "draws the strip just above the composer, outside the transcript", "draws the
-host's notice in place of the pills when proposing failed, keeping the strip's row";
+host's notice in place of the offers when proposing failed, keeping a row of pills";
 `packages/ai/src/task/task.test.ts`, "offers only what every oracle accepts, with no decision left
 open, at most as many as asked", "throws what stopped the model, rather than offering nothing";
 `packages/ui/src/simples/suggestions.test.tsx`, "shows the whole label in a tooltip when the label is
@@ -168,7 +210,7 @@ copy**: both draw one internal frame, so give it the same `empty` and nothing mo
 chat](#a-chat-kept) being read is the one case `Chat` draws the skeleton itself.
 
 *What would reverse it:* a skeleton that has to look different from the chat, which would make it a
-second component. A `pending` flag on `Chat` was discarded: `chat` would turn optional.
+second component. A loading flag on `Chat` was discarded: `chat` would turn optional.
 
 ```tsx
 {schema ? <Chat chat={chat} empty={empty} /> : <ChatSkeleton empty={empty} />}
@@ -218,6 +260,37 @@ once, validated, and drawn", "is saved at the end of every turn, whole, through 
 empty in place of a chat it cannot read, and never saves over it", "saves one at a time, in order,
 and refuses what keep left unreadable". Why it is shaped this way is [Asking data](https://github.com/Kanzo-Tech/ui/blob/fffe078/docs/content/docs/design/ai.mdx#a-chat-is-kept-in-the-ai-sdks-shape).
 
+## Choosing the model
+
+`ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Drawn as Claude's
+is, its trigger is the model's name and a chevron, nothing else, with where a question goes in its
+title. Its menu is one list, a line per model: its name and a *Local* or *Cloud* badge, with who
+receives a question, *Sent to api.anthropic.com*, in the row's title. The connection is named only
+where two connections serve the same model. Give it `onManage` and the menu ends with *Manage
+models…*, for whoever sets the models up.
+
+```tsx
+<ModelSelector
+  connections={[
+    { id: "ollama", name: "Ollama", local: true, to: "192.168.1.20", models: [{ id: "qwen3-32b", name: "qwen3-32b" }] },
+    { id: "anthropic", name: "Anthropic", local: false, to: "Anthropic", models: [{ id: "claude-sonnet-5-6", name: "claude-sonnet-5-6" }] },
+  ]}
+  onValueChange={setModel}
+  value={model}
+/>
+```
+
+**`local` is the host's finding, never a guess.** Set it only where the host verified the endpoint is
+on its own network, as keasy's server does by resolving the name and finding a loopback or private
+address; anything else is named by `to`, as a question that leaves. Open WebUI has its admin declare
+each connection *Local* or *External*, and a declaration can be wrong.
+
+*Held by* `packages/ai/src/model-selector.test.tsx`, "names the model on the trigger, and lists every
+model with a Local or Cloud badge, who receives it in the title", "names the connection only where
+two connections serve the same model", "ends with the host's way to manage the
+models, when it has one", "offers a model that is not set up without letting it be
+picked", "takes the host's words for where a question goes".
+
 ## The parts
 
 `Chat` is the one door; its parts are exported for a transcript that is not `Chat`'s:
@@ -225,10 +298,10 @@ and refuses what keep left unreadable". Why it is shaped this way is [Asking dat
 | Part | |
 | --- | --- |
 | `Conversation`, `ConversationContent`, `ConversationScrollButton` | The transcript's scroll region, `role="log"`, following the tail only while the reader is at it; the button takes the pin back |
-| `MessageList`, `Message`, `MessageContent` | A turn: `role` declared once, a bubble for the person and the page for the model |
+| `MessageList`, `Message`, `MessageContent` | A turn: `role` declared once, a block across the panel for the person and the page for the model |
 | `Tool`, `ToolHeader`, `ToolContent`, `ToolInput`, `ToolOutput` | One call, bound to its AI SDK part: its name, its state, its input and output |
 | `Reasoning`, `ReasoningTrigger`, `ReasoningContent` | A model's thinking, folded away once it ends |
-| `PromptInput`, `PromptInputHeader`, `PromptInputTextarea`, `PromptInputToolbar`, `PromptInputSubmit` | The composer: a form, so <kbd>Enter</kbd> and the button are one path; the row above the field for the sources a message carries ([A guided chat](/docs/ai/guided#promptinputheader)); the field named by its placeholder; the strip of controls under it; the button that is *Send*, *Stop* or *Retry* by the chat's `status` |
+| `PromptInput`, `PromptInputHeader`, `Attachment`, `Attachments`, `PromptInputTextarea`, `PromptInputToolbar`, `PromptInputSubmit` | The composer: a form, so <kbd>Enter</kbd> and the button are one path; the row above the field for the sources a message carries ([A guided chat](/docs/ai/guided#promptinputheader)), each an `Attachment` in a row of `Attachments`; the field named by its placeholder; the strip of controls under it; the button that is *Send*, *Stop* or *Retry* by the chat's `status` |
 
 What a guided chat adds is [A guided chat](/docs/ai/guided). A transcript of your own keeps the
 composer outside the scroll region:
@@ -256,15 +329,21 @@ composer outside the scroll region:
 | --- | --- | --- |
 | `chat` | `useAgentChat(...)`'s return, or `useChat(...)`'s | The conversation |
 | `tools` | `ChatToolRenderers` | `Record<string, (part: ToolPart, call: { stopped: boolean }) => ReactNode>` — how the host draws its tools, at every state |
+| `outcome` | `(part: ToolPart) => ToolOutcome \| undefined` | How a returned call ended, from its result: `{ label, failed? }` in place of *Done* |
 | `data` | `ChatDataRenderers` | `Record<string, (part, message: { stopped: boolean }) => ReactNode>` — how the host draws its data parts, by name |
 | `empty` | `ReactNode` | What the panel says before the first question |
 | `proposals` | `readonly Proposal<V>[]` | Questions to start from, a Task's offers taken whole; given at all, even empty, the strip keeps its row |
 | `message` | `(value: V) => ChatMessage` | What pressing a pill sends: its value as a message. Required for a value that is not a string, which is otherwise sent as the message's text |
 | `proposing` | `boolean` | More are on their way: pills in skeleton beside them |
 | `notice` | `ReactNode` | In place of the pills while there are none: why proposing failed, with a retry |
+| `pending` | `ReactNode` | What waits on the reader, just above the composer the whole conversation long — the Assistant's edits to review, as Zed holds *N files changed · Reject all · Keep all* on top of its message editor |
+| `header` | `ReactNode` | What the next message carries, above the field (`PromptInputHeader`): the host's **+** and then an [`Attachment`](/docs/ai/guided#attachment) per file, wrapping across the composer, as Zed holds its context above the editor |
+| `mentions`, `onMention` | `PromptInputMention[]`, `(value) => void` | What `@` names in the composer ([`PromptInputTextarea`'s](/docs/ai/guided#promptinputheader)); a pick leaves the draft without its `@…` and hands the host the value, to show with `context` |
 | `context` | `ReactNode` | What the next question is asked over, read-only in the composer beside Send — a pill such as *Subset · 40 nodes*, as Copilot Chat and Cursor show theirs |
+| `before`, `after` | `(message, messages) => ReactNode` | What the host says of a turn once it is over: `before` above each of the person's messages — *Restore checkpoint* above a request that changed the project, as Zed draws it — and `after` under each of the model's |
+| `composer` | `"foot" \| "box"` | `foot` (default): at the foot of the panel it is docked in, a rounded box inset from its edges. `box`: a rounded box for a chat standing in a page, a home screen's composer under its heading, with no transcript, and no `empty`, until the first message |
 | `describe` | `ProblemProps["describe"]` | The host's words for a failure's code, as `Problem` takes them |
-| `translations` | `Partial<ChatTranslations>` | `placeholder` for the composer, and `failed`, `unread` and `unsaved`, read before an answer's failure, a kept chat's read and its save; `send`, `stop` and `retry` for the submit button (`PromptInputSubmit`'s own), and a label per tool state plus `stopped` (`Tool`'s own) |
+| `translations` | `Partial<ChatTranslations>` | `placeholder` for the composer, `edit` for the pencil that opens a sent message, and `failed`, `unread` and `unsaved`, read before an answer's failure, a kept chat's read and its save; `send`, `stop` and `retry` for the submit button (`PromptInputSubmit`'s own), and a label per tool state plus `stopped` (`Tool`'s own) |
 | `className` | `string` | On the root |
 
 The types are exported as `ChatProps`, `ChatProposals`, `ChatMessage` (what `sendMessage` takes),

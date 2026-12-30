@@ -82,7 +82,15 @@ export const MessageList = (props: React.ComponentProps<typeof ark.ul>) => {
 
 /**
  * The turn's words. The two speakers are told apart by surface before they are read: the user gets
- * a bubble and the assistant the page itself. A system note takes neither — it is not a speaker.
+ * a block across the panel and the assistant the page itself. A system note takes neither — it is
+ * not a speaker.
+ *
+ * **A block, not a bubble.** AI Elements draws the person's message as a bubble at the reading end.
+ * The two products the owner set as the interface references, Cosmograph's assistant (Ask) and
+ * Zed's agent panel (the Assistant), both open each turn with the question across the panel, as the
+ * heading of what follows, and Zed edits it in place there. What would reverse it: a chat whose
+ * turns are short back-and-forth, where a bubble tells the speakers apart at a glance and a block
+ * reads as a wall.
  *
  * **One treatment per speaker, not two.** The bubble was `bg-muted` plus a border, and it needed
  * the border because `--muted` is one step off `--background` (#efefef on #fafafa) — a fill nobody
@@ -99,8 +107,7 @@ export const MessageContent = (props: React.ComponentProps<typeof ark.div>) => {
     <ark.div
       className={cn(
         "flex min-w-0 flex-1 flex-col gap-2 leading-relaxed",
-        "group-data-[role=user]/message:max-w-[85%] group-data-[role=user]/message:flex-none",
-        "group-data-[role=user]/message:rounded-xl",
+        "group-data-[role=user]/message:rounded-lg",
         "group-data-[role=user]/message:bg-secondary group-data-[role=user]/message:text-secondary-foreground",
         "group-data-[role=user]/message:px-3.5 group-data-[role=user]/message:py-2.5",
         className

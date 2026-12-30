@@ -1,6 +1,6 @@
 ---
 title: AI
-description: What knows a model is on the other end — Tasks, where a small model fills an artefact that oracles check; a field the model helps fill; a conversation, with data or without — over the AI SDK, reached through @kanzo-tech/llm, a model in the page. A sibling of @kanzo-tech/ui, never part of it.
+description: What knows a model is on the other end — Tasks, where a small model fills an artefact that oracles check; a field the model helps fill; a conversation, with data or without — over the AI SDK. A sibling of @kanzo-tech/ui, never part of it.
 ---
 
 <include>../../../../packages/ai/README.md</include>
@@ -14,8 +14,8 @@ One pattern and the surfaces built on it, one door each:
 | `defineTask` + `runTask` + `useTask` | A **Task**: a small model fills a small artefact under a schema or a grammar, oracles that are facts check it, and a bounded loop repairs it or asks the person — `@kanzo-tech/ai/task` | [Tasks](/docs/ai/tasks) |
 | `AssistProvider` + `Assist` | A field the model helps fill: ghost text in a `Textarea`, whole values under an `Input`, items for a `TagsInput` | [Assist](/docs/ai/assist) |
 | `Chat` + `useAgentChat` | A conversation, whole: transcript, streaming markdown, reasoning, tool calls, the composer | [Chat](/docs/ai/chat) |
-| `Working`, `ModelBadge`, `Checkpoint`, `ChainOfThought`, `Sources` | A conversation whose turns are the host's, from Chat's parts and these: work under way, a model in the page as it loads, a point to go back to, the steps of the work, the sources a thread rests on — and `@kanzo-tech/ui`'s `Question` for a decision | [A guided chat](/docs/ai/guided) |
-| `useAskChat` + `AnswerCard` | A conversation with data: Ask, which answers with a dashboard tile over a relation of the page's DuckDB, and the card each answer is drawn in — `@kanzo-tech/ai/data` | [Ask your data](/docs/ai/data) |
+| `Working`, `Checkpoint`, `ChainOfThought`, `Sources` | A conversation whose turns are the host's, from Chat's parts and these: work under way, a point to go back to, the steps of the work, the sources a thread rests on — and `@kanzo-tech/ui`'s `Question` for a decision | [A guided chat](/docs/ai/guided) |
+| `askAgent` + `AnswerCard` | A conversation with data: Ask, an agent that looks values up, runs SQL on the page's DuckDB and shows charts, and the card each chart is drawn in — `@kanzo-tech/ai/data` | [Ask your data](/docs/ai/data) |
 
 `Chat` is the door, and it is the whole conversation wired: five compounds a host used to assemble
 by hand became one. The parts it draws with — the scrolling transcript, the message, the tool frame,
@@ -40,8 +40,8 @@ must not pay for a transcript. A separate package makes that structural. It depe
 
 ## The peers
 
-`ai` and `@ai-sdk/react` are peers rather than dependencies for the reason
-[`@kanzo-tech/llm`](/docs/ai/llm#one-copy-of-the-sdk) gives: the host's agent and these components
+`ai` and `@ai-sdk/react` are peers rather than dependencies because
+the host's agent and these components
 must share one `UIMessage`, one transport and one `useChat`, and two copies of the SDK are two type
 universes that do not assign to each other. `@kanzo-tech/ui` and Ark are peers because two copies of
 Ark are two portals and two focus traps. `streamdown`, which draws the markdown, is a dependency:
@@ -56,35 +56,44 @@ carries sources only: the tokens and variants are `ui`'s.
 
 ## The middleware pattern
 
-`@kanzo-tech/llm` holds what the AI SDK lacks and none of what it has: the third party is a
-required peer, imported by name, and what is ours is the door it does not have — `stream` and
-`generate`, each asking once, and `localModel`, a model in the page. Three layers:
+`@kanzo-tech/ai` holds what the AI SDK lacks and none of what it has: the SDK is a required peer,
+imported by name, and every model call is the SDK's own (`generateText`, `streamText`, an agent).
+What is ours is what it does not draw or decide. Two layers:
 
 ```text
 @kanzo-tech/ai      Assist, Chat, useAgentChat       React; draws
-@kanzo-tech/llm     stream, generate, localModel     no React; every model call, once
 ai, @ai-sdk/react   the AI SDK: agents, tools, types installed once, imported by name
 ```
 
 So a host's AI imports are a few lines:
 
 ```tsx
-import { localModel } from "@kanzo-tech/llm/local";
 import { ToolLoopAgent, tool } from "ai";
 import { Assist, AssistProvider, Chat, useAgentChat } from "@kanzo-tech/ai";
 ```
 
 ## What it does not do
 
-- **It does not choose a model.** A model is a `LanguageModel` the host passes in — `localModel`,
-  in the page, or [the double](/docs/ai/llm#a-model-double) in a test. `Assist` asks whatever `AssistProvider` is given; `Chat` draws
+- **It does not choose a model.** A model is a `LanguageModel` the host passes in — any AI SDK
+  provider's, on the host's server or in a provider's cloud, or [the double](#the-model-double) in a test. `Assist` asks whatever `AssistProvider` is given; `Chat` draws
   whatever its agent streams.
 - **It does not persist anything.** The conversation is the AI SDK's chat state, and a field's
   value is the host's own state.
+
+## The model double
+
+`scriptedModel(script)`, from `@kanzo-tech/ai/testing`, is the AI SDK's own `MockLanguageModelV4`
+answering from a script of turns, for a unit test. The script is data, so an end-to-end test serves
+the same one at the endpoint the page asks, as an OpenAI-compatible model: [a model double](/docs/testing#a-model-double).
+
+```ts
+import { scriptedModel } from "@kanzo-tech/ai/testing";
+
+const model = scriptedModel({ turns: [{ reply: { text: "There are 1,012 laureates." } }] });
+```
 
 <Cards>
   <Card title="Assist" href="/docs/ai/assist" description="One proposal for a field, drawn as ghost text or as chips." />
   <Card title="Chat" href="/docs/ai/chat" description="A conversation with a model, whole, with the host's tools drawn inside it." />
   <Card title="Ask your data" href="/docs/ai/data" description="An agent that answers with a dashboard tile over the page's data, and the card each answer is drawn in." />
-  <Card title="@kanzo-tech/llm" href="/docs/ai/llm" description="stream and generate, each asking once; localModel; and the model double." />
 </Cards>

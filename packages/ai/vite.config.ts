@@ -24,6 +24,8 @@ export default defineConfig({
         index: resolve(__dirname, "src/index.ts"),
         "data/index": resolve(__dirname, "src/data/index.ts"),
         "task/index": resolve(__dirname, "src/task/index.ts"),
+        editor: resolve(__dirname, "src/editor.tsx"),
+        testing: resolve(__dirname, "src/testing.ts"),
       },
       formats: ["es"],
     },
@@ -47,6 +49,7 @@ export default defineConfig({
         id === "tailwind-variants" ||
         id === "streamdown" ||
         id === "ai" ||
+        id === "ai/test" ||
         /^@ai-sdk\//.test(id),
       // Rollup drops `"use client"` when it merges modules, which in @kanzo-tech/ui silently turned
       // every published component into a server component for App Router consumers.

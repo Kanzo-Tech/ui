@@ -1,11 +1,9 @@
 /**
- * **The one model double**, as data and as the answering of it: a `ModelScript` crosses into a page,
- * and `scripted` answers from one as the AI SDK's `LanguageModelV4` spec answers a call. The
- * environment registers a scripted model per id in `@kanzo-tech/llm/local`'s provider registry, as any
- * provider is registered ({@link install}), and the model it registers records each prompt it is
- * asked. Nothing here is a global of its own: the registry is the one production resolves every model
- * through, and the page's code never learns a test is running
- * (`design/testing#a-model-is-resolved-through-one-registry`).
+ * **The one model double**, as data and as the answering of it: `scripted` answers a `ModelScript` as
+ * the AI SDK's `LanguageModelV4` spec answers a call, for a unit test's model, and {@link chatCompletions}
+ * answers the same script as an OpenAI-compatible endpoint answers an HTTP request, for a page whose
+ * model is reached over the network. The page's code never learns a test is running: it asks the
+ * address it always asks, and the environment answers there.
  */
 
 /**
@@ -21,8 +19,6 @@ export interface ModelScript {
    * ms a word — a stream a word at a time, a whole answer after the lot. Left out, it answers at once.
    */
   readonly pace?: { wait?: number; perWord?: number };
-  /** The model's load fails with these words, as WebLLM's does when a shard cannot be fetched. */
-  readonly load?: { fail: string };
 }
 
 export interface ModelTurn {
@@ -73,12 +69,9 @@ export interface ScriptedCalls<Call extends PromptedCall = PromptedCall> {
  * **The one model double's answering**: each call answered from `script` as the AI SDK's
  * `LanguageModelV4` spec answers one — a whole answer, or a stream a word at a time with its thinking
  * first. In a unit test `turns` may be a function of the call and its index among the calls of its
- * kind; that never crosses into a page. `@kanzo-tech/llm/testing`'s `scriptedModel` is the SDK's `MockLanguageModelV4` over it, and
- * {@link install} registers it, for a page, under each scripted id.
- *
- * **Self-contained on purpose**, but for {@link promptOf}: Playwright sends it into the page as source
- * text, declared beside `promptOf`, so it may close over nothing else. `pace` is read when each call
- * begins, so a page may change it between calls.
+ * kind. `@kanzo-tech/ai/testing`'s `scriptedModel` is the SDK's `MockLanguageModelV4` over it, and
+ * {@link chatCompletions} serves it over HTTP. `pace` is read when each call begins, so a page may
+ * change it between calls.
  */
 export function scripted<Call extends PromptedCall>(
   script: ModelScript | (Omit<ModelScript, "turns"> & { readonly turns: (call: Call, index: number) => ModelReply }),
@@ -187,55 +180,85 @@ export function scripted<Call extends PromptedCall>(
   };
 }
 
-/**
- * The global `@kanzo-tech/llm/local` resolves a model id through, as this package writes to it: the
- * models registered by id, and the host's provider behind them. Declared by shape, because this
- * package imports nothing of `@kanzo-tech/llm`'s; `design/testing#a-model-is-resolved-through-one-registry`
- * is the contract, and `packages/llm/src/testing.test.ts` holds the two to each other.
- */
-interface LocalModelRegistry {
-  languageModels: Map<string, { model: object; load(): Promise<void> }>;
-  fallbackProvider?: unknown;
+/** What an OpenAI-compatible endpoint is sent, as far as the double reads it. */
+interface ChatCompletionsRequest {
+  readonly stream?: boolean;
+  readonly model?: string;
+  readonly messages: readonly {
+    readonly role: string;
+    readonly content?: string | readonly { readonly type: string; readonly text?: string }[] | null;
+  }[];
+}
+
+/** An HTTP answer, as Playwright's `route.fulfill` takes one. */
+export interface ChatCompletionsAnswer {
+  readonly status: number;
+  readonly contentType: string;
+  readonly body: string;
 }
 
 /**
- * **Registers a provider per scripted model id** in `@kanzo-tech/llm/local`'s registry —
- * `Symbol.for("@kanzo-tech/llm/local")` on `globalThis` — which answers from the script with
- * {@link scripted}, records each prompt on the model it registers (`prompts`, what
- * `HarnessEnvironment.prompts(id)` reads), and loads as the script says. `localModel(id)` resolves it there as it
- * resolves any provider; nothing in the page's code knows a test is running.
+ * **A script served as an OpenAI-compatible model** — `POST {base}/chat/completions`, the API every
+ * provider of the kind speaks (Ollama, LM Studio, vLLM, a gateway, a host's own relay): a request is
+ * answered from `script` through {@link scripted}, streamed as server-sent `chat.completion.chunk`s
+ * when it asks for a stream and as one `chat.completion` when not. Thinking goes out as
+ * `reasoning_content`, the field the AI SDK's OpenAI-compatible provider reads; a tool call as
+ * `tool_calls`; a failure as the provider's own error body, a 500 before anything is written and an
+ * error chunk after. `{ hang: true }` never settles, as a provider that accepts and never answers.
  *
- * Self-contained but for {@link scripted} and {@link promptOf}: {@link initScript} sends the three
- * into the page as source text.
+ * `prompts` collects each call's prompt, flattened as {@link promptOf} flattens it — tool results
+ * included, since a request carries them as messages of their own.
  */
-export function install(models: Readonly<Record<string, ModelScript>> = {}): void {
-  const scope = globalThis as { [key: symbol]: LocalModelRegistry | undefined };
-  const registry = (scope[Symbol.for("@kanzo-tech/llm/local")] ??= { languageModels: new Map() });
-  for (const [id, script] of Object.entries(models)) {
-    const prompts: string[] = [];
-    const calls = scripted(script);
-    registry.languageModels.set(id, {
-      model: {
-        specificationVersion: "v4",
-        provider: "kanzo-testing",
-        modelId: id,
-        supportedUrls: {},
-        prompts,
-        doGenerate: (call: PromptedCall) => (prompts.push(promptOf(call)), calls.doGenerate(call)),
-        doStream: (call: PromptedCall) => (prompts.push(promptOf(call)), calls.doStream(call)),
-      },
-      load: async () => {
-        if (script.load) throw new Error(script.load.fail);
-      },
+export function chatCompletions(script: ModelScript, prompts: string[] = []): (request: ChatCompletionsRequest) => Promise<ChatCompletionsAnswer> {
+  const calls = scripted(script);
+  return async (request) => {
+    const call: PromptedCall = {
+      prompt: request.messages.map((m) => ({
+        role: m.role,
+        content: typeof m.content === "string" ? m.content : (m.content ?? []).map((part) => ({ text: part.text ?? "" })),
+      })),
+    };
+    prompts.push(promptOf(call));
+    const base = { id: "chatcmpl-double", created: 0, model: request.model ?? "double" };
+    const failed = (message: string): ChatCompletionsAnswer => ({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message, type: "server_error" } }),
     });
-  }
-}
-
-/**
- * {@link install} as the source Playwright's `addInitScript` runs before the page's own: the three
- * functions it needs, declared, then called with `models` as JSON. A function does not cross into the
- * page; its text does.
- */
-export function initScript(models: Readonly<Record<string, ModelScript>>): string {
-  return `${promptOf}\n${scripted}\n(${install})(${JSON.stringify(models)});`;
+    if (!request.stream) {
+      try {
+        const { content } = await calls.doGenerate(call);
+        const part = (type: string) => (content as { type: string; text: string }[]).find((p) => p.type === type)?.text;
+        const message = { role: "assistant", content: part("text") ?? "", ...(part("reasoning") ? { reasoning_content: part("reasoning") } : {}) };
+        return {
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ...base, object: "chat.completion", choices: [{ index: 0, message, finish_reason: "stop" }] }),
+        };
+      } catch (reason) {
+        return failed(reason instanceof Error ? reason.message : String(reason));
+      }
+    }
+    const chunk = (delta: object, finish: string | null = null) =>
+      `data: ${JSON.stringify({ ...base, object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+    const events: string[] = [];
+    const { stream } = await calls.doStream(call);
+    const reader = stream.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const part = value as { type: string; delta?: string; toolCallId?: string; toolName?: string; input?: string; error?: Error; finishReason?: { raw: string } };
+      if (part.type === "reasoning-delta") events.push(chunk({ role: "assistant", reasoning_content: part.delta }));
+      if (part.type === "text-delta") events.push(chunk({ role: "assistant", content: part.delta }));
+      if (part.type === "tool-call")
+        events.push(chunk({ role: "assistant", tool_calls: [{ index: 0, id: part.toolCallId, type: "function", function: { name: part.toolName, arguments: part.input } }] }));
+      if (part.type === "finish") events.push(chunk({}, part.finishReason?.raw ?? "stop"));
+      if (part.type === "error") {
+        if (events.length === 0) return failed(part.error?.message ?? "failed");
+        events.push(`data: ${JSON.stringify({ error: { message: part.error?.message ?? "failed", type: "server_error" } })}\n\n`);
+      }
+    }
+    events.push("data: [DONE]\n\n");
+    return { status: 200, contentType: "text/event-stream", body: events.join("") };
+  };
 }

@@ -42,18 +42,6 @@ interface SidebarContextProps {
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 SidebarContext.displayName = "SidebarContext";
 
-/** One mounted `SidebarIntent`; its identity is what registers and unregisters it. */
-interface Intent {
-  collapsed: boolean;
-}
-
-// Its own context so that registering stays off `useSidebar()`: a route declares an intent by
-// rendering `SidebarIntent`, and there is no second, imperative way to do it.
-const SidebarIntentContext = React.createContext<
-  ((intent: Intent) => () => void) | null
->(null);
-SidebarIntentContext.displayName = "SidebarIntentContext";
-
 // The mobile sheet portals out of the wrapper, so its width cannot inherit the variable; the
 // provider hands it over instead.
 const SidebarMobileWidthContext = React.createContext<string>(SIDEBAR_WIDTH_MOBILE);
@@ -73,15 +61,28 @@ interface SidebarProviderProps extends React.ComponentProps<"div"> {
    */
   hotkey?: Hotkey;
   /**
-   * Called when the person's preference changes. A toggle while a `SidebarIntent` is mounted is
-   * not one, and does not call it.
+   * Called when the person's preference changes. A toggle under an `intent` is not one, and does
+   * not call it.
    */
   onOpenChange?: (open: boolean) => void;
   /**
-   * The person's preference, controlled. A mounted `SidebarIntent` overrides what is shown, not
-   * this.
+   * The person's preference, controlled. An `intent` overrides what is shown, not this.
    */
   open?: boolean;
+  /**
+   * **The route's intent**, shown over the person's preference while it is given: `"collapsed"` for
+   * a route that wants the room (an editor, an explorer), `"expanded"` for one that needs the
+   * navigation. Left out, the preference is shown. It never writes the cookie; a toggle under it is
+   * an override, unpersisted, until the intent changes.
+   *
+   * A prop the host derives from its route as it renders (`usePathname()`), not a component the
+   * page mounts: the server's HTML is then already the intent, so a reload draws no frame of the
+   * preference to collapse on hydration — the `SidebarIntent` it replaces registered from an
+   * effect, which a server never runs, and on keasy's Mac the jump moved two clicks onto another
+   * button. What would reverse it: a host that cannot know a route's intent where it renders the
+   * provider.
+   */
+  intent?: "collapsed" | "expanded";
 }
 
 export const SidebarProvider = (props: SidebarProviderProps) => {
@@ -90,6 +91,7 @@ export const SidebarProvider = (props: SidebarProviderProps) => {
     hotkey,
     open: openProp,
     onOpenChange: setOpenProp,
+    intent: intentProp,
     className,
     style,
     slot,
@@ -102,26 +104,20 @@ export const SidebarProvider = (props: SidebarProviderProps) => {
   const [_open, _setOpen] = React.useState(defaultOpen);
   const preference = openProp ?? _open;
 
-  // A route's intent is layered over the preference, never written into it. A toggle while one is
-  // mounted is an override that lives as long as the set of intents does — any mount or unmount
-  // drops it — and is never persisted, so leaving the route lands on the preference untouched.
-  // VS Code's zen mode is the reference: a temporary layout does not rewrite the settings.
-  const [intents, setIntents] = React.useState<readonly Intent[]>([]);
+  // A route's intent is layered over the preference, never written into it. A toggle under it is
+  // an override that lives as long as that intent does — a change of intent drops it — and is never
+  // persisted, so leaving the route lands on the preference untouched. VS Code's zen mode is the
+  // reference: a temporary layout does not rewrite the settings.
+  const intent = intentProp === undefined ? null : intentProp === "expanded";
   const [override, setOverride] = React.useState<boolean | null>(null);
-  // Order-independent on purpose: effects run children before parents, so "the last mounted wins"
-  // would let a layout's intent overrule the page inside it.
-  const intent =
-    intents.length === 0 ? null : !intents.some((i) => i.collapsed);
-  const open = intent === null ? preference : (override ?? intent);
-
-  const register = React.useCallback((next: Intent) => {
-    setIntents((all) => [...all, next]);
+  // React's "adjusting state when a prop changes": dropped in the render the intent changes in, so
+  // no frame shows the old override over the new route.
+  const [under, setUnder] = React.useState(intentProp);
+  if (under !== intentProp) {
+    setUnder(intentProp);
     setOverride(null);
-    return () => {
-      setIntents((all) => all.filter((i) => i !== next));
-      setOverride(null);
-    };
-  }, []);
+  }
+  const open = intent === null ? preference : (override ?? intent);
 
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
@@ -175,8 +171,7 @@ export const SidebarProvider = (props: SidebarProviderProps) => {
 
   return (
     <SidebarContext.Provider value={contextValue}>
-      <SidebarIntentContext.Provider value={register}>
-        <SidebarMobileWidthContext.Provider value={widths["--sidebar-width-mobile"]}>
+      <SidebarMobileWidthContext.Provider value={widths["--sidebar-width-mobile"]}>
           <ark.div
             className={cn(
               "group/sidebar-wrapper",
@@ -189,8 +184,7 @@ export const SidebarProvider = (props: SidebarProviderProps) => {
             {...rest}
             data-slot={slot ?? "sidebar-wrapper"}
           />
-        </SidebarMobileWidthContext.Provider>
-      </SidebarIntentContext.Provider>
+      </SidebarMobileWidthContext.Provider>
     </SidebarContext.Provider>
   );
 };
@@ -886,30 +880,6 @@ export const SidebarMenuSubButton = (props: SidebarMenuSubButtonProps) => {
       data-slot={slot ?? "sidebar-menu-sub-button"}
     />
   );
-};
-
-export interface SidebarIntentProps {
-  /** Whether this route wants the sidebar collapsed while it is shown. */
-  collapsed: boolean;
-}
-
-/**
- * A route's intent for the sidebar, in force while it is mounted: the effective state is the
- * intent, and the person's preference returns when it unmounts. It renders nothing and never
- * writes the cookie. When mounted intents disagree, collapsed wins.
- */
-export const SidebarIntent = (props: SidebarIntentProps) => {
-  const { collapsed } = props;
-  const register = React.useContext(SidebarIntentContext);
-
-  if (register === null) {
-    throw new Error("SidebarIntent must be used within a SidebarProvider.");
-  }
-
-  // Before paint, so a client navigation into the route never draws a frame of the preference.
-  React.useLayoutEffect(() => register({ collapsed }), [register, collapsed]);
-
-  return null;
 };
 
 export const useSidebar = () => {

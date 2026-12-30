@@ -1,6 +1,6 @@
 import { ark } from "@ark-ui/react/factory";
 import { BookmarkIcon } from "lucide-react";
-import type React from "react";
+import * as React from "react";
 import { Button, type ButtonProps, cn, Separator } from "@kanzo-tech/ui";
 
 /** Every word a checkpoint draws. English by default. */
@@ -28,18 +28,30 @@ const ENGLISH: CheckpointTranslations = {
  * nothing the item has not.
  */
 export const Checkpoint = (props: React.ComponentProps<typeof ark.li>) => {
-  const { className, children, slot, ...rest } = props;
+  const { className, children, slot, asChild, ...rest } = props;
+  // `flex-1` and not a width: the flex basis takes the row's remainder over `Separator`'s own
+  // `w-full`, which would push the label and the trigger off the row's start.
+  const rule = <Separator aria-hidden className="flex-1" />;
+  // `asChild` takes one element, so the rule goes inside the host's, after what it holds: handed a
+  // second child beside it, Ark's slot draws nothing at all.
+  const own =
+    asChild && React.isValidElement<{ children?: React.ReactNode }>(children)
+      ? React.cloneElement(children, undefined, children.props.children, rule)
+      : undefined;
 
   return (
     <ark.li
+      asChild={own !== undefined}
       className={cn("flex min-w-0 items-center gap-2 text-muted-foreground text-xs", className)}
       {...rest}
       data-slot={slot ?? "checkpoint"}
     >
-      {children}
-      {/* `flex-1` and not a width: the flex basis takes the row's remainder over `Separator`'s own
-          `w-full`, which would push the label and the trigger off the row's start. */}
-      <Separator aria-hidden className="flex-1" />
+      {own ?? (
+        <>
+          {children}
+          {rule}
+        </>
+      )}
     </ark.li>
   );
 };
