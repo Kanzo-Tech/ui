@@ -261,11 +261,11 @@ and refuses what keep left unreadable". Why it is shaped this way is [Asking dat
 
 ## Choosing the model
 
-`ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Drawn as Claude's and
-T3 Chat's are, its trigger is the model's name and a chevron, quiet and truncating, after a drive
-icon for a local model or a cloud for one whose questions leave, with the full sentence in its
-title. Its menu groups the models under the connection that serves them, and each row says where a
-question to it goes: *Local*, or *Sent to api.anthropic.com*.
+`ModelSelector` goes in `context`, after `ms-auto`, so it sits beside *Send*. Drawn as Claude's
+is, its trigger is the model's name and a chevron, nothing else, with where a question goes in its
+title. Its menu is one list: each model's name over its connection and where a question to it
+goes, *Claude · Sent to api.anthropic.com* or *Ollama · Local*. Give it `onManage` and the menu
+ends with *Manage models…*, for whoever sets the models up.
 
 ```tsx
 <ModelSelector
@@ -283,8 +283,9 @@ on its own network, as keasy's server does by resolving the name and finding a l
 address; anything else is named by `to`, as a question that leaves. Open WebUI has its admin declare
 each connection *Local* or *External*, and a declaration can be wrong.
 
-*Held by* `packages/ai/src/model-selector.test.tsx`, "names the model on the trigger, and groups the
-models under their connection, each row saying where a question goes", "offers a model that is not set up without letting it be
+*Held by* `packages/ai/src/model-selector.test.tsx`, "names the model on the trigger, and lists every
+model with its connection and where a question to it goes", "ends with the host's way to manage the
+models, when it has one", "offers a model that is not set up without letting it be
 picked", "takes the host's words for where a question goes".
 
 ## The parts

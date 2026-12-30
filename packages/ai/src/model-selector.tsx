@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDownIcon, CloudIcon, HardDriveIcon } from "lucide-react";
-import { Button, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@kanzo-tech/ui";
+import { ChevronDownIcon } from "lucide-react";
+import { Button, Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "@kanzo-tech/ui";
 
 /** One model a connection serves. `id` is unique across every connection the selector holds. */
 export interface ModelOption {
@@ -35,12 +35,15 @@ export interface ModelSelectorTranslations {
   local: string;
   /** A connection whose questions leave, by who receives them. */
   sent: (to: string) => string;
+  /** The menu's last item, when the host gives `onManage`. */
+  manage: string;
 }
 
 const ENGLISH: ModelSelectorTranslations = {
   label: "Choose a model",
   local: "Local",
   sent: (to) => `Sent to ${to}`,
+  manage: "Manage models…",
 };
 
 export interface ModelSelectorProps {
@@ -48,74 +51,68 @@ export interface ModelSelectorProps {
   /** The picked model's `id`. */
   value: string;
   onValueChange: (id: string) => void;
+  /** Where the models are set up — keasy's Settings › Models, for an admin. Absent, the menu has no such item. */
+  onManage?: () => void;
   translations?: Partial<ModelSelectorTranslations>;
 }
 
 /**
- * **The model picker under a composer**, drawn as Claude's and T3 Chat's are: the trigger is the
- * model's name and a chevron, quiet beside the send button, and the menu lists the models under
- * the connection that serves them, each row saying where a question to it goes, *Local* or *Sent
- * to api.anthropic.com*. Whether the data leaves is said on the choice itself, not behind it
- * (#210); on the trigger it is the icon before the name, a drive for local and a cloud for the
- * rest, and the full sentence in its title. The trigger carried a badge, *Local* or *Leaves the
- * browser*, beside the name, and in a docked panel the badge was what stayed when the name gave way,
- * so the trigger named a destination rather than a model (Ángel: "el selector es feo... basate en
- * claude o en t3chat"). It never says local on a guess: the connection carries what the host
- * verified, and an endpoint it could not place is named by its host, as one that leaves.
+ * **The model picker under a composer, drawn as Claude's is**: the trigger is the model's name and a
+ * chevron, nothing else; the menu is one list, each model's name over a line naming its connection
+ * and where a question to it goes, *Claude · Sent to api.anthropic.com* or *Ollama · Local*, and,
+ * when the host gives `onManage`, *Manage models…* after a rule. Whether the data leaves is said on
+ * the choice itself (#210), and in the trigger's title. Ángel chose this from three drawn side by
+ * side (2026-12-30), over T3 Chat's searchable list with a Local or Cloud badge per row, and over a
+ * pill with a coloured dot under connection headings; the trigger that preceded it carried a cloud
+ * or drive icon, and before that a *Leaves the browser* badge, which in a narrow panel was what
+ * stayed when the name gave way. It never says local on a guess: the connection carries what the
+ * host verified, and an endpoint it could not place is named by its host, as one that leaves.
  *
- * One `MenuRadioGroup` per connection, each labelled by its name, so a screen reader hears the
- * connection with the group; picking in any group picks the one value. Over `Menu`, so it is a menu
- * to assistive technology and keyboard alike.
+ * One `MenuRadioGroup`, so picking any row picks the one value; each row's own text names its
+ * connection, which is what a heading per group said before. Over `Menu`, so it is a menu to
+ * assistive technology and keyboard alike.
  *
- * *What would reverse it:* enough models that a menu stops being enough — T3 Chat's own picker is
- * a searchable list, for that.
+ * *What would reverse it:* enough models that a menu stops being enough — T3 Chat's searchable
+ * list, the option Ángel passed over, is the answer then.
  */
-export function ModelSelector({ connections, value, onValueChange, translations }: ModelSelectorProps) {
+export function ModelSelector({ connections, value, onValueChange, onManage, translations }: ModelSelectorProps) {
   const t = { ...ENGLISH, ...translations };
   const owner = connections.find((c) => c.models.some((m) => m.id === value)) ?? connections[0];
   const picked = owner?.models.find((m) => m.id === value) ?? owner?.models[0];
   return (
     <Menu positioning={{ placement: "top-end" }}>
       <MenuTrigger asChild>
-        {/* The name truncates and never goes: the icon before it says where a question goes. */}
-        <Button
-          aria-label={t.label}
-          className="min-w-0 gap-1.5 px-2 font-normal text-muted-foreground hover:text-foreground"
-          size="sm"
-          title={owner && where(owner, t)}
-          variant="ghost"
-        >
-          <Where local={owner?.local ?? false} />
+        <Button aria-label={t.label} className="min-w-0 gap-1 px-2 font-normal" size="sm" title={owner && where(owner, t)} variant="ghost">
           <span className="truncate">{picked?.name}</span>
           <ChevronDownIcon aria-hidden className="opacity-60" />
         </Button>
       </MenuTrigger>
-      <MenuContent className="w-64">
-        {connections.map((connection) => (
-          <MenuRadioGroup
-            heading={connection.name}
-            key={connection.id}
-            onValueChange={(details) => onValueChange(details.value)}
-            value={picked?.id ?? ""}
-          >
-            {connection.models.map((model) => (
+      <MenuContent className="w-72">
+        <MenuRadioGroup onValueChange={(details) => onValueChange(details.value)} value={picked?.id ?? ""}>
+          {connections.flatMap((connection) =>
+            connection.models.map((model) => (
               <MenuRadioItem disabled={model.disabled} key={model.id} value={model.id}>
-                <span className="flex min-w-0 flex-col gap-0.5 py-0.5">
-                  <span className="truncate">{model.name}</span>
-                  <span className="flex items-center gap-1 text-muted-foreground text-xs [&_svg]:size-3">
-                    <Where local={connection.local} />
-                    <span className="truncate">{model.description ?? where(connection, t)}</span>
+                <span className="flex min-w-0 flex-col gap-0.5 py-1">
+                  <span className="truncate font-medium">{model.name}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {model.description ?? `${connection.name} · ${where(connection, t)}`}
                   </span>
                 </span>
               </MenuRadioItem>
-            ))}
-          </MenuRadioGroup>
-        ))}
+            )),
+          )}
+        </MenuRadioGroup>
+        {onManage && (
+          <>
+            <MenuSeparator />
+            <MenuItem onSelect={onManage} value="manage">
+              <span className="text-muted-foreground">{t.manage}</span>
+            </MenuItem>
+          </>
+        )}
       </MenuContent>
     </Menu>
   );
 }
-
-const Where = ({ local }: { local: boolean }) => (local ? <HardDriveIcon aria-hidden /> : <CloudIcon aria-hidden />);
 
 const where = (connection: ModelConnection, t: ModelSelectorTranslations) => (connection.local ? t.local : t.sent(connection.to));

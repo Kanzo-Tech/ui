@@ -9,7 +9,7 @@ const CONNECTIONS: ModelConnection[] = [
 ];
 
 describe("ModelSelector", () => {
-  it("names the model on the trigger, and groups the models under their connection, each row saying where a question goes", async () => {
+  it("names the model on the trigger, and lists every model with its connection and where a question to it goes", async () => {
     const pick = vi.fn();
     render(<ModelSelector connections={CONNECTIONS} onValueChange={pick} value="sonnet" />);
     const trigger = screen.getByRole("button", { name: "Choose a model" });
@@ -17,9 +17,9 @@ describe("ModelSelector", () => {
     expect(trigger.getAttribute("title")).toBe("Sent to Anthropic");
     expect(trigger.querySelector("[data-slot=badge]")).toBeNull();
     await userEvent.click(trigger);
-    const groups = await screen.findAllByRole("group");
-    expect(groups.map((g) => g.textContent)).toEqual(["Ollamaqwen3-32bLocal", "Anthropicclaude-sonnet-5-6Sent to Anthropicclaude-haiku-5-5Sent to Anthropic"]);
-    const items = screen.getAllByRole("menuitemradio");
+    const items = await screen.findAllByRole("menuitemradio");
+    expect(items.map((i) => i.textContent)).toEqual(["qwen3-32bOllama · Local", "claude-sonnet-5-6Anthropic · Sent to Anthropic", "claude-haiku-5-5Anthropic · Sent to Anthropic"]);
+    expect(screen.queryByRole("menuitem", { name: "Manage models…" })).toBeNull();
     expect(items.map((i) => i.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
     await userEvent.click(items[0]!);
     expect(pick).toHaveBeenCalledWith("qwen");
@@ -41,6 +41,14 @@ describe("ModelSelector", () => {
     const trigger = screen.getByRole("button", { name: "Choose a model" });
     expect(trigger.getAttribute("title")).toBe("Local");
     await userEvent.click(trigger);
-    expect(await screen.findAllByText("Enviado a Anthropic")).toHaveLength(2);
+    expect(await screen.findAllByText("Anthropic · Enviado a Anthropic")).toHaveLength(2);
+  });
+
+  it("ends with the host's way to manage the models, when it has one", async () => {
+    const manage = vi.fn();
+    render(<ModelSelector connections={CONNECTIONS} onManage={manage} onValueChange={() => {}} value="sonnet" />);
+    await userEvent.click(screen.getByRole("button", { name: "Choose a model" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Manage models…" }));
+    expect(manage).toHaveBeenCalledOnce();
   });
 });
