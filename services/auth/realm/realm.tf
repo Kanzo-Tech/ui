@@ -20,11 +20,21 @@ resource "keycloak_realm" "kanzo" {
   sso_session_idle_timeout = "30m"
   sso_session_max_lifespan = "10h"
 
-  # RFC 10017 requires, for a browser-based public client, either refresh token
-  # rotation on every use or sender-constrained tokens, plus an absolute lifetime
-  # or inactivity expiry. Rotation is realm-wide here: reuse revokes the chain.
-  revoke_refresh_token    = true
-  refresh_token_max_reuse = 0
+  # No refresh token rotation. RFC 9700 §2.2.2: "Refresh tokens for public clients
+  # MUST be sender-constrained or use refresh token rotation"; for confidential
+  # clients, "refresh tokens ... can only be used by the client for which they
+  # were issued". Every application here is CONFIDENTIAL (applications.tf), and
+  # its refresh token lives in auth-proxy's store, never in a browser. Rotation
+  # with no reuse bought nothing against that and broke sessions: oauth2-proxy
+  # renews on the browser request's context (pkg/middleware/stored_session.go),
+  # so a navigation that cancels the request leaves Keycloak having rotated the
+  # token and the proxy without the new one; its next try was a reuse, and
+  # Keycloak revoked the session. The session is still bounded by the idle and
+  # absolute lifetimes above, and a sign-out still revokes it.
+  # *What would reverse it:* a PUBLIC client in this realm. Keycloak sets
+  # rotation for the whole realm only, so that client takes DPoP (sender-
+  # constrained, set per client) instead, and this stays off.
+  revoke_refresh_token = false
 
   ssl_required = "external" # `all` would break plain-http localhost development
 
