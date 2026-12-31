@@ -83,3 +83,11 @@ row api/silent              = 504 ; "The API did not answer"                 ; a
 row storage/path            = 400 ; "The credential cannot open the path"    ; path: string .
 row storage/credential      = 400 ; "The credential names no one cloud"      ; - .
 row storage/refused         = 502 ; "The store refused to vend a credential" ; - .
+
+row members/forbidden       = 403 ; "Only a manager may change the members"  ; - .
+row members/last-manager    = 409 ; "The organization needs another manager" ; - .
+row members/unknown         = 404 ; "Nobody by that address or id"           ; - .
+row members/already         = 409 ; "The person is already a member"         ; - .
+row members/role            = 409 ; "No single group grants the role"        ; role: string .
+row members/body            = 400 ; "The request is not what the route reads" ; - .
+row members/refused         = 502 ; "The realm refused the change"           ; status?: number .

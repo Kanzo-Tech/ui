@@ -40,7 +40,8 @@ import { isSameSite } from "./same-site";
  *   (`token/refused`). There is nothing to forward: a request with no credential is not the
  *   resource server's to refuse.
  * - **403** when the request addresses an organization the token does not name
- *   (`organization/denied`): the person is not a member there, and the API is not asked.
+ *   (`organization/denied`): the person is not a member there, and the API is not asked — unless
+ *   the mount says `members: false`, and then the API decides.
  * - **502** or **504** when the realm's keys could not be fetched to verify the token
  *   (`idp/unreachable`, `idp/silent`).
  * - **504** when the API connected and sent no headers within 25 s (`api/silent`); the client leaving
@@ -185,7 +186,7 @@ export function forward(instance: () => Promise<Bound>): ApiHandlers {
     if (held === null) return problem(new Problem("session/absent", "the edge forwarded no access token"));
     // The address is a hint and the token is the authority: a request in an organization the token
     // does not name is refused here, before the API spends anything on it.
-    if (organization !== undefined && !held.session.organizations.some((org) => org.alias === organization)) {
+    if (api.members && organization !== undefined && !held.session.organizations.some((org) => org.alias === organization)) {
       return problem(new Problem("organization/denied", "the person is not a member of the organization this request addresses"));
     }
 

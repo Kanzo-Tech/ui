@@ -101,7 +101,13 @@ jobs:
       - name: The claim contract, on live tokens
         working-directory: services/auth
         run: for u in ana bruno eva fede gil carla dan; do scripts/verify.sh "$u" > "$RUNNER_TEMP/$u.log" || { cat "$RUNNER_TEMP/$u.log"; exit 1; }; done
+      # The members service, built from its Dockerfile, and checked on live tokens: roles, the last
+      # manager, an invitation accepted through Keycloak's form (its mail read from Mailpit), an
+      # outsider's account. After the claim contract, because it changes who belongs where.
+      - name: The members service, on live tokens
+        working-directory: services
+        run: docker compose -f compose.dev.yaml up -d --build --wait auth-members auth-mailpit && auth/scripts/verify-members.sh
       - name: Keycloak's log, on failure
         if: failure()
         working-directory: services
-        run: docker compose -f compose.dev.yaml logs auth-mappers keycloak auth-realm auth-seed
+        run: docker compose -f compose.dev.yaml logs auth-mappers keycloak auth-realm auth-seed auth-members

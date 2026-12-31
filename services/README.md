@@ -4,7 +4,7 @@ The server half of each platform capability, released with its client half under
 
 | Capability | Service (here) | Package |
 |---|---|---|
-| Identity | [`auth/`](auth) — Keycloak with the realm as code, and the session's edge (oauth2-proxy) | `@kanzo-tech/auth` |
+| Identity | [`auth/`](auth) — Keycloak with the realm as code, the session's edge (oauth2-proxy), and an organization's members ([`auth/members`](auth/members)) | `@kanzo-tech/auth` |
 | Storage | [`storage/`](storage) — a credential that opens one prefix of the organization's storage, from each cloud's own SDK | none here: Iceberg REST's `StorageCredential`, which any reader of that standard consumes |
 
 Each service has the same shape, and Compose is the whole of it — development and deployments

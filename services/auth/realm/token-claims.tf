@@ -21,21 +21,26 @@
 # The cost is real and is why apply runs twice (see ../compose.yaml): an
 # `import` id must resolve at PLAN time, and on an empty Keycloak the realm does
 # not exist yet. First apply the realm alone, then everything.
+#
+# The data sources name the realm by `var.realm` (its id is its name), not by
+# `keycloak_realm.kanzo.id`: a reference to the realm resource defers their read to
+# apply whenever the realm itself has a change pending — a new setting, an SMTP
+# server — and the import ids above would no longer resolve at plan time.
 
 data "keycloak_openid_client_scope" "organization" {
-  realm_id = keycloak_realm.kanzo.id
+  realm_id = var.realm
   name     = "organization"
 }
 
 data "keycloak_openid_client_scope" "roles" {
-  realm_id = keycloak_realm.kanzo.id
+  realm_id = var.realm
   name     = "roles"
 }
 
 # ── organization ──────────────────────────────────────────────────────────────
 
 data "keycloak_generic_protocol_mapper" "organization" {
-  realm_id        = keycloak_realm.kanzo.id
+  realm_id        = var.realm
   client_scope_id = data.keycloak_openid_client_scope.organization.id
   name            = "organization"
 }
@@ -104,7 +109,7 @@ resource "keycloak_generic_protocol_mapper" "organization_groups" {
 # to draw from roles needs them in the ID token as well.
 
 data "keycloak_generic_protocol_mapper" "realm_roles" {
-  realm_id        = keycloak_realm.kanzo.id
+  realm_id        = var.realm
   client_scope_id = data.keycloak_openid_client_scope.roles.id
   name            = "realm roles"
 }
@@ -136,7 +141,7 @@ resource "keycloak_generic_protocol_mapper" "realm_roles" {
 }
 
 data "keycloak_generic_protocol_mapper" "client_roles" {
-  realm_id        = keycloak_realm.kanzo.id
+  realm_id        = var.realm
   client_scope_id = data.keycloak_openid_client_scope.roles.id
   name            = "client roles"
 }
