@@ -10,7 +10,6 @@ POST /v1/credentials
 x-forwarded-access-token: <the person's Keycloak access token>
 
 {
-  "organization": "acme",
   "location": "s3://bucket/graphs/graph-42/",
   "access": "write",
   "credential": { "aws": { "roleArn": "arn:aws:iam::123:role/keasy", "externalId": "…", "region": "eu-west-1" } }
@@ -36,7 +35,7 @@ each ask. Nothing about a workspace is configured here. The service refuses (`st
 `location` in another cloud than the credential's, a whole bucket, and one that names a `.`, a `..`
 or an empty segment; a credential naming no one cloud is `storage/credential`.
 
-`POST /v1/validate` `{ organization, credential }` answers 204 when the deployment can act as the
+`POST /v1/validate` `{ credential }` answers 204 when the deployment can act as the
 credential (the role assumed, the app signed into, the service account impersonated) — Unity
 Catalog's *Validate*. `GET /v1/identity` answers what a workspace's cloud is told to trust:
 `{ aws?: { principalArn }, azure?: { issuer, subject, audience }, gcp?: { serviceAccount } }`, each
@@ -58,10 +57,10 @@ workspace's credential trusts. No key of the workspace's is stored or sent.
 
 An application's **server**, after its own permission check, on the `kanzo-storage` network that
 only it joins. It forwards the person's access token as the edge forwarded it; the service verifies
-it against the realm (`@kanzo-tech/auth/server`), requires a member of the workspace the ask names
-(`organization`), and names the person in the cloud's audit log
+it against the realm (`@kanzo-tech/auth/server`) and names the person in the cloud's audit log
 (`RoleSessionName`). Whether this person may open this path is the application's decision: the
-service holds no permissions of its own, and no workspace's configuration.
+service holds no permissions of its own and no workspace's configuration, and asks no membership,
+since a guest reading a graph someone shared with them belongs to no workspace here.
 
 ## Running it
 

@@ -2,12 +2,14 @@
  * The storage service. Its caller is an application's server, after its own permission check,
  * forwarding the person's access token as the edge forwarded it to that server
  * (`x-forwarded-access-token`); the token is verified against the realm's keys by
- * `@kanzo-tech/auth/server` and must name a member of the workspace the ask is for. The service is
- * reached only on its own network, which the application's server alone joins (`compose.yaml`).
+ * `@kanzo-tech/auth/server` and names the person in the cloud's audit log. Whether they may open the
+ * path is the application's decision alone: a guest reading a graph someone shared with them is no
+ * member of its workspace, and is still let read it. The service is reached only on its own
+ * network, which the application's server alone joins (`compose.yaml`).
  *
- * - `POST /v1/credentials` `{ organization, location, access, credential }` →
+ * - `POST /v1/credentials` `{ location, access, credential }` →
  *   `{ "storage-credentials": [...] }`, Iceberg REST's `LoadCredentialsResponse`.
- * - `POST /v1/validate` `{ organization, credential }` → 204 when the deployment can act as the
+ * - `POST /v1/validate` `{ credential }` → 204 when the deployment can act as the
  *   workspace's credential: Unity Catalog's *Validate*.
  * - `GET /v1/identity` → what a workspace's cloud is told to trust (`Identity`).
  *
@@ -17,7 +19,6 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { sessionReader } from "@kanzo-tech/auth/server";
 import { Problem } from "@kanzo-tech/shared";
-import { member } from "./caller.ts";
 import { cloudOf, type Credential, identity, validate, vend } from "./vend.ts";
 
 function required(name: string): string {
@@ -68,8 +69,6 @@ createServer(async (request, response) => {
     if (session === null) return problem(new Problem("session/absent", "no access token was forwarded"));
     if (route === "GET /v1/identity") return reply(200, await identity());
     const body = await json(request);
-    if (typeof body.organization !== "string") throw new Problem("organization/denied", "the body names the workspace's organization");
-    member(session, body.organization);
     const credential = credentialOf(body);
     const name = sessionName(session.user.id);
     if (route === "POST /v1/validate") {
@@ -78,7 +77,7 @@ createServer(async (request, response) => {
     }
     const { location, access } = body;
     if (typeof location !== "string" || (access !== "read" && access !== "write")) {
-      return problem(new Problem("storage/path", "the body is { organization, location, access: read | write, credential }", { path: String(location) }));
+      return problem(new Problem("storage/path", "the body is { location, access: read | write, credential }", { path: String(location) }));
     }
     reply(200, { "storage-credentials": [await vend(credential, location, access, name)] });
   } catch (error) {

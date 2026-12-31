@@ -1,4 +1,4 @@
-# The platform's storage service: a credential that opens one prefix of the organization's storage,
+# The platform's storage service: a credential that opens one prefix of a workspace's storage,
 # for reading or for writing, for an hour, in Iceberg REST's StorageCredential form. Every signature
 # and token is the cloud's own SDK's (README.md). This file is the service as it runs anywhere.
 #
@@ -10,7 +10,7 @@
 # Nothing publishes its port, and it sits on its own network, `kanzo-storage`, which only the
 # application's server joins: the web, the edge and Keycloak cannot reach it. The server calls
 # http://storage:8090 after its own permission check, forwarding the person's access token, which
-# must name a member of the workspace the ask is for. It fetches the realm's keys from the public
+# names them in the cloud's audit log. It fetches the realm's keys from the public
 # issuer, since Keycloak is not on its network. Nothing here names an application: AUTH_CLIENT_ID is
 # the deployment's value.
 #
