@@ -22,6 +22,7 @@ export interface ProblemDataMap {
   "api/unreachable": { readonly status?: number };
   "api/silent": { readonly after: number };
   "storage/path": { readonly path: string };
+  "storage/credential": Record<string, never>;
   "storage/refused": Record<string, never>;
 }
 
@@ -44,6 +45,7 @@ export const PROBLEMS: Readonly<Record<keyof ProblemDataMap, { readonly status?:
   "claims/no-subject": { status: 502, title: "The claims name nobody", data: {  } },
   "api/unreachable": { status: 502, title: "The API is unreachable", data: { status: "number" } },
   "api/silent": { status: 504, title: "The API did not answer", data: { after: "number" } },
-  "storage/path": { status: 400, title: "No storage location holds the path", data: { path: "string" } },
+  "storage/path": { status: 400, title: "The credential cannot open the path", data: { path: "string" } },
+  "storage/credential": { status: 400, title: "The credential names no one cloud", data: {  } },
   "storage/refused": { status: 502, title: "The store refused to vend a credential", data: {  } },
 };
