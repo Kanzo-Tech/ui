@@ -1,32 +1,45 @@
 import { isProblem } from "@kanzo-tech/shared";
 import { describe, expect, it } from "vitest";
-import { directorySas, gcsBoundary, type Location, s3Policy, vend, within } from "./vend.ts";
+import { type Credential, cloudOf, directorySas, gcsBoundary, principalOf, s3Policy, scope, vend } from "./vend.ts";
 
-const locations: Location[] = [
-  { kind: "s3", url: "s3://b/graphs", region: "us-east-1", roleArn: "arn:aws:iam::1:role/r" },
-  { kind: "s3", url: "s3://b/graphs/sales", region: "eu-west-1", roleArn: "arn:aws:iam::1:role/sales" },
-  { kind: "adls", url: "abfss://c@acct.dfs.core.windows.net/" },
-  { kind: "gcs", url: "gs://g/raw" },
-];
+const aws: Credential = { aws: { roleArn: "arn:aws:iam::1:role/r", region: "us-east-1" } };
+const azure: Credential = { azure: { tenantId: "t", clientId: "c" } };
+const gcp: Credential = { gcp: { serviceAccount: "sa@p.iam.gserviceaccount.com" } };
 const refused = expect.objectContaining({ code: "storage/path" });
 
-describe("within", () => {
-  it("opens the prefix a URL names, in the deepest location that holds it", () => {
-    expect(within(locations, "s3://b/graphs/g1/")).toMatchObject({ location: locations[0], bucket: "b", prefix: "graphs/g1" });
-    expect(within(locations, "s3a://b/graphs/sales/q3")).toMatchObject({ location: locations[1], prefix: "graphs/sales/q3" });
-    expect(within(locations, "s3://b/graphs")).toMatchObject({ location: locations[0], prefix: "graphs" });
-    expect(within(locations, "abfss://c@ACCT.dfs.core.windows.net/x/y")).toMatchObject({ location: locations[2], bucket: "c", account: "acct", prefix: "x/y" });
-    expect(within(locations, "gs://g/raw/2026")).toMatchObject({ location: locations[3], prefix: "raw/2026" });
+describe("cloudOf", () => {
+  it("names the one cloud a credential is an identity in, with that cloud's fields", () => {
+    expect([cloudOf(aws), cloudOf(azure), cloudOf(gcp)]).toEqual(["aws", "azure", "gcp"]);
+    for (const bad of [undefined, null, {}, { aws: {} }, { gcp: { serviceAccount: "" } }, { ...aws, ...gcp }, { azure: { tenantId: "t" } }]) {
+      expect(() => cloudOf(bad), JSON.stringify(bad)).toThrow(expect.objectContaining({ code: "storage/credential" }));
+    }
+  });
+});
+
+describe("scope", () => {
+  it("opens the prefix a URL names, in the credential's cloud", () => {
+    expect(scope(aws, "s3://b/graphs/g1/")).toEqual({ bucket: "b", prefix: "graphs/g1" });
+    expect(scope(aws, "s3a://b/graphs/sales/q3")).toEqual({ bucket: "b", prefix: "graphs/sales/q3" });
+    expect(scope(azure, "abfss://c@ACCT.dfs.core.windows.net/x/y")).toEqual({ bucket: "c", account: "acct", prefix: "x/y" });
+    expect(scope(gcp, "gs://g/raw/2026")).toEqual({ bucket: "g", prefix: "raw/2026" });
   });
 
-  it("refuses what no location holds, a whole bucket, and a path that climbs", () => {
-    for (const url of [
-      "s3://b/graphsx/g1", "s3://b/other", "s3://other/graphs/g1", "gs://b/graphs/g1",
-      "abfss://c@other.dfs.core.windows.net/x", "abfss://c@acct.dfs.core.windows.net/",
-      "s3://b/graphs/../x", "s3://b/graphs/./g1", "s3://b/graphs//g1", "https://b/graphs/g1", "graphs/g1",
-    ]) {
-      expect(() => within(locations, url), url).toThrow(refused);
+  it("refuses a URL in another cloud, a whole bucket, and a path that climbs", () => {
+    for (const [credential, url] of [
+      [aws, "gs://b/graphs/g1"], [gcp, "s3://b/graphs/g1"], [azure, "s3://b/x"], [aws, "abfss://c@acct.dfs.core.windows.net/x"],
+      [aws, "s3://b/"], [aws, "s3://b"], [azure, "abfss://c@acct.dfs.core.windows.net/"], [azure, "abfss://c@other.example.org/x"],
+      [aws, "s3://b/graphs/../x"], [aws, "s3://b/graphs/./g1"], [aws, "s3://b/graphs//g1"], [aws, "https://b/graphs/g1"], [aws, "graphs/g1"],
+    ] as const) {
+      expect(() => scope(credential, url), url).toThrow(refused);
     }
+  });
+});
+
+describe("principalOf", () => {
+  it("names the role a trust policy trusts for an assumed-role session, and any other principal as it is", () => {
+    expect(principalOf("arn:aws:sts::123:assumed-role/keasy-storage/i-0abc")).toBe("arn:aws:iam::123:role/keasy-storage");
+    expect(principalOf("arn:aws-us-gov:sts::123:assumed-role/r/s")).toBe("arn:aws-us-gov:iam::123:role/r");
+    expect(principalOf("arn:aws:iam::123:user/ci")).toBe("arn:aws:iam::123:user/ci");
   });
 });
 
@@ -83,7 +96,7 @@ describe("gcsBoundary", () => {
 });
 
 describe("vend", () => {
-  it("refuses a URL outside its locations before it asks any cloud", async () => {
-    await expect(vend(locations, "s3://b/elsewhere", "read", "s")).rejects.toSatisfy((e: unknown) => isProblem(e) && (e as { code: string }).code === "storage/path");
+  it("refuses a URL outside the credential's cloud before it asks any cloud", async () => {
+    await expect(vend(aws, "gs://b/elsewhere", "read", "s")).rejects.toSatisfy((e: unknown) => isProblem(e) && (e as { code: string }).code === "storage/path");
   });
 });

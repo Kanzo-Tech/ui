@@ -1,17 +1,18 @@
-# The platform's storage service: a credential that opens one prefix of the organization's storage,
+# The platform's storage service: a credential that opens one prefix of a workspace's storage,
 # for reading or for writing, for an hour, in Iceberg REST's StorageCredential form. Every signature
 # and token is the cloud's own SDK's (README.md). This file is the service as it runs anywhere.
 #
 # Its authority is the deployment's identity, never a stored key: the AWS default chain (an instance
-# role, or a web identity), DefaultAzureCredential (a managed or workload identity), Google's ADC. The
-# organization grants that identity a role on its storage, and STORAGE_LOCATIONS names where.
+# role, or a web identity), DefaultAzureCredential (a managed or workload identity), Google's ADC.
+# Each workspace's storage credential trusts that identity; the application sends the credential with
+# each ask, and nothing about a workspace is configured here.
 #
 # Nothing publishes its port, and it sits on its own network, `kanzo-storage`, which only the
 # application's server joins: the web, the edge and Keycloak cannot reach it. The server calls
 # http://storage:8090 after its own permission check, forwarding the person's access token, which
-# must name a member of AUTH_ORGANIZATION. It fetches the realm's keys from the public issuer, since
-# Keycloak is not on its network. Nothing here names an application: AUTH_CLIENT_ID and
-# AUTH_ORGANIZATION are the deployment's values.
+# names them in the cloud's audit log. It fetches the realm's keys from the public
+# issuer, since Keycloak is not on its network. Nothing here names an application: AUTH_CLIENT_ID is
+# the deployment's value.
 #
 #   services:
 #     server:              # the application's
@@ -24,10 +25,8 @@ services:
       context: ../..
       dockerfile: services/storage/Dockerfile
     environment:
-      STORAGE_LOCATIONS: ${STORAGE_LOCATIONS:?set STORAGE_LOCATIONS, the organization's storage locations and the role granted there}
       AUTH_ISSUER: ${AUTH_ISSUER:?set AUTH_ISSUER, the realm's public issuer}
       AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:?set AUTH_CLIENT_ID, the application whose server calls this service}
-      AUTH_ORGANIZATION: ${AUTH_ORGANIZATION:?set AUTH_ORGANIZATION, the organization this deployment serves}
       AUTH_JWKS: ${AUTH_JWKS:-}
     networks: [storage]
     healthcheck:

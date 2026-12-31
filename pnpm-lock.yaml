@@ -679,6 +679,18 @@ importers:
         specifier: '4'
         version: 4.3.2
 
+  services/auth/members:
+    dependencies:
+      '@kanzo-tech/auth':
+        specifier: workspace:^
+        version: link:../../../packages/auth
+      '@kanzo-tech/shared':
+        specifier: workspace:^
+        version: link:../../../packages/shared
+      jose:
+        specifier: ^6.2.12
+        version: 6.2.12
+
   services/storage:
     dependencies:
       '@aws-sdk/client-sts':

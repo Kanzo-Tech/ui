@@ -48,6 +48,29 @@ resource "keycloak_realm" "kanzo" {
     }
   }
 
+  # Where Keycloak sends its mail from: organization invitations, and the link an outside
+  # collaborator's new account is finished with (../members). A deployment's SMTP is its own, like its
+  # hostnames; without one, inviting answers `members/refused`. Development points it at Mailpit.
+  dynamic "smtp_server" {
+    for_each = var.smtp == null ? [] : [var.smtp]
+    content {
+      host              = smtp_server.value.host
+      port              = smtp_server.value.port
+      from              = smtp_server.value.from
+      from_display_name = smtp_server.value.from_display_name
+      starttls          = smtp_server.value.starttls
+      ssl               = smtp_server.value.ssl
+
+      dynamic "auth" {
+        for_each = smtp_server.value.username == null ? [] : [smtp_server.value]
+        content {
+          username = auth.value.username
+          password = var.smtp_password
+        }
+      }
+    }
+  }
+
   # Passkeys beside the password, never instead of it. The username step offers the
   # passkeys a browser holds for this site as autofill (conditional mediation, the
   # default) and a "Sign in with Passkey" button; a passkey skips the password step.

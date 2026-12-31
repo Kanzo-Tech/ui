@@ -21,7 +21,22 @@ export interface TenantRequest {
 }
 
 type Apis = Readonly<
-  Record<string, { readonly target: string | ((organization: string | undefined) => string | undefined) }>
+  Record<
+    string,
+    {
+      readonly target: string | ((organization: string | undefined) => string | undefined);
+      /**
+       * Whether a request in an organization the token does not name is refused before the API is
+       * asked (`organization/denied`). Default `true`. `false` forwards an authenticated person who
+       * is not a member, and the API decides: the one place membership is not the door is a grant
+       * the resource server holds and the token cannot carry — a graph shared read-only with
+       * someone outside the organization (keasy #238). The token is verified the same either way,
+       * so this never forwards an unsigned or missing credential. What would reverse it: the realm
+       * issuing a token for a grant, which would put the guest back behind membership.
+       */
+      readonly members?: boolean;
+    }
+  >
 >;
 
 /** What `kanzoAuth` is given: the session reader's config, and what the application adds to it. */
@@ -76,6 +91,8 @@ export interface Bound {
 /** One mounted resource server, once read. */
 export interface Api {
   readonly mount: string;
+  /** `false` lets a person who is not a member of the addressed organization through, to the API's decision. */
+  readonly members: boolean;
   target(organization: string | undefined): URL | undefined;
 }
 
@@ -157,6 +174,7 @@ export function bind(config: KanzoAuthConfig): Bound {
   const apis: Api[] = Object.entries(config.apis ?? {})
     .map(([mount, api]) => ({
       mount: withoutTrailingSlashes(mount),
+      members: api.members ?? true,
       target: (organization: string | undefined) => {
         const target = typeof api.target === "string" ? api.target : api.target(organization);
         return target === undefined ? undefined : new URL(target);

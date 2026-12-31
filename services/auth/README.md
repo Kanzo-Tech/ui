@@ -141,16 +141,19 @@ realm's `/groups/{id}/role-mappings` answers 400 for an organization group.
   its own: every API is an application's, declared with it.
 - **No membership in Terraform.** Keycloak makes membership runtime — invitations, IdP brokering,
   enrolment by email domain — and the provider has no membership resource. Development seeds it
-  (`seed/`); production invites.
+  (`seed/`); production invites, through the members service ([`members/`](members)).
 - **No production values.** Hostnames, passwords, an upstream IdP, SMTP and TLS are the deployment's.
 
 ## Layout
 
 ```
-compose.yaml         Keycloak, its Postgres, the platform's mappers (auth-mappers), the realm (two applies)
-compose.dev.yaml     dev mode on :8080, the dev/ declarations, the seed
+compose.yaml         Keycloak, its Postgres, the platform's mappers (auth-mappers), the realm (two applies),
+                     the members service (auth-members)
+compose.dev.yaml     dev mode on :8080, the dev/ declarations, the seed, Mailpit on :8025
 realm/               the platform realm: claim mappers, its APIs, and what is declared (declarations.tf)
-mappers/             the platform's Keycloak protocol mapper (group ids), a Maven-built provider jar
+mappers/             the platform's Keycloak providers, a Maven-built jar: the group ids mapper, and the
+                     listener that gives an accepted invitation its role
+members/             the members service: an organization's members, roles and invitations (members/README.md)
 modules/app/         an application's registration: client, the APIs it calls, roles with composites
 modules/api/         an API's registration: a client with no flow, and the scope naming it in `aud`
 dev/                 development declarations: acme, globex, the conformance client
@@ -158,6 +161,7 @@ seed/                development users, organization groups and their role mappi
 scripts/login.sh     a real PKCE login as a development user, printing the tokens
 scripts/verify.sh    the contract, checked on a live token
 scripts/map-group-role.sh   map a client role onto an organization's group
+scripts/verify-members.sh   the members service, checked on live tokens
 ```
 
 The realm applies twice on an empty Keycloak because the claim mappers it changes are created by

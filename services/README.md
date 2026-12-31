@@ -4,7 +4,7 @@ The server half of each platform capability, released with its client half under
 
 | Capability | Service (here) | Package |
 |---|---|---|
-| Identity | [`auth/`](auth) — Keycloak with the realm as code, and the session's edge (oauth2-proxy) | `@kanzo-tech/auth` |
+| Identity | [`auth/`](auth) — Keycloak with the realm as code, the session's edge (oauth2-proxy), and an organization's members ([`auth/members`](auth/members)) | `@kanzo-tech/auth` |
 | Storage | [`storage/`](storage) — a credential that opens one prefix of the organization's storage, from each cloud's own SDK | none here: Iceberg REST's `StorageCredential`, which any reader of that standard consumes |
 | Secrets | [`secrets/`](secrets) — OpenBao holding one key per workspace and per person (Transit), never the secrets | none here: OpenBao's HTTP API, which the application's server calls |
 
@@ -21,9 +21,9 @@ alike:
 docker compose -f compose.dev.yaml up -d --wait   # for development
 ```
 
-`storage` is not in the aggregate files below: an application that writes to an organization's storage
-includes `storage/compose.yaml` itself, because it cannot start without that organization's
-`STORAGE_LOCATIONS`.
+`storage` is not in the aggregate files below: an application that writes to a workspace's storage
+includes `storage/compose.yaml` itself and joins its network, since only the application's server
+may call it.
 
 An application includes them from this repository, at the release it was built against — one URL
 per environment — and adds its own services and declarations:
