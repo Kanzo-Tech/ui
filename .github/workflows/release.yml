@@ -1,7 +1,7 @@
 name: Release
 
 # Publishes every @kanzo-tech package when a GitHub Release is published, and then its service
-# images at the same version (the `images` matrix: keasy-storage, auth-realm).
+# images at the same version (the `images` matrix: keasy-storage, auth-members, auth-realm).
 # Same shape as rudof's publish.yml: the release is the decision, made by a person,
 # and this workflow is only what carries it out. No version PR, nothing to merge.
 # It keeps the name `release.yml` rather than rudof's `publish.yml` for two
@@ -185,6 +185,10 @@ jobs:
           - image: keasy-storage
             context: .
             file: services/storage/Dockerfile
+          # Members (services/auth/members): built as storage is, from the repo root.
+          - image: auth-members
+            context: .
+            file: services/auth/members/Dockerfile
           # Realm as code (services/auth): Terraform with the realm, its modules and the dev seed,
           # run by a deployment's Jobs. A deployment builds this itself today from a clone of this
           # repo; publishing it lets it pin a version. Each arch leg bakes its own Terraform

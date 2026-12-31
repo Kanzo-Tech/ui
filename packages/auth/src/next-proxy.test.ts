@@ -118,6 +118,33 @@ describe("kanzoAuth().api", () => {
     expect(upstream).not.toHaveBeenCalled();
   });
 
+  it("forwards a person who is not a member, to the API's decision, on a mount that says members: false", async () => {
+    // A guest on one graph (keasy #238): authenticated, in no organization the host names. The token
+    // is still the bearer, and still verified: the mount only stops asking for membership.
+    edge["x-forwarded-access-token"] = await realm.sign({ organization: { globex: {} } });
+    const guests = kanzoAuth({
+      ...config,
+      organization: (request) => request.url.hostname.split(".")[0],
+      apis: { "/api/data": { target: TARGET, members: false } },
+    });
+
+    const response = await guests.api.GET(fromPage("https://acme.app.test/api/data/reports", { headers: edge }));
+
+    expect(response.status).toBe(200);
+    expect(upstream).toHaveBeenCalledOnce();
+    expect(sent().headers.get("authorization")).toBe(`Bearer ${edge["x-forwarded-access-token"]}`);
+  });
+
+  it("still refuses a token that did not verify on a mount that says members: false", async () => {
+    edge["x-forwarded-access-token"] = "not-a-token";
+    const guests = kanzoAuth({ ...config, apis: { "/api/data": { target: TARGET, members: false } } });
+
+    const response = await guests.api.GET(fromPage(`${ORIGIN}/api/data/reports`, { headers: edge }));
+
+    expect(response.status).toBe(401);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
   it("forwards each mount to its own target, the longest mount first", async () => {
     const both = kanzoAuth({
       ...config,

@@ -1,0 +1,17 @@
+{
+  "name": "@kanzo-tech/members-service",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The platform's members service: an organization's members, their roles and its invitations, in front of Keycloak's admin API. The realm credential lives here and nowhere else; every change is checked against the caller's own token first.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kanzo-tech/auth": "workspace:^",
+    "@kanzo-tech/shared": "workspace:^",
+    "jose": "^6.2.12"
+  }
+}

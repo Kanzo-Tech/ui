@@ -62,3 +62,31 @@ variable "events_retention_seconds" {
   type        = number
   default     = 2592000
 }
+
+# ── The members service (members.tf) ──────────────────────────────────────────
+variable "members_client_secret" {
+  description = "The members service's client secret (kanzo-members). Sent to Keycloak write-only, never kept in state."
+  type        = string
+  sensitive   = true
+}
+
+variable "smtp" {
+  description = "Keycloak's outgoing mail (invitations, account links), or null for none. A deployment's own, like its hostnames."
+  type = object({
+    host              = string
+    port              = optional(number, 587)
+    from              = string
+    from_display_name = optional(string, "Kanzo")
+    starttls          = optional(bool, true)
+    ssl               = optional(bool, false)
+    username          = optional(string)
+  })
+  default = null
+}
+
+variable "smtp_password" {
+  description = "The password for smtp.username, when it has one."
+  type        = string
+  default     = null
+  sensitive   = true
+}

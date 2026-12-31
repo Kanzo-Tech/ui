@@ -23,6 +23,13 @@ export interface ProblemDataMap {
   "api/silent": { readonly after: number };
   "storage/path": { readonly path: string };
   "storage/refused": Record<string, never>;
+  "members/forbidden": Record<string, never>;
+  "members/last-manager": Record<string, never>;
+  "members/unknown": Record<string, never>;
+  "members/already": Record<string, never>;
+  "members/role": { readonly role: string };
+  "members/body": Record<string, never>;
+  "members/refused": { readonly status?: number };
 }
 
 /** Per code: the HTTP status where it crosses a wire, the title of the TYPE, the `data` fields and their types. */
@@ -46,4 +53,11 @@ export const PROBLEMS: Readonly<Record<keyof ProblemDataMap, { readonly status?:
   "api/silent": { status: 504, title: "The API did not answer", data: { after: "number" } },
   "storage/path": { status: 400, title: "No storage location holds the path", data: { path: "string" } },
   "storage/refused": { status: 502, title: "The store refused to vend a credential", data: {  } },
+  "members/forbidden": { status: 403, title: "Only a manager may change the members", data: {  } },
+  "members/last-manager": { status: 409, title: "The organization needs another manager", data: {  } },
+  "members/unknown": { status: 404, title: "Nobody by that address or id", data: {  } },
+  "members/already": { status: 409, title: "The person is already a member", data: {  } },
+  "members/role": { status: 409, title: "No single group grants the role", data: { role: "string" } },
+  "members/body": { status: 400, title: "The request is not what the route reads", data: {  } },
+  "members/refused": { status: 502, title: "The realm refused the change", data: { status: "number" } },
 };

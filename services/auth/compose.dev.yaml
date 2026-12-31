@@ -20,6 +20,26 @@ services:
       - kanzo-conformance
     environment:
       TF_VAR_issuer_base_url: http://localhost:${KC_PORT:-8080}
+      TF_VAR_smtp: '{ host = "auth-mailpit", port = 1025, from = "kanzo@localhost.test", starttls = false }'
+    depends_on:
+      auth-mailpit:
+        condition: service_healthy
+
+  # Keycloak's mail in development: invitations and account links land here, read at
+  # http://localhost:8025 or from its API (members' tests read the invitation link there).
+  auth-mailpit:
+    image: axllent/mailpit:${MAILPIT_VERSION:-v1.27}
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  auth-members:
+    ports:
+      - "${MEMBERS_PORT:-8091}:8091"
 
   # Development is plain HTTP on the host, with no edge in front: a cookie that is not Secure, and
   # no X-Forwarded-* trusted from whoever sends it.
