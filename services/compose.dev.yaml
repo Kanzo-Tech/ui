@@ -1,6 +1,7 @@
 # The platform's services as development runs them: each service with its development overlay —
 # Keycloak on :8080 with the dev/ declarations and seeded people, and the development passwords of
-# auth/dev/dev.env, which a value in the environment or the application's .env overrides.
+# auth/dev/dev.env, which a value in the environment or the application's .env overrides — and
+# OpenBao on :8200 with its development issuer and the values of secrets/dev/dev.env.
 #
 #   docker compose -f compose.dev.yaml up -d --wait
 #
@@ -11,3 +12,6 @@ name: kanzo
 include:
   - path: [auth/compose.yaml, auth/compose.dev.yaml]
     env_file: auth/dev/dev.env
+  # secrets reads KC_DB_PASSWORD too: it makes its database on identity's Postgres.
+  - path: [secrets/compose.yaml, secrets/compose.dev.yaml]
+    env_file: [auth/dev/dev.env, secrets/dev/dev.env]
