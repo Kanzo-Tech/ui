@@ -6,6 +6,7 @@ The server half of each platform capability, released with its client half under
 |---|---|---|
 | Identity | [`auth/`](auth) — Keycloak with the realm as code, and the session's edge (oauth2-proxy) | `@kanzo-tech/auth` |
 | Storage | [`storage/`](storage) — a credential that opens one prefix of the organization's storage, from each cloud's own SDK | none here: Iceberg REST's `StorageCredential`, which any reader of that standard consumes |
+| Secrets | [`secrets/`](secrets) — OpenBao holding one key per workspace and per person (Transit), never the secrets | none here: OpenBao's HTTP API, which the application's server calls |
 
 Each service has the same shape, and Compose is the whole of it — development and deployments
 alike:

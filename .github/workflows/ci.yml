@@ -98,10 +98,19 @@ jobs:
       # development's values: nothing else here builds the Dockerfile.
       - name: The storage service builds and answers
         run: docker compose --env-file services/storage/dev/dev.env -f services/storage/compose.yaml up -d --build --wait storage
+      # OpenBao on identity's Postgres, initialized by itself, its access applied as `provision`, and
+      # the contract an application's server relies on — sealing, refusals, erasure, and a restart
+      # that unseals with nobody present (services/secrets/README.md).
+      - name: The secrets service, and its contract
+        working-directory: services
+        run: |
+          docker compose -f compose.dev.yaml up -d --wait auth-postgres secrets
+          docker compose -f compose.dev.yaml up --exit-code-from secrets-access secrets-access
+          secrets/scripts/verify.sh
       - name: The claim contract, on live tokens
         working-directory: services/auth
         run: for u in ana bruno eva fede gil carla dan; do scripts/verify.sh "$u" > "$RUNNER_TEMP/$u.log" || { cat "$RUNNER_TEMP/$u.log"; exit 1; }; done
       - name: Keycloak's log, on failure
         if: failure()
         working-directory: services
-        run: docker compose -f compose.dev.yaml logs auth-mappers keycloak auth-realm auth-seed
+        run: docker compose -f compose.dev.yaml logs auth-mappers keycloak auth-realm auth-seed secrets-db secrets secrets-access
